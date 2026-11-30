@@ -340,6 +340,13 @@ project "haumea"
 	filter {}
 	includedirs { "tools/haumea" }
 	files { "tools/haumea/minilzo/minilzo.c", "tools/haumea/monocypher/monocypher.c" }
+	-- SQLite, for writing Texture Studio maps (tstudio.cpp). Only the main
+	-- thread uses it, and it never loads extensions.
+	files { "tools/haumea/sqlite3/sqlite3.c" }
+	defines { "SQLITE_THREADSAFE=0", "SQLITE_OMIT_LOAD_EXTENSION", "SQLITE_DEFAULT_MEMSTATUS=0",
+		"SQLITE_OMIT_DEPRECATED",
+		-- Schema format 1: SA-MP's own older SQLite opens the file too.
+		"SQLITE_DEFAULT_FILE_FORMAT=1" }
 	-- The build number and commit, as open.mp does it (tools/release/gen_buildinfo.py):
 	-- remade every build, rewritten only when they change, so only versionutil follows.
 	-- These lines come before the configs set OBJDIR, so a rule on
