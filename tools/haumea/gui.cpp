@@ -5056,11 +5056,14 @@ mapDialogStartDir(const char *suggested)
 	return workspaceMapsDir();
 }
 
+// tstudioMap: saving a Texture Studio map (.db) instead of Pawn.
 static bool
-pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
+pickMapFileDialog(char *dst, size_t size, bool save, const char *suggested, bool tstudioMap)
 {
 	if(dst == nil || size == 0)
 		return false;
+	bool db = save && tstudioMap;
+	const char *defaultName = db ? "map.db" : "map.pwn";
 	std::string startDir = mapDialogStartDir(suggested);
 	std::string suggestedPath = suggested && suggested[0] ? suggested : "";
 	if(!suggestedPath.empty() && suggestedPath.find_first_of("/\\") == std::string::npos && !startDir.empty())
@@ -5074,11 +5077,13 @@ pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
 		(DWORD)sizeof(previousDirectory), previousDirectory);
 	OPENFILENAMEA ofn = {};
 	ofn.lStructSize = sizeof(ofn);
-	ofn.lpstrFilter = save ? "Pawn source (*.pwn, *.inc)\0*.pwn;*.inc\0All files\0*.*\0"
+	ofn.lpstrFilter = db ? "Texture Studio map (*.db)\0*.db\0All files\0*.*\0"
+		: save ? "Pawn source (*.pwn, *.inc)\0*.pwn;*.inc\0All files\0*.*\0"
 		: "Maps (*.pwn, *.inc, Texture Studio *.db, MTA *.map, *.ipl)\0*.pwn;*.inc;*.db;*.map;*.ipl\0All files\0*.*\0";
 	ofn.lpstrFile = filename;
 	ofn.nMaxFile = sizeof(filename);
-	ofn.lpstrDefExt = "pwn";
+	ofn.lpstrDefExt = db ? "db" : "pwn";
+	(void)defaultName;	// the dialog names nothing itself here
 	ofn.lpstrInitialDir = startDir.empty() ? nil : startDir.c_str();
 	ofn.Flags = OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR |
 		(save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST);
@@ -5097,19 +5102,19 @@ pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
 #ifdef __APPLE__
 	if(save)
 		command = std::string("osascript -e 'POSIX path of (choose file name default name \"") +
-			(suggested ? pathFilename(suggested) : "map.pwn") + "\")'";
+			(suggested && suggested[0] ? pathFilename(suggested) : defaultName) + "\")'";
 	else
 		command = "osascript -e 'POSIX path of (choose file of type {\"pwn\", \"inc\", \"db\"})'";
 #else
 	std::string start = shellQuote(!suggestedPath.empty() ? suggestedPath.c_str() :
-		(startDir.empty() ? std::string("map.pwn") : startDir + "/map.pwn").c_str());
+		(startDir.empty() ? std::string(defaultName) : startDir + "/" + defaultName).c_str());
 	std::string openStart = shellQuote((startDir.empty() ? std::string(".") : startDir).c_str());
 	if(save)
 		command = "sh -lc " + shellQuote(("if command -v zenity >/dev/null 2>&1; then "
 			"zenity --file-selection --save --confirm-overwrite --filename=" + start +
-			" --file-filter='Pawn source | *.pwn *.inc'; "
+			(db ? " --file-filter='Texture Studio map | *.db'; " : " --file-filter='Pawn source | *.pwn *.inc'; ") +
 			"elif command -v kdialog >/dev/null 2>&1; then kdialog --getsavefilename " + start +
-			" '*.pwn *.inc'; fi").c_str());
+			(db ? " '*.db'; fi" : " '*.pwn *.inc'; fi")).c_str());
 	else
 		command = "sh -lc " + shellQuote((std::string("if command -v zenity >/dev/null 2>&1; then "
 			"zenity --file-selection --filename=") + openStart + "/ --file-filter='Maps | *.pwn *.inc *.db *.map *.ipl' "
@@ -5127,6 +5132,12 @@ pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
 	trimLineEnding(dst);
 	return dst[0] != '\0';
 #endif
+}
+
+static bool
+pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
+{
+	return pickMapFileDialog(dst, size, save, suggested, false);
 }
 
 static bool
