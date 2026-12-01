@@ -2,6 +2,11 @@
 #include "haumea.h"
 #include "workspace.h"
 #include "tstudio_textures.h"
+#include "encoding.h"
+#include "trains.h"
+#include "rec.h"
+#include "npcpreview.h"
+#include "sqlite3/sqlite3.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -12,6 +17,9 @@
 #include <map>
 #include <algorithm>
 #include <sys/stat.h>
+#include <errno.h>
+#include <time.h>
+#include <ctype.h>
 
 // ---- Texture Studio's texture list ----
 
@@ -596,4 +604,491 @@ ImportTextureStudioMap(const char *path, int *numSkipped)
 		return -1;
 	}
 	return ImportPawnSource(source, path, numSkipped);
+}
+
+// ---- Writing Texture Studio maps ----
+//
+// Texture Studio (filterscripts/tstudio) loads a map with SELECT * and reads
+// each column by its position, so the tables are made with its own CREATE
+// TABLE statements, column for column (tsmain.pwn, vehicles.pwn; version 1.9d).
+
+namespace {
+
+const int TSTUDIO_VERSION = 0x00010904;	// TS_VERSION, 1.9d: from 1.9 on, a map skips its upgrades
+const int TSTUDIO_MAX_OBJECTS = 10000;	// MAX_TEXTURE_OBJECTS; IndexID is the slot
+const int TSTUDIO_MAX_CARS = 1000;	// MAX_EDIT_CARS
+const int TSTUDIO_MAX_REMOVALS = 1000;	// MAX_REMOVE_BUILDING
+const int TSTUDIO_MAX_GROUP = 200;	// MAX_GROUPS - 1
+const int TSTUDIO_MAX_MATERIALS = 16;	// MAX_MATERIALS
+const int TSTUDIO_CAR_COMPONENTS = 14;	// MAX_CAR_COMPONENTS: GetVehicleComponentInSlot's slots
+const int TSTUDIO_CAR_OBJECTS = 30;	// MAX_CAR_OBJECTS
+const size_t TSTUDIO_TEXT_LEN = 128;	// MAX_TEXT_LENGTH - 1
+const size_t TSTUDIO_NOTE_LEN = 63;	// what sqlite_LoadMapObjects reads of a note
+
+const char *tstudioSchema =
+	"CREATE TABLE IF NOT EXISTS `Objects` (IndexID INTEGER, ModelID INTEGER, xPos REAL, yPos REAL, "
+	"zPos REAL, rxRot REAL, ryRot REAL, rzRot REAL, TextureIndex TEXT, ColorIndex TEXT, "
+	"usetext INTEGER, FontFace INTEGER, FontSize INTEGER, FontBold INTEGER, FontColor INTEGER, "
+	"BackColor INTEGER, Alignment INTEGER, TextFontSize INTEGER, ObjectText TEXT, GroupID INTEGER, "
+	"Note TEXT, DrawDistance REAL DEFAULT 300.0);"
+	"CREATE TABLE IF NOT EXISTS `RemovedBuildings` (ModelID INTEGER, xPos REAL, yPos REAL, "
+	"zPos REAL, Range REAL);"
+	"CREATE TABLE IF NOT EXISTS `Vehicles` (IndexID INTEGER, CarModel INTEGER, CarColor1 INTEGER, "
+	"CarColor2 INTEGER, CarPaintJob INTEGER, CarSpawnX REAL, CarSpawnY REAL, CarSpawnZ REAL, "
+	"CarSpawnFA REAL, CarComponents TEXT, CarObjectRef TEXT, COX TEXT, COY TEXT, COZ TEXT, "
+	"CORX TEXT, CORY TEXT, CORZ TEXT, CarSiren INTEGER);"
+	"CREATE TABLE IF NOT EXISTS `Settings` (Version INTEGER DEFAULT 0, LastTime INTEGER DEFAULT 0, "
+	"Author TEXT DEFAULT 'Creator', SpawnX REAL DEFAULT 0.0, SpawnY REAL DEFAULT 0.0, "
+	"SpawnZ REAL DEFAULT 0.0, Interior INTEGER DEFAULT -1, VirtualWorld INTEGER DEFAULT -1);";
+
+// SQLitei's DB::CompressArray, byte for byte (the inverse of decompressArray):
+// a 4 byte length with bit 7 set in each byte, then each value in one byte
+// (10xxxxxx, 11xxxxxx negative) or in 6 bit groups from the top, 01xxxxxx,
+// the last one 11xxxxxx. Zero bytes pad it to whole cells. No byte before the
+// padding is 0: Texture Studio reads it back as a string.
+std::string
+compressArray(const int32 *values, int count)
+{
+	std::string out(4, '\0');
+	for(int i = 0; i < count; i++){
+		int32 v = values[i];
+		if(v >= -63 && v <= 63){
+			out += (char)(v < 0 ? 0xC0 | -v : 0x80 | v);
+			continue;
+		}
+		uint32 u = (uint32)v;
+		int bits = 0;	// DB::FindMSB + 1
+		while(bits < 32 && (u >> bits) != 0)
+			bits++;
+		int shift = bits % 6;
+		if(shift)
+			out += (char)(0x40 | ((u >> (bits - shift)) & ((1u << shift) - 1)));
+		shift = bits - shift;
+		while((shift -= 6) >= 0)
+			out += (char)(0x40 | ((u >> shift) & 0x3F));
+		out.back() = (char)((uint8)out.back() | 0xC0);
+	}
+	size_t n = out.size();
+	out[0] = (char)(0x80 | ((n >> 21) & 0x7F));
+	out[1] = (char)(0x80 | ((n >> 14) & 0x7F));
+	out[2] = (char)(0x80 | ((n >> 7) & 0x7F));
+	out[3] = (char)(0x80 | (n & 0x7F));
+	while(out.size() % 4)
+		out += '\0';
+	return out;
+}
+
+int32
+tstudioColor(const rw::RGBA &c)
+{
+	return (int32)((uint32)c.alpha << 24 | (uint32)c.red << 16 | (uint32)c.green << 8 | c.blue);
+}
+
+std::string
+lowercase(const char *s)
+{
+	std::string out = s ? s : "";
+	for(char &c : out)
+		c = (char)tolower((unsigned char)c);
+	return out;
+}
+
+// Text as Texture Studio keeps it: Windows-1252, a line break as the two
+// characters \n (its FixText turns them back), at most `limit` bytes.
+std::string
+tstudioText(const char *utf8, size_t limit, bool *cut)
+{
+	std::string text = Utf8ToCp1252(utf8 ? utf8 : "");
+	std::string out;
+	for(char c : text){
+		if(c == '\r')
+			continue;
+		if(c == '\n')
+			out += "\\n";
+		else
+			out += c;
+	}
+	if(out.size() > limit){
+		out.resize(limit);
+		// Not half an escape at the end.
+		if(!out.empty() && out.back() == '\\')
+			out.pop_back();
+		*cut = true;
+	}
+	return out;
+}
+
+// Group names as Texture Studio's numbers: "Group 5" (how imports name
+// them) stays 5, other names take the free numbers from 1 in order.
+class GroupNumbers
+{
+public:
+	void reserve(const char *name) {
+		int n = fixed(name);
+		if(n > 0)
+			used[n] = true;
+	}
+	int number(const char *name, bool *overflow) {
+		if(name == nil || name[0] == '\0')
+			return 0;
+		int n = fixed(name);
+		if(n > 0)
+			return n;
+		std::map<std::string, int>::iterator it = given.find(name);
+		if(it != given.end())
+			return it->second;
+		while(next <= TSTUDIO_MAX_GROUP && used[next])
+			next++;
+		if(next > TSTUDIO_MAX_GROUP){
+			*overflow = true;
+			return 0;
+		}
+		used[next] = true;
+		given[name] = next;
+		return next++;
+	}
+private:
+	bool used[TSTUDIO_MAX_GROUP + 1] = {};
+	std::map<std::string, int> given;
+	int next = 1;
+	static int fixed(const char *name) {
+		int n;
+		char end;
+		if(name && sscanf(name, "Group %d%c", &n, &end) == 1 && n >= 1 && n <= TSTUDIO_MAX_GROUP)
+			return n;
+		return 0;
+	}
+};
+
+class Statement
+{
+public:
+	Statement(sqlite3 *db, const char *sql) { sqlite3_prepare_v2(db, sql, -1, &stmt, nil); }
+	~Statement() { sqlite3_finalize(stmt); }
+	bool ok() const { return stmt != nil; }
+	void integer(int i, int64 v) { sqlite3_bind_int64(stmt, i, v); }
+	void real(int i, double v) { sqlite3_bind_double(stmt, i, v); }
+	void text(int i, const std::string &v) { sqlite3_bind_text(stmt, i, v.c_str(), (int)v.size(), SQLITE_TRANSIENT); }
+	void blob(int i, const std::string &v) { sqlite3_bind_blob(stmt, i, v.data(), (int)v.size(), SQLITE_TRANSIENT); }
+	bool run() {
+		bool done = sqlite3_step(stmt) == SQLITE_DONE;
+		sqlite3_reset(stmt);
+		sqlite3_clear_bindings(stmt);
+		return done;
+	}
+private:
+	sqlite3_stmt *stmt = nil;
+};
+
+struct TStudioRemoval { int model; float x, y, z, range; };
+
+}	// namespace
+
+int
+ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport *reportOut)
+{
+	TStudioExportReport report = TStudioExportReport();
+	if(reportOut)
+		*reportOut = report;
+	error.clear();
+	if(path == nil || path[0] == '\0'){
+		error = "no file name";
+		return -1;
+	}
+	if(!isSA()){
+		error = "Texture Studio maps are only for GTA San Andreas";
+		return -1;
+	}
+	if(!EnsureParentDirectoriesForPath(path)){
+		error = std::string("could not create the folder: ") + strerror(errno);
+		return -1;
+	}
+	// The recording player moves elements without marking them; put them back first.
+	RecPlayerStopAll();
+	NpcPreviewStopAll();
+
+	// Texture Studio's texture numbers: the first entry for a texture wins.
+	int numTextures;
+	const TStudioTexture *textures = TStudioTextureList(&numTextures, &report.textureList);
+	std::map<std::string, int> textureIndex;
+	for(int t = 1; t < numTextures; t++){
+		char key[32];
+		snprintf(key, sizeof(key), "%d|", textures[t].model);
+		textureIndex.insert(std::make_pair(key + lowercase(textures[t].txd) + "|" + lowercase(textures[t].texture), t));
+	}
+
+	std::vector<ObjectInst*> insts;
+	CollectPawnExportInstances(insts);
+	std::vector<ObjectInst*> objects, vehicles;
+	std::vector<TStudioRemoval> removals;
+	for(const PawnAreaRemoval &r : GetPawnAreaRemovals())
+		removals.push_back({ -1, r.x, r.y, r.z, r.radius });
+	GroupNumbers groups;
+	for(ObjectInst *inst : insts){
+		if(inst->m_isVehicle){
+			vehicles.push_back(inst);
+			continue;
+		}
+		if(IsPlayerAttachedObject(inst) || GetSampElementKind(inst) != SAMP_ELEMENT_OBJECT){
+			report.otherElements++;
+			continue;
+		}
+		// A changed or deleted GTA building: removed, and placed again unless deleted.
+		if(IsPawnWorldObject(inst)){
+			if(!(inst->m_isDeleted && InsidePawnAreaRemoval(inst)))
+				removals.push_back({ inst->m_objectId, inst->m_origTranslation.x,
+					inst->m_origTranslation.y, inst->m_origTranslation.z, 0.25f });
+			if(inst->m_isDeleted)
+				continue;
+		}
+		objects.push_back(inst);
+		groups.reserve(GetObjectPawnProperties(inst)->group);
+	}
+	if((int)objects.size() > TSTUDIO_MAX_OBJECTS){
+		report.overLimit += (int)objects.size() - TSTUDIO_MAX_OBJECTS;
+		objects.resize(TSTUDIO_MAX_OBJECTS);
+	}
+	if((int)vehicles.size() > TSTUDIO_MAX_CARS){
+		report.overLimit += (int)vehicles.size() - TSTUDIO_MAX_CARS;
+		vehicles.resize(TSTUDIO_MAX_CARS);
+	}
+	if((int)removals.size() > TSTUDIO_MAX_REMOVALS){
+		report.overLimit += (int)removals.size() - TSTUDIO_MAX_REMOVALS;
+		removals.resize(TSTUDIO_MAX_REMOVALS);
+	}
+
+	// Texture Studio has one world and interior for the whole map.
+	int world = -1, interior = -1;
+	if(!objects.empty()){
+		world = GetObjectPawnProperties(objects[0])->virtualWorld;
+		interior = GetPawnStreamerInterior(objects[0]);
+		bool mixed = false;
+		for(ObjectInst *inst : objects)
+			if(GetObjectPawnProperties(inst)->virtualWorld != world ||
+			   GetPawnStreamerInterior(inst) != interior)
+				mixed = true;
+		if(mixed){
+			for(ObjectInst *inst : objects)
+				if(GetObjectPawnProperties(inst)->virtualWorld != -1 || GetPawnStreamerInterior(inst) != -1)
+					report.mixedWorlds++;
+			world = interior = -1;
+		}
+	}
+
+	std::string tmp = std::string(path) + ".tmp";
+	remove(tmp.c_str());
+	sqlite3 *db = nil;
+	if(sqlite3_open_v2(tmp.c_str(), &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) != SQLITE_OK){
+		error = std::string("could not create the file: ") + (db ? sqlite3_errmsg(db) : "out of memory");
+		sqlite3_close(db);
+		remove(tmp.c_str());
+		return -1;
+	}
+	auto fail = [&](const char *what){
+		error = std::string(what) + ": " + sqlite3_errmsg(db);
+		sqlite3_close(db);
+		remove(tmp.c_str());
+		return -1;
+	};
+	if(sqlite3_exec(db, "PRAGMA journal_mode=MEMORY;", nil, nil, nil) != SQLITE_OK ||
+	   sqlite3_exec(db, tstudioSchema, nil, nil, nil) != SQLITE_OK ||
+	   sqlite3_exec(db, "BEGIN;", nil, nil, nil) != SQLITE_OK)
+		return fail("could not make the tables");
+
+	{
+		Statement insert(db, "INSERT INTO `Objects` VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+		if(!insert.ok())
+			return fail("could not write objects");
+		for(size_t k = 0; k < objects.size(); k++){
+			ObjectInst *inst = objects[k];
+			const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
+			if(properties->attachParent != PAWN_ATTACH_NONE)
+				report.attachments++;
+			if(properties->moveEnabled)
+				report.movingObjects++;
+			double rx, ry, rz;
+			GetPawnExportRotation(inst, &rx, &ry, &rz);
+			int32 texture[TSTUDIO_MAX_MATERIALS] = {}, color[TSTUDIO_MAX_MATERIALS] = {};
+			const ObjectMaterialOverride *text = nil;
+			for(int slot = 0; slot < MAX_PAWN_MATERIALS && slot < TSTUDIO_MAX_MATERIALS; slot++){
+				const ObjectMaterialOverride *m = GetObjectMaterialOverride(inst, slot);
+				if(m == nil)
+					continue;
+				// Only one call per slot survives in game, and text wins.
+				if(m->textEnabled){
+					if(m->text[0] == '\0')
+						continue;
+					if(slot == 0)
+						text = m;
+					else
+						report.otherTextSlots++;
+					continue;
+				}
+				if(!m->active)
+					continue;
+				if(m->hasTexture){
+					char key[32];
+					snprintf(key, sizeof(key), "%d|", PawnModelId(m->sourceModel));
+					std::map<std::string, int>::iterator it =
+						textureIndex.find(key + lowercase(m->txdName) + "|" + lowercase(m->textureName));
+					if(it == textureIndex.end()){
+						report.unknownTextures++;
+						continue;
+					}
+					texture[slot] = it->second;
+				}
+				color[slot] = tstudioColor(m->color);
+			}
+			// Texture Studio's defaults for an object without text.
+			int face = 0, size = 9, bold = 1, alignment = 1, fontSize = 24;
+			int32 fontColor = (int32)0xFFFFFFFF, backColor = 0;
+			std::string objectText;
+			if(text){
+				int fonts = (int)(sizeof(tstudioFonts)/sizeof(tstudioFonts[0]));
+				face = -1;
+				for(int f = 0; f < fonts && face < 0; f++)
+					if(rw::strcmp_ci(tstudioFonts[f], text->font[0] ? text->font : "Arial") == 0)
+						face = f;
+				if(face < 0){
+					face = 0;
+					report.unknownFonts++;
+				}
+				// FontSizes[]: OBJECT_MATERIAL_SIZE_32x32 (10) .. 512x512 (140)
+				size = text->materialSize / 10 - 1;
+				size = size < 0 ? 0 : size > 13 ? 13 : size;
+				bold = text->bold ? 1 : 0;
+				fontColor = tstudioColor(text->textColor);
+				backColor = tstudioColor(text->backgroundColor);
+				alignment = text->alignment;
+				fontSize = text->fontSize;
+				bool cut = false;
+				objectText = tstudioText(text->text, TSTUDIO_TEXT_LEN, &cut);
+				if(cut)
+					report.cutTexts++;
+			}
+			bool overflow = false, cut = false;
+			int group = groups.number(properties->group, &overflow);
+			if(overflow)
+				report.overLimit++;
+			std::string note = tstudioText(properties->comment, TSTUDIO_NOTE_LEN, &cut);
+			if(cut)
+				report.cutTexts++;
+
+			insert.integer(1, (int64)k);
+			insert.integer(2, PawnModelId(inst->m_objectId));
+			insert.real(3, inst->m_translation.x);
+			insert.real(4, inst->m_translation.y);
+			insert.real(5, inst->m_translation.z);
+			insert.real(6, rx);
+			insert.real(7, ry);
+			insert.real(8, rz);
+			insert.blob(9, compressArray(texture, TSTUDIO_MAX_MATERIALS));
+			insert.blob(10, compressArray(color, TSTUDIO_MAX_MATERIALS));
+			insert.integer(11, text ? 1 : 0);
+			insert.integer(12, face);
+			insert.integer(13, size);
+			insert.integer(14, bold);
+			insert.integer(15, fontColor);
+			insert.integer(16, backColor);
+			insert.integer(17, alignment);
+			insert.integer(18, fontSize);
+			insert.text(19, objectText);
+			insert.integer(20, group);
+			insert.text(21, note);
+			insert.real(22, properties->drawDistance > 0.0f ? properties->drawDistance : 300.0);
+			if(!insert.run())
+				return fail("could not write objects");
+			report.objects++;
+		}
+	}
+	{
+		Statement insert(db, "INSERT INTO `RemovedBuildings` VALUES(?,?,?,?,?)");
+		if(!insert.ok())
+			return fail("could not write removed buildings");
+		for(const TStudioRemoval &r : removals){
+			insert.integer(1, r.model);
+			insert.real(2, r.x);
+			insert.real(3, r.y);
+			insert.real(4, r.z);
+			insert.real(5, r.range);
+			if(!insert.run())
+				return fail("could not write removed buildings");
+			report.removals++;
+		}
+	}
+	{
+		Statement insert(db, "INSERT INTO `Vehicles` VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+		if(!insert.ok())
+			return fail("could not write vehicles");
+		// No attached objects (Texture Studio's -1), and their offsets.
+		int32 noObjects[TSTUDIO_CAR_OBJECTS], zeros[TSTUDIO_CAR_OBJECTS] = {};
+		for(int i = 0; i < TSTUDIO_CAR_OBJECTS; i++)
+			noObjects[i] = -1;
+		std::string objectRefs = compressArray(noObjects, TSTUDIO_CAR_OBJECTS);
+		std::string offsets = compressArray(zeros, TSTUDIO_CAR_OBJECTS);
+		for(size_t k = 0; k < vehicles.size(); k++){
+			ObjectInst *inst = vehicles[k];
+			double rx, ry, rz;
+			GetPawnExportRotation(inst, &rx, &ry, &rz);
+			// A train's angle only says which way it runs (over 180 or not).
+			if(IsTrainEngineModel(inst->m_objectId))
+				rz = TrainExportAngle((float)rz);
+			int32 components[TSTUDIO_CAR_COMPONENTS];
+			for(int slot = 0; slot < TSTUDIO_CAR_COMPONENTS; slot++)
+				components[slot] = slot < VEHICLE_MOD_SLOTS ? inst->m_vehicleMods[slot] : 0;
+			insert.integer(1, (int64)k);
+			insert.integer(2, inst->m_objectId);
+			insert.integer(3, inst->m_vehicleColor1);
+			insert.integer(4, inst->m_vehicleColor2);
+			// Texture Studio's "no paintjob" is 3, as ChangeVehiclePaintjob takes it.
+			insert.integer(5, inst->m_vehiclePaintjob > 0 ? inst->m_vehiclePaintjob - 1 : 3);
+			insert.real(6, inst->m_translation.x);
+			insert.real(7, inst->m_translation.y);
+			insert.real(8, inst->m_translation.z);
+			insert.real(9, rz);
+			insert.blob(10, compressArray(components, TSTUDIO_CAR_COMPONENTS));
+			insert.blob(11, objectRefs);
+			for(int c = 12; c <= 17; c++)
+				insert.blob(c, offsets);
+			insert.integer(18, 0);
+			if(!insert.run())
+				return fail("could not write vehicles");
+			report.vehicles++;
+		}
+	}
+	{
+		Statement insert(db, "INSERT INTO `Settings` VALUES(?,?,?,?,?,?,?,?)");
+		if(!insert.ok())
+			return fail("could not write the settings");
+		rw::V3d spawn = { 0.0f, 0.0f, 0.0f };
+		if(!objects.empty())
+			spawn = objects[0]->m_translation;
+		insert.integer(1, TSTUDIO_VERSION);
+		insert.integer(2, (int64)time(nil));
+		insert.text(3, "Haumea");
+		insert.real(4, spawn.x);
+		insert.real(5, spawn.y);
+		insert.real(6, spawn.z);
+		insert.integer(7, interior);
+		insert.integer(8, world);
+		if(!insert.run())
+			return fail("could not write the settings");
+	}
+	if(sqlite3_exec(db, "COMMIT;", nil, nil, nil) != SQLITE_OK)
+		return fail("could not finish the file");
+	if(sqlite3_close(db) != SQLITE_OK){
+		error = "could not close the file";
+		remove(tmp.c_str());
+		return -1;
+	}
+	if(!ReplaceFileWith(tmp.c_str(), path)){
+		error = std::string("could not replace ") + path;
+		remove(tmp.c_str());
+		return -1;
+	}
+	log("ExportTextureStudioMap: wrote %d object(s), %d vehicle(s), %d removal(s) to %s\n",
+		report.objects, report.vehicles, report.removals, path);
+	if(reportOut)
+		*reportOut = report;
+	return report.objects;
 }

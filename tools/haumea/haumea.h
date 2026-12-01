@@ -1072,6 +1072,28 @@ int ImportPawnSource(const std::string &source, const char *path, int *numSkippe
 // Texture Studio maps (SavedMaps/*.db), converted to Pawn calls and imported.
 bool BuildTextureStudioPawn(const char *path, std::string &source, std::string &error);
 int ImportTextureStudioMap(const char *path, int *numSkipped = nil);
+// The whole map as a Texture Studio map (.db), for its /loadmap. What
+// Texture Studio has no place for is left out and counted here.
+struct TStudioExportReport
+{
+	int objects, vehicles, removals;
+	int unknownTextures;	// textures missing from Texture Studio's texture list
+	int otherTextSlots;	// material text not on slot 0 (Texture Studio has one, on slot 0)
+	int unknownFonts;	// fonts Texture Studio doesn't offer (written as Arial)
+	int cutTexts;	// text or notes longer than Texture Studio keeps
+	int otherElements;	// pickups, labels, actors, NPCs, zones, ... (not objects or vehicles)
+	int attachments;	// attached objects, written where they stand
+	int movingObjects;	// moves and gates, written where they start
+	int overLimit;	// past Texture Studio's object, vehicle or removal limits
+	int mixedWorlds;	// objects not in the world/interior written to the map's Settings
+	std::string textureList;	// "bundled" or the alltextures.pwn the indices come from
+};
+int ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport *report = nil);
+// Helpers the exporters share with the Pawn writer (objectinst.cpp).
+void CollectPawnExportInstances(std::vector<ObjectInst*> &out, int *numSkipped = nil);
+void GetPawnExportRotation(const ObjectInst *inst, double *rx, double *ry, double *rz);
+int GetPawnStreamerInterior(const ObjectInst *inst);
+bool ReplaceFileWith(const char *src, const char *dst);	// moves src over dst
 // What the last ImportPawnCode call did, for explaining skipped content.
 struct PawnImportReport
 {
