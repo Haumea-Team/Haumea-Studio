@@ -17169,7 +17169,8 @@ gui(void)
 			// Developer check: --pawn-roundtrip <in.pwn> <out.pwn> [<in> <out>...]
 			// opens each map in turn, saves it to its other file and quits, so
 			// a test loads the game once for many maps. A later pair may read
-			// what an earlier one wrote.
+			// what an earlier one wrote. An output ending in .db is written as
+			// a Texture Studio map.
 			// --open <map.pwn> opens that map instead of the last one.
 			const char *roundtripIn = nil, *openPath = nil;
 			std::vector<std::pair<const char*, const char*>> roundtrips;
@@ -17294,6 +17295,21 @@ gui(void)
 			else if(roundtripIn){
 				for(auto &roundtrip : roundtrips){
 					bool opened = openPawnMap(roundtrip.first);
+					if(isTextureStudioMap(roundtrip.second)){
+						// A .db output is a Texture Studio map (File > Export).
+						std::string error;
+						TStudioExportReport report;
+						int written = opened ? ExportTextureStudioMap(roundtrip.second, error, &report) : -1;
+						printf("tstudio-export: %s -> %s: %d object(s), %d vehicle(s), %d removal(s); "
+							"left out: %d texture(s), %d text slot(s), %d other element(s), %d over limits; "
+							"%d unknown font(s), %d cut text(s), %d mixed world(s); list %s%s%s\n",
+							roundtrip.first, roundtrip.second, written, report.vehicles, report.removals,
+							report.unknownTextures, report.otherTextSlots, report.otherElements, report.overLimit,
+							report.unknownFonts, report.cutTexts, report.mixedWorlds, report.textureList.c_str(),
+							error.empty() ? "" : "; ", error.c_str());
+						fflush(stdout);
+						continue;
+					}
 					int skipped = 0;
 					int saved = opened ? ExportPawnCode(roundtrip.second,
 						(PawnCodeFormat)gPawnSaveFormat, false, &skipped) : -1;
