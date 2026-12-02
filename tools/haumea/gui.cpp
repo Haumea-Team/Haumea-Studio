@@ -1481,10 +1481,18 @@ logLevel(const std::string &text)
 		"unable to", "permission denied", "not found",
 		// The pt-BR interface's toasts.
 		"erro", "falh", "não foi possível", "não pôde", "não é possível", "não dá" };
+	// At the start of a word only: "erro" is in fosterroads_sfse, a texture
+	// dictionary that loads fine.
+	auto has = [&low](const char *word){
+		for(size_t at = low.find(word); at != std::string::npos; at = low.find(word, at + 1))
+			if(at == 0 || !(isalnum((unsigned char)low[at-1]) || low[at-1] == '_'))
+				return true;
+		return false;
+	};
 	for(const char *e : errors)
-		if(low.find(e) != std::string::npos)
+		if(has(e))
 			return LOG_ERROR;
-	if(low.find("warning") != std::string::npos || low.find("missing") != std::string::npos)
+	if(has("warning") || has("missing"))
 		return LOG_WARNING;
 	return LOG_INFO;
 }
@@ -10049,8 +10057,10 @@ uiEditorWindow(void)
 
 		if(gEditorHighlightMatches)
 			for(size_t i = 0; i < gEditorFilteredInstances.size(); i++)
-				if(!gEditorFilteredInstances[i]->m_isDeleted)
+				if(!gEditorFilteredInstances[i]->m_isDeleted){
 					gEditorFilteredInstances[i]->m_highlight = HIGHLIGHT_FILTER;
+					MarkInstTouched(gEditorFilteredInstances[i]);
+				}
 
 		ImGuiListClipper clipper;
 		clipper.Begin((int)gEditorFilteredInstances.size());
@@ -10088,8 +10098,10 @@ uiEditorWindow(void)
 				if(numPops)
 					ImGui::PopStyleColor(numPops);
 				if(!inst->m_isDeleted){
-					if(ImGui::IsItemHovered())
+					if(ImGui::IsItemHovered()){
 						inst->m_highlight = HIGHLIGHT_HOVER;
+						MarkInstTouched(inst);
+					}
 				}
 			}
 		}
@@ -15228,15 +15240,11 @@ uiDrawSampElementOverlays(void)
 	rw::V3d cam = TheCamera.m_position;
 	int classIndex = 0;
 	// Classes are numbered in creation order, as AddPlayerClass returns them.
-	std::vector<ObjectInst*> elements;
-	for(CPtrNode *p = instances.first; p; p = p->next){
-		ObjectInst *inst = (ObjectInst*)p->item;
-		if(!inst->m_isDeleted && GetSampElementKind(inst) != SAMP_ELEMENT_OBJECT)
+	static std::vector<ObjectInst*> elements;
+	elements.clear();
+	for(ObjectInst *inst : GetSampElementInsts())
+		if(!inst->m_isDeleted)
 			elements.push_back(inst);
-	}
-	std::sort(elements.begin(), elements.end(), [](const ObjectInst *a, const ObjectInst *b){
-		return a->m_id < b->m_id;
-	});
 	// Radar art makes hundreds of zones: then only selected ones get a tag.
 	int numZones = 0;
 	for(size_t i = 0; i < elements.size(); i++)
@@ -15460,8 +15468,7 @@ uiDrawNpcPaths(void)
 			RenderLine(mid, sub(back, side), color, color);
 		}
 	}
-	for(CPtrNode *p = instances.first; p; p = p->next){
-		ObjectInst *inst = (ObjectInst*)p->item;
+	for(ObjectInst *inst : GetSampElementInsts()){
 		const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
 		if(inst->m_isDeleted || properties->elementKind != SAMP_ELEMENT_NPC || !properties->pathName[0])
 			continue;
@@ -16509,6 +16516,7 @@ uiDiffWindow(void)
 
 		if(ImGui::IsItemHovered()){
 			inst->m_highlight = HIGHLIGHT_HOVER;
+			MarkInstTouched(inst);
 			if(ImGui::IsMouseDoubleClicked(0))
 				inst->JumpTo();
 		}

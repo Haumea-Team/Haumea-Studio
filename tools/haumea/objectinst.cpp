@@ -38,6 +38,8 @@
 #endif
 #include <unordered_map>
 #include <unordered_set>
+static void RemoveInstsFromSectors(const std::unordered_set<ObjectInst*> &insts);	// one pass over the sectors
+static std::unordered_map<int32, ObjectInst*> instancesById;	// GetInstanceByID; every instance made, retired ones too
 #include <utility>
 #include <vector>
 
@@ -1191,7 +1193,10 @@ getMaterialTextTexture(const ObjectMaterialOverride &material)
 		}else
 			i++;
 	}
-	if(generatedMaterialTextures.size() >= 128)
+	// Every distinct text (its string, font, size, colours) is one texture, kept while any object
+	// in the map uses it. Big imported maps reach several hundred (RoadLife's LV: 583), and every
+	// text past the cap rendered blank, background and all.
+	if(generatedMaterialTextures.size() >= 2048)
 		return nil;
 
 	rw::Texture *texture = createMaterialTextTexture(material);
@@ -1564,6 +1569,9 @@ static void updateRwFrameForInst(ObjectInst *inst);
  */
 
 static bool gAttachmentListDirty = true;
+// Bumped where an instance is added or its properties (its element kind)
+// change, as gAttachmentListDirty is: GetSampElementInsts rebuilds on it.
+static uint32 gElementListGeneration = 1;
 static bool gAttachmentWorkspaceActive;
 static bool gAttachmentWorkspaceSelectionPending;	// retarget an open workspace to the new selection
 static bool gAttachmentWorkspaceVoid;
@@ -2177,6 +2185,7 @@ SetObjectPawnProperties(ObjectInst *inst, const ObjectPawnProperties &properties
 		setInstanceElementModel(inst, GetSampElementDisplayModel(normalized.elementKind,
 			normalized.elementModel));
 	gAttachmentListDirty = true;
+	gElementListGeneration++;
 	if(recordUndo)
 		UndoRecordProperties(inst, old);
 	StampChangeSeq(inst);
@@ -2255,8 +2264,26 @@ void
 UpdateNpcVehicleSeats(void)
 {
 	static std::unordered_set<int32> seated;
-	for(CPtrNode *p = instances.first; p; p = p->next){
-		ObjectInst *npc = (ObjectInst*)p->item;
+	// The NPCs, found again when an instance is added or an edit is made, and
+	// every 30 frames in case a change didn't say so; not every instance of the
+	// world and the map walked each frame.
+	static std::vector<ObjectInst*> npcs;
+	static size_t listedCount = (size_t)-1;
+	static uint32 listedSeq;
+	static int framesListed;
+	if(instancesById.size() != listedCount || GetLatestChangeSeq() != listedSeq || ++framesListed >= 30){
+		npcs.clear();
+		for(CPtrNode *p = instances.first; p; p = p->next){
+			ObjectInst *inst = (ObjectInst*)p->item;
+			if(!inst->m_isVehicle && inst->m_pawnProperties &&
+			   inst->m_pawnProperties->elementKind == SAMP_ELEMENT_NPC)
+				npcs.push_back(inst);
+		}
+		listedCount = instancesById.size();
+		listedSeq = GetLatestChangeSeq();
+		framesListed = 0;
+	}
+	for(ObjectInst *npc : npcs){
 		if(npc->m_isVehicle || npc->m_isDeleted || npc->m_pawnProperties == nil ||
 		   npc->m_pawnProperties->elementKind != SAMP_ELEMENT_NPC)
 			continue;
@@ -3379,7 +3406,26 @@ ResetPawnMap(void)
 		}
 		inst->m_isDirty = false;
 	}
+	// The old map's elements, deleted above with no undo left to bring them
+	// back, leave the instance list and the sectors: every frame walks those,
+	// and each map opened added its whole object count again (six opens of a
+	// 15000-object map took an empty map to 7 fps). They stay allocated and
+	// found by id, so whatever still holds one sees a deleted instance.
+	static CPtrList retired;
+	std::unordered_set<ObjectInst*> leaving;
+	CPtrNode *next;
+	for(CPtrNode *p = instances.first; p; p = next){
+		next = p->next;
+		ObjectInst *inst = (ObjectInst*)p->item;
+		if(!inst->m_isDeleted || IsPawnWorldObject(inst))
+			continue;
+		leaving.insert(inst);
+		instances.RemoveNode(p);
+		retired.InsertNode(p);
+	}
+	RemoveInstsFromSectors(leaving);
 	gAttachmentListDirty = true;
+	gElementListGeneration++;
 	ResetUndoHistory();
 	return changed;
 }
@@ -3568,6 +3614,29 @@ GetSampElementKind(const ObjectInst *inst)
 	if(inst == nil || inst->m_isVehicle)
 		return SAMP_ELEMENT_OBJECT;
 	return GetObjectPawnProperties(inst)->elementKind;
+}
+
+const std::vector<ObjectInst*>&
+GetSampElementInsts(void)
+{
+	// Instances are never freed, so the cached pointers stay valid. Deleted
+	// ones stay listed (an undo brings them back without a rebuild); callers
+	// skip them.
+	static std::vector<ObjectInst*> elements;
+	static uint32 listedGeneration;
+	if(listedGeneration != gElementListGeneration){
+		elements.clear();
+		for(CPtrNode *p = instances.first; p; p = p->next){
+			ObjectInst *inst = (ObjectInst*)p->item;
+			if(GetSampElementKind(inst) != SAMP_ELEMENT_OBJECT)
+				elements.push_back(inst);
+		}
+		std::sort(elements.begin(), elements.end(), [](const ObjectInst *a, const ObjectInst *b){
+			return a->m_id < b->m_id;
+		});
+		listedGeneration = gElementListGeneration;
+	}
+	return elements;
 }
 
 int
@@ -7056,7 +7125,6 @@ redoStep(void)
 }
 
 // Instances are never taken out of the list, so ids map to them for good.
-static std::unordered_map<int32, ObjectInst*> instancesById;
 
 ObjectInst*
 GetInstanceByID(int32 id)
@@ -7078,6 +7146,7 @@ AddInstance(void)
 	inst->m_binInstIndex = -1;
 	instances.InsertItem(inst);
 	gAttachmentListDirty = true;
+	gElementListGeneration++;
 	return inst;
 }
 
@@ -13650,6 +13719,32 @@ removeFromList(CPtrList *list, ObjectInst *inst)
 		if(p->item == inst)
 			list->DeleteNode(p);
 	}
+}
+
+static void
+RemoveInstsFromSectors(const std::unordered_set<ObjectInst*> &insts)
+{
+	if(insts.empty())
+		return;
+	auto strip = [&insts](CPtrList *list){
+		CPtrNode *next;
+		for(CPtrNode *p = list->first; p; p = next){
+			next = p->next;
+			if(insts.count((ObjectInst*)p->item))
+				list->DeleteNode(p);
+		}
+	};
+	Sector *all[] = { &outOfBoundsSector };
+	for(Sector *s : all){
+		strip(&s->buildings); strip(&s->buildings_overlap);
+		strip(&s->bigbuildings); strip(&s->bigbuildings_overlap);
+	}
+	for(int y = 0; y < numSectorsY; y++)
+		for(int x = 0; x < numSectorsX; x++){
+			Sector *s = GetSector(x, y);
+			strip(&s->buildings); strip(&s->buildings_overlap);
+			strip(&s->bigbuildings); strip(&s->bigbuildings_overlap);
+		}
 }
 
 void

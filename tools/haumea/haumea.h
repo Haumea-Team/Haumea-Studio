@@ -1320,6 +1320,9 @@ int GetSpawnElementKind(void);
 int GetSampElementProxyModel(int kind);
 const char *GetSampElementKindName(int kind);
 int GetSampElementKind(const ObjectInst *inst);
+// The instances that are SA-MP elements (not plain objects), by id; deleted
+// ones too, so skip those. Not to be kept across frames.
+const std::vector<ObjectInst*> &GetSampElementInsts(void);
 // The model that draws an element's model or skin.
 int GetSampElementDisplayModel(int kind, int elementModel);
 // Defaults for a new element of this kind (keeps name, group and comment).
@@ -2075,6 +2078,13 @@ void MakeLeedsPipe(void);
 void RegisterPipes(void);
 void RenderInit(void);
 void BuildRenderList(void);
+// After setting an instance's m_highlight or m_numChildrenRendered, so
+// BuildRenderList resets it (it resets only the marked ones, renderer.cpp).
+void MarkInstTouched(ObjectInst *inst);
+// The instances BuildRenderList's sector scan saw this frame: what is in view.
+const std::vector<ObjectInst*> &GetScannedInsts(void);
+// The instances in the sectors within radius of centre (each once, deleted ones too).
+void GetInstsNear(rw::V3d centre, float radius, std::vector<ObjectInst*> &out);
 void RenderOpaque(void);
 void RenderTransparent(void);
 void RenderEverything(void);
