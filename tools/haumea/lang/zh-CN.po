@@ -3041,9 +3041,6 @@ msgstr "导出 Pawn 代码"
 msgid "Export TXD"
 msgstr "导出 TXD"
 
-msgid "Export needs a selection."
-msgstr "导出需要先选中物体。"
-
 msgid "Export open.mp Pawn object code"
 msgstr "导出 open.mp Pawn 物体代码"
 
@@ -11429,3 +11426,85 @@ msgstr "正在下载 streamer 插件..."
 
 msgid "a server download is running; try again when it finishes"
 msgstr "服务器正在下载；下载完成后再试"
+
+msgid "Selection as Pawn needs a selection."
+msgstr "“选中项导出为 Pawn”需要先选中物体。"
+
+msgid "Selection as Prefab needs a selection."
+msgstr "“选中项导出为预制件”需要先选中物体。"
+
+msgid "Map as Texture Studio .db..."
+msgstr "地图导出为 Texture Studio .db..."
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "将整张地图写成 Texture Studio 地图（.db），可用其 /loadmap 打开。"
+
+msgid "Export map elements to different formats."
+msgstr "将地图元素导出为其他格式。"
+
+msgid "Export Texture Studio Map"
+msgstr "导出 Texture Studio 地图"
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "将整张地图写成 Texture Studio 地图（.db）：包括物体、贴图、材质文字、分组、备注、载具和移除的建筑。把它放到 Texture Studio 的 scriptfiles/tstudio/SavedMaps 中，再用 /loadmap 打开。"
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "其他元素（拾取物、标签、角色等）不属于 Texture Studio 地图。"
+
+msgid "Where to save the .db file"
+msgstr "保存 .db 文件的位置"
+
+#, c-format
+msgid "Could not export %s: %s"
+msgstr "无法导出 %s：%s"
+
+#, c-format
+msgid "Exported %d object(s) to %s"
+msgstr "已导出 %d 个物体到 %s"
+
+#, c-format
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d 个物体，%d 辆载具，%d 个移除的建筑。"
+
+#, c-format
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "贴图编号来自 Texture Studio 的列表：%s"
+
+#, c-format
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "%d 个贴图未写入：不在 Texture Studio 的贴图列表中。"
+
+#, c-format
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "%d 个材质文字未写入：Texture Studio 只支持材质 0 上的文字。"
+
+#, c-format
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d 个文字使用了 Texture Studio 没有的字体；已改为 Arial。"
+
+#, c-format
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d 个文字或备注已按 Texture Studio 的长度截断。"
+
+#, c-format
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "%d 个其他元素未写入（拾取物、标签、角色等）。"
+
+#, c-format
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d 个附加物体按当前位置写入，不再附加。"
+
+#, c-format
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d 个移动物体或大门按起始位置写入。"
+
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "物体位于不同的世界或室内；地图按全部（-1）写入。"
+
+#, c-format
+msgid ""
+"%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n"
+"1000 removed buildings, 200 groups)."
+msgstr ""
+"%d 项超出 Texture Studio 的上限未写入（10000 个物体、1000 辆载具、\n"
+"1000 个移除的建筑、200 个分组）。"

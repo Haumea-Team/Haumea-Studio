@@ -1713,6 +1713,9 @@ static void uiExportPrefabPopup(void);
 static void uiImportPrefabPopup(void);
 static void uiExportPawnPopup(void);
 static void uiImportPawnPopup(void);
+static void uiExportTStudioPopup(void);
+static bool gOpenExportTStudio = false;
+static bool gShowExportTStudio = false;
 static void uiOpenReportWindow(void);
 static void uiCustomImportPopup(void);
 static void uiReloadGamePopup(void);
@@ -3974,16 +3977,26 @@ uiMainMenuItems(void)
 				ImGui::SetItemTooltip(_("Puts your DFF and TXD in the server's models folder; maps that use it register it\nin their own code. Players on the SA-MP 0.3.DL client download it. The game folder isn't touched."));
 				ImGui::EndMenu();
 			}
-			if(ImGui::BeginMenu(LI(ICON_FA_FILE_EXPORT, "Export"), selection.first != nil)){
-				if(ImGui::MenuItem(_("Selection as Pawn..."), nil, false, isSA()))
+			if(ImGui::BeginMenu(LI(ICON_FA_FILE_EXPORT, "Export"))){
+				bool haveSelection = selection.first != nil;
+				if(ImGui::MenuItem(_("Selection as Pawn..."), nil, false, isSA() && haveSelection))
 					gOpenExportPawn = true;
-				ImGui::SetItemTooltip(_("Writes the selection to a separate Pawn file, e.g. to paste into\nanother script. Save writes the whole map."));
-				if(ImGui::MenuItem(_("Selection as Prefab..."), ShortcutLabel(SC_EXPORT_PREFAB)))
+				if(haveSelection)
+					ImGui::SetItemTooltip(_("Writes the selection to a separate Pawn file, e.g. to paste into\nanother script. Save writes the whole map."));
+				else
+					ImGui::SetItemTooltip(_("Selection as Pawn needs a selection."));
+				if(ImGui::MenuItem(_("Selection as Prefab..."), ShortcutLabel(SC_EXPORT_PREFAB), false, haveSelection))
 					gOpenExportPrefab = true;
-				ImGui::SetItemTooltip(_("Saves the selection as a prefab file (.haumea) to place again or share."));
+				if(haveSelection)
+					ImGui::SetItemTooltip(_("Saves the selection as a prefab file (.haumea) to place again or share."));
+				else
+					ImGui::SetItemTooltip(_("Selection as Prefab needs a selection."));
+				if(ImGui::MenuItem(_("Map as Texture Studio .db..."), nil, false, isSA()))
+					gOpenExportTStudio = true;
+				ImGui::SetItemTooltip(_("Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."));
 				ImGui::EndMenu();
 			}
-			ImGui::SetItemTooltip(_("Export needs a selection."));
+			ImGui::SetItemTooltip(_("Export map elements to different formats."));
 			ImGui::Separator();
 			if(ImGui::MenuItem(TI(ICON_FA_PLAY, "Test in game"), ShortcutLabel(SC_TEST_IN_GAME), false, isSA() && !InPawnIdeMode())){
 				uiMapCheckBefore("testing");
@@ -4182,6 +4195,7 @@ uiMainmenu(void)
 	uiViewportObjectMenu();
 	uiExportPawnPopup();
 	uiImportPawnPopup();
+	uiExportTStudioPopup();
 	uiOpenReportWindow();
 	uiSaveSelectionPopup();
 	uiCustomImportPopup();
@@ -6634,6 +6648,104 @@ uiImportPawnPopup(void)
 		if(haveReport){
 			ImGui::Separator();
 			uiPawnImportReport(GetLastPawnImportReport());
+		}
+
+		EndEditorDialog();
+	}
+}
+
+// Where a Texture Studio map goes by default: Texture Studio's SavedMaps when
+// the server has it, else next to the map, named after it.
+static std::string
+defaultTStudioExportPath(void)
+{
+	std::string name = "map";
+	if(gPawnSavePath[0]){
+		name = pathFilename(gPawnSavePath);
+		size_t dot = name.find_last_of('.');
+		if(dot != std::string::npos && dot > 0)
+			name.resize(dot);
+	}
+	name += ".db";
+	const char *savedMaps = "scriptfiles/tstudio/SavedMaps";
+	std::string dir = WorkspaceDefaultDir(savedMaps);
+	if(dir.empty() || dir != WorkspacePath(savedMaps))
+		dir = mapDialogStartDir(gPawnSavePath);
+	return dir.empty() ? name : dir + "/" + name;
+}
+
+static void
+uiExportTStudioPopup(void)
+{
+	static char dbPath[1024] = "";
+	static bool haveReport;
+	static TStudioExportReport report;
+
+	if(gOpenExportTStudio){
+		gShowExportTStudio = true;
+		gOpenExportTStudio = false;
+		std::string suggested = defaultTStudioExportPath();
+		strncpy(dbPath, suggested.c_str(), sizeof(dbPath)-1);
+		dbPath[sizeof(dbPath)-1] = '\0';
+		haveReport = false;
+		ImGui::SetNextWindowFocus();
+	}
+
+	if(BeginEditorDialog(L("Export Texture Studio Map"), &gShowExportTStudio)){
+		ImGui::TextWrapped(_("Writes the whole map as a Texture Studio map (.db): its objects, textures, "
+			"material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's "
+			"scriptfiles/tstudio/SavedMaps and open it there with /loadmap."));
+		ImGui::TextDisabled(_("Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."));
+		ImGui::Spacing();
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 24.0f);
+		ImGui::InputTextWithHint("##tstudio_path", _("Where to save the .db file"), dbPath, sizeof(dbPath));
+		ImGui::SameLine();
+		if(ImGui::Button(_("Browse..."))){
+			char picked[1024];
+			if(pickMapFileDialog(picked, sizeof(picked), true, dbPath, true)){
+				strncpy(dbPath, picked, sizeof(dbPath)-1);
+				dbPath[sizeof(dbPath)-1] = '\0';
+				haveReport = false;
+			}
+		}
+		ImGui::BeginDisabled(dbPath[0] == '\0');
+		if(ImGui::Button(_("Export"), ImVec2(ImGui::GetFontSize() * 6.0f, 0))){
+			std::string error;
+			int written = ExportTextureStudioMap(dbPath, error, &report);
+			haveReport = written >= 0;
+			if(written < 0)
+				ToastFor(TOAST_SAVE, 5.0f, _("Could not export %s: %s"), pathFilename(dbPath), error.c_str());
+			else
+				Toast(TOAST_SAVE, _("Exported %d object(s) to %s"), written, pathFilename(dbPath));
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine();
+		if(ImGui::Button(_("Close"), ImVec2(ImGui::GetFontSize() * 6.0f, 0)))
+			gShowExportTStudio = false;
+		if(haveReport){
+			ImGui::Separator();
+			ImGui::Text(_("%d object(s), %d vehicle(s), %d removed building(s)."),
+				report.objects, report.vehicles, report.removals);
+			ImGui::TextDisabled(_("Texture numbers from Texture Studio's list: %s"), report.textureList.c_str());
+			if(report.unknownTextures)
+				ImGui::BulletText(_("%d texture(s) left out: not in Texture Studio's texture list."), report.unknownTextures);
+			if(report.otherTextSlots)
+				ImGui::BulletText(_("%d material text(s) left out: Texture Studio has text only on material 0."), report.otherTextSlots);
+			if(report.unknownFonts)
+				ImGui::BulletText(_("%d text(s) use a font Texture Studio doesn't have; written as Arial."), report.unknownFonts);
+			if(report.cutTexts)
+				ImGui::BulletText(_("%d text(s) or note(s) cut to Texture Studio's length."), report.cutTexts);
+			if(report.otherElements)
+				ImGui::BulletText(_("%d other element(s) left out (pickups, labels, actors, ...)."), report.otherElements);
+			if(report.attachments)
+				ImGui::BulletText(_("%d attached object(s) written where they stand, not attached."), report.attachments);
+			if(report.movingObjects)
+				ImGui::BulletText(_("%d moving object(s) or gate(s) written where they start."), report.movingObjects);
+			if(report.mixedWorlds)
+				ImGui::BulletText(_("Objects are in different worlds or interiors; the map is written for all of them (-1)."));
+			if(report.overLimit)
+				ImGui::BulletText(_("%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n"
+					"1000 removed buildings, 200 groups)."), report.overLimit);
 		}
 
 		EndEditorDialog();
