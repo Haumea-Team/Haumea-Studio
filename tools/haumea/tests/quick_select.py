@@ -57,6 +57,8 @@ SOURCES = {
 	'objectinst.cpp': ['roundtrip', 'xml_pins', 'xml_merge', 'showcase', 'import_export', 'materials', 'material_indexes', 'el_vehicle', 'el_npc', 'attachment_workspace', 'geometry_texture_clones'],
 	'mapimport.cpp': ['import_export', 'roundtrip'],
 	'tstudio.cpp': ['import_export', 'texture_studio_list'],
+	'sqlite3.c': ['import_export'],
+	'sqlite3.h': ['import_export'],
 	'encoding.cpp': ['roundtrip', 'import_export'],
 	'mapdocument.cpp': ['roundtrip', 'import_export'],
 	'anim.cpp': ['el_actor', 'npc_preview', 'el_npc'],
