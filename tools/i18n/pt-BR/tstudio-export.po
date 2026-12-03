@@ -1,0 +1,86 @@
+# pt-BR translations of the Texture Studio export (gui.cpp)
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Selection as Pawn needs a selection."
+msgstr "Seleção como Pawn precisa de uma seleção."
+
+msgid "Selection as Prefab needs a selection."
+msgstr "Seleção como prefab precisa de uma seleção."
+
+msgid "Map as Texture Studio .db..."
+msgstr "Mapa como .db do Texture Studio..."
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "Grava o mapa inteiro como um mapa do Texture Studio (.db), para abrir com o /loadmap dele."
+
+msgid "Export map elements to different formats."
+msgstr "Exporta elementos do mapa para outros formatos."
+
+msgid "Export Texture Studio Map"
+msgstr "Exportar mapa do Texture Studio"
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "Grava o mapa inteiro como um mapa do Texture Studio (.db): objetos, texturas, texto de material, grupos, notas, veículos e prédios removidos. Coloque-o em scriptfiles/tstudio/SavedMaps do Texture Studio e abra-o lá com /loadmap."
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "Outros elementos (pickups, labels, atores, ...) não fazem parte de um mapa do Texture Studio."
+
+msgid "Where to save the .db file"
+msgstr "Onde salvar o arquivo .db"
+
+#, c-format
+msgid "Could not export %s: %s"
+msgstr "Não foi possível exportar %s: %s"
+
+#, c-format
+msgid "Exported %d object(s) to %s"
+msgstr "%d objeto(s) exportado(s) para %s"
+
+#, c-format
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d objeto(s), %d veículo(s), %d prédio(s) removido(s)."
+
+#, c-format
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "Números de textura da lista do Texture Studio: %s"
+
+#, c-format
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "%d textura(s) deixada(s) de fora: não estão na lista de texturas do Texture Studio."
+
+#, c-format
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "%d texto(s) de material deixado(s) de fora: o Texture Studio só tem texto no material 0."
+
+#, c-format
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d texto(s) usam uma fonte que o Texture Studio não tem; gravado(s) como Arial."
+
+#, c-format
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d texto(s) ou nota(s) cortado(s) no tamanho do Texture Studio."
+
+#, c-format
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "%d outro(s) elemento(s) deixado(s) de fora (pickups, labels, atores, ...)."
+
+#, c-format
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d objeto(s) anexado(s) gravado(s) onde estão, sem o anexo."
+
+#, c-format
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d objeto(s) móvel(is) ou portão(ões) gravado(s) onde começam."
+
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "Os objetos estão em mundos ou interiores diferentes; o mapa é gravado para todos (-1)."
+
+#, c-format
+msgid ""
+"%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n"
+"1000 removed buildings, 200 groups)."
+msgstr ""
+"%d item(ns) deixado(s) de fora além dos limites do Texture Studio (10000 objetos, 1000 veículos,\n"
+"1000 prédios removidos, 200 grupos)."

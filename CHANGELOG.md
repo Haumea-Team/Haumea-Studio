@@ -87,6 +87,9 @@
   materials, groups, notes, hidden state, radar layers, TextDraw layers and guides, and alignment pins.
 - Older maps migrate when saved, keeping an exact backup of their previous Pawn. Paired saves
   retain the previous document if writing fails; externally edited Pawn keeps its runtime changes.
+- Export the whole map as a **Texture Studio** map (File → Export → Map as Texture Studio .db) to
+  open with its `/loadmap`: objects, textures, material text, groups, notes, vehicles and removed
+  buildings. What Texture Studio has no place for is listed after the export.
 
 ### Multiplayer editing
 

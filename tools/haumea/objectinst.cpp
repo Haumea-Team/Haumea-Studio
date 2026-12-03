@@ -10001,6 +10001,35 @@ replaceFile(const char *src, const char *dst)
 #endif
 }
 
+// What the Pawn writer works from, for the other exporters (tstudio.cpp).
+bool
+ReplaceFileWith(const char *src, const char *dst)
+{
+	return replaceFile(src, dst);
+}
+
+void
+CollectPawnExportInstances(std::vector<ObjectInst*> &out, int *numSkipped)
+{
+	out.clear();
+	pawnCollectInstances(false, out, numSkipped);
+}
+
+void
+GetPawnExportRotation(const ObjectInst *inst, double *rx, double *ry, double *rz)
+{
+	PawnEulerRotation e = pawnGetEulerRotation(inst);
+	*rx = e.x;
+	*ry = e.y;
+	*rz = e.z;
+}
+
+int
+GetPawnStreamerInterior(const ObjectInst *inst)
+{
+	return pawnStreamerInterior(inst);
+}
+
 int
 ExportPawnCode(const char *path, PawnCodeFormat format, bool selectedOnly, int *numSkipped)
 {

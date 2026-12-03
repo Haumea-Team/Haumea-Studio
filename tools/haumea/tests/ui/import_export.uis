@@ -45,3 +45,21 @@ wait 5
 assert toast_contains "Exported 2 Pawn object(s)"
 assert file_contains "$XDG_CONFIG_HOME/haumea/pawn-exports/ui_export.pwn" "\"ferry_build14\""
 assert file_contains "$XDG_CONFIG_HOME/haumea/pawn-exports/ui_export.pwn" "1634, 2070.0"
+
+# The whole map (4 + 2 + 2 objects) as a Texture Studio map
+click_item '' 'File'
+wait 3
+click_item '*' 'Export'
+wait 3
+click_item '*' 'Map as Texture Studio .db...'
+wait 5
+assert window "Export Texture Studio Map"
+set_item 'Export Texture Studio Map' '##tstudio_path' "$XDG_CONFIG_HOME/haumea/ui_export.db"
+click_item 'Export Texture Studio Map' 'Export'
+wait 5
+assert toast_contains "Exported 8 object(s) to ui_export.db"
+assert file_contains "$XDG_CONFIG_HOME/haumea/ui_export.db" "SQLite format 3"
+assert file_contains "$XDG_CONFIG_HOME/haumea/ui_export.db" "CREATE TABLE `Objects` (IndexID INTEGER, ModelID INTEGER"
+click_item 'Export Texture Studio Map' 'Close'
+wait 3
+assert no_window "Export Texture Studio Map"

@@ -136,6 +136,10 @@ msgstr ""
 "%s"
 
 #, c-format
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d objeto(s) anexado(s) gravado(s) onde estão, sem o anexo."
+
+#, c-format
 msgid "%d actors within %.0f m of one spot: a client shows at most %d at once, so some there won't appear."
 msgstr "%d atores a até %.0f m de um ponto: um cliente mostra no máximo %d de uma vez, então alguns ali não vão aparecer."
 
@@ -240,6 +244,14 @@ msgid "%d item(s) are set to show only inside a dynamic area, but native code sh
 msgstr "%d item(ns) estão configurados para aparecer só dentro de uma área dinâmica, mas o código nativo os mostra em todo lugar. Salve como código Streamer."
 
 #, c-format
+msgid ""
+"%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n"
+"1000 removed buildings, 200 groups)."
+msgstr ""
+"%d item(ns) deixado(s) de fora além dos limites do Texture Studio (10000 objetos, 1000 veículos,\n"
+"1000 prédios removidos, 200 grupos)."
+
+#, c-format
 msgid "%d item(s) only inside it"
 msgstr "%d item(ns) só dentro dela"
 
@@ -252,12 +264,20 @@ msgid "%d item(s) shown only inside it"
 msgstr "%d item(ns) mostrados só dentro dela"
 
 #, c-format
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "%d texto(s) de material deixado(s) de fora: o Texture Studio só tem texto no material 0."
+
+#, c-format
 msgid "%d material, attachment or interior line(s) referred to objects that were skipped."
 msgstr "%d linha(s) de material, anexo ou interior se referiam a objetos que foram ignorados."
 
 #, c-format
 msgid "%d models | %d instances"
 msgstr "%d modelos | %d instâncias"
+
+#, c-format
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d objeto(s) móvel(is) ou portão(ões) gravado(s) onde começam."
 
 #, c-format
 msgid "%d ms"
@@ -290,6 +310,10 @@ msgstr "%d objeto(s) usam a fonte \"%s\", que não está instalada aqui: a prév
 #, c-format
 msgid "%d object(s) with models the editor doesn't know were left out when the map was opened, and saving drops them.%s%s%s%s"
 msgstr "%d objeto(s) com modelos que o editor não conhece ficaram de fora ao abrir o mapa, e salvar os descarta.%s%s%s%s"
+
+#, c-format
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d objeto(s), %d veículo(s), %d prédio(s) removido(s)."
 
 #, c-format
 msgid "%d objects"
@@ -334,6 +358,10 @@ msgstr "%d de %d objetos (%s): sobra pouco espaço para o resto do gamemode."
 #, c-format
 msgid "%d of those models were imported into the game's modloader/Haumea folder, which SA-MP players don't have. They can become custom models in the server's models folder."
 msgstr "%d desses modelos foram importados para a pasta modloader/Haumea do jogo, que os jogadores do SA-MP não têm. Eles podem virar modelos personalizados na pasta models do servidor."
+
+#, c-format
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "%d outro(s) elemento(s) deixado(s) de fora (pickups, labels, atores, ...)."
 
 #, c-format
 msgid "%d particles"
@@ -388,6 +416,14 @@ msgid "%d skins"
 msgstr "%d skins"
 
 #, c-format
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d texto(s) ou nota(s) cortado(s) no tamanho do Texture Studio."
+
+#, c-format
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d texto(s) usam uma fonte que o Texture Studio não tem; gravado(s) como Arial."
+
+#, c-format
 msgid "%d text(s) with accents or symbols are saved as UTF-8, but SA-MP and open.mp clients draw Windows-1252, so they show garbled (\"Ã§\" for \"ç\"). Save As > Windows-1252 fixes it."
 msgstr "%d texto(s) com acentos ou símbolos são salvos em UTF-8, mas os clientes SA-MP e open.mp desenham em Windows-1252, então aparecem embaralhados (\"Ã§\" no lugar de \"ç\"). Salvar como > Windows-1252 resolve."
 
@@ -406,6 +442,10 @@ msgstr "%d textura(s)"
 #, c-format
 msgid "%d texture(s) found in all TXDs"
 msgstr "%d textura(s) encontrada(s) em todas as TXDs"
+
+#, c-format
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "%d textura(s) deixada(s) de fora: não estão na lista de texturas do Texture Studio."
 
 #, c-format
 msgid "%d trailing bytes ignored"
@@ -2787,6 +2827,10 @@ msgstr "Não foi possível criar %s"
 msgid "Could not download the open.mp server: %s"
 msgstr "Não foi possível baixar o servidor open.mp: %s"
 
+#, c-format
+msgid "Could not export %s: %s"
+msgstr "Não foi possível exportar %s: %s"
+
 msgid "Could not find that address."
 msgstr "Não foi possível encontrar esse endereço."
 
@@ -3599,8 +3643,11 @@ msgstr "Exportar código Pawn"
 msgid "Export TXD"
 msgstr "Exportar TXD"
 
-msgid "Export needs a selection."
-msgstr "Exportar precisa de uma seleção."
+msgid "Export Texture Studio Map"
+msgstr "Exportar mapa do Texture Studio"
+
+msgid "Export map elements to different formats."
+msgstr "Exporta elementos do mapa para outros formatos."
 
 msgid "Export open.mp Pawn object code"
 msgstr "Exportar código Pawn de objetos open.mp"
@@ -3639,6 +3686,10 @@ msgstr "%d TXD(s) exportado(s) para %s"
 #, c-format
 msgid "Exported %d TXD(s) to %s (some skipped)"
 msgstr "%d TXD(s) exportado(s) para %s (alguns ignorados)"
+
+#, c-format
+msgid "Exported %d object(s) to %s"
+msgstr "%d objeto(s) exportado(s) para %s"
 
 msgid "Extensions"
 msgstr "Extensões"
@@ -5408,6 +5459,9 @@ msgstr "Verificação do mapa"
 msgid "Map Objects"
 msgstr "Objetos do mapa"
 
+msgid "Map as Texture Studio .db..."
+msgstr "Mapa como .db do Texture Studio..."
+
 msgid "Map changed on disk"
 msgstr "Mapa alterado no disco"
 
@@ -6451,6 +6505,9 @@ msgstr "Objetos"
 msgid "Objects along path"
 msgstr "Objetos ao longo do caminho"
 
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "Os objetos estão em mundos ou interiores diferentes; o mapa é gravado para todos (-1)."
+
 msgid ""
 "Objects are turned, not flipped: ramps and stairs rise the\n"
 "mirrored way, but a model that is lopsided both ways keeps its left and right."
@@ -6721,6 +6778,9 @@ msgstr "Original"
 
 msgid "Other SA-MP objects"
 msgstr "Outros objetos do SA-MP"
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "Outros elementos (pickups, labels, atores, ...) não fazem parte de um mapa do Texture Studio."
 
 msgid "Other props"
 msgstr "Outros adereços"
@@ -8631,8 +8691,14 @@ msgstr "Seleção %d"
 msgid "Selection B"
 msgstr "Seleção B"
 
+msgid "Selection as Pawn needs a selection."
+msgstr "Seleção como Pawn precisa de uma seleção."
+
 msgid "Selection as Pawn..."
 msgstr "Seleção como Pawn..."
+
+msgid "Selection as Prefab needs a selection."
+msgstr "Seleção como prefab precisa de uma seleção."
 
 msgid "Selection as Prefab..."
 msgstr "Seleção como prefab..."
@@ -9537,6 +9603,10 @@ msgid ""
 msgstr ""
 "Índice de texturas do Texture Studio (alltextures.pwn): busque por número, TXD ou nome.\n"
 "De %s."
+
+#, c-format
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "Números de textura da lista do Texture Studio: %s"
 
 msgid "Textures"
 msgstr "Texturas"
@@ -10635,6 +10705,9 @@ msgstr ""
 msgid "Where the workspace goes"
 msgstr "Onde o workspace fica"
 
+msgid "Where to save the .db file"
+msgstr "Onde salvar o arquivo .db"
+
 msgid ""
 "Whether this navi's traffic flow matches the traffic light cycle.\n"
 "Used to sync vehicle stopping with light phases."
@@ -10774,6 +10847,12 @@ msgid ""
 msgstr ""
 "Grava a seleção em um arquivo Pawn separado, por exemplo para colar\n"
 "em outro script. Salvar grava o mapa inteiro."
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "Grava o mapa inteiro como um mapa do Texture Studio (.db), para abrir com o /loadmap dele."
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "Grava o mapa inteiro como um mapa do Texture Studio (.db): objetos, texturas, texto de material, grupos, notas, veículos e prédios removidos. Coloque-o em scriptfiles/tstudio/SavedMaps do Texture Studio e abra-o lá com /loadmap."
 
 msgid "Written as a comment after this line in the saved map."
 msgstr "Escrito como comentário após esta linha no mapa salvo."

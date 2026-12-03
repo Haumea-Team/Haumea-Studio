@@ -1721,6 +1721,9 @@ static void uiExportPrefabPopup(void);
 static void uiImportPrefabPopup(void);
 static void uiExportPawnPopup(void);
 static void uiImportPawnPopup(void);
+static void uiExportTStudioPopup(void);
+static bool gOpenExportTStudio = false;
+static bool gShowExportTStudio = false;
 static void uiOpenReportWindow(void);
 static void uiCustomImportPopup(void);
 static void uiReloadGamePopup(void);
@@ -3982,16 +3985,26 @@ uiMainMenuItems(void)
 				ImGui::SetItemTooltip(_("Puts your DFF and TXD in the server's models folder; maps that use it register it\nin their own code. Players on the SA-MP 0.3.DL client download it. The game folder isn't touched."));
 				ImGui::EndMenu();
 			}
-			if(ImGui::BeginMenu(LI(ICON_FA_FILE_EXPORT, "Export"), selection.first != nil)){
-				if(ImGui::MenuItem(_("Selection as Pawn..."), nil, false, isSA()))
+			if(ImGui::BeginMenu(LI(ICON_FA_FILE_EXPORT, "Export"))){
+				bool haveSelection = selection.first != nil;
+				if(ImGui::MenuItem(_("Selection as Pawn..."), nil, false, isSA() && haveSelection))
 					gOpenExportPawn = true;
-				ImGui::SetItemTooltip(_("Writes the selection to a separate Pawn file, e.g. to paste into\nanother script. Save writes the whole map."));
-				if(ImGui::MenuItem(_("Selection as Prefab..."), ShortcutLabel(SC_EXPORT_PREFAB)))
+				if(haveSelection)
+					ImGui::SetItemTooltip(_("Writes the selection to a separate Pawn file, e.g. to paste into\nanother script. Save writes the whole map."));
+				else
+					ImGui::SetItemTooltip(_("Selection as Pawn needs a selection."));
+				if(ImGui::MenuItem(_("Selection as Prefab..."), ShortcutLabel(SC_EXPORT_PREFAB), false, haveSelection))
 					gOpenExportPrefab = true;
-				ImGui::SetItemTooltip(_("Saves the selection as a prefab file (.haumea) to place again or share."));
+				if(haveSelection)
+					ImGui::SetItemTooltip(_("Saves the selection as a prefab file (.haumea) to place again or share."));
+				else
+					ImGui::SetItemTooltip(_("Selection as Prefab needs a selection."));
+				if(ImGui::MenuItem(_("Map as Texture Studio .db..."), nil, false, isSA()))
+					gOpenExportTStudio = true;
+				ImGui::SetItemTooltip(_("Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."));
 				ImGui::EndMenu();
 			}
-			ImGui::SetItemTooltip(_("Export needs a selection."));
+			ImGui::SetItemTooltip(_("Export map elements to different formats."));
 			ImGui::Separator();
 			if(ImGui::MenuItem(TI(ICON_FA_PLAY, "Test in game"), ShortcutLabel(SC_TEST_IN_GAME), false, isSA() && !InPawnIdeMode())){
 				uiMapCheckBefore("testing");
@@ -4190,6 +4203,7 @@ uiMainmenu(void)
 	uiViewportObjectMenu();
 	uiExportPawnPopup();
 	uiImportPawnPopup();
+	uiExportTStudioPopup();
 	uiOpenReportWindow();
 	uiSaveSelectionPopup();
 	uiCustomImportPopup();
@@ -5064,11 +5078,14 @@ mapDialogStartDir(const char *suggested)
 	return workspaceMapsDir();
 }
 
+// tstudioMap: saving a Texture Studio map (.db) instead of Pawn.
 static bool
-pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
+pickMapFileDialog(char *dst, size_t size, bool save, const char *suggested, bool tstudioMap)
 {
 	if(dst == nil || size == 0)
 		return false;
+	bool db = save && tstudioMap;
+	const char *defaultName = db ? "map.db" : "map.pwn";
 	std::string startDir = mapDialogStartDir(suggested);
 	std::string suggestedPath = suggested && suggested[0] ? suggested : "";
 	if(!suggestedPath.empty() && suggestedPath.find_first_of("/\\") == std::string::npos && !startDir.empty())
@@ -5082,11 +5099,13 @@ pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
 		(DWORD)sizeof(previousDirectory), previousDirectory);
 	OPENFILENAMEA ofn = {};
 	ofn.lStructSize = sizeof(ofn);
-	ofn.lpstrFilter = save ? "Pawn source (*.pwn, *.inc)\0*.pwn;*.inc\0All files\0*.*\0"
+	ofn.lpstrFilter = db ? "Texture Studio map (*.db)\0*.db\0All files\0*.*\0"
+		: save ? "Pawn source (*.pwn, *.inc)\0*.pwn;*.inc\0All files\0*.*\0"
 		: "Maps (*.pwn, *.inc, Texture Studio *.db, MTA *.map, *.ipl)\0*.pwn;*.inc;*.db;*.map;*.ipl\0All files\0*.*\0";
 	ofn.lpstrFile = filename;
 	ofn.nMaxFile = sizeof(filename);
-	ofn.lpstrDefExt = "pwn";
+	ofn.lpstrDefExt = db ? "db" : "pwn";
+	(void)defaultName;	// the dialog names nothing itself here
 	ofn.lpstrInitialDir = startDir.empty() ? nil : startDir.c_str();
 	ofn.Flags = OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR |
 		(save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST);
@@ -5105,19 +5124,19 @@ pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
 #ifdef __APPLE__
 	if(save)
 		command = std::string("osascript -e 'POSIX path of (choose file name default name \"") +
-			(suggested ? pathFilename(suggested) : "map.pwn") + "\")'";
+			(suggested && suggested[0] ? pathFilename(suggested) : defaultName) + "\")'";
 	else
 		command = "osascript -e 'POSIX path of (choose file of type {\"pwn\", \"inc\", \"db\"})'";
 #else
 	std::string start = shellQuote(!suggestedPath.empty() ? suggestedPath.c_str() :
-		(startDir.empty() ? std::string("map.pwn") : startDir + "/map.pwn").c_str());
+		(startDir.empty() ? std::string(defaultName) : startDir + "/" + defaultName).c_str());
 	std::string openStart = shellQuote((startDir.empty() ? std::string(".") : startDir).c_str());
 	if(save)
 		command = "sh -lc " + shellQuote(("if command -v zenity >/dev/null 2>&1; then "
 			"zenity --file-selection --save --confirm-overwrite --filename=" + start +
-			" --file-filter='Pawn source | *.pwn *.inc'; "
+			(db ? " --file-filter='Texture Studio map | *.db'; " : " --file-filter='Pawn source | *.pwn *.inc'; ") +
 			"elif command -v kdialog >/dev/null 2>&1; then kdialog --getsavefilename " + start +
-			" '*.pwn *.inc'; fi").c_str());
+			(db ? " '*.db'; fi" : " '*.pwn *.inc'; fi")).c_str());
 	else
 		command = "sh -lc " + shellQuote((std::string("if command -v zenity >/dev/null 2>&1; then "
 			"zenity --file-selection --filename=") + openStart + "/ --file-filter='Maps | *.pwn *.inc *.db *.map *.ipl' "
@@ -5135,6 +5154,12 @@ pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
 	trimLineEnding(dst);
 	return dst[0] != '\0';
 #endif
+}
+
+static bool
+pickPawnFileDialog(char *dst, size_t size, bool save, const char *suggested)
+{
+	return pickMapFileDialog(dst, size, save, suggested, false);
 }
 
 static bool
@@ -6631,6 +6656,104 @@ uiImportPawnPopup(void)
 		if(haveReport){
 			ImGui::Separator();
 			uiPawnImportReport(GetLastPawnImportReport());
+		}
+
+		EndEditorDialog();
+	}
+}
+
+// Where a Texture Studio map goes by default: Texture Studio's SavedMaps when
+// the server has it, else next to the map, named after it.
+static std::string
+defaultTStudioExportPath(void)
+{
+	std::string name = "map";
+	if(gPawnSavePath[0]){
+		name = pathFilename(gPawnSavePath);
+		size_t dot = name.find_last_of('.');
+		if(dot != std::string::npos && dot > 0)
+			name.resize(dot);
+	}
+	name += ".db";
+	const char *savedMaps = "scriptfiles/tstudio/SavedMaps";
+	std::string dir = WorkspaceDefaultDir(savedMaps);
+	if(dir.empty() || dir != WorkspacePath(savedMaps))
+		dir = mapDialogStartDir(gPawnSavePath);
+	return dir.empty() ? name : dir + "/" + name;
+}
+
+static void
+uiExportTStudioPopup(void)
+{
+	static char dbPath[1024] = "";
+	static bool haveReport;
+	static TStudioExportReport report;
+
+	if(gOpenExportTStudio){
+		gShowExportTStudio = true;
+		gOpenExportTStudio = false;
+		std::string suggested = defaultTStudioExportPath();
+		strncpy(dbPath, suggested.c_str(), sizeof(dbPath)-1);
+		dbPath[sizeof(dbPath)-1] = '\0';
+		haveReport = false;
+		ImGui::SetNextWindowFocus();
+	}
+
+	if(BeginEditorDialog(L("Export Texture Studio Map"), &gShowExportTStudio)){
+		ImGui::TextWrapped(_("Writes the whole map as a Texture Studio map (.db): its objects, textures, "
+			"material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's "
+			"scriptfiles/tstudio/SavedMaps and open it there with /loadmap."));
+		ImGui::TextDisabled(_("Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."));
+		ImGui::Spacing();
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 24.0f);
+		ImGui::InputTextWithHint("##tstudio_path", _("Where to save the .db file"), dbPath, sizeof(dbPath));
+		ImGui::SameLine();
+		if(ImGui::Button(_("Browse..."))){
+			char picked[1024];
+			if(pickMapFileDialog(picked, sizeof(picked), true, dbPath, true)){
+				strncpy(dbPath, picked, sizeof(dbPath)-1);
+				dbPath[sizeof(dbPath)-1] = '\0';
+				haveReport = false;
+			}
+		}
+		ImGui::BeginDisabled(dbPath[0] == '\0');
+		if(ImGui::Button(_("Export"), ImVec2(ImGui::GetFontSize() * 6.0f, 0))){
+			std::string error;
+			int written = ExportTextureStudioMap(dbPath, error, &report);
+			haveReport = written >= 0;
+			if(written < 0)
+				ToastFor(TOAST_SAVE, 5.0f, _("Could not export %s: %s"), pathFilename(dbPath), error.c_str());
+			else
+				Toast(TOAST_SAVE, _("Exported %d object(s) to %s"), written, pathFilename(dbPath));
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine();
+		if(ImGui::Button(_("Close"), ImVec2(ImGui::GetFontSize() * 6.0f, 0)))
+			gShowExportTStudio = false;
+		if(haveReport){
+			ImGui::Separator();
+			ImGui::Text(_("%d object(s), %d vehicle(s), %d removed building(s)."),
+				report.objects, report.vehicles, report.removals);
+			ImGui::TextDisabled(_("Texture numbers from Texture Studio's list: %s"), report.textureList.c_str());
+			if(report.unknownTextures)
+				ImGui::BulletText(_("%d texture(s) left out: not in Texture Studio's texture list."), report.unknownTextures);
+			if(report.otherTextSlots)
+				ImGui::BulletText(_("%d material text(s) left out: Texture Studio has text only on material 0."), report.otherTextSlots);
+			if(report.unknownFonts)
+				ImGui::BulletText(_("%d text(s) use a font Texture Studio doesn't have; written as Arial."), report.unknownFonts);
+			if(report.cutTexts)
+				ImGui::BulletText(_("%d text(s) or note(s) cut to Texture Studio's length."), report.cutTexts);
+			if(report.otherElements)
+				ImGui::BulletText(_("%d other element(s) left out (pickups, labels, actors, ...)."), report.otherElements);
+			if(report.attachments)
+				ImGui::BulletText(_("%d attached object(s) written where they stand, not attached."), report.attachments);
+			if(report.movingObjects)
+				ImGui::BulletText(_("%d moving object(s) or gate(s) written where they start."), report.movingObjects);
+			if(report.mixedWorlds)
+				ImGui::BulletText(_("Objects are in different worlds or interiors; the map is written for all of them (-1)."));
+			if(report.overLimit)
+				ImGui::BulletText(_("%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n"
+					"1000 removed buildings, 200 groups)."), report.overLimit);
 		}
 
 		EndEditorDialog();
@@ -17054,7 +17177,8 @@ gui(void)
 			// Developer check: --pawn-roundtrip <in.pwn> <out.pwn> [<in> <out>...]
 			// opens each map in turn, saves it to its other file and quits, so
 			// a test loads the game once for many maps. A later pair may read
-			// what an earlier one wrote.
+			// what an earlier one wrote. An output ending in .db is written as
+			// a Texture Studio map.
 			// --open <map.pwn> opens that map instead of the last one.
 			const char *roundtripIn = nil, *openPath = nil;
 			std::vector<std::pair<const char*, const char*>> roundtrips;
@@ -17179,6 +17303,21 @@ gui(void)
 			else if(roundtripIn){
 				for(auto &roundtrip : roundtrips){
 					bool opened = openPawnMap(roundtrip.first);
+					if(isTextureStudioMap(roundtrip.second)){
+						// A .db output is a Texture Studio map (File > Export).
+						std::string error;
+						TStudioExportReport report;
+						int written = opened ? ExportTextureStudioMap(roundtrip.second, error, &report) : -1;
+						printf("tstudio-export: %s -> %s: %d object(s), %d vehicle(s), %d removal(s); "
+							"left out: %d texture(s), %d text slot(s), %d other element(s), %d over limits; "
+							"%d unknown font(s), %d cut text(s), %d mixed world(s); list %s%s%s\n",
+							roundtrip.first, roundtrip.second, written, report.vehicles, report.removals,
+							report.unknownTextures, report.otherTextSlots, report.otherElements, report.overLimit,
+							report.unknownFonts, report.cutTexts, report.mixedWorlds, report.textureList.c_str(),
+							error.empty() ? "" : "; ", error.c_str());
+						fflush(stdout);
+						continue;
+					}
 					int skipped = 0;
 					int saved = opened ? ExportPawnCode(roundtrip.second,
 						(PawnCodeFormat)gPawnSaveFormat, false, &skipped) : -1;

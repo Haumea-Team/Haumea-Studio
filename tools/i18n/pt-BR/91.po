@@ -357,10 +357,6 @@ msgstr "Seleção como prefab..."
 msgid "Saves the selection as a prefab file (.haumea) to place again or share."
 msgstr "Salva a seleção como um arquivo de prefab (.haumea) para colocar de novo ou compartilhar."
 
-#: gui.cpp:2765
-msgid "Export needs a selection."
-msgstr "Exportar precisa de uma seleção."
-
 #: gui.cpp:2767
 msgid "Test in game"
 msgstr "Testar no jogo"

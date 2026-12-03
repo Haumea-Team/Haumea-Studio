@@ -14,6 +14,7 @@ reads everything else from your own game folder.
 | librw | MIT | Copyright (c) 2014 aap | https://github.com/aap/librw |
 | miniLZO | GPL-2.0-or-later | Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer | https://www.oberhumer.com/opensource/lzo/ |
 | Monocypher 4.0.3 (multiplayer encryption, `tools/haumea/monocypher`; also in haumea-server) | BSD-2-Clause or CC0-1.0, at your choice | Copyright (c) 2017-2023 Loup Vaillant; Copyright (c) 2017-2019 Michael Savage; Copyright (c) 2017-2023 Fabio Scotoni | https://monocypher.org |
+| SQLite 3.54.1 (writing Texture Studio maps, `tools/haumea/sqlite3`) | Public domain | None: "The author disclaims copyright to this source code" | https://www.sqlite.org |
 | Dear ImGui (docking branch, v1.92.2b) | MIT | Copyright (c) 2014-2025 Omar Cornut | https://github.com/ocornut/imgui |
 | libvterm 0.3.3 (the terminal panel, `vendor/libvterm`) | MIT | Copyright (c) 2008 Paul Evans | https://github.com/neovim/libvterm |
 | ImGuiColorTextEdit (native Pawn editor, `vendor/imgui-texteditor`) | MIT | Copyright (c) 2024-2026 Johan A. Goossens | https://github.com/goossens/ImGuiColorTextEdit |
