@@ -3028,7 +3028,8 @@ uiRibbonUnit(void)
 
 // When the window is too narrow for the whole ribbon, whole groups leave it,
 // never its sizes or names; each is in a menu too. Picked from the measured
-// width (uiCommandBar). Map: 2 no clipboard; 3 no undo; 4 no To ground and
+// width (uiCommandBar). Map: 2 no clipboard; 3 undo, redo and history as
+// icons only; 4 no To ground and
 // Focus (1 is as 0: the panels are always one tile). TextDraws: 1 no guides
 // stack; 2 no zoom; 3 no gap and sizes; 4 no align-to and spacing; 5 no undo.
 // Past that it scrolls.
@@ -3335,20 +3336,33 @@ uiMainToolbar(void)
 	char tip[320];
 	bool selected = selection.first != nil;
 
-	// File and history (history leaves first when the window is narrow).
+	// File and history. Undo and redo never leave: when the window is
+	// narrow they keep only their icons.
 	snprintf(tip, sizeof(tip), "%s (%s)", _("Save"), ShortcutLabel(SC_SAVE_MAP));
 	if(uiRibbonTile("save", LU_SAVE, _("Save"), tip, isSA(), false, false, mapHasUnsavedChanges()))
 		savePawnMap();
+	uiRibbonGap();
+	char undoTip[160], redoTip[160];
+	snprintf(undoTip, sizeof(undoTip), "%s (%s)", _("Undo"), ShortcutLabel(SC_UNDO));
+	snprintf(redoTip, sizeof(redoTip), "%s (%s)", _("Redo"), ShortcutLabel(SC_REDO));
 	if(gRibbonDensity < 3){
-		uiRibbonGap();
 		RibbonStack s = uiBeginRibbonStack();
-		snprintf(tip, sizeof(tip), "%s (%s)", _("Undo"), ShortcutLabel(SC_UNDO));
-		if(uiRibbonRow("undo", LU_UNDO_2, _("Undo"), tip, s.row(0), s.w, s.h)) uiUndo();
-		snprintf(tip, sizeof(tip), "%s (%s)", _("Redo"), ShortcutLabel(SC_REDO));
-		if(uiRibbonRow("redo", LU_REDO_2, _("Redo"), tip, s.row(1), s.w, s.h)) uiRedo();
+		if(uiRibbonRow("undo", LU_UNDO_2, _("Undo"), undoTip, s.row(0), s.w, s.h)) uiUndo();
+		if(uiRibbonRow("redo", LU_REDO_2, _("Redo"), redoTip, s.row(1), s.w, s.h)) uiRedo();
 		if(uiRibbonRow("history", LU_HISTORY, _("History"), _("History"), s.row(2), s.w, s.h, true, showHistoryWindow))
 			showHistoryWindow ^= 1;
 		uiEndRibbonStack(s);
+	}else{
+		const RibbonIconCell cells[] = {
+			{ "undo_icon", LU_UNDO_2, undoTip, true },
+			{ "redo_icon", LU_REDO_2, redoTip, true },
+			{ "history_icon", LU_HISTORY, _("History"), true, showHistoryWindow },
+		};
+		switch(uiRibbonIconGrid(cells, 1, 3)){
+		case 0: uiUndo(); break;
+		case 1: uiRedo(); break;
+		case 2: showHistoryWindow ^= 1; break;
+		}
 	}
 
 	// The clipboard.
@@ -8659,6 +8673,7 @@ uiMaterialInfo(ObjectInst *inst)
 		materialCount = MAX_PAWN_MATERIALS;
 	}
 
+	bool anyText = false;	// the font buttons are for text slots only
 	for(int slot = 0; slot < materialCount; slot++){
 		// A color edit can replace the instance's private geometry immediately.
 		// Fetch it again after each slot instead of reading a freed geometry on
@@ -8774,10 +8789,11 @@ uiMaterialInfo(ObjectInst *inst)
 				changed = true;
 			}
 			if(recolor){
-				ImGui::SameLine();
+				// Its own row under the switch: the switch fills its row, so
+				// anything on the same line would sit past the panel's edge.
 				rw::RGBAf tint;
 				convColor(&tint, &edited.color);
-				if(ImGui::ColorEdit4("##tint", &tint.red, ImGuiColorEditFlags_AlphaBar)){
+				if(UiColorEdit4(_("Colour"), &tint.red, ImGuiColorEditFlags_AlphaBar)){
 					convColor(&edited.color, &tint);
 					if(!(edited.color.red || edited.color.green || edited.color.blue || edited.color.alpha))
 						edited.color.alpha = 1;	// 0x00000000 would mean "no change"
@@ -8786,6 +8802,7 @@ uiMaterialInfo(ObjectInst *inst)
 				ImGui::SetItemTooltip("%s", _("As in game, a color removes the object's vertex lighting and reflections."));
 			}
 		}else if(mode == UI_MATERIAL_TEXT){
+			anyText = true;
 			// A box of several lines: its name above it.
 			ImGui::TextDisabled("%s", _("Text"));
 			if(ImGui::InputTextMultiline("##material_text", edited.text, sizeof(edited.text), ImVec2(-FLT_MIN, 70.0f)))
@@ -8831,6 +8848,8 @@ uiMaterialInfo(ObjectInst *inst)
 		ImGui::PopID();
 	}
 
+	if(!anyText)
+		return;
 	ImGui::Spacing();
 	float fontButton = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
 	if(ImGui::Button(_("Rescan fonts"), ImVec2(fontButton, 0))){

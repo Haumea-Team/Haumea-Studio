@@ -2703,9 +2703,22 @@ drawSnapGuides(ImDrawList *dl, const Canvas &cv, float gx, float gy)
 // The textdraw as it was in box o, fitted to box n (x0 y0 x1 y1). Sprites
 // and models mirror when the box is turned inside out; text and images don't.
 static TextDraw
-scaledTextDraw(const TextDraw &from, const float o[4], const float n[4])
+scaledTextDraw(const TextDraw &from, const float o4[4], const float n4[4])
 {
 	TextDraw td = from;
+	// A text's box reaches 2 units past what it holds (textDrawBounds): fit
+	// what it holds inside those edges, so the box follows the mouse down to
+	// its smallest instead of the edges shrinking with it.
+	float o[4] = { o4[0], o4[1], o4[2], o4[3] }, n[4] = { n4[0], n4[1], n4[2], n4[3] };
+	if(from.font < TD_FONT_SPRITE && from.useBox){
+		auto inset = [](float &lo, float &hi){
+			float d = std::min(2.0f, fabsf(hi - lo) * 0.5f);
+			if(hi >= lo){ lo += d; hi -= d; }else{ lo -= d; hi += d; }
+		};
+		// Not when it holds nothing: scaling nothing could never grow it back.
+		if(fabsf(o[2] - o[0]) > 4.5f){ inset(o[0], o[2]); inset(n[0], n[2]); }
+		if(fabsf(o[3] - o[1]) > 4.5f){ inset(o[1], o[3]); inset(n[1], n[3]); }
+	}
 	float sx = (n[2] - n[0]) / std::max(0.01f, o[2] - o[0]);
 	float sy = (n[3] - n[1]) / std::max(0.01f, o[3] - o[1]);
 	if(td.font >= TD_FONT_SPRITE){
@@ -2724,7 +2737,7 @@ scaledTextDraw(const TextDraw &from, const float o[4], const float n[4])
 	float ax = fabsf(sx), ay = fabsf(sy);
 	float nx0 = std::min(n[0], n[2]), ny0 = std::min(n[1], n[3]);
 	td.x = nx0 + (from.x - o[0]) * ax;
-	td.letterX = std::max(0.01f, from.letterX * ax);
+	td.letterX = from.letterX * ax;
 	if(td.alignment == 2)
 		td.sizeY = from.sizeY * ax;	// a centred one's width
 	else
@@ -4418,10 +4431,15 @@ properties(void)
 	TextDraw &td = tds[gSelected];
 	const bool many = gSel.size() > 1;
 	bool changed = false;
+	// Locked ones keep still while others are selected with them.
+	bool anyUnlocked = false;
+	for(int i : gSel)
+		anyUnlocked |= !tds[i].locked;
+	auto editable = [&](int i){ return !anyUnlocked || !tds[i].locked; };
 	// Sets the field on every selected textdraw (image layers only move).
 	auto all = [&](const std::function<void(TextDraw &)> &set){
 		for(int i : gSel)
-			if(tds[i].font != TD_FONT_REFERENCE)
+			if(tds[i].font != TD_FONT_REFERENCE && editable(i))
 				set(tds[i]);
 		changed = true;
 	};
@@ -4549,7 +4567,8 @@ properties(void)
 		if(ImGui::DragFloat2(propertyLabel(L("Position")), pos, 0.5f, -100.0f, 740.0f, "%.2f")){
 			float dx = pos[0] - td.x, dy = pos[1] - td.y;
 			for(int i : gSel)
-				moveBy(tds[i], dx, dy);
+				if(editable(i))
+					moveBy(tds[i], dx, dy);
 			changed = true;
 		}
 		ImGui::SetItemTooltip("%s", _("On the 640x448 canvas every resolution is scaled to."));
@@ -4565,7 +4584,7 @@ properties(void)
 		}
 		if(isText){
 			float letter[2] = { td.letterX, td.letterY };
-			if(ImGui::DragFloat2(propertyLabel(L("Letter size")), letter, 0.005f, td.useBox ? -50.0f : 0.0f, 50.0f, "%.3f"))
+			if(ImGui::DragFloat2(propertyLabel(L("Letter size")), letter, 0.005f, -50.0f, 50.0f, "%.3f"))
 				all([&](TextDraw &t){ t.letterX = letter[0]; t.letterY = letter[1]; });
 			int align = td.alignment - 1;
 			const char *aligns[] = { _("Left"), _("Centre"), _("Right") };
@@ -5974,8 +5993,9 @@ layers(void)
 		std::string label = layerLabel(td) + "##td" + std::to_string(i);
 		if(ImGui::Selectable(label.c_str(), isSelected(i), ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick,
 			ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 0.5f), 0))){
-			bool doubleClick = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
-			if(!td.group.empty() && doubleClick && td.group != gIsolatedGroup){
+			// A member's row picks that member: Layers lists them one by one
+			// (the group's own row, and the canvas, take the whole group).
+			if(!td.group.empty() && td.group != gIsolatedGroup){
 				gIsolatedGroup = td.group;
 				selectOnly(i);
 			}else if(!td.group.empty() && td.group == gIsolatedGroup){
