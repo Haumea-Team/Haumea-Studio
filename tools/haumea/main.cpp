@@ -967,12 +967,23 @@ ConvertTexRaster(rw::Raster *ras, const char *textureName)
 	}
 	return ras;
 #else
+	// What the raster is, for the report: its RW format and, from D3D, the
+	// D3DFORMAT, which says what this build would need to learn to read.
+	int platform = ras->platform, format = ras->format;
+	uint32 d3dFormat = 0;
+	bool custom = false;
+	if(platform == PLATFORM_D3D8 || platform == PLATFORM_D3D9){
+		d3d::D3dRaster *ext = GETD3DRASTEREXT(ras);
+		d3dFormat = ext->format;
+		custom = ext->customFormat != 0;
+	}
 	Raster *converted = Raster::convertTexToCurrentPlatform(ras);
 	if(converted == nil){
-		log("warning: failed to convert texture %s from platform %d to %d, using fallback texture\n",
-			textureName && textureName[0] ? textureName : "(unnamed)", ras->platform, rw::platform);
-		CrashReportsError("texture conversion", "a texture from platform %d didn't convert to %d",
-			ras->platform, rw::platform);
+		log("warning: failed to convert texture %s from platform %d to %d (format 0x%X, D3D format 0x%X%s), "
+			"using fallback texture\n", textureName && textureName[0] ? textureName : "(unnamed)",
+			platform, rw::platform, format, d3dFormat, custom ? ", custom" : "");
+		CrashReportsError("texture conversion", "a texture from platform %d didn't convert to %d "
+			"(format 0x%X, D3D format 0x%X%s)", platform, rw::platform, format, d3dFormat, custom ? ", custom" : "");
 		ras->destroy();
 		return CreateFallbackRaster();
 	}
