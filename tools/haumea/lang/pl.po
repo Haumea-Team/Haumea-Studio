@@ -7861,8 +7861,6 @@ msgstr ""
 "Pokazuje aktywny workspace i czas sesji przez Discord na komputerze.\n"
 "Nazwy map, nazwy plików i ścieżki projektów nigdy nie są udostępniane."
 
-msgid "Shows the first-steps card while the map is empty."
-msgstr "Pokazuje kartę pierwszych kroków, gdy mapa jest pusta."
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Pokazuje klawisze i przyciski myszy naciskane nad widokiem 3D, do poradników i nagrań."
@@ -11296,3 +11294,66 @@ msgstr "Użyte na tej mapie:"
 
 msgid "All TXDs: search every texture"
 msgstr "Wszystkie TXD: szukaj wśród wszystkich tekstur"
+
+msgid "Search commands and help"
+msgstr "Szukaj poleceń i pomocy"
+
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "Znajdź dowolne polecenie lub odpowiedź, wpisując, co chcesz zrobić (%s)."
+
+msgid "Getting started checklist"
+msgstr "Lista pierwszych kroków"
+
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "Ponownie pokazuje pierwsze kroki w rogu widoku 3D."
+
+msgid "Hide the checklist. Help shows it again."
+msgstr "Ukryj listę. Pomoc pokaże ją ponownie."
+
+msgid "Look around"
+msgstr "Rozejrzyj się"
+
+msgid "Place an object"
+msgstr "Umieść obiekt"
+
+msgid "Move it"
+msgstr "Przesuń go"
+
+msgid "Find any command"
+msgstr "Znajdź dowolne polecenie"
+
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "Przytrzymaj %s przycisk myszy w widoku 3D i przeciągnij; W A S D latają, gdy jest wciśnięty."
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "W przeglądarce zasobów wybierz obiekt, naciśnij Umieść i kliknij w świecie."
+
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "Kliknij go i przeciągnij strzałki gizma. %s przesuwa, %s obraca; resztę ma Informacja o obiekcie."
+
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s zapisuje plik .pwn: pierwsze linie mówią, co wywołuje twój gamemode."
+
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "Nie wiesz, gdzie coś jest? %s przeszukuje wszystkie polecenia i porady."
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "Gotowe. Pomoc > Jak... ma więcej, a wyszukiwanie znajdzie resztę."
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "Co chcesz zrobić? (prefab, tekstura, kamera...)"
+
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "Wpisz, co chcesz zrobić: pojawią się polecenia, okna i porady."
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "Brak wyników. Pomoc > Jak... i przewodnik mają więcej."
+
+msgid "Line arrow"
+msgstr "Strzałka liniowa"
+
+msgid "The head's strokes are boxes in steps: more steps, smoother.\nIt takes one textdraw for the shaft and two a step."
+msgstr "Kreski grotu to prostokąty w schodkach: więcej schodków, gładsza krawędź.\nJeden textdraw na trzon i dwa na schodek."
+
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "Serwer testowy: mapa przeładowana. Budynki usunięte przez wcześniejszą mapę: %d. W grze nie wrócą, dopóki nie połączysz się ponownie: SA-MP nie potrafi ich przywrócić."

@@ -7861,8 +7861,6 @@ msgstr ""
 "Menampilkan workspace aktif dan waktu sesi lewat Discord desktop.\n"
 "Nama peta, nama file, dan path proyek tidak pernah dibagikan."
 
-msgid "Shows the first-steps card while the map is empty."
-msgstr "Menampilkan kartu langkah pertama selama peta masih kosong."
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Menampilkan tombol keyboard dan mouse yang Anda tekan di atas tampilan 3D, untuk tutorial dan rekaman."
@@ -11296,3 +11294,66 @@ msgstr "Dipakai di peta ini:"
 
 msgid "All TXDs: search every texture"
 msgstr "Semua TXD: cari di semua tekstur"
+
+msgid "Search commands and help"
+msgstr "Cari perintah dan bantuan"
+
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "Temukan perintah atau jawaban apa pun dengan mengetik yang ingin dilakukan (%s)."
+
+msgid "Getting started checklist"
+msgstr "Daftar langkah awal"
+
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "Menampilkan langkah awal lagi, di sudut tampilan 3D."
+
+msgid "Hide the checklist. Help shows it again."
+msgstr "Sembunyikan daftar. Bantuan menampilkannya lagi."
+
+msgid "Look around"
+msgstr "Lihat sekeliling"
+
+msgid "Place an object"
+msgstr "Tempatkan objek"
+
+msgid "Move it"
+msgstr "Pindahkan"
+
+msgid "Find any command"
+msgstr "Temukan perintah apa pun"
+
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "Tahan tombol mouse %s di tampilan 3D lalu seret; W A S D terbang selama ditahan."
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "Di Peramban Aset, pilih objek, tekan Tempatkan, lalu klik di dunia."
+
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "Klik objeknya, lalu seret panah gizmo. %s memindah, %s memutar; sisanya di Info Objek."
+
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s menulis .pwn: baris pertamanya menyebut apa yang dipanggil gamemode Anda."
+
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "Tidak tahu letak sesuatu? %s mencari di semua perintah dan panduan."
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "Selesai. Bantuan > Bagaimana... punya lebih banyak, dan pencarian menemukan sisanya."
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "Apa yang ingin dilakukan? (prefab, tekstur, kamera...)"
+
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "Ketik yang ingin dilakukan: perintah, jendela, dan jawaban muncul."
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "Tidak ada yang cocok. Bantuan > Bagaimana... dan panduan pengguna punya lebih banyak."
+
+msgid "Line arrow"
+msgstr "Panah garis"
+
+msgid "The head's strokes are boxes in steps: more steps, smoother.\nIt takes one textdraw for the shaft and two a step."
+msgstr "Goresan kepala panah adalah kotak bertangga: makin banyak tangga, makin halus.\nSatu textdraw untuk batang dan dua per tangga."
+
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "Server uji: peta dimuat ulang. %d bangunan yang dihapus peta sebelumnya tetap hilang di game sampai Anda menyambung ulang: SA-MP tidak bisa mengembalikannya."

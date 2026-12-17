@@ -7861,8 +7861,6 @@ msgstr ""
 "Arată workspace-ul activ și timpul sesiunii prin Discord desktop.\n"
 "Numele hărților, ale fișierelor și căile proiectelor nu sunt partajate niciodată."
 
-msgid "Shows the first-steps card while the map is empty."
-msgstr "Arată cardul cu primii pași cât timp harta este goală."
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Arată tastele și butoanele mouse-ului apăsate peste vederea 3D, pentru tutoriale și înregistrări."
@@ -11296,3 +11294,66 @@ msgstr "Folosite în această hartă:"
 
 msgid "All TXDs: search every texture"
 msgstr "Toate TXD-urile: caută în toate texturile"
+
+msgid "Search commands and help"
+msgstr "Caută comenzi și ajutor"
+
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "Găsește orice comandă sau răspuns scriind ce vrei să faci (%s)."
+
+msgid "Getting started checklist"
+msgstr "Lista primilor pași"
+
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "Arată din nou primii pași, în colțul vederii 3D."
+
+msgid "Hide the checklist. Help shows it again."
+msgstr "Ascunde lista. Ajutorul o arată din nou."
+
+msgid "Look around"
+msgstr "Privește în jur"
+
+msgid "Place an object"
+msgstr "Plasează un obiect"
+
+msgid "Move it"
+msgstr "Mută-l"
+
+msgid "Find any command"
+msgstr "Găsește orice comandă"
+
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "Ține apăsat butonul %s al mouse-ului în vederea 3D și trage; W A S D zboară cât e apăsat."
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "În browserul de resurse, alege un obiect, apasă Plasează, apoi dă clic în lume."
+
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "Dă clic pe el, apoi trage săgețile gizmo-ului. %s mută, %s rotește; restul e în Informații obiect."
+
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s scrie un .pwn: primele rânduri spun ce apelează gamemode-ul tău."
+
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "Nu știi unde e ceva? %s caută în toate comenzile și răspunsurile."
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "Gata. Ajutor > Cum... are mai multe, iar căutarea găsește restul."
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "Ce vrei să faci? (prefab, textură, cameră...)"
+
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "Scrie ce vrei să faci: apar comenzi, ferestre și răspunsuri."
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "Nimic nu se potrivește. Ajutor > Cum... și ghidul au mai multe."
+
+msgid "Line arrow"
+msgstr "Săgeată din linii"
+
+msgid "The head's strokes are boxes in steps: more steps, smoother.\nIt takes one textdraw for the shaft and two a step."
+msgstr "Liniile vârfului sunt cutii în trepte: mai multe trepte, mai neted.\nUn textdraw pentru coadă și două pe treaptă."
+
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "Server de test: hartă reîncărcată. %d clădire(i) eliminate de o hartă anterioară rămân ascunse în joc până te reconectezi: SA-MP nu le poate aduce înapoi."

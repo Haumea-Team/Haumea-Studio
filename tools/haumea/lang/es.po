@@ -7861,8 +7861,6 @@ msgstr ""
 "Muestra el workspace activo y el tiempo de sesión en Discord de escritorio.\n"
 "Los nombres de mapas, archivos y rutas de proyectos nunca se comparten."
 
-msgid "Shows the first-steps card while the map is empty."
-msgstr "Muestra la tarjeta de primeros pasos mientras el mapa está vacío."
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Muestra las teclas y botones del ratón que pulsas sobre la vista 3D, para tutoriales y grabaciones."
@@ -11296,3 +11294,66 @@ msgstr "Usadas en este mapa:"
 
 msgid "All TXDs: search every texture"
 msgstr "Todos los TXD: buscar todas las texturas"
+
+msgid "Search commands and help"
+msgstr "Buscar comandos y ayuda"
+
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "Encuentra cualquier comando o respuesta escribiendo lo que quieres hacer (%s)."
+
+msgid "Getting started checklist"
+msgstr "Lista de primeros pasos"
+
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "Muestra de nuevo los primeros pasos, en la esquina de la vista 3D."
+
+msgid "Hide the checklist. Help shows it again."
+msgstr "Ocultar la lista. Ayuda la vuelve a mostrar."
+
+msgid "Look around"
+msgstr "Mirar alrededor"
+
+msgid "Place an object"
+msgstr "Colocar un objeto"
+
+msgid "Move it"
+msgstr "Moverlo"
+
+msgid "Find any command"
+msgstr "Encontrar cualquier comando"
+
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "Mantén el botón %s del ratón en la vista 3D y arrastra; W A S D vuelan mientras lo mantienes."
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "En el Explorador de recursos, elige un objeto, pulsa Colocar y haz clic en el mundo."
+
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "Haz clic en él y arrastra las flechas del gizmo. %s mueve, %s gira; Información del objeto tiene el resto."
+
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s escribe un .pwn: sus primeras líneas dicen qué llama tu gamemode."
+
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "¿No sabes dónde está algo? %s busca en todos los comandos y respuestas."
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "Todo listo. Ayuda > ¿Cómo...? tiene más, y la búsqueda encuentra el resto."
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "¿Qué quieres hacer? (prefab, textura, cámara...)"
+
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "Escribe lo que quieres hacer: aparecen comandos, ventanas y respuestas."
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "No hay resultados. Ayuda > ¿Cómo...? y la guía de usuario tienen más."
+
+msgid "Line arrow"
+msgstr "Flecha de línea"
+
+msgid "The head's strokes are boxes in steps: more steps, smoother.\nIt takes one textdraw for the shaft and two a step."
+msgstr "Los trazos de la punta son cajas en escalones: más escalones, más suave.\nUsa un textdraw para el cuerpo y dos por escalón."
+
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "Servidor de prueba: mapa recargado. %d edificio(s) que quitó un mapa anterior siguen sin aparecer en el juego hasta que te reconectes: SA-MP no puede devolverlos."

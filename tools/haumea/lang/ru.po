@@ -7861,8 +7861,6 @@ msgstr ""
 "Показывает активную рабочую папку и время сессии через Discord на компьютере.\n"
 "Названия карт, имена файлов и пути проектов никогда не передаются."
 
-msgid "Shows the first-steps card while the map is empty."
-msgstr "Показывает карточку первых шагов, пока карта пуста."
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Показывает клавиши и кнопки мыши, нажатые над 3D-видом, для туториалов и записей."
@@ -11296,3 +11294,66 @@ msgstr "Уже в этой карте:"
 
 msgid "All TXDs: search every texture"
 msgstr "Все TXD: искать по всем текстурам"
+
+msgid "Search commands and help"
+msgstr "Поиск команд и справки"
+
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "Найдите любую команду или ответ, набрав, что хотите сделать (%s)."
+
+msgid "Getting started checklist"
+msgstr "Список первых шагов"
+
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "Снова показывает первые шаги в углу 3D-вида."
+
+msgid "Hide the checklist. Help shows it again."
+msgstr "Скрыть список. Справка покажет его снова."
+
+msgid "Look around"
+msgstr "Осмотреться"
+
+msgid "Place an object"
+msgstr "Поставить объект"
+
+msgid "Move it"
+msgstr "Сдвинуть его"
+
+msgid "Find any command"
+msgstr "Найти любую команду"
+
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "Удерживайте %s кнопку мыши в 3D-виде и тяните; пока она нажата, W A S D летают."
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "В обозревателе ресурсов выберите объект, нажмите «Поставить» и щёлкните в мире."
+
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "Щёлкните по нему и тяните стрелки гизмо. %s двигает, %s вращает; остальное — в «Информации об объекте»."
+
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s записывает .pwn: первые строки говорят, что вызывать из гейммода."
+
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "Не знаете, где что-то? %s ищет по всем командам и инструкциям."
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "Готово. В Справке > «Как...» есть больше, а поиск найдёт остальное."
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "Что вы хотите сделать? (префаб, текстура, камера...)"
+
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "Наберите, что хотите сделать: появятся команды, окна и инструкции."
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "Ничего не найдено. Больше в Справке > «Как...» и в руководстве."
+
+msgid "Line arrow"
+msgstr "Стрелка-линия"
+
+msgid "The head's strokes are boxes in steps: more steps, smoother.\nIt takes one textdraw for the shaft and two a step."
+msgstr "Штрихи наконечника — прямоугольники ступеньками: больше ступенек — глаже.\nОдин textdraw на древко и два на ступеньку."
+
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "Тестовый сервер: карта перезагружена. Зданий, удалённых прошлой картой: %d. В игре их не будет, пока вы не переподключитесь: SA-MP не умеет их вернуть."

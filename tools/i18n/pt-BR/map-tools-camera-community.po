@@ -330,3 +330,66 @@ msgstr "Usadas neste mapa:"
 
 msgid "All TXDs: search every texture"
 msgstr "Todos os TXDs: buscar todas as texturas"
+
+msgid "Search commands and help"
+msgstr "Buscar comandos e ajuda"
+
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "Encontre qualquer comando ou resposta digitando o que quer fazer (%s)."
+
+msgid "Getting started checklist"
+msgstr "Lista de primeiros passos"
+
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "Mostra os primeiros passos de novo, no canto da vista 3D."
+
+msgid "Hide the checklist. Help shows it again."
+msgstr "Esconder a lista. A Ajuda mostra de novo."
+
+msgid "Look around"
+msgstr "Olhar em volta"
+
+msgid "Place an object"
+msgstr "Colocar um objeto"
+
+msgid "Move it"
+msgstr "Movê-lo"
+
+msgid "Find any command"
+msgstr "Encontrar qualquer comando"
+
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "Segure o botão %s do mouse na vista 3D e arraste; W A S D voam enquanto ele está pressionado."
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "No Navegador de Assets, escolha um objeto, aperte Colocar e clique no mundo."
+
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "Clique nele e arraste as setas do gizmo. %s move, %s gira; Informações do objeto tem o resto."
+
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s grava um .pwn: as primeiras linhas dizem o que seu gamemode chama."
+
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "Não sabe onde algo está? %s busca em todos os comandos e respostas."
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "Tudo pronto. Ajuda > Como faço... tem mais, e a busca encontra o resto."
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "O que você quer fazer? (prefab, textura, câmera...)"
+
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "Digite o que quer fazer: aparecem comandos, janelas e respostas."
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "Nada encontrado. Ajuda > Como faço... e o guia do usuário têm mais."
+
+msgid "Line arrow"
+msgstr "Seta de linha"
+
+msgid "The head's strokes are boxes in steps: more steps, smoother.\nIt takes one textdraw for the shaft and two a step."
+msgstr "Os traços da ponta são caixas em degraus: mais degraus, mais suave.\nUsa um textdraw para a haste e dois por degrau."
+
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "Servidor de teste: mapa recarregado. %d construção(ões) removida(s) por um mapa anterior continuam sumidas no jogo até você reconectar: o SA-MP não consegue trazê-las de volta."

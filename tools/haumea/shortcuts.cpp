@@ -94,6 +94,7 @@ const ShortcutDef defs[SC_NUM_ACTIONS] = {
 	{ { "window_log", N_("Windows"), N_("Log"), SHORTCUT_EDITOR, false }, { { ImGuiKey_F12, 0 } } },
 	{ { "window_preferences", N_("Windows"), N_("Preferences"), SHORTCUT_EDITOR, false }, { { ImGuiKey_Comma, CTRL } } },
 	{ { "window_map_check", N_("Windows"), N_("Map Check"), SHORTCUT_EDITOR, false }, { { ImGuiKey_F6, 0 } } },
+	{ { "command_search", N_("Windows"), N_("Search commands and help"), SHORTCUT_EDITOR, false }, { { ImGuiKey_K, CTRL } } },
 };
 
 ShortcutChord chords[SC_NUM_ACTIONS][SHORTCUT_CHORDS];

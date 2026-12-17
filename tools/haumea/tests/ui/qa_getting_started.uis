@@ -1,0 +1,43 @@
+# Getting started: the checklist ticks each step off as it's done, and the
+# command search (Ctrl+K) runs commands and opens "How do I..." answers.
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+click_item '*' 'Help'
+wait 2
+click_item '*' 'Getting started'
+wait 5
+# The map has objects: placing is done already.
+assert getting_started == 2
+assert item '*' '##getting_started_close'
+shortcut window_map_objects
+wait 5
+click_item 'Map Objects' 'gunbox #5'
+wait 3
+move 640 300
+key Right
+wait 5
+assert getting_started == 6
+key Ctrl+S
+wait 5
+assert getting_started == 14
+# Words from a how-to's steps find it; Enter opens it in Help.
+shortcut command_search
+wait 3
+type "how do i prefab"
+wait 3
+key Enter
+wait 5
+assert getting_started == 30
+assert window "Help"
+# A command runs from the list.
+shortcut command_search
+wait 3
+type "texture browser"
+wait 3
+key Enter
+wait 5
+assert window "Texture Browser"
+click_item '*' '##getting_started_close'
+wait 3
+assert getting_started > 127
+assert no_item '*' '##getting_started_close'

@@ -1,0 +1,16 @@
+# Line arrow (SETAS on Discord): a shaft and a two-stroke head of plain boxes,
+# the head's slopes in steps; one textdraw for the shaft and two a step.
+open "$UI_FIXTURES/ui_map.pwn"
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 8
+click_item 'TextDraws' 'Shape'
+wait 3
+click_item '*' 'Line arrow'
+wait 5
+assert textdraws == 17
+scroll_until 'TextDraws' 'Steps'
+set_item 'TextDraws' 'Steps' 4 ctrl
+wait 5
+assert textdraws == 9

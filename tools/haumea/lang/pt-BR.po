@@ -760,6 +760,10 @@ msgid "%s won't be offered again."
 msgstr "%s não será oferecida de novo."
 
 #, c-format
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s grava um .pwn: as primeiras linhas dizem o que seu gamemode chama."
+
+#, c-format
 msgid "%s's group has %s, which Windows-1252 (what SA-MP and open.mp clients draw) doesn't have: it is saved as '?'."
 msgstr "O grupo de %s tem %s, que o Windows-1252 (o que os clientes SA-MP e open.mp desenham) não tem: é salvo como '?'."
 
@@ -1455,6 +1459,9 @@ msgstr "Todos os TXDs: buscar todas as texturas"
 
 msgid "All brush settings"
 msgstr "Todas as configurações do pincel"
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "Tudo pronto. Ajuda > Como faço... tem mais, e a busca encontra o resto."
 
 msgid "All kinds"
 msgstr "Todos os tipos"
@@ -2532,6 +2539,10 @@ msgstr ""
 msgid "Click in the world. Esc stops."
 msgstr "Clique no mundo. Esc para encerrar."
 
+#, c-format
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "Clique nele e arraste as setas do gizmo. %s move, %s gira; Informações do objeto tem o resto."
+
 msgid "Click nodes to select them; W moves the selected node."
 msgstr "Clique nos nós para selecioná-los; W move o nó selecionado."
 
@@ -3355,6 +3366,10 @@ msgstr "Não salvar"
 msgid "Don't collide with Flyer"
 msgstr "Não colidir com o Flyer"
 
+#, c-format
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "Não sabe onde algo está? %s busca em todos os comandos e respostas."
+
 msgid "Don't send"
 msgstr "Não enviar"
 
@@ -3999,6 +4014,13 @@ msgstr "Localizar / Substituir"
 msgid "Find all"
 msgstr "Localizar todos"
 
+msgid "Find any command"
+msgstr "Encontrar qualquer comando"
+
+#, c-format
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "Encontre qualquer comando ou resposta digitando o que quer fazer (%s)."
+
 msgid "Find duplicates"
 msgstr "Encontrar duplicados"
 
@@ -4348,6 +4370,9 @@ msgstr "Obtendo prefabs da comunidade..."
 msgid "Getting started"
 msgstr "Primeiros passos"
 
+msgid "Getting started checklist"
+msgstr "Lista de primeiros passos"
+
 msgid "Girlfriend"
 msgstr "Namorada"
 
@@ -4678,6 +4703,9 @@ msgstr "Esconder atrás de paredes (test LOS)"
 msgid "Hide in the viewport. Only the editor hides it; the map keeps it."
 msgstr "Ocultar na viewport. Só o editor esconde; o mapa mantém."
 
+msgid "Hide the checklist. Help shows it again."
+msgstr "Esconder a lista. A Ajuda mostra de novo."
+
 msgid "Hide the selection in the viewport"
 msgstr "Ocultar a seleção na viewport"
 
@@ -4741,6 +4769,10 @@ msgstr ""
 "Segure e arraste para olhar, e voe com W/A/S/D (Q/E descem e sobem) enquanto segura;\n"
 "um clique sem arrastar ainda seleciona.\n"
 "Com o pincel, o LMB pinta, então segure o RMB para olhar."
+
+#, c-format
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "Segure o botão %s do mouse na vista 3D e arraste; W A S D voam enquanto ele está pressionado."
 
 msgid "Hold the last frame when it ends."
 msgstr "Mantém o último quadro quando termina."
@@ -4949,6 +4981,9 @@ msgstr "No jogo"
 #, c-format
 msgid "In room %s on %s, as %s"
 msgstr "Na sala %s em %s, como %s"
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "No Navegador de Assets, escolha um objeto, aperte Colocar e clique no mundo."
 
 msgid "In the open map"
 msgstr "No mapa aberto"
@@ -5390,6 +5425,9 @@ msgstr "Limites"
 msgid "Line"
 msgstr "Linha"
 
+msgid "Line arrow"
+msgstr "Seta de linha"
+
 msgid "Line up edges and faces with nearby objects while moving."
 msgstr "Alinhar bordas e faces com os objetos próximos ao mover."
 
@@ -5527,6 +5565,9 @@ msgstr "Lado maior (m)"
 
 msgid "Look again"
 msgstr "Procurar de novo"
+
+msgid "Look around"
+msgstr "Olhar em volta"
 
 msgid "Look around (the look button: Preferences > Camera)"
 msgstr "Olhar em volta (o botão de olhar: Preferências > Câmera)"
@@ -5993,6 +6034,9 @@ msgstr "Mover por"
 
 msgid "Move gizmo"
 msgstr "Gizmo de mover"
+
+msgid "Move it"
+msgstr "Movê-lo"
 
 msgid "Move it and drag its corners on the game's map. Draw zone there makes new ones."
 msgstr "Mova e arraste os cantos no mapa do jogo. Desenhar zona lá cria novas."
@@ -6596,6 +6640,9 @@ msgstr "Notas"
 
 msgid "Nothing matches."
 msgstr "Nada corresponde."
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "Nada encontrado. Ajuda > Como faço... e o guia do usuário têm mais."
 
 msgid "Nothing placed yet. Pick an object in the Asset Browser and click Place."
 msgstr "Nada colocado ainda. Escolha um objeto no Navegador de recursos e clique em Colocar."
@@ -7369,6 +7416,9 @@ msgstr "Coloque um NPC e, em Informações do objeto > NPC > Movimento, escolha 
 
 msgid "Place an item players can collect."
 msgstr "Coloque um item que os jogadores podem coletar."
+
+msgid "Place an object"
+msgstr "Colocar um objeto"
 
 msgid "Place mode"
 msgstr "Modo de colocação"
@@ -8775,6 +8825,9 @@ msgstr "Procurar TXDs"
 msgid "Search all textures (e.g. white)"
 msgstr "Buscar em todas as texturas (ex.: white)"
 
+msgid "Search commands and help"
+msgstr "Buscar comandos e ajuda"
+
 msgid "Search name, model, ID, kind, variable"
 msgstr "Buscar nome, modelo, ID, tipo, variável"
 
@@ -9217,8 +9270,8 @@ msgstr ""
 "Mostra o modo de edição e o tempo da sessão pelo Discord para desktop.\n"
 "Nomes de mapas, arquivos e caminhos de projetos nunca são compartilhados."
 
-msgid "Shows the first-steps card while the map is empty."
-msgstr "Mostra o cartão de primeiros passos enquanto o mapa está vazio."
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "Mostra os primeiros passos de novo, no canto da vista 3D."
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Mostra sobre a vista 3D as teclas e os botões do mouse que você pressiona, para tutoriais e gravações."
@@ -9789,6 +9842,10 @@ msgstr "Servidor de teste iniciado na porta %d"
 msgid "Test server: map reloaded"
 msgstr "Servidor de teste: mapa recarregado"
 
+#, c-format
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "Servidor de teste: mapa recarregado. %d construção(ões) removida(s) por um mapa anterior continuam sumidas no jogo até você reconectar: o SA-MP não consegue trazê-las de volta."
+
 msgid "Test the map in game"
 msgstr "Testo o mapa no jogo"
 
@@ -10016,6 +10073,13 @@ msgstr "O espaço, em unidades do canvas. Arraste ou dê duplo clique para digit
 
 msgid "The group the zones go in."
 msgstr "O grupo onde as zonas ficam."
+
+msgid ""
+"The head's strokes are boxes in steps: more steps, smoother.\n"
+"It takes one textdraw for the shaft and two a step."
+msgstr ""
+"Os traços da ponta são caixas em degraus: mais degraus, mais suave.\n"
+"Usa um textdraw para a haste e dois por degrau."
 
 msgid "The heading it is placed at."
 msgstr "A direção em que é colocado."
@@ -10573,6 +10637,9 @@ msgstr "Tipo"
 msgid "Type a model ID and press Enter to swap the model. Custom models use their negative Pawn IDs."
 msgstr "Digite um ID de modelo e pressione Enter para trocar o modelo. Modelos personalizados usam IDs Pawn negativos."
 
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "Digite o que quer fazer: aparecem comandos, janelas e respostas."
+
 msgid "UI scale"
 msgstr "Escala da interface"
 
@@ -10942,6 +11009,9 @@ msgstr ""
 "Com o que o alinhamento os alinha. O principal é o último clicado\n"
 "(contorno mais grosso), e ele fica parado. Um sozinho se alinha à tela.\n"
 "Um grupo se move como um só, e uma forma se alinha pelas próprias bordas."
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "O que você quer fazer? (prefab, textura, câmera...)"
 
 msgid "What is kept?"
 msgstr "O que é guardado?"

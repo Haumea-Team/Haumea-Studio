@@ -10,6 +10,7 @@
 #include "serverdownload.h"
 
 #include <math.h>
+#include <set>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -378,6 +379,26 @@ static TsState gTsState = TS_IDLE;
 static TsProcess gTsCompiler, gTsServer;
 static TsSource gTsSource;
 static bool gTsReloadAfterCompile;	// the server is up: gmx instead of a start
+// GTA buildings the game has removed since the server started. A reload (gmx)
+// keeps the player connected, and SA-MP never brings a removed building back
+// to a connected player: one the map no longer removes stays gone until they
+// reconnect. Said, rather than looking like the editor's mistake.
+static std::set<std::string> gTsRemovedInGame;
+static int gTsStaleRemovals;	// at the last reload: removed in game, not by the map
+
+static void
+tsMapRemovals(std::set<std::string> &out)
+{
+	for(CPtrNode *p = instances.first; p; p = p->next){
+		ObjectInst *inst = (ObjectInst*)p->item;
+		if(!inst->m_isDeleted || !IsPawnWorldObject(inst))
+			continue;
+		char key[96];
+		snprintf(key, sizeof(key), "%d %.1f %.1f %.1f", PawnModelId(inst->m_objectId),
+			inst->m_translation.x, inst->m_translation.y, inst->m_translation.z);
+		out.insert(key);
+	}
+}
 static bool gTsWantsRestart;
 static std::string gTsNeeds;	// what the last setup copied, to see when to restart
 static std::string gTsCameraText;
@@ -1154,6 +1175,14 @@ TestServerRunMap(int pawnFormat)
 	std::string needKey = std::string(needs.npcs ? "n" : "") + (needs.streamer ? "s" : "") +
 		(needs.customModels ? "c" : "") + source.dir;
 	gTsReloadAfterCompile = tsRunning(&gTsServer) && needKey == gTsNeeds;
+	std::set<std::string> removals;
+	tsMapRemovals(removals);
+	if(!gTsReloadAfterCompile)
+		gTsRemovedInGame.clear();	// a fresh server: the player connects again
+	gTsStaleRemovals = 0;
+	for(const std::string &key : gTsRemovedInGame)
+		gTsStaleRemovals += removals.count(key) == 0;
+	gTsRemovedInGame.insert(removals.begin(), removals.end());
 	if(tsRunning(&gTsServer) && !gTsReloadAfterCompile){
 		tsLogf("The map's needs changed; restarting the server");
 		tsKill(&gTsServer);
@@ -1401,7 +1430,13 @@ TestServerUpdate(void)
 				gTsState = TS_RUNNING;
 				tsWriteInput(&gTsServer, "gmx\n");
 				tsLogf("Reloading the gamemode (gmx)");
-				Toast(TOAST_SAVE, _("Test server: map reloaded"));
+				if(gTsStaleRemovals > 0){
+					tsLogf("%d GTA building(s) an earlier map removed stay removed in game until the player reconnects",
+						gTsStaleRemovals);
+					Toast(TOAST_SAVE, _("Test server: map reloaded. %d building(s) an earlier map removed stay gone in game "
+						"until you reconnect: SA-MP can't bring them back."), gTsStaleRemovals);
+				}else
+					Toast(TOAST_SAVE, _("Test server: map reloaded"));
 			}else{
 				tsStartServer();
 				Toast(TOAST_SAVE, _("Test server started on port %d"), gTsSettings.port);

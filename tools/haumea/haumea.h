@@ -1351,6 +1351,7 @@ rw::V3d GetPlacementPosition(void);
 // namakamark.cpp: where the files put an object or vehicle (model as written).
 rw::V3d NamakaExportPosition(const ObjectInst *inst, int model);
 int NamakaMarkCommandLine(int argc, char **argv);	// --namaka-check; -1 when not asked
+int GettingStartedSteps(void);	// the checklist's steps done (bits), for tests
 float GetPlacementBaseOffset(int objectId);
 
 // Asset Browser categories & favourites

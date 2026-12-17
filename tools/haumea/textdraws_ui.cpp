@@ -2138,15 +2138,15 @@ newGroupName(void)
 // arrows of LD_BEAT's. They are added as a group, and each part keeps the
 // shape's settings, so the shape can be changed and resized after.
 enum { SHAPE_ROUNDED_BOX, SHAPE_CIRCLE, SHAPE_BAR, SHAPE_RING, SHAPE_PILL, SHAPE_OUTLINE,
-	SHAPE_CIRCLE_OUTLINE, SHAPE_GRADIENT, SHAPE_TRIANGLE, SHAPE_ARROW, SHAPE_PLUS, NUM_SHAPES };
+	SHAPE_CIRCLE_OUTLINE, SHAPE_GRADIENT, SHAPE_TRIANGLE, SHAPE_ARROW, SHAPE_PLUS, SHAPE_LINE_ARROW, NUM_SHAPES };
 static const char *gShapeKeys[NUM_SHAPES] = { "rounded", "circle", "bar", "ring", "pill", "outline",
-	"circleoutline", "gradient", "triangle", "arrow", "plus" };
+	"circleoutline", "gradient", "triangle", "arrow", "plus", "linearrow" };
 static const char *gShapeNames[NUM_SHAPES] = { N_("Rounded box"), N_("Circle"), N_("Progress bar"),
 	N_("Progress ring"), N_("Pill"), N_("Outline"), N_("Circle outline"), N_("Gradient"), N_("Triangle"),
-	N_("Arrow"), N_("Plus") };
+	N_("Arrow"), N_("Plus"), N_("Line arrow") };
 // The order the list offers them in.
 static const int gShapeOrder[NUM_SHAPES] = { SHAPE_ROUNDED_BOX, SHAPE_PILL, SHAPE_OUTLINE, SHAPE_CIRCLE,
-	SHAPE_CIRCLE_OUTLINE, SHAPE_TRIANGLE, SHAPE_ARROW, SHAPE_PLUS, SHAPE_GRADIENT, SHAPE_BAR, SHAPE_RING };
+	SHAPE_CIRCLE_OUTLINE, SHAPE_TRIANGLE, SHAPE_ARROW, SHAPE_LINE_ARROW, SHAPE_PLUS, SHAPE_GRADIENT, SHAPE_BAR, SHAPE_RING };
 enum { DIR_RIGHT, DIR_LEFT, DIR_UP, DIR_DOWN };
 
 struct ShapeSettings {
@@ -2188,6 +2188,11 @@ shapeDefaults(ShapeSettings &sh, int kind)
 	case SHAPE_BAR: sh.thickness = 2.0f; sh.segments = 1; sh.back = 0x000000AA; break;
 	case SHAPE_GRADIENT: sh.segments = 16; sh.back = 0x00000000; break;
 	case SHAPE_TRIANGLE: sh.segments = 12; break;
+	case SHAPE_LINE_ARROW:
+		sh.dir = DIR_RIGHT;
+		sh.thickness = std::max(1.0f, std::min(sh.w, sh.h) * 0.12f);
+		sh.segments = 8;
+		break;
 	}
 }
 
@@ -2341,6 +2346,37 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 	case SHAPE_ARROW: {
 		static const char *arrows[] = { "LD_BEAT:right", "LD_BEAT:left", "LD_BEAT:up", "LD_BEAT:down" };
 		parts.push_back(shapeSprite(arrows[sh.dir & 3], x, y, w, h, sh.colour));
+		break;
+	}
+	case SHAPE_LINE_ARROW: {
+		// A shaft and the two strokes of its head, of plain boxes: the
+		// head's slopes are steps (textdraws can't be turned).
+		bool across = sh.dir == DIR_LEFT || sh.dir == DIR_RIGHT;
+		float len = across ? w : h, wide = across ? h : w;
+		float lt = std::max(t, 0.5f);
+		// Along runs to the point, side across it, both from the box's corner.
+		auto piece = [&](float a0, float a1, float s0, float s1){
+			s0 = std::max(s0, 0.0f);
+			s1 = std::min(s1, wide);
+			if(a1 <= a0 || s1 <= s0)
+				return;
+			switch(sh.dir){
+			case DIR_RIGHT: box(x + a0, y + s0, a1 - a0, s1 - s0, sh.colour); break;
+			case DIR_LEFT: box(x + w - a1, y + s0, a1 - a0, s1 - s0, sh.colour); break;
+			case DIR_DOWN: box(x + s0, y + a0, s1 - s0, a1 - a0, sh.colour); break;
+			default: box(x + s0, y + h - a1, s1 - s0, a1 - a0, sh.colour); break;
+			}
+		};
+		float mid = wide * 0.5f;
+		piece(0.0f, len, mid - lt * 0.5f, mid + lt * 0.5f);
+		int n = std::max(1, std::min(sh.segments, 32));
+		float head = std::min(len, mid);	// 45 degrees when it fits
+		for(int k = 0; k < n; k++){
+			float a0 = len - head * (k + 1) / n, a1 = len - head * k / n;
+			float c0 = mid * k / n, c1 = mid * (k + 1) / n;
+			piece(a0, a1, mid - c1 - lt * 0.5f, mid - c0 + lt * 0.5f);
+			piece(a0, a1, mid + c0 - lt * 0.5f, mid + c1 + lt * 0.5f);
+		}
 		break;
 	}
 	case SHAPE_TRIANGLE: {
@@ -5017,12 +5053,18 @@ shapeFields(ShapeSettings &sh, bool placed)
 		changed |= ImGui::SliderInt(propertyLabel(L("Bands")), &sh.segments, 2, 128);
 		ImGui::SetItemTooltip("%s", _("More bands blend more smoothly. Each band is a textdraw."));
 	}
+	if(k == SHAPE_LINE_ARROW){
+		changed |= ImGui::DragFloat(propertyLabel(L("Line width")), &sh.thickness, 0.1f, 0.5f, 100.0f, "%.1f");
+		changed |= ImGui::SliderInt(propertyLabel(L("Steps")), &sh.segments, 1, 32);
+		ImGui::SetItemTooltip("%s", _("The head's strokes are boxes in steps: more steps, smoother.\n"
+			"It takes one textdraw for the shaft and two a step."));
+	}
 	if(k == SHAPE_TRIANGLE){
 		changed |= ImGui::SliderInt(propertyLabel(L("Steps")), &sh.segments, 1, 64);
 		ImGui::SetItemTooltip("%s", _("Textdraws can't be turned, so a triangle is boxes in steps.\n"
 			"More steps make a smoother edge. Each step is a textdraw."));
 	}
-	if(k == SHAPE_BAR || k == SHAPE_GRADIENT || k == SHAPE_TRIANGLE || k == SHAPE_ARROW){
+	if(k == SHAPE_BAR || k == SHAPE_GRADIENT || k == SHAPE_TRIANGLE || k == SHAPE_ARROW || k == SHAPE_LINE_ARROW){
 		const char *dirs[4];
 		if(k == SHAPE_BAR){
 			dirs[0] = _("Fills to the right"); dirs[1] = _("Fills to the left");
@@ -5062,9 +5104,10 @@ shapeFields(ShapeSettings &sh, bool placed)
 }
 
 static void
-addShape(void)
+addShape(int kind)
 {
 	ShapeSettings sh = gShape;
+	shapeDefaults(sh, kind);	// its own line width, steps and direction
 	sh.x = 320.0f - sh.w * 0.5f;
 	sh.y = 224.0f - sh.h * 0.5f;
 	std::vector<TextDraw> parts;
@@ -5102,8 +5145,7 @@ TextDrawsShapeMenu(void)
 	for(int i = 0; i < NUM_SHAPES; i++){
 		int kind = gShapeOrder[i];
 		if(ImGui::MenuItem(_(gShapeNames[kind]))){
-			gShape.kind = kind;
-			addShape();
+			addShape(kind);
 		}
 	}
 }
@@ -6559,7 +6601,7 @@ TextDrawsAgent(const std::string &op, const std::map<std::string, std::string> &
 				kind = i;
 		if(kind < 0)
 			return fail("kind: rounded, circle, bar, ring, pill, outline, circleoutline, gradient, triangle, "
-				"arrow or plus");
+				"arrow, plus or linearrow");
 		ShapeSettings sh = gShape;
 		sh.w = 160.0f;
 		sh.h = 90.0f;

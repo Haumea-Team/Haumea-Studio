@@ -1713,7 +1713,7 @@ def textdraw_layout(action: Literal["boards", "board_new", "board_switch", "boar
                                      "flip_down"] | None = None,
                     align_to: Literal["selection", "key", "screen"] | None = None, gap: float | None = None,
                     kind: Literal["rounded", "circle", "bar", "ring", "pill", "outline", "circleoutline",
-                                  "gradient", "triangle", "arrow", "plus"] | None = None,
+                                  "gradient", "triangle", "arrow", "plus", "linearrow"] | None = None,
                     shape: dict | None = None, path: str | None = None, source: str | None = None,
                     side: Literal["vertical", "horizontal"] | None = None, at: float | None = None,
                     layout: dict | None = None, target: Literal["samp", "openmp"] | None = None) -> dict:
@@ -1726,7 +1726,8 @@ def textdraw_layout(action: Literal["boards", "board_new", "board_switch", "boar
 	space_across/space_down (gap: fixed, else equal), same_width/same_height, flip; align_to the
 	selection, the key (last index) or the screen. shape: a ready-made shape of sprites in a
 	group, kind with shape settings {x, y, w, h, colour, back (0xRRGGBBAA), radius, thickness,
-	segments, value (bar/ring %), dir (right, left, up, down), shadow, shadow_colour}. image: a
+	segments, value (bar/ring %), dir (right, left, up, down), shadow, shadow_colour}; linearrow
+	is a shaft and a two-stroke head of boxes (thickness the line, segments the head's steps). image: a
 	picture at path under the textdraws to trace (never saved as Pawn). import: textdraws in
 	Pawn source (TextDrawCreate...) added to the board. guides, guide_add (side, at),
 	guides_clear, guide_layout (layout {columns, num_columns, column_width, column_gutter, rows,

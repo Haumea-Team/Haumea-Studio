@@ -7485,8 +7485,6 @@ msgstr ""
 "通过 Discord 桌面客户端显示当前的 Workspace 和会话时间。\n"
 "地图名称、文件名和项目路径绝不会被分享。"
 
-msgid "Shows the first-steps card while the map is empty."
-msgstr "在地图为空时显示入门卡片。"
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "在 3D 视图上显示你按下的按键和鼠标按钮，用于教程和录制。"
@@ -11846,3 +11844,66 @@ msgstr "本地图已用："
 
 msgid "All TXDs: search every texture"
 msgstr "全部 TXD：搜索所有纹理"
+
+msgid "Search commands and help"
+msgstr "搜索命令和帮助"
+
+msgid "Find any command or answer by typing what you want to do (%s)."
+msgstr "输入你想做的事，找到任意命令或解答（%s）。"
+
+msgid "Getting started checklist"
+msgstr "入门清单"
+
+msgid "Shows the first steps again, in the corner of the 3D view."
+msgstr "在 3D 视图角落再次显示入门步骤。"
+
+msgid "Hide the checklist. Help shows it again."
+msgstr "隐藏清单。帮助中可再次显示。"
+
+msgid "Look around"
+msgstr "环顾四周"
+
+msgid "Place an object"
+msgstr "放置一个物体"
+
+msgid "Move it"
+msgstr "移动它"
+
+msgid "Find any command"
+msgstr "查找任意命令"
+
+msgid "Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."
+msgstr "在 3D 视图中按住鼠标%s键并拖动；按住时 W A S D 飞行。"
+
+msgid "In the Asset Browser, pick an object, press Place, then click in the world."
+msgstr "在资源浏览器中选一个物体，点放置，然后在世界中点击。"
+
+msgid "Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."
+msgstr "点击它，然后拖动操纵器的箭头。%s 移动，%s 旋转；物体信息里有其余设置。"
+
+msgid "%s writes a .pwn: its first lines say what your gamemode calls."
+msgstr "%s 写出一个 .pwn：开头几行说明游戏模式要调用什么。"
+
+msgid "Don't know where something is? %s searches every command and how-to."
+msgstr "不知道东西在哪？%s 搜索所有命令和操作说明。"
+
+msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgstr "全部完成。帮助 > 如何……有更多内容，搜索能找到其余的。"
+
+msgid "What do you want to do? (prefab, texture, camera...)"
+msgstr "你想做什么？（预制件、纹理、相机……）"
+
+msgid "Type what you want to do: commands, windows and how-to answers come up."
+msgstr "输入你想做的事：会列出命令、窗口和操作说明。"
+
+msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgstr "没有匹配项。帮助 > 如何……和用户指南里有更多。"
+
+msgid "Line arrow"
+msgstr "线条箭头"
+
+msgid "The head's strokes are boxes in steps: more steps, smoother.\nIt takes one textdraw for the shaft and two a step."
+msgstr "箭头的笔画由阶梯状方块组成：阶数越多越平滑。\n箭杆用一个 textdraw，每阶用两个。"
+
+msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
+msgstr "测试服务器：地图已重新加载。之前的地图移除的 %d 座建筑在游戏中仍会消失，直到你重新连接：SA-MP 无法恢复它们。"

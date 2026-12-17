@@ -1,0 +1,37 @@
+# A building removed in game stays removed for the connected player: Reload
+# map after a map that no longer removes it says so (SA-MP can't undo it).
+# needs: server
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+click_world 1479.5547 -1639.6094 13.648438
+wait 5
+key Delete
+wait 5
+assert removed == 1
+key Ctrl+S
+wait 5
+click_item '*' 'Windows'
+wait 3
+click_item '*' 'Preferences...'
+wait 5
+click_item 'Preferences' 'Test server'
+wait 3
+set_item 'Preferences' 'Server package' "$PAWN_TOOLCHAIN/omp/Server"
+close_popup
+set_item 'Preferences' 'Port' "$UI_SERVER_PORT"
+close_popup
+wait 3
+click_item '' 'File'
+wait 3
+click_item '*' 'Test in game'
+wait 10
+wait_until item 'Test server' 'Reload map'
+wait_until item 'Test server' 'Reload map'
+shortcut new_map
+wait 8
+assert removed == 0
+click_item 'Test server' 'Reload map'
+wait_until toast_contains "stay gone"
+assert toast_contains "until you reconnect"
+click_item 'Test server' 'Stop'
+wait 30

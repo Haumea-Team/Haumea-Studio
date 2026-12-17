@@ -1,0 +1,27 @@
+# Removed GTA buildings belong to their map: opening another map or File > New
+# brings them back, in any order (a Discord report said they stayed removed).
+open "$UI_FIXTURES/ui_map.pwn"
+click_world 1479.5547 -1639.6094 13.648438
+wait 5
+key Delete
+wait 5
+assert removed == 1
+key Ctrl+S
+wait 5
+open "$UI_FIXTURES/ui_materials.pwn"
+wait 8
+assert removed == 0
+open "$UI_FIXTURES/ui_map.pwn"
+wait 8
+assert removed == 1
+shortcut new_map
+wait 8
+assert removed == 0
+open "$UI_FIXTURES/ui_map.pwn"
+wait 8
+assert removed == 1
+key Escape
+wait 2
+shortcut new_map
+wait 8
+assert removed == 0

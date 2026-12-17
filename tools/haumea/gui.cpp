@@ -174,6 +174,13 @@ static char gRecentMaps[MAX_RECENT_MAPS][1024];
 static int gNumRecentMaps;
 static bool gReopenLastMap = true;
 static bool gShowStartGuide = true;
+static bool gOpenCommandSearch;	// Ctrl+K, the menu bar's search, Help
+// Getting started, in the 3D view's corner: the first steps done (bits of
+// GS_*), GS_CLOSED once hidden. New users see it; for those who already had
+// the camera hint done it starts closed (see the settings).
+enum { GS_LOOK = 1, GS_PLACE = 2, GS_MOVE = 4, GS_SAVE = 8, GS_SEARCH = 16, GS_ALL = 31, GS_CLOSED = 128 };
+static int gGettingStarted;
+static bool gGettingStartedRead;	// the setting was there (test runs start it closed otherwise)
 static bool gShowTextDrawsHint = true;
 static bool gShowCodeHint = true;
 static ImVec2 gTextDrawsHintAnchor, gCodeHintAnchor;
@@ -3660,6 +3667,125 @@ ViewportBottomOverlayInset(void)
 	return gViewportBottomInset;
 }
 
+// The Getting started checklist: each step ticks itself off when done, and
+// the next one says how. Closed with its X, back from Help. Whether it shows.
+static bool
+uiGettingStarted(const ImRect &view, float margin)
+{
+	bool closed = (gGettingStarted & GS_CLOSED) || (!gGettingStartedRead && IsAutomatedRun());
+	if(closed || !isSA() || StartScreenOpen() || BuildReplayActive())
+		return false;
+	// What has been done, from what the editor sees.
+	int before = gGettingStarted;
+	if(gCameraHintDone)
+		gGettingStarted |= GS_LOOK;
+	int objects, removed;
+	countMapContents(&objects, &removed);
+	if(objects > 0)
+		gGettingStarted |= GS_PLACE;
+	// The selected object moved or turned, out of placing.
+	static ObjectInst *watched;
+	static rw::V3d watchedAt;
+	static rw::Quat watchedTurn;
+	ObjectInst *selected = selection.first ? (ObjectInst*)selection.first->item : nil;
+	if(selected != watched || gPlaceMode || gPrefabPlaceMode || gBrushMode){
+		watched = selected;
+		if(selected){
+			watchedAt = selected->m_translation;
+			watchedTurn = selected->m_rotation;
+		}
+	}else if(selected && (memcmp(&watchedAt, &selected->m_translation, sizeof(watchedAt)) != 0 ||
+	         memcmp(&watchedTurn, &selected->m_rotation, sizeof(watchedTurn)) != 0))
+		gGettingStarted |= GS_MOVE;
+	if(gGettingStarted != before)
+		saveSaveSettings();
+
+	float width = ImGui::GetFontSize()*19.0f;
+	if(view.GetWidth() < width + margin*4.0f || view.GetHeight() < ImGui::GetFontSize()*16.0f)
+		return false;
+	bool shown = uiBeginOverlayPill("##overlay_getting_started", ImVec2(view.Max.x - margin, view.Max.y - margin), ImVec2(1, 1));
+	if(shown){
+		struct Step { int bit; const char *name; };
+		static const Step steps[] = {
+			{ GS_LOOK, N_("Look around") }, { GS_PLACE, N_("Place an object") }, { GS_MOVE, N_("Move it") },
+			{ GS_SAVE, N_("Save the map") }, { GS_SEARCH, N_("Find any command") },
+		};
+		int done = 0;
+		for(const Step &st : steps)
+			done += (gGettingStarted & st.bit) != 0;
+		ImGui::AlignTextToFramePadding();
+		ImGui::Text(ICON_FA_LIST_CHECK " %s", _("Getting started"));
+		ImGui::SameLine();
+		ImGui::TextDisabled("%d/%d", done, (int)IM_ARRAYSIZE(steps));
+		ImGui::SameLine(width - ImGui::GetFrameHeight());
+		if(ImGui::SmallButton(ICON_FA_XMARK "##getting_started_close")){
+			gGettingStarted |= GS_CLOSED;
+			saveSaveSettings();
+		}
+		ImGui::SetItemTooltip("%s", _("Hide the checklist. Help shows it again."));
+		ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
+		bool next = true;
+		for(const Step &st : steps){
+			if(gGettingStarted & st.bit){
+				ImGui::TextDisabled(ICON_FA_CHECK " %s", _(st.name));
+				continue;
+			}
+			if(!next){
+				ImGui::Text("   %s", _(st.name));
+				continue;
+			}
+			// The first step not done: how to do it.
+			next = false;
+			ImGui::Text(ICON_FA_ARROW_POINTER " %s", _(st.name));
+			ImGui::Indent();
+			switch(st.bit){
+			case GS_LOOK: {
+				int look = cameraActiveLookButton();
+				const char *button = look == 1 ? _("Left") : look == 2 ? _("Middle") : _("Right");
+				ImGui::TextDisabled(_("Hold the %s mouse button in the 3D view and drag; W A S D fly while it's held."), button);
+				break;
+			}
+			case GS_PLACE:
+				ImGui::TextDisabled("%s", _("In the Asset Browser, pick an object, press Place, then click in the world."));
+				if(ImGui::SmallButton(TI(ICON_FA_MAGNIFYING_GLASS, "Browse objects")))
+					showBrowserWindow = true;
+				break;
+			case GS_MOVE:
+				ImGui::TextDisabled(_("Click it, then drag the gizmo's arrows. %s moves, %s turns; Object Info has the rest."),
+					uiKey(SC_GIZMO_MOVE), uiKey(SC_GIZMO_ROTATE));
+				break;
+			case GS_SAVE:
+				ImGui::TextDisabled(_("%s writes a .pwn: its first lines say what your gamemode calls."), uiKey(SC_SAVE_MAP));
+				if(ImGui::SmallButton(TI(ICON_FA_FLOPPY_DISK, "Save")))
+					uiRunShortcut(SC_SAVE_MAP);
+				break;
+			case GS_SEARCH:
+				ImGui::TextDisabled(_("Don't know where something is? %s searches every command and how-to."), uiKey(SC_COMMAND_SEARCH));
+				if(ImGui::SmallButton(TI(ICON_FA_MAGNIFYING_GLASS, "Search")))
+					gOpenCommandSearch = true;
+				break;
+			}
+			ImGui::Unindent();
+		}
+		if(next){
+			ImGui::TextWrapped("%s", _("All done. Help > How do I... has more, and the search finds the rest."));
+			if(ImGui::SmallButton(_("Close"))){
+				gGettingStarted |= GS_CLOSED;
+				saveSaveSettings();
+			}
+		}
+		ImGui::PopTextWrapPos();
+	}
+	uiEndOverlayPill();
+	return true;
+}
+
+int
+GettingStartedSteps(void)
+{
+	return gGettingStarted;
+}
+
 static void
 uiViewportOverlay(void)
 {
@@ -3792,7 +3918,11 @@ uiViewportOverlay(void)
 			uiEndOverlayPill();
 	}
 
-	// Bottom, in the middle, until the camera has been moved once: how to.
+	// Bottom right: the first steps, ticked off as they're done.
+	bool checklist = uiGettingStarted(view, margin);
+
+	// Bottom, in the middle, until the camera has been moved once: how to
+	// (the checklist says it while it's there).
 	if(!gCameraHintDone && !BuildReplayActive()){
 		static int lookedFrames;
 		if(gCameraLooking && ++lookedFrames > 30){
@@ -3802,7 +3932,7 @@ uiViewportOverlay(void)
 		// Wrapped to the 3D view's width, so it never covers the panels beside it.
 		float hintW = std::min(view.GetWidth() - margin*4.0f, ImGui::GetFontSize()*26.0f);
 		// Too narrow a view has none: no pill begun, none to end.
-		bool fits = hintW > ImGui::GetFontSize()*10.0f;
+		bool fits = !checklist && hintW > ImGui::GetFontSize()*10.0f;
 		if(fits &&
 		   uiBeginOverlayPill("##overlay_camera_hint", ImVec2((view.Min.x + view.Max.x)*0.5f, view.Max.y - margin - gViewportBottomInset), ImVec2(0.5f, 1))){
 			int look = cameraActiveLookButton();
@@ -4269,9 +4399,13 @@ uiMainMenuItems(void)
 		if(uiTopMenu(L("Help"))){
 			if(ImGui::MenuItem(_("Getting started"))){
 				gShowStartGuide = true;
+				gGettingStarted = 0;
+				gGettingStartedRead = true;
 				saveSaveSettings();
 			}
-			ImGui::SetItemTooltip(_("Shows the first-steps card while the map is empty."));
+			ImGui::SetItemTooltip("%s", _("Shows the first steps again, in the corner of the 3D view."));
+			if(ImGui::MenuItem(TI(ICON_FA_MAGNIFYING_GLASS, "Search commands and help"), ShortcutLabel(SC_COMMAND_SEARCH)))
+				gOpenCommandSearch = true;
 			if(ImGui::MenuItem(TI(ICON_FA_LIST, "Keyboard Shortcuts"), ShortcutLabel(SC_WINDOW_SHORTCUTS), showShortcutsWindow)) { showShortcutsWindow ^= 1; }
 			if(ImGui::MenuItem(TI(ICON_FA_CIRCLE_QUESTION, "Help"), nil, showHelpWindow)) { showHelpWindow ^= 1; }
 			ImGui::Separator();
@@ -4629,6 +4763,17 @@ uiCommandBar(void)
 			// The menus' names on the row's middle, like the title and the buttons.
 			ImGui::SetCursorScreenPos(ImVec2(x, top.y + floorf((h - ImGui::GetTextLineHeight())*0.5f) - ImGui::GetStyle().FramePadding.y));
 			uiMainMenuItems();
+			// The search, where everyone looks first: finds any command or how-to.
+			if(!InPawnIdeMode()){
+				ImGui::SameLine(0.0f, floorf(8.0f*u));
+				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+				char searchLabel[96];
+				snprintf(searchLabel, sizeof(searchLabel), "%s  %s##menu_search", ICON_FA_MAGNIFYING_GLASS, ShortcutLabel(SC_COMMAND_SEARCH));
+				if(ImGui::Button(searchLabel))
+					gOpenCommandSearch = true;
+				ImGui::PopStyleColor();
+				ImGui::SetItemTooltip("%s", _("Search commands and help"));
+			}
 			float menusEnd = ImGui::GetItemRectMax().x;
 			float buttonW = floorf(46.0f*u), buttonsStart = own ? right - 3.0f*buttonW : right;
 			// The map's name in the middle, or as near it as the menus allow.
@@ -6288,6 +6433,7 @@ savePawnMap(void)
 	strncpy(gPawnSavePath, outputPath, sizeof(gPawnSavePath)-1);
 	gPawnSavePath[sizeof(gPawnSavePath)-1] = '\0';
 	gPawnLastSavedChangeSeq = GetLatestChangeSeq();
+	gGettingStarted |= GS_SAVE;
 	addRecentMap(gPawnSavePath);
 	saveSaveSettings();
 	uiWriteSavedSelections(gPawnSavePath);	// the save gave new objects their document ids
@@ -7480,6 +7626,80 @@ uiKeyboardShortcutsWindow(void)
 	ImGui::End();
 }
 
+// "How do I..." answers, for the Help window and the command search. Steps
+// may name up to two shortcuts (%s), in the user's own keys.
+struct HelpStep { const char *text; int key1, key2; };
+struct HelpTopic
+{
+	const char *title;
+	const char *badge, *badgeTip;
+	const char *keywords;	// more words the search finds it by
+	HelpStep steps[6];
+};
+static const HelpTopic gHelpTopics[] = {
+	{ N_("Move the camera"), nil, nil, "look fly walk navigate view mouse wasd zoom orbit pan", {
+		{ N_("Hold the right mouse button and drag to look around."), -1, -1 },
+		{ N_("While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."), -1, -1 },
+		{ N_("Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."), -1, -1 },
+		{ N_("%s focuses the selection; double-click an object to fly to it."), SC_FOCUS_SELECTION, -1 },
+		{ N_("Edit > Go to Coordinates and Windows > Camera (%s) for exact places. "
+			"Preferences > Camera changes the look button."), SC_WINDOW_CAMERA, -1 } } },
+	{ N_("Start a map for my server"), nil, nil, "new server gamemode include pwn workspace folder", {
+		{ N_("File > Workspace: pick your SA-MP or open.mp server folder."), -1, -1 },
+		{ N_("File > New, place things, then %s saves a .pwn you include in a script."), SC_SAVE_MAP, -1 },
+		{ N_("The saved file's first lines say which functions to call."), -1, -1 } } },
+	{ N_("Place objects, pickups, actors..."), nil, nil, "add create object vehicle pickup actor label checkpoint spawn browser", {
+		{ N_("Asset Browser (%s): pick an object, Place, then click in the world."), SC_WINDOW_BROWSER, -1 },
+		{ N_("Choose Characters, Markers, Text & audio or Zones in the browser."), -1, -1 },
+		{ N_("Click something to edit it in Object Info (%s). %s stops placing."), SC_WINDOW_OBJECT_INFO, SC_CANCEL } } },
+	{ N_("Make an NPC walk a route"), N_("open.mp only"), nil, "npc bot path route walk drive node", {
+		{ N_("Choose Paths in the browser, then place the points of a route."), -1, -1 },
+		{ N_("Place an NPC, then in Object Info > NPC > Movement pick \"Follow a path\"."), -1, -1 },
+		{ N_("Preview movement walks it in the viewport; the map saves NPC_MoveByPath."), -1, -1 },
+		{ N_("For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."), SC_WINDOW_NODES, -1 } } },
+	{ N_("Save objects as a prefab"), nil, nil, "prefab reuse group export import save selection share community", {
+		{ N_("Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."), SC_EXPORT_PREFAB, -1 },
+		{ N_("Name it, add tags and save it to Mine or to the workspace."), -1, -1 },
+		{ N_("Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."), -1, -1 } } },
+	{ N_("Give an object another one's textures"), nil, nil, "texture material copy paste txd retexture colour color same", {
+		{ N_("Right-click the textured object > Copy materials (or Object Info > Materials)."), -1, -1 },
+		{ N_("Select the others, right-click > Paste materials."), -1, -1 },
+		{ N_("In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."), -1, -1 } } },
+	{ N_("See another interior or virtual world"), nil, nil, "interior world virtual eye inside house", {
+		{ N_("The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."), -1, -1 },
+		{ N_("Windows > Interiors lists GTA's interiors: click one to go there."), -1, -1 } } },
+	{ N_("Animate the camera (cutscene, login screen)"), nil, nil, "camera path cutscene interpolate login intro animation", {
+		{ N_("Windows > Camera Path. Move the 3D view to the first shot and Add current view."), -1, -1 },
+		{ N_("Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."), -1, -1 },
+		{ N_("Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."), -1, -1 } } },
+	{ N_("Draw gang zones and map icons on the map"), nil, nil, "gangzone gang zone map icon radar territory", {
+		{ N_("Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."), -1, -1 },
+		{ N_("Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."), -1, -1 } } },
+	{ N_("Use custom models"), "0.3.DL", N_("Players on the SA-MP 0.3.DL client download custom models."),
+		"custom model dff txd import addsimplemodel artconfig", {
+		{ N_("File > Import > Custom Model: pick a DFF and TXD and an ID."), -1, -1 },
+		{ N_("It goes into the workspace's models folder; maps that use it register it in their code."), -1, -1 },
+		{ N_("Find it in Asset Browser > Custom models and place it like any object."), -1, -1 } } },
+	{ N_("Design a textdraw"), nil, nil, "textdraw td hud interface sprite box menu", {
+		{ N_("Windows > TextDraws starts TextDraw mode: a canvas instead of the world."), -1, -1 },
+		{ N_("Add a text, box, sprite or model preview and drag it on the screen."), -1, -1 },
+		{ N_("Textdraws have their own .pwn file: Save in the TextDraws window or %s."), SC_SAVE_MAP, -1 },
+		{ N_("Your gamemode includes it and calls _CreateTextDraws and _ShowTextDraws(playerid)."), -1, -1 },
+		{ N_("Exit in the banner or %s goes back to the map."), SC_CANCEL, -1 } } },
+	{ N_("Test the map in game"), nil, nil, "test play game server run join check", {
+		{ N_("Test in game (%s) runs the map on a private open.mp server."), SC_TEST_IN_GAME, -1 },
+		{ N_("Launch game joins it. After changes, Reload map in the Test server window."), -1, -1 },
+		{ N_("Preferences > Test server picks the server package and port."), -1, -1 },
+		{ N_("Map check (%s) lists what will break in game before you ship it."), SC_WINDOW_MAP_CHECK, -1 } } },
+};
+static int gHelpOpenTopic = -1;	// the command search opens this one in Help
+
+static void
+helpStepText(const HelpStep &step, char *buf, size_t size)
+{
+	snprintf(buf, size, _(step.text), step.key1 >= 0 ? uiKey(step.key1) : "", step.key2 >= 0 ? uiKey(step.key2) : "");
+}
+
 // One "How do I..." answer: a closed section with a few short steps.
 static bool
 uiHelpTopic(const char *title)
@@ -7487,10 +7707,224 @@ uiHelpTopic(const char *title)
 	return UiSection(title);
 }
 
+// ---- Search commands and help (Ctrl+K) -------------------------------------
+// Every command of the shortcut list, the windows without a key, and the
+// "How do I..." answers: type what you want to do, Enter runs it.
+enum { SEARCH_COMMAND, SEARCH_WINDOW, SEARCH_HELP };
+enum { WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SERVER, WIN_MULTIPLAYER,
+	WIN_HISTORY, WIN_NAMAKA, WIN_HELP, WIN_WORKSPACE, WIN_PREFABS };
+struct SearchWindowEntry { int id; const char *name; const char *keywords; };
+static const SearchWindowEntry gSearchWindows[] = {
+	{ WIN_FULL_MAP, N_("Full Map"), "radar gang zone gangzone map icon draw" },
+	{ WIN_CAMERA_PATH, N_("Camera Path"), "cutscene interpolate camera login animation" },
+	{ WIN_INTERIORS, N_("Interiors"), "interior inside house shop go" },
+	{ WIN_TEXTDRAWS, N_("TextDraws"), "textdraw td hud interface sprite" },
+	{ WIN_TEST_SERVER, N_("Test server"), "test server game play open.mp" },
+	{ WIN_MULTIPLAYER, N_("Multiplayer"), "together collaborate host join session friends" },
+	{ WIN_HISTORY, N_("History"), "undo redo history steps" },
+	{ WIN_NAMAKA, N_("Namaka (AI assistant)..."), "ai assistant claude codex agent" },
+	{ WIN_HELP, N_("Help"), "help guide how documentation" },
+	{ WIN_WORKSPACE, N_("Workspace Settings..."), "workspace server folder gamemodes" },
+	{ WIN_PREFABS, N_("Prefabs"), "prefab community share reuse asset browser" },
+};
+
+struct SearchEntry
+{
+	int kind, id;
+	std::string label, detail;
+	std::string hay;	// lower case: English and translated words
+};
+
+static std::string
+searchLower(std::string text)
+{
+	for(char &c : text)
+		c = (char)tolower((unsigned char)c);
+	return text;
+}
+
+static void
+searchBuild(std::vector<SearchEntry> &entries)
+{
+	entries.clear();
+	for(int a = 0; a < SC_NUM_ACTIONS; a++){
+		const ShortcutInfo *info = GetShortcutInfo(a);
+		if(info == nil || a == SC_COMMAND_SEARCH || info->repeat)
+			continue;	// repeats (nudges, zoom steps) mean nothing from a list
+		SearchEntry e;
+		e.kind = SEARCH_COMMAND;
+		e.id = a;
+		e.label = _(info->name);
+		e.detail = std::string(_(info->section)) + (ShortcutLabel(a)[0] ? std::string("   ") + ShortcutLabel(a) : "");
+		e.hay = searchLower(e.label + " " + info->name + " " + _(info->section) + " " + info->section);
+		entries.push_back(e);
+	}
+	for(const SearchWindowEntry &w : gSearchWindows){
+		SearchEntry e;
+		e.kind = SEARCH_WINDOW;
+		e.id = w.id;
+		e.label = _(w.name);
+		e.detail = _("Window");
+		e.hay = searchLower(e.label + " " + w.name + " " + w.keywords);
+		entries.push_back(e);
+	}
+	for(int i = 0; i < (int)IM_ARRAYSIZE(gHelpTopics); i++){
+		const HelpTopic &t = gHelpTopics[i];
+		SearchEntry e;
+		e.kind = SEARCH_HELP;
+		e.id = i;
+		e.label = std::string(_("How do I...")) + " " + _(t.title);
+		e.detail = _("Help");
+		e.hay = searchLower(e.label + " " + t.title + " " + t.keywords);
+		for(const HelpStep &step : t.steps){
+			if(step.text == nil)
+				break;
+			char line[512];
+			helpStepText(step, line, sizeof(line));
+			e.hay += " " + searchLower(line) + " " + searchLower(step.text);
+		}
+		entries.push_back(e);
+	}
+}
+
+static void
+searchRun(const SearchEntry &e)
+{
+	if(e.kind == SEARCH_COMMAND){
+		uiRunShortcut(e.id);
+		return;
+	}
+	if(e.kind == SEARCH_HELP){
+		showHelpWindow = true;
+		gHelpOpenTopic = e.id;
+		return;
+	}
+	switch(e.id){
+	case WIN_FULL_MAP: if(isSA()) RadarOpenMap(0); break;
+	case WIN_CAMERA_PATH: showCameraPathWindow = true; break;
+	case WIN_INTERIORS: showInteriorsWindow = true; break;
+	case WIN_TEXTDRAWS: if(!InTextDrawMode()) EnterTextDrawMode(); break;
+	case WIN_TEST_SERVER: showTestServerWindow = true; break;
+	case WIN_MULTIPLAYER: showMultiplayerWindow = true; break;
+	case WIN_HISTORY: showHistoryWindow = true; break;
+	case WIN_NAMAKA: showNamakaWindow = true; break;
+	case WIN_HELP: showHelpWindow = true; break;
+	case WIN_WORKSPACE: gShowWorkspaceWindow = true; break;
+	case WIN_PREFABS:
+		showBrowserWindow = true;
+		gBrowserActiveTab = BROWSER_TAB_PREFABS;
+		gBrowserTabRestorePending = true;	// the tab bar selects it
+		break;
+	}
+}
+
+static void
+uiCommandSearch(void)
+{
+	static char query[96];
+	static std::vector<SearchEntry> entries;
+	static int cursor;
+	if(gOpenCommandSearch){
+		gOpenCommandSearch = false;
+		query[0] = '\0';
+		cursor = 0;
+		searchBuild(entries);
+		ImGui::OpenPopup("##command_search");
+		if(!(gGettingStarted & GS_SEARCH)){
+			gGettingStarted |= GS_SEARCH;
+			saveSaveSettings();
+		}
+	}
+	ImGuiViewport *vp = ImGui::GetMainViewport();
+	float width = std::min(vp->Size.x - 40.0f, ImGui::GetFontSize()*36.0f);
+	ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x*0.5f, vp->Pos.y + vp->Size.y*0.12f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+	ImGui::SetNextWindowSize(ImVec2(width, 0.0f));
+	if(!ImGui::BeginPopup("##command_search"))
+		return;
+	if(ImGui::IsWindowAppearing())
+		ImGui::SetKeyboardFocusHere();
+	ImGui::SetNextItemWidth(-FLT_MIN);
+	if(ImGui::InputTextWithHint("##command_search_query", TI(ICON_FA_MAGNIFYING_GLASS, "What do you want to do? (prefab, texture, camera...)"),
+		query, sizeof(query)))
+		cursor = 0;
+	// Every word typed must be there; the label's own match goes first.
+	std::vector<std::string> words;
+	{
+		std::string q = searchLower(query), word;
+		for(size_t i = 0; i <= q.size(); i++){
+			if(i == q.size() || q[i] == ' '){
+				if(!word.empty()) words.push_back(word);
+				word.clear();
+			}else
+				word += q[i];
+		}
+	}
+	std::vector<int> found;
+	if(!words.empty()){
+		std::vector<int> second;
+		std::string whole = searchLower(query);
+		while(!whole.empty() && whole.back() == ' ') whole.pop_back();
+		for(int i = 0; i < (int)entries.size(); i++){
+			bool all = true;
+			for(const std::string &w : words)
+				all &= entries[i].hay.find(w) != std::string::npos;
+			if(!all)
+				continue;
+			if(searchLower(entries[i].label).find(whole) != std::string::npos)
+				found.push_back(i);
+			else
+				second.push_back(i);
+		}
+		found.insert(found.end(), second.begin(), second.end());
+	}
+	if((int)found.size() > 0){
+		if(ImGui::IsKeyPressed(ImGuiKey_DownArrow)) cursor = std::min(cursor + 1, (int)found.size() - 1);
+		if(ImGui::IsKeyPressed(ImGuiKey_UpArrow)) cursor = std::max(cursor - 1, 0);
+	}
+	cursor = std::min(cursor, std::max(0, (int)found.size() - 1));
+	int run = -1;
+	if(!found.empty() && (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)))
+		run = found[cursor];
+	if(words.empty())
+		ImGui::TextDisabled("%s", _("Type what you want to do: commands, windows and how-to answers come up."));
+	else if(found.empty())
+		ImGui::TextDisabled("%s", _("Nothing matches. Help > How do I... and the user guide have more."));
+	else{
+		float rowH = ImGui::GetTextLineHeightWithSpacing();
+		float listH = std::min((float)found.size(), 12.0f) * rowH + ImGui::GetStyle().WindowPadding.y*2.0f;
+		if(ImGui::BeginChild("##command_search_results", ImVec2(0.0f, listH), ImGuiChildFlags_Borders)){
+			for(int k = 0; k < (int)found.size(); k++){
+				const SearchEntry &e = entries[found[k]];
+				ImGui::PushID(k);
+				const char *icon = e.kind == SEARCH_HELP ? ICON_FA_CIRCLE_QUESTION : e.kind == SEARCH_WINDOW ? ICON_FA_LAYER_GROUP : ICON_FA_BOLT;
+				char label[256];
+				snprintf(label, sizeof(label), "%s  %s", icon, e.label.c_str());
+				if(ImGui::Selectable(label, k == cursor))
+					run = found[k];
+				if(k == cursor && (ImGui::IsKeyPressed(ImGuiKey_DownArrow) || ImGui::IsKeyPressed(ImGuiKey_UpArrow)))
+					ImGui::SetScrollHereY();
+				float dw = ImGui::CalcTextSize(e.detail.c_str()).x;
+				ImGui::SameLine(ImGui::GetContentRegionMax().x - dw);
+				ImGui::TextDisabled("%s", e.detail.c_str());
+				ImGui::PopID();
+			}
+		}
+		ImGui::EndChild();
+	}
+	if(ImGui::IsKeyPressed(ImGuiKey_Escape) || run >= 0)
+		ImGui::CloseCurrentPopup();
+	ImGui::EndPopup();
+	// Out of the popup: what it runs may open popups of its own.
+	if(run >= 0)
+		searchRun(entries[run]);
+}
+
 static void
 uiHelpWindow(void)
 {
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 30.0f, 0.0f), ImGuiCond_FirstUseEver);
+	if(gHelpOpenTopic >= 0)
+		ImGui::SetNextWindowFocus();
 	ImGui::Begin(LI(ICON_FA_CIRCLE_QUESTION, "Help"), &showHelpWindow);
 	// About.
 	// Production says nothing; a beta release names its channel; a CI build
@@ -7510,78 +7944,37 @@ uiHelpWindow(void)
 	ImGui::SetItemTooltip(_("GNU GPL v2 or later, and the licenses of the components it includes."));
 
 	UiHeading(_("How do I..."));
-	if(uiHelpTopic(_("Move the camera"))){
-		ImGui::BulletText(_("Hold the right mouse button and drag to look around."));
-		ImGui::BulletText(_("While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."));
-		ImGui::BulletText(_("Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."));
-		ImGui::BulletText(_("%s focuses the selection; double-click an object to fly to it."), uiKey(SC_FOCUS_SELECTION));
-		ImGui::BulletText(_("Edit > Go to Coordinates and Windows > Camera (%s) for exact places. "
-			"Preferences > Camera changes the look button."), uiKey(SC_WINDOW_CAMERA));
+	if(ImGui::Button(TI(ICON_FA_MAGNIFYING_GLASS, "Search commands and help")))
+		gOpenCommandSearch = true;
+	ImGui::SetItemTooltip(_("Find any command or answer by typing what you want to do (%s)."), uiKey(SC_COMMAND_SEARCH));
+	ImGui::SameLine();
+	if(ImGui::Button(TI(ICON_FA_LIST_CHECK, "Getting started checklist"))){
+		gGettingStarted = 0;
+		gGettingStartedRead = true;
+		gShowStartGuide = true;
+		saveSaveSettings();
 	}
-	if(uiHelpTopic(_("Start a map for my server"))){
-		ImGui::BulletText(_("File > Workspace: pick your SA-MP or open.mp server folder."));
-		ImGui::BulletText(_("File > New, place things, then %s saves a .pwn you include in a script."),
-			uiKey(SC_SAVE_MAP));
-		ImGui::BulletText(_("The saved file's first lines say which functions to call."));
-	}
-	if(uiHelpTopic(_("Place objects, pickups, actors..."))){
-		ImGui::BulletText(_("Asset Browser (%s): pick an object, Place, then click in the world."),
-			uiKey(SC_WINDOW_BROWSER));
-		ImGui::BulletText(_("Choose Characters, Markers, Text & audio or Zones in the browser."));
-		ImGui::BulletText(_("Click something to edit it in Object Info (%s). %s stops placing."),
-			uiKey(SC_WINDOW_OBJECT_INFO), uiKey(SC_CANCEL));
-	}
-	if(uiHelpTopic(_("Make an NPC walk a route"))){
-		UiBadge(_("open.mp only"));
-		ImGui::BulletText(_("Choose Paths in the browser, then place the points of a route."));
-		ImGui::BulletText(_("Place an NPC, then in Object Info > NPC > Movement pick \"Follow a path\"."));
-		ImGui::BulletText(_("Preview movement walks it in the viewport; the map saves NPC_MoveByPath."));
-		ImGui::BulletText(_("For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."),
-			uiKey(SC_WINDOW_NODES));
-	}
-	if(uiHelpTopic(_("Save objects as a prefab"))){
-		ImGui::BulletText(_("Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."),
-			uiKey(SC_EXPORT_PREFAB));
-		ImGui::BulletText(_("Name it, add tags and save it to Mine or to the workspace."));
-		ImGui::BulletText(_("Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."));
-	}
-	if(uiHelpTopic(_("Give an object another one's textures"))){
-		ImGui::BulletText(_("Right-click the textured object > Copy materials (or Object Info > Materials)."));
-		ImGui::BulletText(_("Select the others, right-click > Paste materials."));
-		ImGui::BulletText(_("In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."));
-	}
-	if(uiHelpTopic(_("See another interior or virtual world"))){
-		ImGui::BulletText(_("The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."));
-		ImGui::BulletText(_("Windows > Interiors lists GTA's interiors: click one to go there."));
-	}
-	if(uiHelpTopic(_("Animate the camera (cutscene, login screen)"))){
-		ImGui::BulletText(_("Windows > Camera Path. Move the 3D view to the first shot and Add current view."));
-		ImGui::BulletText(_("Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."));
-		ImGui::BulletText(_("Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."));
-	}
-	if(uiHelpTopic(_("Draw gang zones and map icons on the map"))){
-		ImGui::BulletText(_("Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."));
-		ImGui::BulletText(_("Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."));
-	}
-	if(uiHelpTopic(_("Use custom models"))){
-		UiBadge("0.3.DL", _("Players on the SA-MP 0.3.DL client download custom models."));
-		ImGui::BulletText(_("File > Import > Custom Model: pick a DFF and TXD and an ID."));
-		ImGui::BulletText(_("It goes into the workspace's models folder; maps that use it register it in their code."));
-		ImGui::BulletText(_("Find it in Asset Browser > Custom models and place it like any object."));
-	}
-	if(uiHelpTopic(_("Design a textdraw"))){
-		ImGui::BulletText(_("Windows > TextDraws starts TextDraw mode: a canvas instead of the world."));
-		ImGui::BulletText(_("Add a text, box, sprite or model preview and drag it on the screen."));
-		ImGui::BulletText(_("Textdraws have their own .pwn file: Save in the TextDraws window or %s."), uiKey(SC_SAVE_MAP));
-		ImGui::BulletText(_("Your gamemode includes it and calls _CreateTextDraws and _ShowTextDraws(playerid)."));
-		ImGui::BulletText(_("Exit in the banner or %s goes back to the map."), uiKey(SC_CANCEL));
-	}
-	if(uiHelpTopic(_("Test the map in game"))){
-		ImGui::BulletText(_("Test in game (%s) runs the map on a private open.mp server."), uiKey(SC_TEST_IN_GAME));
-		ImGui::BulletText(_("Launch game joins it. After changes, Reload map in the Test server window."));
-		ImGui::BulletText(_("Preferences > Test server picks the server package and port."));
-		ImGui::BulletText(_("Map check (%s) lists what will break in game before you ship it."),
-			uiKey(SC_WINDOW_MAP_CHECK));
+	ImGui::SetItemTooltip("%s", _("Shows the first steps again, in the corner of the 3D view."));
+	for(int i = 0; i < (int)IM_ARRAYSIZE(gHelpTopics); i++){
+		const HelpTopic &t = gHelpTopics[i];
+		if(gHelpOpenTopic == i)
+			ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+		bool open = uiHelpTopic(_(t.title));
+		if(gHelpOpenTopic == i){
+			ImGui::SetScrollHereY(0.0f);
+			gHelpOpenTopic = -1;
+		}
+		if(!open)
+			continue;
+		if(t.badge)
+			UiBadge(_(t.badge), t.badgeTip ? _(t.badgeTip) : nil);
+		for(const HelpStep &step : t.steps){
+			if(step.text == nil)
+				break;
+			char line[512];
+			helpStepText(step, line, sizeof(line));
+			ImGui::BulletText("%s", line);
+		}
 	}
 
 	UiHeading(_("More"));
@@ -9567,8 +9960,15 @@ loadSaveSettings(void)
 			if(parseBoolSetting(value, &boolValue)) showLogWindow = boolValue;
 			}else if(strcmp(key, "show_help_window") == 0){
 				if(parseBoolSetting(value, &boolValue)) showHelpWindow = boolValue;
+			}else if(strcmp(key, "getting_started") == 0){
+				gGettingStarted = atoi(value);
+				gGettingStartedRead = true;
 			}else if(strcmp(key, "camera_hint_done") == 0){
 				if(parseBoolSetting(value, &boolValue)) gCameraHintDone = boolValue;
+				// Settings from before the checklist: whoever moved the camera
+				// already knows their way. getting_started, written after, wins.
+				if(gCameraHintDone && !gGettingStartedRead)
+					gGettingStarted = GS_CLOSED;
 			}else if(strcmp(key, "show_shortcuts_window") == 0){
 				if(parseBoolSetting(value, &boolValue)) showShortcutsWindow = boolValue;
 			}else if(strcmp(key, "show_time_weather_window") == 0){
@@ -10001,6 +10401,7 @@ saveSaveSettings(void)
 	fprintf(f, "show_log_window %d\n", showLogWindow ? 1 : 0);
 	fprintf(f, "show_help_window %d\n", showHelpWindow ? 1 : 0);
 	fprintf(f, "camera_hint_done %d\n", gCameraHintDone ? 1 : 0);
+	fprintf(f, "getting_started %d\n", gGettingStarted);
 	fprintf(f, "show_shortcuts_window %d\n", showShortcutsWindow ? 1 : 0);
 	fprintf(f, "show_time_weather_window %d\n", showTimeWeatherWindow ? 1 : 0);
 	fprintf(f, "show_view_window %d\n", showViewWindow ? 1 : 0);
@@ -17519,6 +17920,7 @@ uiRunShortcut(int action)
 	case SC_WINDOW_LOG: showLogWindow ^= 1; break;
 	case SC_WINDOW_PREFERENCES: showPreferencesWindow ^= 1; break;
 	case SC_WINDOW_MAP_CHECK: showMapCheckWindow ^= 1; break;
+	case SC_COMMAND_SEARCH: gOpenCommandSearch = true; break;
 	}
 }
 
@@ -17919,6 +18321,7 @@ gui(void)
 
 		if(showHelpWindow) uiHelpWindow();
 		if(showShortcutsWindow) uiKeyboardShortcutsWindow();
+	uiCommandSearch();
 	if(showLogWindow) drawLogWindow(&showLogWindow);
 
 	// Place mode overlay

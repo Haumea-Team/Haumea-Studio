@@ -551,9 +551,6 @@ msgstr "Ajuda"
 msgid "Getting started"
 msgstr "Primeiros passos"
 
-#: gui.cpp:2862
-msgid "Shows the first-steps card while the map is empty."
-msgstr "Mostra o cartão de primeiros passos enquanto o mapa está vazio."
 
 #: gui.cpp:2863
 msgid "Keyboard Shortcuts"
