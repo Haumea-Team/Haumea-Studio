@@ -870,9 +870,17 @@ jobs:
           if-no-files-found: error
 
   release:
-    # A manual run asking for a draft or a release.
-    if: github.event_name == 'workflow_dispatch' && inputs.release != 'build only'
+    # A manual run asking for a draft or a release. GitHub's macOS runners
+    # sometimes never start, so the release goes out without macOS then.
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && inputs.release != 'build only' &&
+      needs.build-windows.result == 'success' && needs.build-linux.result == 'success' &&
+      needs.test-linux.result == 'success' && needs.pawn.result == 'success' &&
+      needs.agent-bundle-linux.result == 'success' && needs.agent-bundle-windows.result == 'success' &&
+      needs.installer-windows.result == 'success'
     needs: [build-windows, build-linux, build-macos, test-linux, pawn, agent-bundle-linux, agent-bundle-windows, agent-bundle-macos, installer-windows]
+    env:
+      MACOS: ${{ needs.build-macos.result == 'success' && needs.agent-bundle-macos.result == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -913,6 +921,7 @@ jobs:
           path: dist/linux
 
       - name: Download macOS artifact
+        if: env.MACOS == 'true'
         uses: actions/download-artifact@v4
         with:
           name: haumea-macos-arm64-gl3
@@ -923,6 +932,10 @@ jobs:
         with:
           pattern: haumea-symbols-*
           path: dist/symbols
+
+      - name: Say when macOS is left out
+        if: env.MACOS != 'true'
+        run: echo "::warning::The macOS build didn't finish (build-macos ${{ needs.build-macos.result }}, agent-bundle-macos ${{ needs.agent-bundle-macos.result }}); releasing without macOS"
 
       - name: Download the Namaka bundles
         uses: actions/download-artifact@v4
@@ -937,6 +950,7 @@ jobs:
           path: dist/release
 
       - name: Download the macOS installer
+        if: env.MACOS == 'true'
         uses: actions/download-artifact@v4
         with:
           name: haumea-macos-installer
@@ -954,10 +968,14 @@ jobs:
             --engine dist/linux/haumea \
             --namaka dist/namaka/haumea-namaka-linux-x86_64/Haumea-Namaka-linux-x86_64.zip \
             --stage dist/linux-bundle --output dist/release
-          python3 haumea/tools/release/package_downloads.py --platform macos \
-            --engine dist/macos/haumea \
-            --namaka dist/namaka/haumea-namaka-macos-arm64/Haumea-Namaka-macos-arm64.zip \
-            --stage dist/macos-bundle --output dist/release
+          macos_symbols=()
+          if [ "$MACOS" = true ]; then
+            python3 haumea/tools/release/package_downloads.py --platform macos \
+              --engine dist/macos/haumea \
+              --namaka dist/namaka/haumea-namaka-macos-arm64/Haumea-Namaka-macos-arm64.zip \
+              --stage dist/macos-bundle --output dist/release
+            macos_symbols=(--macos dist/macos/haumea dist/symbols/haumea-symbols-macos)
+          fi
           # The symbols for crash reports (haumea-telemetry's symbols.py reads this zip);
           # not part of any bundle. Windows exes go in too: llvm-symbolizer reads a PDB through its exe.
           python3 haumea/tools/release/make_symbols.py \
@@ -965,7 +983,7 @@ jobs:
             --linux dist/linux/haumea dist/symbols/haumea-symbols-linux/haumea.debug \
             --windows dist/windows/haumea.exe dist/symbols/haumea-symbols-windows/haumea.pdb \
             --windows-d3d9 dist/windows/haumea-d3d9.exe dist/symbols/haumea-symbols-windows-d3d9/haumea.pdb \
-            --macos dist/macos/haumea dist/symbols/haumea-symbols-macos
+            "${macos_symbols[@]}"
           (cd dist/release && sha256sum * > SHA256SUMS && cat SHA256SUMS)
 
       # What's new in the editor's update banner: the run's notes, if any, then
@@ -986,12 +1004,20 @@ jobs:
             base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/${{ steps.plan.outputs.tag }}"
             echo "| Windows 64-bit | [Setup.exe]($base/Haumea-Studio-Windows-Setup.exe) | [Portable ZIP]($base/Haumea-Studio-Windows-Portable.zip) |"
             echo "| Linux x86_64 | [Setup.run]($base/Haumea-Studio-Linux-Setup.run) | [Portable tar.gz]($base/haumea-linux-amd64.tar.gz) |"
-            echo "| macOS Apple Silicon | [Setup.dmg]($base/Haumea-Studio-macOS-Apple-Silicon-Setup.dmg) | [Portable ZIP]($base/Haumea-Studio-macOS-Apple-Silicon-Portable.zip) |"
+            if [ "$MACOS" = true ]; then
+              echo "| macOS Apple Silicon | [Setup.dmg]($base/Haumea-Studio-macOS-Apple-Silicon-Setup.dmg) | [Portable ZIP]($base/Haumea-Studio-macOS-Apple-Silicon-Portable.zip) |"
+            fi
             echo
+            if [ "$MACOS" != true ]; then
+              echo '**macOS:** not in this release yet; use the previous release for now.'
+              echo
+            fi
             echo 'Download **one file** for your platform. All platforms include Namaka; no companion ZIP is needed.'
             echo 'Windows: run Setup.exe, or extract the entire portable ZIP and open haumea.exe.'
             echo 'Linux: run `sh Haumea-Studio-Linux-Setup.run` (Python 3.10+, libglfw3 and curl required).'
-            echo 'macOS: open Setup.dmg and drag Haumea Studio into Applications. The app includes GLFW and Namaka.'
+            if [ "$MACOS" = true ]; then
+              echo 'macOS: open Setup.dmg and drag Haumea Studio into Applications. The app includes GLFW and Namaka.'
+            fi
             echo
             echo 'The Windows `.tar.gz` is used by the built-in updater. The symbols ZIP is for crash reports, and SHA256SUMS verifies downloads. These are not extra installs.'
             echo
