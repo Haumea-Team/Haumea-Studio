@@ -4317,9 +4317,6 @@ msgstr "Colisão"
 msgid "Delete this radar art (Ctrl+Z brings it back)."
 msgstr "Apagar esta radar art (Ctrl+Z a traz de volta)."
 
-msgid "Drag to move, wheel to zoom, double-click to fly there."
-msgstr "Arraste para mover, roda para zoom, clique duplo para voar até lá."
-
 msgid "Driving fast (350 m)"
 msgstr "Dirigindo rápido (350 m)"
 

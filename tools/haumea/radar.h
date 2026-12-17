@@ -21,6 +21,11 @@ void DrawRadarOnCanvas(ImDrawList *dl, ImVec2 centre, ImVec2 radius, float k);
 bool RadarEnabled(void);	// Show Radar
 void RadarSetEnabled(bool on);
 bool RadarMapOpen(void);
+// Opens the full map on the camera, with a tool: 0 pan (and pick, move and
+// resize), 1 draw a gang zone, 2 put a map icon.
+// Shows the Full Map with a tool, centred on centre (or the camera).
+void RadarOpenMap(int tool, bool centred = false, float x = 0.0f, float y = 0.0f);
+void RadarCloseMap(void);
 
 bool RadarLoadSetting(const char *key, const char *value);	// false: not a radar setting
 void RadarSaveSettings(FILE *f);

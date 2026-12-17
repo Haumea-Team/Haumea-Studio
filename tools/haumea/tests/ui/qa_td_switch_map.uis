@@ -1,0 +1,51 @@
+# New Map and opening another map while in TextDraw mode leave the textdraw
+# file, and its unsaved changes, as they are; no map textdraws appear.
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+click_item 'TextDraws' 'td_file_options'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+click_item 'Save TextDraws As' 'Save'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+assert textdraws == 2
+click_item '*' 'File'
+wait 3
+click_item '*' 'New Map'
+wait 10
+assert no_window "Unsaved textdraws"
+assert objects == 0
+assert textdraws == 2
+assert item '*' 'td_open'
+click_item '*' 'File'
+wait 3
+click_item '*' 'Open Recent'
+wait 3
+click_item '*' 'ui_map.pwn'
+wait 10
+assert no_window "Unsaved textdraws"
+assert objects == 4
+assert textdraws == 2
+assert pawn_lacks "TextDrawCreate("
+# Still unsaved: quitting asks.
+click_item '*' 'File'
+wait 3
+click_item '*' 'Exit'
+wait 5
+assert window "Unsaved textdraws"
+click_item 'Unsaved textdraws' 'Cancel'
+wait 5
+# The recent-map entry that is the textdraw file isn't there: it never was a map.
+click_item '*' 'File'
+wait 3
+click_item '*' 'Open Recent'
+wait 3
+assert no_item '*' 'ui_map_textdraws.pwn'

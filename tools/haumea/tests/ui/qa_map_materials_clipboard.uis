@@ -1,0 +1,98 @@
+# Copy materials / Paste materials: from the Object Info buttons and the
+# right-click menus (Map Objects and 3D view). Paste replaces the targets'
+# used slots, clears those empty in the copy, on every selected object, as one undo step.
+open "$UI_FIXTURES/qa_map_materials.pwn"
+wait 8
+assert pawn_count "SetObjectMaterial(" == 3
+assert pawn_count "SetObjectMaterialText(" == 2
+shortcut window_map_objects
+wait 10
+shortcut window_object_info
+wait 5
+# Nothing copied yet: Paste materials does nothing.
+click_item 'Map Objects' 'crate_b (gunbox)' right
+wait 5
+click_item '*' 'Paste materials'
+wait 5
+assert pawn_count "QaOld" == 1
+close_popup
+wait 3
+# No materials of its own: Copy materials does nothing.
+click_item 'Map Objects' 'plain_d (gunbox)' right
+wait 5
+click_item '*' 'Copy materials'
+wait 5
+assert toast_contains "Opened"
+close_popup
+wait 3
+# Copy from crate_a (Object Info), paste on three (right-click in Map Objects).
+click_item 'Map Objects' 'crate_a (gunbox)'
+wait 5
+click_item 'Object Info' 'Copy materials'
+wait 3
+assert toast_contains "Materials copied from gunbox"
+click_item 'Map Objects' 'crate_b (gunbox)'
+hold Ctrl
+click_item 'Map Objects' 'wall_c (wall001)'
+click_item 'Map Objects' 'plain_d (gunbox)'
+release Ctrl
+wait 3
+assert selected == 3
+click_item 'Map Objects' 'wall_c (wall001)' right
+wait 5
+assert selected == 3
+click_item '*' 'Paste materials'
+wait 5
+assert toast_contains "Materials pasted on 3"
+assert pawn_count "SetObjectMaterial(" == 4
+assert pawn_count "0xFFFF0000" == 4
+assert pawn_count "QaHello" == 4
+assert pawn_count "QaOld" == 0
+assert pawn_count "0xFF00FF00" == 0
+move 640 400
+key Ctrl+Z
+wait 5
+assert pawn_count "SetObjectMaterial(" == 3
+assert pawn_count "QaHello" == 1
+assert pawn_count "QaOld" == 1
+assert pawn_count "0xFF00FF00" == 1
+key Ctrl+Y
+wait 5
+assert pawn_count "QaHello" == 4
+assert pawn_count "QaOld" == 0
+key Ctrl+Z
+wait 5
+# The Object Info button pastes on the selection too.
+click_item 'Map Objects' 'crate_b (gunbox)'
+hold Ctrl
+click_item 'Map Objects' 'wall_c (wall001)'
+release Ctrl
+wait 5
+click_item 'Object Info' 'Paste materials'
+wait 5
+assert pawn_count "QaHello" == 3
+assert pawn_count "QaOld" == 0
+move 640 400
+key Ctrl+Z
+wait 5
+assert pawn_count "QaHello" == 1
+# The 3D view's right-click menu: copy wall_c's, paste on a crate.
+camera 2007 -3015 8 2007 -3000 5
+wait 10
+click_object model=19353 right
+wait 5
+assert selected.model == 19353
+click_item '*' 'Copy materials'
+wait 3
+assert toast_contains "Materials copied from wall001"
+click_object model=1271 right
+wait 5
+click_item '*' 'Paste materials'
+wait 5
+assert toast_contains "Materials pasted on 1"
+assert pawn_count "0xFF00FF00" == 2
+key Ctrl+S
+wait 5
+reopen
+wait 8
+assert pawn_count "0xFF00FF00" == 2

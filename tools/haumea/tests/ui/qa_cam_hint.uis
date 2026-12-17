@@ -1,0 +1,43 @@
+# QA: the one-time camera hint at the bottom of the 3D view. A short right-drag
+# (under 30 frames of looking) leaves it; a longer one hides it and saves
+# camera_hint_done; the Help window lists the "How do I..." topics.
+open "$UI_FIXTURES/ui_floor.pwn"
+wait 5
+assert item '*' '##camera_hint_close'
+assert file_lacks "$UI_CONFIG_DIR/savesettings.txt" "camera_hint_done 1"
+# A short look: about 10 frames.
+move 50% 45%
+hold right
+wait 2
+move 52% 45%
+wait 2
+move 55% 46%
+wait 6
+release right
+wait 3
+assert item '*' '##camera_hint_close'
+# A long one: more than 30 frames more in total.
+move 50% 45%
+hold right
+wait 2
+move 53% 45%
+wait 2
+move 56% 47%
+wait 40
+release right
+wait 5
+assert no_item '*' '##camera_hint_close'
+assert file_contains "$UI_CONFIG_DIR/savesettings.txt" "camera_hint_done 1"
+# Help > Help: the new topics.
+click_item '*' 'Help'
+wait 3
+click_item 'Help' 'Help'
+wait 5
+assert window 'Help'
+scroll_until 'Help' 'Move the camera'
+assert item 'Help' 'Move the camera'
+assert item 'Help' 'Save objects as a prefab'
+assert item 'Help' "Give an object another one's textures"
+assert item 'Help' 'See another interior or virtual world'
+assert item 'Help' 'Animate the camera (cutscene, login screen)'
+assert item 'Help' 'Draw gang zones and map icons on the map'

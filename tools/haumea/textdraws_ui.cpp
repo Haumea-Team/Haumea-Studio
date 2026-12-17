@@ -7,9 +7,11 @@
 #include "lucide_icons.h"
 #include "shortcuts.h"
 #include "i18n.h"
+#include "multiplayer.h"
 #include "imgui/imgui_internal.h"
 
 #include <ctype.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <climits>
 #include <cmath>
@@ -218,6 +220,9 @@ TextDrawModeHidesWorld(void)
 	return gMode && !gStillPending && gStillWait <= 0;
 }
 
+static void reopenLastFile(void);
+static bool gReopenTried;	// once a session
+
 void
 EnterTextDrawMode(void)
 {
@@ -227,6 +232,7 @@ EnterTextDrawMode(void)
 	// The world as it is now, behind the canvas.
 	releaseStillFrame();
 	gStillPending = gBackground == TD_BACKGROUND_STILL;
+	reopenLastFile();
 }
 
 void
@@ -4667,11 +4673,52 @@ openFile(const char *path)
 {
 	std::string error;
 	if(!OpenTextDrawFile(path, &error)){
-		ToastFor(TOAST_SAVE, 5.0f, _("Could not open %s"), path);
+		if(error.empty())
+			ToastFor(TOAST_SAVE, 5.0f, _("Could not open %s"), path);
+		else
+			ToastFor(TOAST_SAVE, 6.0f, _("Could not open %s: %s"), path, error.c_str());
 		gRecent.erase(std::remove(gRecent.begin(), gRecent.end(), std::string(path)), gRecent.end());
 		return;
 	}
+	if(GetTextDrawFilePath()[0] == '\0'){
+		ToastFor(TOAST_SAVE, 6.0f, _("Imported %d textdraws from %s. Save them as a textdraw file of their own."),
+			(int)GetTextDraws().size(), path);
+		return;
+	}
 	afterFileChange(_("Opened %s"));
+}
+
+// The first time the mode opens, on nothing yet: the last textdraw file, so
+// what was made before the editor was closed is there again. Not in a
+// session, whose textdraws are everyone's.
+static void
+reopenLastFile(void)
+{
+	if(gReopenTried)
+		return;
+	gReopenTried = true;
+	// Not while the map has textdraws of its own: moving them out must not
+	// put them into an unrelated file.
+	if(GetTextDrawFilePath()[0] || !GetTextDraws().empty() || TextDrawFileHasUnsavedChanges() ||
+	   GetMultiplayerState() != MP_OFF || gRecent.empty() || !GetMapTextDraws().empty())
+		return;
+	std::string path = gRecent.front();
+	struct stat st;
+	if(stat(path.c_str(), &st) != 0 || !IsTextDrawFile(path.c_str()))
+		return;
+	openFile(path.c_str());
+}
+
+void
+OpenTextDrawFileInEditor(const char *path)
+{
+	static std::string pending;
+	pending = path ? path : "";
+	if(pending.empty())
+		return;
+	gReopenTried = true;	// this file, not the last one
+	SetEditorWorkspaceMode(1);
+	RequestTextDrawFileClose([]{ openFile(pending.c_str()); });
 }
 
 static bool
@@ -4680,6 +4727,7 @@ saveFile(const char *path)
 	std::string error;
 	if(!SaveTextDrawFile(path, &error)){
 		ToastFor(TOAST_SAVE, 5.0f, _("Could not save the textdraws: %s"), error.c_str());
+		gAfterClose = nil;	// what waited for the save doesn't happen later
 		return false;
 	}
 	afterFileChange(_("Saved %s"));

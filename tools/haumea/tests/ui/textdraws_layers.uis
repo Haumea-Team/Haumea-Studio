@@ -25,7 +25,7 @@ release Ctrl
 wait 2
 click_item 'TextDraws' 'Group'
 wait 3
-click_item 'TextDraws' 'text  Text' 1
+# Grouping leaves both selected (one click in Layers would pick a member).
 drag td:290 td:205 td:310 td:205 12
 wait 3
 assert textdraw.0.x > 335

@@ -1,0 +1,65 @@
+# A textdraw file on the start screen's recent list opens in the TextDraw
+# editor, not as a map: the open map, with its unsaved change, stays as it was.
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+assert objects == 4
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+assert textdraws == 2
+click_item 'TextDraws' 'td_file_options'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+click_item 'Save TextDraws As' 'Save'
+wait 5
+assert file_contains "$UI_FIXTURES/ui_map_textdraws.pwn" "// TextDraws made with Haumea Studio."
+assert file_contains "$UI_FIXTURES/ui_map_textdraws.pwn.xml" "kind=\"textdraws\""
+# A new, empty textdraw file; back to the map, which gets an unsaved change.
+click_item 'TextDraws' 'td_new'
+wait 5
+assert textdraws == 0
+click_item '*' '##editor'
+wait 2
+click_item '*' 'Map'
+wait 5
+assert no_item '*' 'td_open'
+click_object model=1634
+wait 3
+key Delete
+wait 5
+assert objects == 3
+# The start screen lists the textdraw file beside the map.
+click_item '*' 'File'
+wait 3
+click_item '*' 'Switch Workspace...'
+wait 5
+assert window "Welcome to Haumea Studio"
+click_item 'Welcome to Haumea Studio' 'New workspace'
+wait 3
+set_item 'Welcome to Haumea Studio' '##parent' "."
+wait 3
+set_item 'Welcome to Haumea Studio' '##name' "fixtures"
+wait 3
+click_item 'Welcome to Haumea Studio' 'Create workspace'
+wait 60
+assert item 'Welcome to Haumea Studio' '##ui_map.pwn'
+assert item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+# Double-click: TextDraw mode with the file, no question about the map.
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+wait 10
+assert no_window "Welcome to Haumea Studio"
+assert no_item '*' 'Unsaved changes'
+assert item '*' 'td_open'
+assert textdraws == 2
+assert toast_contains "Opened ui_map_textdraws.pwn"
+# The map is untouched: its objects, its unsaved change and no textdraws in it.
+assert objects == 3
+assert pawn_lacks "TextDrawCreate("
+assert file_contains "$UI_FIXTURES/ui_map.pwn" "CreateObject(1634"

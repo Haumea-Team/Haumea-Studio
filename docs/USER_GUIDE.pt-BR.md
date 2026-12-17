@@ -66,6 +66,10 @@ Segure o botão direito do mouse na vista 3D para olhar em volta e, enquanto seg
 volta para onde estava. Arrastar com o botão do meio desloca a vista e a roda dá zoom. O botão de
 olhar pode ser mudado em **Preferências → Câmera**.
 
+O botão **Mundo** (o olho ao lado de Pincel na faixa de opções) define o interior e o mundo virtual
+que a vista mostra; objetos de outros interiores ficam ocultos, e o mundo virtual conta na visão do
+jogador. **Janelas → Ferramentas do jogo → Interiores** lista os interiores do GTA para ir até eles.
+
 O quanto você enxerga é definido na janela **Exibir** (**Janelas → Exibir**): **Distância de
 desenho do mundo** para as construções do jogo, **Distância de desenho do mapa** para os objetos do
 seu mapa (eles aparecem até essa distância, seja qual for a distância de desenho do modelo), e
@@ -247,6 +251,41 @@ A aba **Prefabs** do Navegador de recursos lista os seus, os do workspace e um c
 Busque por nome ou tag, escolha um e clique em **Colocar**; `Q`, `E` ou a roda do mouse o giram antes
 de você clicar. **Como grupo** coloca os objetos dele num grupo com o nome do prefab.
 
+**Obter prefabs da comunidade** baixa prefabs que outros mappers compartilharam, depois de
+revisados, para a pasta **Community**; os detalhes dizem quem os fez. Para compartilhar um dos seus,
+escolha-o e clique em **Compartilhar com a comunidade...**: o prefab vai para a área de transferência
+e abre uma página de envio no repositório Haumea-Team/prefabs (é preciso uma conta do GitHub). Depois
+de revisado e adicionado, todos o recebem na próxima atualização. Prefabs que usam modelos
+personalizados não podem ser compartilhados, porque as outras pessoas não têm esses modelos.
+
+## Copiando texturas entre objetos
+
+Clique com o botão direito num objeto com texturas, cores ou texto de material e escolha **Copiar
+materiais** (também é um botão em **Informações do objeto → Materiais**). Selecione os objetos que
+devem ficar iguais, clique com o botão direito e escolha **Colar materiais**: todos os slots são
+copiados, e os slots vazios na cópia são limpos. É um único passo de desfazer. No seletor de textura
+de um slot, as setas ao lado da lista de TXDs, ou as teclas Esquerda e Direita, passam pelos TXDs um
+a um.
+
+## Desenhando no mapa
+
+**Janelas → Ferramentas do jogo → Mapa completo** mostra o mapa do jogo com as gang zones e os map
+icons do seu mapa. **Desenhar zona** cria uma gang zone a partir de um retângulo que você arrasta;
+**Map icon** coloca um onde você clica. Em **Arrastar**, arraste para se mover, clique numa zona ou
+ícone para selecioná-lo, arraste-o para movê-lo e arraste os cantos de uma zona selecionada para
+redimensioná-la; o botão direito sempre move o mapa e `Esc` volta para Arrastar. **Editar no Mapa
+completo**, em Informações do objeto, abre o mapa na zona ou ícone selecionado.
+
+## Trajetos da câmera
+
+**Janelas → Ferramentas do jogo → Trajeto da câmera** cria tomadas de câmera para uma cutscene ou uma
+tela de login. Leve a vista 3D até a primeira tomada e clique em **Adicionar vista atual**, depois
+adicione as próximas. Cada vista tem o tempo até a seguinte e como a câmera chega lá: **Deslizar**
+move suavemente (CAMERA_MOVE), **Corte seco** pula e espera (CAMERA_CUT). **Prévia** reproduz o
+trajeto na vista 3D. **Copiar Pawn** ou **Salvar .pwn** gera o código que o seu gamemode chama com
+`Cam_<nome>_Play(playerid)`; `Cam_<nome>_Stop(playerid)` o interrompe. As vistas ficam guardadas na
+pasta de configuração até você removê-las.
+
 ## Ferramentas de mapa
 
 **Ferramentas** também tem ferramentas de arranjo: **Matriz** (cópias em linha ou em círculo),
@@ -299,7 +338,7 @@ Ela usa todos os objetos, a seleção ou um grupo, vistos de cima, e coloca as z
 
 ## Interiores
 
-**Janelas → Interiores** lista os interiores do GTA. Clique num para ir até lá e mostrá-lo. Clique
+**Janelas → Ferramentas do jogo → Interiores** lista os interiores do GTA. Clique num para ir até lá e mostrá-lo. Clique
 com o botão direito para copiar o código Pawn que leva um jogador até lá (`SetPlayerInterior` e
 `SetPlayerPos`).
 

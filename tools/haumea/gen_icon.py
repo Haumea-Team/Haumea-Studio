@@ -3,8 +3,9 @@
 #
 # gen_icon.py
 # Renders assets/haumea-mark.svg at the window icon sizes and writes
-# haumea_icon.h (RGBA pixels for glfwSetWindowIcon). Needs rsvg-convert
-# and ImageMagick's magick.
+# haumea_icon.h (RGBA pixels for glfwSetWindowIcon), and haumea.ico, the
+# Windows exe's own icon (haumea.rc): what Explorer, the taskbar and the
+# installer's shortcuts show. Needs rsvg-convert and ImageMagick's magick.
 #
 
 import os
@@ -12,6 +13,7 @@ import subprocess
 import tempfile
 
 SIZES = [16, 32, 48, 64, 128]
+ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 
 here = os.path.dirname(os.path.abspath(__file__))
 svg = os.path.join(here, '..', '..', 'assets', 'haumea-mark.svg')
@@ -38,3 +40,13 @@ out.append('')
 with open(os.path.join(here, 'haumea_icon.h'), 'w') as f:
 	f.write('\n'.join(out))
 print('wrote haumea_icon.h')
+
+# The .ico: each size rendered from the SVG, not scaled from another.
+with tempfile.TemporaryDirectory() as tmp:
+	pngs = []
+	for size in ICO_SIZES:
+		png = os.path.join(tmp, '%d.png' % size)
+		subprocess.run(['rsvg-convert', '-w', str(size), '-h', str(size), '-o', png, svg], check=True)
+		pngs.append(png)
+	subprocess.run(['magick'] + pngs + [os.path.join(here, 'haumea.ico')], check=True)
+print('wrote haumea.ico')

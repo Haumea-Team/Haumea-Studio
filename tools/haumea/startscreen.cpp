@@ -9,6 +9,7 @@
 #include "lucide_icons.h"
 #include "version.h"
 #include "versionutil.h"
+#include "textdraws.h"
 #include "updater.h"
 
 #include <stdio.h>
@@ -16,6 +17,7 @@
 #include <time.h>
 #include <sys/stat.h>
 #include <algorithm>
+#include <map>
 #ifdef _WIN32
 #include <direct.h>
 #include <shellapi.h>
@@ -600,6 +602,10 @@ mapList(bool gameLoaded)
 	std::vector<std::string> maps;
 	for(const std::string &path : GetRecentMapPaths())
 		if(isInside(path, gSelected)) maps.push_back(path);
+	// The textdraw files too: they open in the TextDraw editor, not as a map.
+	for(const std::string &path : GetRecentTextDrawFiles())
+		if(isInside(path, gSelected) && std::find(maps.begin(), maps.end(), path) == maps.end())
+			maps.push_back(path);
 	float fs = ImGui::GetFontSize();
 	if(maps.empty()){
 		ImGui::Dummy(ImVec2(0, fs*2.0f));
@@ -630,7 +636,16 @@ mapList(bool gameLoaded)
 			gSelectedMap = path;
 		if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)) openSelected(path);
 		bool hovered = ImGui::IsItemHovered();
-		ImGui::SetItemTooltip(_("%s\nDouble-click to open it."), path.c_str());
+		// Read once: the screen is drawn every frame.
+		static std::map<std::string, bool> isTextDraws;
+		std::map<std::string, bool>::iterator known = isTextDraws.find(path);
+		if(known == isTextDraws.end())
+			known = isTextDraws.insert({ path, IsTextDrawFile(path.c_str()) }).first;
+		bool textDraws = known->second;
+		if(textDraws)
+			ImGui::SetItemTooltip(_("%s\nTextDraws. Double-click to open them in the TextDraw editor."), path.c_str());
+		else
+			ImGui::SetItemTooltip(_("%s\nDouble-click to open it."), path.c_str());
 		ImDrawList *draw = ImGui::GetWindowDrawList();
 		ImVec2 lo = at, hi(at.x + width, at.y + height);
 		draw->AddRectFilled(lo, hi, ImGui::GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), radius);
@@ -643,7 +658,7 @@ mapList(bool gameLoaded)
 		if(rw::Texture *thumb = GetPrefabThumbnailTexture(path.c_str()))
 			draw->AddImageRounded((ImTextureID)thumb, t0, t1, ImVec2(0, 0), ImVec2(1, 1), IM_COL32_WHITE, radius - 2.0f);
 		else
-			lucideIcon(draw, LU_MAP, fs*1.5f, ImVec2((t0.x + t1.x)*0.5f, (t0.y + t1.y)*0.5f), ImGui::GetColorU32(ImGuiCol_TextDisabled));
+			lucideIcon(draw, textDraws ? LU_TYPE : LU_MAP, fs*1.5f, ImVec2((t0.x + t1.x)*0.5f, (t0.y + t1.y)*0.5f), ImGui::GetColorU32(ImGuiCol_TextDisabled));
 		float textX = t1.x + pad*1.4f;
 		float lines = fs + ImGui::GetTextLineHeightWithSpacing();
 		float top = lo.y + (height - lines)*0.5f;

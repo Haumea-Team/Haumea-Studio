@@ -2829,9 +2829,6 @@ msgstr "Тяните, чтобы переместить конечную точ�
 msgid "Drag to move pin"
 msgstr "Тяните, чтобы переместить метку"
 
-msgid "Drag to move, wheel to zoom, double-click to fly there."
-msgstr "Тяните для перемещения, колесо для масштаба, двойной клик, чтобы лететь туда."
-
 msgid "Drag to move. Shift drags vertically; use the gizmo for an exact axis."
 msgstr "Тяните для перемещения. Shift тянет по вертикали; для точной оси используйте гизмо."
 
@@ -10972,3 +10969,321 @@ msgstr "цветовой код (~r~, ~g~ ...) после 255-го символ�
 
 msgid "qawno has pawncc.exe but no pawnc.dll; an antivirus may have removed it. Restore it (or allow it) and try again"
 msgstr "в qawno есть pawncc.exe, но нет pawnc.dll; возможно, его удалил антивирус. Восстановите его (или разрешите) и попробуйте снова"
+
+msgid "Camera Path"
+msgstr "Путь камеры"
+
+msgid "Camera shots for a cutscene or a login screen: move the 3D view to a shot and add it. The script moves the camera from each to the next (InterpolateCameraPos and InterpolateCameraLookAt)."
+msgstr "Кадры камеры для катсцены или экрана входа: переведите 3D-вид к кадру и добавьте его. Скрипт ведёт камеру от каждого кадра к следующему (InterpolateCameraPos и InterpolateCameraLookAt)."
+
+msgid "Part of the Pawn names: Cam_%s_Play(playerid). Letters, digits and _."
+msgstr "Часть имён в Pawn: Cam_%s_Play(playerid). Буквы, цифры и _."
+
+msgid "Add current view"
+msgstr "Добавить текущий вид"
+
+msgid "View %d added"
+msgstr "Вид %d добавлен"
+
+msgid "Where the 3D view's camera is now, and the point it looks at."
+msgstr "Где сейчас камера 3D-вида и точка, на которую она смотрит."
+
+msgid "Plays it in the 3D view, %.1f s."
+msgstr "Проигрывает в 3D-виде, %.1f с."
+
+msgid "To the next"
+msgstr "До следующего"
+
+msgid "Click to look through it in the 3D view."
+msgstr "Кликните, чтобы посмотреть через него в 3D-виде."
+
+msgid "looks at %.1f, %.1f, %.1f"
+msgstr "смотрит на %.1f, %.1f, %.1f"
+
+msgid "Milliseconds from this view to the next."
+msgstr "Миллисекунды от этого вида до следующего."
+
+msgid "Glide"
+msgstr "Плавно"
+
+msgid "Jump cut"
+msgstr "Склейка"
+
+msgid ""
+"Glide: the camera moves smoothly to the next view (CAMERA_MOVE).\n"
+"Jump cut: it jumps there and stays for the time (CAMERA_CUT)."
+msgstr ""
+"Плавно: камера плавно летит к следующему виду (CAMERA_MOVE).\n"
+"Склейка: она сразу переходит туда и остаётся на заданное время (CAMERA_CUT)."
+
+msgid "last"
+msgstr "последний"
+
+msgid "Replace it with the current view"
+msgstr "Заменить текущим видом"
+
+msgid "Later: swap it with the next one"
+msgstr "Позже: поменять местами со следующим"
+
+msgid "No views yet: move the camera to the first shot and add it."
+msgstr "Видов пока нет: переведите камеру к первому кадру и добавьте его."
+
+msgid "Copy Pawn"
+msgstr "Копировать Pawn"
+
+msgid "Camera path code copied"
+msgstr "Код пути камеры скопирован"
+
+msgid "Paste it into your gamemode and call Cam_<name>_Play(playerid)."
+msgstr "Вставьте его в gamemode и вызовите Cam_<name>_Play(playerid)."
+
+msgid "Save .pwn..."
+msgstr "Сохранить .pwn..."
+
+msgid "A file your gamemode includes (#include \"camera_<name>.pwn\")."
+msgstr "Файл, который подключает ваш gamemode (#include \"camera_<name>.pwn\")."
+
+msgid "Could not save %s"
+msgstr "Не удалось сохранить %s"
+
+msgid ""
+"World and interior shown\n"
+"Virtual world %d, interior %d.\n"
+"Other interiors' objects are hidden; the virtual world counts in Player view, as in game."
+msgstr ""
+"Показанные мир и интерьер\n"
+"Виртуальный мир %d, интерьер %d.\n"
+"Объекты других интерьеров скрыты; виртуальный мир учитывается в режиме Вид игрока, как в игре."
+
+msgid "What the 3D view shows"
+msgstr "Что показывает 3D-вид"
+
+msgid "The virtual world counts in Player view."
+msgstr "Виртуальный мир учитывается в режиме Вид игрока."
+
+msgid "Back to the outside world (0, 0)"
+msgstr "Вернуться во внешний мир (0, 0)"
+
+msgid "Windows > Interiors lists GTA's interiors to go to."
+msgstr "Окна > Интерьеры: список интерьеров GTA, куда можно перейти."
+
+msgid "Middle"
+msgstr "Средняя"
+
+msgid "Camera: hold %s mouse button and drag to look; W A S D fly while held (Shift faster)."
+msgstr "Камера: удерживайте кнопку мыши (%s) и тяните, чтобы осмотреться; пока она зажата, W A S D — полёт (Shift — быстрее)."
+
+msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
+msgstr "Перетаскивание средней кнопкой сдвигает вид, колесо масштабирует, F фокусирует выделение."
+
+msgid "Hide this hint. Help > How do I... has it again."
+msgstr "Скрыть подсказку. Она есть в Справка > Как мне..."
+
+msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
+msgstr "Кадры камеры для катсцены или экрана входа в виде кода InterpolateCameraPos."
+
+msgid "The game's map, to draw gang zones and put map icons on it."
+msgstr "Карта игры, чтобы рисовать gang zone и ставить на неё map icon."
+
+msgid "Move the camera"
+msgstr "Перемещение камеры"
+
+msgid "Hold the right mouse button and drag to look around."
+msgstr "Удерживайте правую кнопку мыши и тяните, чтобы осмотреться."
+
+msgid "While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."
+msgstr "Пока она зажата, W A S D — полёт, а Q/E — вниз и вверх (Shift — быстрее, Alt — медленнее)."
+
+msgid "Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."
+msgstr "Перетаскивание средней кнопкой сдвигает вид, Alt+средняя кнопка вращает вокруг, колесо масштабирует."
+
+msgid "%s focuses the selection; double-click an object to fly to it."
+msgstr "%s фокусирует выделение; двойной клик по объекту — полёт к нему."
+
+msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Правка > Перейти к координатам и Окна > Камера (%s) — для точных мест. Настройки > Камера меняют кнопку обзора."
+
+msgid "Save objects as a prefab"
+msgstr "Сохранить объекты как prefab"
+
+msgid "Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."
+msgstr "Выделите объекты (Ctrl+клик или рамкой), затем Файл > Экспорт > Выделение как Prefab (%s)."
+
+msgid "Name it, add tags and save it to Mine or to the workspace."
+msgstr "Задайте имя, добавьте теги и сохраните в Мои или в рабочую папку."
+
+msgid "Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."
+msgstr "Он появится в Обозреватель ресурсов > Prefabs: двойной клик, затем клик по миру. Q/E поворачивают его."
+
+msgid "Give an object another one's textures"
+msgstr "Передать объекту текстуры другого"
+
+msgid "Right-click the textured object > Copy materials (or Object Info > Materials)."
+msgstr "Правый клик по объекту с текстурами > Копировать материалы (или Свойства объекта > Материалы)."
+
+msgid "Select the others, right-click > Paste materials."
+msgstr "Выделите другие и правый клик > Вставить материалы."
+
+msgid "In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."
+msgstr "В выборе текстуры слота стрелки (или Влево/Вправо) перебирают TXD по одному."
+
+msgid "See another interior or virtual world"
+msgstr "Посмотреть другой интерьер или виртуальный мир"
+
+msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
+msgstr "Глаз (Мир) рядом с Кисть на ленте задаёт показываемые интерьер и виртуальный мир."
+
+msgid "Windows > Interiors lists GTA's interiors: click one to go there."
+msgstr "Окна > Интерьеры: список интерьеров GTA; кликните по одному, чтобы перейти туда."
+
+msgid "Animate the camera (cutscene, login screen)"
+msgstr "Анимировать камеру (катсцена, экран входа)"
+
+msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Окна > Путь камеры. Переведите 3D-вид к первому кадру и нажмите Добавить текущий вид."
+
+msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
+msgstr "Добавьте следующие кадры; задайте каждому время и Плавно или Склейка. Предпросмотр проигрывает путь."
+
+msgid "Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."
+msgstr "Копировать Pawn или Сохранить .pwn, затем вызовите Cam_<name>_Play(playerid) в gamemode."
+
+msgid "Draw gang zones and map icons on the map"
+msgstr "Рисовать gang zone и map icon на карте"
+
+msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Окна > Полная карта. Нарисовать зону: протяните прямоугольник. Map icon: кликните, где он нужен."
+
+msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
+msgstr "Сдвиг: клик выделяет, перетаскивание перемещает, перетаскивание углов зоны меняет её размер."
+
+msgid "Previous TXD (Left arrow)"
+msgstr "Предыдущий TXD (стрелка влево)"
+
+msgid "Next TXD (Right arrow)"
+msgstr "Следующий TXD (стрелка вправо)"
+
+msgid "Copy materials"
+msgstr "Копировать материалы"
+
+msgid "Copies every slot's texture, colour and material text, to paste on other objects."
+msgstr "Копирует текстуру, цвет и текст материала каждого слота, чтобы вставить на другие объекты."
+
+msgid "Paste materials"
+msgstr "Вставить материалы"
+
+msgid "The textures, colours and material text of %s, on the selected objects."
+msgstr "Текстуры, цвета и текст материала %s — на выделенные объекты."
+
+msgid "Copy an object's materials first (right-click it > Copy materials)."
+msgstr "Сначала скопируйте материалы объекта (правый клик по нему > Копировать материалы)."
+
+msgid "Edit on the Full Map"
+msgstr "Править на Полной карте"
+
+msgid "Move it and drag its corners on the game's map. Draw zone there makes new ones."
+msgstr "Перемещайте её и тяните за углы на карте игры. Нарисовать зону там создаёт новые."
+
+msgid "See and drag the map icons on the game's map. Map icon there adds new ones."
+msgstr "Смотрите и перетаскивайте map icon на карте игры. Map icon там добавляет новые."
+
+msgid "Getting community prefabs..."
+msgstr "Загрузка prefab от сообщества..."
+
+msgid "Get community prefabs"
+msgstr "Загрузить prefab от сообщества"
+
+msgid ""
+"Downloads the prefabs other mappers shared, after review, into the Community folder.\n"
+"Share yours from its details: Share with the community."
+msgstr ""
+"Скачивает в папку Сообщество prefab, которыми поделились другие мапперы, после проверки.\n"
+"Делитесь своими в их свойствах: Поделиться с сообществом."
+
+msgid "Community: %s"
+msgstr "Сообщество: %s"
+
+msgid "Could not get community prefabs: %s"
+msgstr "Не удалось получить prefab от сообщества: %s"
+
+msgid "By %s"
+msgstr "Автор: %s"
+
+msgid "Share with the community..."
+msgstr "Поделиться с сообществом..."
+
+msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
+msgstr "Prefab в буфере обмена, страница отправки открыта. После проверки он появится у всех в Сообщество."
+
+msgid "Can't share it: %s"
+msgstr "Не удаётся поделиться: %s"
+
+msgid ""
+"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+"Prefabs with custom models can't be shared: other people don't have them."
+msgstr ""
+"Отправляет на проверку на странице Haumea-Team/prefabs (нужен аккаунт GitHub).\n"
+"Prefab со своими моделями нельзя опубликовать: у других их нет."
+
+msgid "Materials copied from %s"
+msgstr "Материалы скопированы с %s"
+
+msgid "Materials pasted on %d object(s)"
+msgstr "Материалы вставлены, объектов: %d"
+
+msgid "This object has no textures, colours or material text of its own."
+msgstr "У этого объекта нет своих текстур, цветов или текста материала."
+
+msgid "The copy is detached: that player has no free attachment slot (10 at most)."
+msgstr "Копия не прикреплена: у этого игрока нет свободного слота прикрепления (максимум 10)."
+
+msgid "Pan"
+msgstr "Сдвиг"
+
+msgid ""
+"Drag to move about. Click a gang zone or map icon to select it,\n"
+"drag it to move it, drag a selected zone's corners to resize it."
+msgstr ""
+"Тяните, чтобы двигаться. Кликните по gang zone или map icon, чтобы выделить,\n"
+"перетащите, чтобы переместить, тяните углы выделенной зоны, чтобы изменить размер."
+
+msgid "Draw zone"
+msgstr "Нарисовать зону"
+
+msgid "Drag a rectangle on the map to make a gang zone."
+msgstr "Протяните прямоугольник на карте, чтобы создать gang zone."
+
+msgid "Click on the map to put a map icon there."
+msgstr "Кликните по карте, чтобы поставить там map icon."
+
+msgid ""
+"Drag to move, wheel to zoom, double-click to fly there.\n"
+"Right-drag always moves the map. Esc goes back to Pan."
+msgstr ""
+"Тяните — перемещение, колесо — масштаб, двойной клик — полёт туда.\n"
+"Правая кнопка всегда двигает карту. Esc возвращает к Сдвиг."
+
+msgid "Map icon added. Object Info sets its icon and colour."
+msgstr "Map icon добавлен. Его значок и цвет задаются в Свойства объекта."
+
+msgid "Gang zone %.0f x %.0f m added. Object Info sets its colour."
+msgstr "Gang zone %.0f x %.0f м добавлена. Её цвет задаётся в Свойства объекта."
+
+msgid ""
+"%s\n"
+"TextDraws. Double-click to open them in the TextDraw editor."
+msgstr ""
+"%s\n"
+"TextDraws. Двойной клик открывает их в редакторе TextDraw."
+
+msgid "%s is a textdraw file: open it in TextDraw mode instead."
+msgstr "%s — файл текстдравов: откройте его в режиме TextDraws."
+
+msgid "The copy is detached: what it was attached to was deleted."
+msgstr "Копия не прикреплена: то, к чему она была прикреплена, удалено."
+
+msgid "Could not open %s: %s"
+msgstr "Не удалось открыть %s: %s"
+
+msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
+msgstr "Импортировано текстдравов: %d из %s. Сохраните их в отдельный файл текстдравов."

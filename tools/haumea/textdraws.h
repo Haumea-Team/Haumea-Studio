@@ -83,6 +83,9 @@ const char *GetTextDrawFileName(void);	// the file name, or "Untitled textdraws"
 bool TextDrawFileHasUnsavedChanges(void);
 void NewTextDrawFile(void);
 bool OpenTextDrawFile(const char *path, std::string *error);
+// A textdraw file and not a map: its editor XML is a textdraws document, or
+// (saved without one) its code starts as the textdraw file's always does.
+bool IsTextDrawFile(const char *path);
 bool SaveTextDrawFile(const char *path, std::string *error);	// nil or "": its own path
 TextDrawCodeTarget GetTextDrawCodeTarget(void);
 void SetTextDrawCodeTarget(TextDrawCodeTarget target);
@@ -157,6 +160,9 @@ void SelectTextDraw(int index);	// enters TextDraw mode with it selected, e.g. f
 // Asks about unsaved textdraws, then runs then (or not, on Cancel).
 void RequestTextDrawFileClose(void (*then)(void));
 void OfferMoveMapTextDraws(const char *mapPath);	// after a map with textdraws is opened
+// Opens a textdraw file in TextDraw mode, after asking about unsaved ones:
+// for when one is opened as a map (File > Open, a drop, a recent card).
+void OpenTextDrawFileInEditor(const char *path);
 // Settings, kept with the editor's own: recent files (quoted by the caller) and numbers.
 const std::vector<std::string> &GetRecentTextDrawFiles(void);
 void AddRecentTextDrawFile(const char *path);	// on top

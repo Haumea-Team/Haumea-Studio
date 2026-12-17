@@ -482,6 +482,10 @@ RenderElementIconsColourCoded(void)
 float
 GetElementPlacementBaseOffset(int kind, int objectId)
 {
+	// A pickup floats where a player picks it up: at the height GetPlayerPos
+	// gives for someone standing there, not with its model on the ground.
+	if(kind == SAMP_ELEMENT_PICKUP)
+		return PICKUP_PLACEMENT_HEIGHT;
 	return ElementKindUsesIcon(kind) ? 0.0f : GetPlacementBaseOffset(objectId);
 }
 

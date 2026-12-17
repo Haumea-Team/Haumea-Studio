@@ -2829,9 +2829,6 @@ msgstr "Przeciągnij, aby przesunąć punkt końcowy"
 msgid "Drag to move pin"
 msgstr "Przeciągnij, aby przesunąć pinezkę"
 
-msgid "Drag to move, wheel to zoom, double-click to fly there."
-msgstr "Przeciągnij, aby przesunąć, kółko zmienia zoom, kliknij dwukrotnie, aby tam polecieć."
-
 msgid "Drag to move. Shift drags vertically; use the gizmo for an exact axis."
 msgstr "Przeciągnij, aby przesunąć. Shift przeciąga w pionie; użyj gizmo dla dokładnej osi."
 
@@ -10972,3 +10969,321 @@ msgstr "kod koloru (~r~, ~g~ ...) za 255. znakiem może zawiesić klienta; przen
 
 msgid "qawno has pawncc.exe but no pawnc.dll; an antivirus may have removed it. Restore it (or allow it) and try again"
 msgstr "qawno ma pawncc.exe, ale nie ma pawnc.dll; mógł go usunąć antywirus. Przywróć go (lub zezwól na niego) i spróbuj ponownie"
+
+msgid "Camera Path"
+msgstr "Ścieżka kamery"
+
+msgid "Camera shots for a cutscene or a login screen: move the 3D view to a shot and add it. The script moves the camera from each to the next (InterpolateCameraPos and InterpolateCameraLookAt)."
+msgstr "Ujęcia kamery do przerywnika lub ekranu logowania: ustaw widok 3D na ujęcie i dodaj je. Skrypt przesuwa kamerę od każdego do następnego (InterpolateCameraPos i InterpolateCameraLookAt)."
+
+msgid "Part of the Pawn names: Cam_%s_Play(playerid). Letters, digits and _."
+msgstr "Część nazw w Pawn: Cam_%s_Play(playerid). Litery, cyfry i _."
+
+msgid "Add current view"
+msgstr "Dodaj bieżący widok"
+
+msgid "View %d added"
+msgstr "Dodano widok %d"
+
+msgid "Where the 3D view's camera is now, and the point it looks at."
+msgstr "Gdzie jest teraz kamera widoku 3D i punkt, na który patrzy."
+
+msgid "Plays it in the 3D view, %.1f s."
+msgstr "Odtwarza ją w widoku 3D, %.1f s."
+
+msgid "To the next"
+msgstr "Do następnego"
+
+msgid "Click to look through it in the 3D view."
+msgstr "Kliknij, aby spojrzeć przez niego w widoku 3D."
+
+msgid "looks at %.1f, %.1f, %.1f"
+msgstr "patrzy na %.1f, %.1f, %.1f"
+
+msgid "Milliseconds from this view to the next."
+msgstr "Milisekundy od tego widoku do następnego."
+
+msgid "Glide"
+msgstr "Płynnie"
+
+msgid "Jump cut"
+msgstr "Cięcie"
+
+msgid ""
+"Glide: the camera moves smoothly to the next view (CAMERA_MOVE).\n"
+"Jump cut: it jumps there and stays for the time (CAMERA_CUT)."
+msgstr ""
+"Płynnie: kamera płynnie przelatuje do następnego widoku (CAMERA_MOVE).\n"
+"Cięcie: przeskakuje tam i zostaje przez podany czas (CAMERA_CUT)."
+
+msgid "last"
+msgstr "ostatni"
+
+msgid "Replace it with the current view"
+msgstr "Zastąp bieżącym widokiem"
+
+msgid "Later: swap it with the next one"
+msgstr "Później: zamień z następnym"
+
+msgid "No views yet: move the camera to the first shot and add it."
+msgstr "Brak widoków: ustaw kamerę na pierwsze ujęcie i dodaj je."
+
+msgid "Copy Pawn"
+msgstr "Kopiuj Pawn"
+
+msgid "Camera path code copied"
+msgstr "Skopiowano kod ścieżki kamery"
+
+msgid "Paste it into your gamemode and call Cam_<name>_Play(playerid)."
+msgstr "Wklej go do swojego gamemode i wywołaj Cam_<name>_Play(playerid)."
+
+msgid "Save .pwn..."
+msgstr "Zapisz .pwn..."
+
+msgid "A file your gamemode includes (#include \"camera_<name>.pwn\")."
+msgstr "Plik, który dołącza Twój gamemode (#include \"camera_<name>.pwn\")."
+
+msgid "Could not save %s"
+msgstr "Nie udało się zapisać %s"
+
+msgid ""
+"World and interior shown\n"
+"Virtual world %d, interior %d.\n"
+"Other interiors' objects are hidden; the virtual world counts in Player view, as in game."
+msgstr ""
+"Pokazany świat i wnętrze\n"
+"Świat wirtualny %d, wnętrze %d.\n"
+"Obiekty innych wnętrz są ukryte; świat wirtualny liczy się w Widoku gracza, jak w grze."
+
+msgid "What the 3D view shows"
+msgstr "Co pokazuje widok 3D"
+
+msgid "The virtual world counts in Player view."
+msgstr "Świat wirtualny liczy się w Widoku gracza."
+
+msgid "Back to the outside world (0, 0)"
+msgstr "Wróć do świata zewnętrznego (0, 0)"
+
+msgid "Windows > Interiors lists GTA's interiors to go to."
+msgstr "Okna > Wnętrza zawiera listę wnętrz GTA, do których można przejść."
+
+msgid "Middle"
+msgstr "Środkowy"
+
+msgid "Camera: hold %s mouse button and drag to look; W A S D fly while held (Shift faster)."
+msgstr "Kamera: przytrzymaj przycisk myszy (%s) i przeciągnij, aby się rozglądać; W A S D latają, gdy jest wciśnięty (Shift szybciej)."
+
+msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
+msgstr "Przeciąganie środkowym przesuwa widok, kółko przybliża, F skupia na zaznaczeniu."
+
+msgid "Hide this hint. Help > How do I... has it again."
+msgstr "Ukryj tę wskazówkę. Pomoc > Jak... pokazuje ją ponownie."
+
+msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
+msgstr "Ujęcia kamery do przerywnika lub ekranu logowania, jako kod InterpolateCameraPos."
+
+msgid "The game's map, to draw gang zones and put map icons on it."
+msgstr "Mapa gry, aby rysować na niej gang zones i stawiać map icons."
+
+msgid "Move the camera"
+msgstr "Poruszanie kamerą"
+
+msgid "Hold the right mouse button and drag to look around."
+msgstr "Przytrzymaj prawy przycisk myszy i przeciągnij, aby się rozglądać."
+
+msgid "While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."
+msgstr "Gdy jest wciśnięty, W A S D latają, a Q/E opuszczają i podnoszą (Shift szybciej, Alt wolniej)."
+
+msgid "Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."
+msgstr "Przeciąganie środkowym przesuwa widok, Alt+przeciąganie środkowym obraca wokół, kółko przybliża."
+
+msgid "%s focuses the selection; double-click an object to fly to it."
+msgstr "%s skupia na zaznaczeniu; kliknij dwukrotnie obiekt, aby do niego polecieć."
+
+msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Edytuj > Idź do współrzędnych i Okna > Kamera (%s) do dokładnych miejsc. Ustawienia > Kamera zmienia przycisk rozglądania."
+
+msgid "Save objects as a prefab"
+msgstr "Zapisz obiekty jako prefab"
+
+msgid "Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."
+msgstr "Zaznacz obiekty (Ctrl+klik lub przeciągnij ramkę), a potem Plik > Eksportuj > Zaznaczenie jako prefab (%s)."
+
+msgid "Name it, add tags and save it to Mine or to the workspace."
+msgstr "Nazwij go, dodaj tagi i zapisz w Moje lub w Workspace."
+
+msgid "Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."
+msgstr "Pojawi się w Przeglądarka zasobów > Prefaby: kliknij dwukrotnie, a potem kliknij w świecie. Q/E go obracają."
+
+msgid "Give an object another one's textures"
+msgstr "Daj obiektowi tekstury innego"
+
+msgid "Right-click the textured object > Copy materials (or Object Info > Materials)."
+msgstr "Kliknij prawym oteksturowany obiekt > Kopiuj materiały (lub Informacje o obiekcie > Materiały)."
+
+msgid "Select the others, right-click > Paste materials."
+msgstr "Zaznacz pozostałe i kliknij prawym > Wklej materiały."
+
+msgid "In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."
+msgstr "W wyborze tekstury slotu strzałki (lub Lewo/Prawo) przechodzą po TXD jeden po drugim."
+
+msgid "See another interior or virtual world"
+msgstr "Zobacz inne wnętrze lub świat wirtualny"
+
+msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
+msgstr "Oko (Świat) obok Pędzla na wstążce ustawia pokazywane wnętrze i świat wirtualny."
+
+msgid "Windows > Interiors lists GTA's interiors: click one to go there."
+msgstr "Okna > Wnętrza zawiera listę wnętrz GTA: kliknij jedno, aby tam przejść."
+
+msgid "Animate the camera (cutscene, login screen)"
+msgstr "Animuj kamerę (przerywnik, ekran logowania)"
+
+msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Okna > Ścieżka kamery. Ustaw widok 3D na pierwsze ujęcie i kliknij Dodaj bieżący widok."
+
+msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
+msgstr "Dodaj kolejne ujęcia; ustaw każdemu czas oraz Płynnie lub Cięcie. Podgląd je odtwarza."
+
+msgid "Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."
+msgstr "Kopiuj Pawn lub Zapisz .pwn, a potem wywołaj Cam_<name>_Play(playerid) w swoim gamemode."
+
+msgid "Draw gang zones and map icons on the map"
+msgstr "Rysuj gang zones i map icons na mapie"
+
+msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Okna > Pełna mapa. Rysuj strefę: przeciągnij prostokąt. Map icon: kliknij, gdzie ma być."
+
+msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
+msgstr "Przesuwanie: kliknij element, aby go zaznaczyć, przeciągnij, aby go przesunąć, przeciągnij rogi strefy, aby zmienić jej rozmiar."
+
+msgid "Previous TXD (Left arrow)"
+msgstr "Poprzedni TXD (strzałka w lewo)"
+
+msgid "Next TXD (Right arrow)"
+msgstr "Następny TXD (strzałka w prawo)"
+
+msgid "Copy materials"
+msgstr "Kopiuj materiały"
+
+msgid "Copies every slot's texture, colour and material text, to paste on other objects."
+msgstr "Kopiuje teksturę, kolor i tekst materiału z każdego slotu, aby wkleić je na inne obiekty."
+
+msgid "Paste materials"
+msgstr "Wklej materiały"
+
+msgid "The textures, colours and material text of %s, on the selected objects."
+msgstr "Tekstury, kolory i tekst materiału z %s na zaznaczonych obiektach."
+
+msgid "Copy an object's materials first (right-click it > Copy materials)."
+msgstr "Najpierw skopiuj materiały obiektu (kliknij go prawym > Kopiuj materiały)."
+
+msgid "Edit on the Full Map"
+msgstr "Edytuj na Pełnej mapie"
+
+msgid "Move it and drag its corners on the game's map. Draw zone there makes new ones."
+msgstr "Przesuwaj ją i przeciągaj jej rogi na mapie gry. Rysuj strefę tam tworzy nowe."
+
+msgid "See and drag the map icons on the game's map. Map icon there adds new ones."
+msgstr "Oglądaj i przeciągaj map icons na mapie gry. Map icon tam dodaje nowe."
+
+msgid "Getting community prefabs..."
+msgstr "Pobieranie prefabów społeczności..."
+
+msgid "Get community prefabs"
+msgstr "Pobierz prefaby społeczności"
+
+msgid ""
+"Downloads the prefabs other mappers shared, after review, into the Community folder.\n"
+"Share yours from its details: Share with the community."
+msgstr ""
+"Pobiera do folderu Społeczność prefaby udostępnione przez innych maperów, po weryfikacji.\n"
+"Udostępnij swoje z ich szczegółów: Udostępnij społeczności."
+
+msgid "Community: %s"
+msgstr "Społeczność: %s"
+
+msgid "Could not get community prefabs: %s"
+msgstr "Nie udało się pobrać prefabów społeczności: %s"
+
+msgid "By %s"
+msgstr "Autor: %s"
+
+msgid "Share with the community..."
+msgstr "Udostępnij społeczności..."
+
+msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
+msgstr "Prefab jest w schowku, a strona zgłoszenia jest otwarta. Po weryfikacji każdy dostanie go w Społeczność."
+
+msgid "Can't share it: %s"
+msgstr "Nie można udostępnić: %s"
+
+msgid ""
+"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+"Prefabs with custom models can't be shared: other people don't have them."
+msgstr ""
+"Wysyła go do weryfikacji na stronie Haumea-Team/prefabs (potrzebne konto GitHub).\n"
+"Prefabów z własnymi modelami nie można udostępniać: inni ich nie mają."
+
+msgid "Materials copied from %s"
+msgstr "Skopiowano materiały z %s"
+
+msgid "Materials pasted on %d object(s)"
+msgstr "Wklejono materiały na obiekty: %d"
+
+msgid "This object has no textures, colours or material text of its own."
+msgstr "Ten obiekt nie ma własnych tekstur, kolorów ani tekstu materiału."
+
+msgid "The copy is detached: that player has no free attachment slot (10 at most)."
+msgstr "Kopia jest odłączona: ten gracz nie ma wolnego slotu załącznika (najwyżej 10)."
+
+msgid "Pan"
+msgstr "Przesuwanie"
+
+msgid ""
+"Drag to move about. Click a gang zone or map icon to select it,\n"
+"drag it to move it, drag a selected zone's corners to resize it."
+msgstr ""
+"Przeciągaj, aby się poruszać. Kliknij gang zone lub map icon, aby ją zaznaczyć,\n"
+"przeciągnij, aby przesunąć, przeciągnij rogi zaznaczonej strefy, aby zmienić rozmiar."
+
+msgid "Draw zone"
+msgstr "Rysuj strefę"
+
+msgid "Drag a rectangle on the map to make a gang zone."
+msgstr "Przeciągnij prostokąt na mapie, aby utworzyć gang zone."
+
+msgid "Click on the map to put a map icon there."
+msgstr "Kliknij na mapie, aby postawić tam map icon."
+
+msgid ""
+"Drag to move, wheel to zoom, double-click to fly there.\n"
+"Right-drag always moves the map. Esc goes back to Pan."
+msgstr ""
+"Przeciągaj, aby przesuwać, kółko przybliża, dwuklik przenosi tam.\n"
+"Przeciąganie prawym zawsze przesuwa mapę. Esc wraca do Przesuwania."
+
+msgid "Map icon added. Object Info sets its icon and colour."
+msgstr "Dodano map icon. Informacje o obiekcie ustawiają jego ikonę i kolor."
+
+msgid "Gang zone %.0f x %.0f m added. Object Info sets its colour."
+msgstr "Dodano gang zone %.0f x %.0f m. Informacje o obiekcie ustawiają jej kolor."
+
+msgid ""
+"%s\n"
+"TextDraws. Double-click to open them in the TextDraw editor."
+msgstr ""
+"%s\n"
+"TextDraws. Kliknij dwukrotnie, aby otworzyć je w edytorze TextDraw."
+
+msgid "%s is a textdraw file: open it in TextDraw mode instead."
+msgstr "%s to plik textdrawów: otwórz go w trybie TextDraws."
+
+msgid "The copy is detached: what it was attached to was deleted."
+msgstr "Kopia jest odłączona: to, do czego była przyczepiona, zostało usunięte."
+
+msgid "Could not open %s: %s"
+msgstr "Nie udało się otworzyć %s: %s"
+
+msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
+msgstr "Zaimportowano textdrawy (%d) z %s. Zapisz je we własnym pliku textdrawów."

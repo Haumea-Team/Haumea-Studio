@@ -1486,7 +1486,9 @@ SnapSelectedToGround(bool alignRotation)
 			newRot = BuildGroundAlignedRotation(inst, hitNormal);
 
 		rw::V3d newPos = inst->m_translation;
-		newPos.z = hitPos.z - GetMinZOffsetForRotation(inst, newRot);
+		newPos.z = GetSampElementKind(inst) == SAMP_ELEMENT_PICKUP ?
+			hitPos.z + PICKUP_PLACEMENT_HEIGHT :	// as placed: at a player's height
+			hitPos.z - GetMinZOffsetForRotation(inst, newRot);
 		rw::V3d delta = sub(newPos, inst->m_translation);
 
 		if(length(delta) < 0.0001f && (!alignRotation || memcmp(&newRot, &inst->m_rotation, sizeof(newRot)) == 0))

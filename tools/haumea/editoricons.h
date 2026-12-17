@@ -27,8 +27,12 @@ void RenderElementIconsColourCoded(void);
 int GetElementProxyModelDraws(void);
 void NoteElementProxyModelDraw(void);
 
+// How high above the ground a new pickup goes: where GetPlayerPos puts a
+// player standing there, so it floats at the height it is picked up.
+const float PICKUP_PLACEMENT_HEIGHT = 1.0f;
 // The placement offset above the surface: 0 for icon kinds (the icon's
-// centre is the element's position), else the model's own.
+// centre is the element's position), PICKUP_PLACEMENT_HEIGHT for pickups,
+// else the model's own.
 float GetElementPlacementBaseOffset(int kind, int objectId);
 
 // The placement and prefab ghosts of an icon kind.

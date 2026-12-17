@@ -7473,6 +7473,7 @@ pasteClipboard(bool pasteInPlace)
 	int recoveredLods = 0;
 	int generatedLods = 0;
 	std::unordered_map<GameFile*, int> maxIplIndexByFile;
+	std::vector<std::pair<ObjectInst*, ObjectInst*>> copies;	// source, its copy
 
 	for(int i = 0; i < (int)toPaste.size(); i++){
 		ObjectInst *src = toPaste[i];
@@ -7519,6 +7520,60 @@ pasteClipboard(bool pasteInPlace)
 
 		newHd->Select();
 		pasted.push_back(newHd);
+		copies.push_back({ src, newHd });
+	}
+
+	// In place (Duplicate, Paste in Place) a copy stays where its source is,
+	// so it stays attached as its source is: to the copy of its parent when
+	// that was copied too, else to the same parent, with the same offset,
+	// bone and scale. A player attachment takes the next free slot.
+	if(pasteInPlace){
+		std::unordered_map<int32, int32> newId;
+		for(const std::pair<ObjectInst*, ObjectInst*> &c : copies)
+			newId[c.first->m_id] = c.second->m_id;
+		for(const std::pair<ObjectInst*, ObjectInst*> &c : copies){
+			const ObjectPawnProperties *from = GetObjectPawnProperties(c.first);
+			if(from->attachParent == PAWN_ATTACH_NONE || c.second->m_isVehicle ||
+			   GetSampElementKind(c.second) != SAMP_ELEMENT_OBJECT)
+				continue;
+			ObjectPawnProperties properties = *GetObjectPawnProperties(c.second);
+			std::unordered_map<int32, int32>::iterator parent = newId.find(from->attachParent);
+			properties.attachParent = parent != newId.end() ? parent->second : from->attachParent;
+			// A detached copy of a player's attachment has no place of its own
+			// (it sits at the world's origin): it goes where the camera looks.
+			bool onPlayer = from->attachBone >= 1 || from->attachParent == PAWN_ATTACH_PLAYER;
+			auto detach = [&](const char *why){
+				Toast(TOAST_SELECTION, "%s", why);
+				if(onPlayer){
+					c.second->m_translation = TheCamera.m_target;
+					c.second->UpdateMatrix();
+				}
+			};
+			if(properties.attachParent != PAWN_ATTACH_PLAYER){
+				ObjectInst *p = GetInstanceByID(properties.attachParent);
+				if(p == nil || p->m_isDeleted){
+					detach(_("The copy is detached: what it was attached to was deleted."));
+					continue;
+				}
+			}
+			properties.attachOffset = from->attachOffset;
+			properties.attachRotation = from->attachRotation;
+			properties.attachSyncRotation = from->attachSyncRotation;
+			properties.attachBone = from->attachBone;
+			properties.attachScale = from->attachScale;
+			properties.attachColor1 = from->attachColor1;
+			properties.attachColor2 = from->attachColor2;
+			properties.attachSkin = from->attachSkin;
+			properties.attachSlot = from->attachSlot;
+			if(from->attachBone >= 1){
+				properties.attachSlot = nextPlayerAttachmentSlot(properties.attachParent, properties.attachSkin, c.second);
+				if(properties.attachSlot < 0){
+					detach(_("The copy is detached: that player has no free attachment slot (10 at most)."));
+					continue;
+				}
+			}
+			SetObjectPawnProperties(c.second, properties, false);
+		}
 	}
 
 	if(!pasted.empty()){

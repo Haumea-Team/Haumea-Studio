@@ -1,0 +1,142 @@
+# Duplicate (Ctrl+D) and Paste in Place keep attachments: to the same parent,
+# or to the parent's copy when it is duplicated too, with the same offset,
+# rotation, bone and scale; a player attachment takes the next free slot and
+# is detached when all 10 are used. Plain Paste (Ctrl+V) detaches.
+open "$UI_FIXTURES/ui_center_parent.pwn"
+wait 5
+shortcut window_map_objects
+wait 10
+click_item 'Map Objects' 'child (gunbox)'
+wait 3
+key Ctrl+D
+wait 5
+assert objects == 3
+assert pawn_count "AttachObjectToObject(" == 2
+assert pawn_count ", root, 20.0, 0.0, 0.0, 0.0, 0.0, 180.0, true);" == 2
+assert selected.x > 2019.9
+assert selected.x < 2020.1
+# One undo step; redo brings the copy back attached.
+move 640 400
+key Ctrl+Z
+wait 5
+assert objects == 2
+assert pawn_count "AttachObjectToObject(" == 1
+key Ctrl+Y
+wait 5
+assert objects == 3
+assert pawn_count ", root, 20.0, 0.0, 0.0, 0.0, 0.0, 180.0, true);" == 2
+# Parent and child together: the child's copy goes on the parent's copy.
+click_item 'Map Objects' 'root (gunbox)'
+hold Ctrl
+click_item 'Map Objects' 'child (gunbox)'
+release Ctrl
+wait 3
+assert selected == 2
+key Ctrl+D
+wait 5
+assert objects == 5
+assert pawn_count "AttachObjectToObject(" == 3
+assert pawn_count ", root, 20.0, 0.0, 0.0, 0.0, 0.0, 180.0, true);" == 2
+# Vehicle attachments: on the same car, or on the car's copy.
+open "$UI_FIXTURES/qa_map_attach.pwn"
+wait 8
+assert objects == 4
+click_item 'Map Objects' 'box (BinNt07_LA)'
+wait 3
+key Ctrl+D
+wait 5
+assert objects == 5
+assert pawn_count "AttachObjectToVehicle(" == 2
+assert pawn_count ", car, 0.0, 0.0, 1.0, 0.0, 0.0, 45.0);" == 2
+move 640 400
+key Ctrl+Z
+wait 5
+assert objects == 4
+click_item 'Map Objects' 'car (infernus)'
+hold Ctrl
+click_item 'Map Objects' 'box (BinNt07_LA)'
+release Ctrl
+wait 3
+key Ctrl+D
+wait 5
+assert objects == 6
+assert pawn_count "CreateVehicle(" == 2
+assert pawn_count "AttachObjectToVehicle(" == 2
+assert pawn_count ", car, 0.0, 0.0, 1.0, 0.0, 0.0, 45.0);" == 1
+assert pawn_count ", 0.0, 0.0, 1.0, 0.0, 0.0, 45.0);" == 2
+move 640 400
+key Ctrl+Z
+wait 5
+assert objects == 4
+# An NPC's attachment: the next free slot (0), same bone, offset, rotation, scale and colours.
+click 973 334
+wait 3
+assert selected.model == 1271
+key Ctrl+D
+wait 5
+assert pawn_count "SetPlayerAttachedObject(" == 2
+assert pawn_contains "SetPlayerAttachedObject(walker, 3, 1271, 6, 0.1, 0.2, 0.3, 10.0, 20.0, 30.0, 1.5, 1.0, 0.8, 0xFFAA0000, 0xFF00AA00);"
+assert pawn_contains "SetPlayerAttachedObject(walker, 0, 1271, 6, 0.1, 0.2, 0.3, 10.0, 20.0, 30.0, 1.5, 1.0, 0.8, 0xFFAA0000, 0xFF00AA00);"
+# Ctrl+C / Ctrl+V detaches; Ctrl+Shift+V (in place) attaches in slot 1.
+key Ctrl+C
+wait 3
+key Ctrl+V
+wait 5
+assert pawn_count "SetPlayerAttachedObject(" == 2
+key Ctrl+Shift+V
+wait 5
+assert pawn_count "SetPlayerAttachedObject(" == 3
+assert pawn_contains "SetPlayerAttachedObject(walker, 1, 1271, 6, 0.1, 0.2, 0.3, 10.0, 20.0, 30.0, 1.5, 1.0, 0.8, 0xFFAA0000, 0xFF00AA00);"
+# The NPC duplicated with its attachment: the copy goes on the new NPC.
+open "$UI_FIXTURES/qa_map_attach.pwn"
+wait 8
+click_item 'Map Objects' 'walker (NPC)'
+hold Ctrl
+click 973 334
+release Ctrl
+wait 3
+assert selected == 2
+key Ctrl+D
+wait 5
+assert objects == 6
+assert pawn_count "NPC_Create(" == 2
+assert pawn_count "SetPlayerAttachedObject(" == 2
+assert pawn_count "SetPlayerAttachedObject(walker," == 1
+# Every player's attachments: with 10 used the copy is detached.
+open "$UI_FIXTURES/qa_map_full_slots.pwn"
+wait 8
+assert objects == 11
+click 973 312
+wait 3
+key Ctrl+D
+wait 5
+assert objects == 12
+assert pawn_count "SetPlayerAttachedObject(" == 10
+move 640 400
+key Ctrl+Z
+wait 5
+assert objects == 11
+key Ctrl+Y
+wait 5
+assert objects == 12
+assert pawn_count "SetPlayerAttachedObject(" == 10
+# With 9 used, of two copies the first takes slot 9 and the second is detached.
+open "$UI_FIXTURES/qa_map_nine_slots.pwn"
+wait 8
+click 973 312
+hold Ctrl
+click 973 334
+release Ctrl
+wait 3
+assert selected == 2
+key Ctrl+D
+wait 5
+assert objects == 12
+assert pawn_count "SetPlayerAttachedObject(" == 10
+assert pawn_contains "SetPlayerAttachedObject(playerid, 9, 1271, 6,"
+key Ctrl+S
+wait 5
+reopen
+wait 8
+assert objects == 12
+assert pawn_count "SetPlayerAttachedObject(" == 10

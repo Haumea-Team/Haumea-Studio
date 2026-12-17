@@ -1,0 +1,41 @@
+# Quitting with unsaved textdraws asks about them first, from the File menu
+# and from the window's close button, in either editor.
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+click_item '*' 'File'
+wait 3
+click_item '*' 'Exit'
+wait 5
+assert window "Unsaved textdraws"
+click_item 'Unsaved textdraws' 'Cancel'
+wait 5
+assert no_window "Unsaved textdraws"
+assert textdraws == 1
+click_item '*' '##editor'
+wait 2
+click_item '*' 'Map'
+wait 5
+click_item '*' '##window_close'
+wait 5
+assert window "Unsaved textdraws"
+click_item 'Unsaved textdraws' 'Cancel'
+wait 5
+assert textdraws == 1
+# Saving the map doesn't save (or clear) the textdraws: still asked about.
+key Ctrl+S
+wait 10
+click_item '*' 'File'
+wait 3
+click_item '*' 'Exit'
+wait 5
+assert window "Unsaved textdraws"
+click_item 'Unsaved textdraws' 'Cancel'
+wait 5
+assert textdraws == 1
+assert file_lacks "$UI_FIXTURES/ui_map.pwn" "TextDrawCreate("

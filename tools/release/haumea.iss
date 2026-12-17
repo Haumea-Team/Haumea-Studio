@@ -17,6 +17,7 @@ SolidCompression=yes
 WizardStyle=modern
 LicenseFile={#BundleDir}\LICENSE
 UninstallDisplayIcon={app}\haumea.exe
+SetupIconFile={#SourcePath}\..\haumea\haumea.ico
 CloseApplications=yes
 DisableProgramGroupPage=yes
 

@@ -1,0 +1,54 @@
+# The material texture picker steps through the TXDs with its arrows and the
+# Left/Right keys, keeping to the TXD filter; the texture picked is from the TXD shown.
+open "$UI_FIXTURES/ui_materials.pwn"
+wait 5
+shortcut window_map_objects
+wait 10
+click_item 'Map Objects' 'crate_a (gunbox)'
+wait 3
+shortcut window_object_info
+wait 20
+scroll_until 'Object Info' 'Browse textures...'
+wait 3
+click_item 'Object Info' 'Browse textures...'
+wait 10
+assert window "Choose Material Texture"
+# gunbox -> icons1 -> benches_cj -> icons1 (arrow, Right, Left).
+click_item 'Choose Material Texture' '##txd_next'
+wait 5
+key Right
+wait 5
+key Left
+wait 5
+click_item 'Choose Material Texture' '##texture'
+wait 5
+assert no_window "Choose Material Texture"
+assert pawn_count "\"icons1\"" == 1
+assert pawn_count "\"white\"" == 2
+move 640 400
+key Ctrl+Z
+wait 5
+assert pawn_count "\"icons1\"" == 0
+# With the TXD filter "bench", the arrows only reach benches_cj.
+click_item 'Map Objects' 'crate_b (gunbox)'
+wait 10
+scroll_until 'Object Info' 'Browse textures...'
+wait 3
+click_item 'Object Info' 'Browse textures...'
+wait 10
+click_item 'Choose Material Texture' 'TXD'
+wait 5
+set_item '*' 'Filter TXDs' "bench"
+wait 5
+click_item 'Choose Material Texture' 'TXD'
+wait 5
+assert window "Choose Material Texture"
+click_item 'Choose Material Texture' '##txd_next'
+wait 5
+click_item 'Choose Material Texture' '##txd_next'
+wait 5
+key Left
+wait 5
+click_item 'Choose Material Texture' '##texture'
+wait 5
+assert pawn_count "\"benches_cj\"" == 1

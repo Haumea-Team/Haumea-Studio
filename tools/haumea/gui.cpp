@@ -46,6 +46,8 @@
 #include "i18n.h"
 #include "keycast.h"
 #include "radar.h"
+#include "camerapath.h"
+#include "communityprefabs.h"
 #include <chrono>
 #include <deque>
 #include <mutex>
@@ -87,6 +89,7 @@ static bool showEditorWindow;
 static bool showInstanceWindow = true;
 static bool showLogWindow;
 static bool showHelpWindow;
+static bool gCameraHintDone;	// the camera hint over the 3D view, until the camera has been moved once
 static bool showShortcutsWindow;
 
 static bool showTimeWeatherWindow;
@@ -105,6 +108,7 @@ static bool showMapCheckWindow;
 static bool showNodesWindow;
 static bool showTestServerWindow;
 static bool showInteriorsWindow;
+static bool showCameraPathWindow;
 static bool showNamakaWindow;
 static bool showMultiplayerWindow;
 static bool showTerminalWindow;
@@ -3030,7 +3034,7 @@ uiRibbonUnit(void)
 // never its sizes or names; each is in a menu too. Picked from the measured
 // width (uiCommandBar). Map: 2 no clipboard; 3 undo, redo and history as
 // icons only; 4 no To ground and
-// Focus (1 is as 0: the panels are always one tile). TextDraws: 1 no guides
+// Focus; 5 no Open (1 is as 0: the panels are always one tile). TextDraws: 1 no guides
 // stack; 2 no zoom; 3 no gap and sizes; 4 no align-to and spacing; 5 no undo.
 // Past that it scrolls.
 static int gRibbonDensity;
@@ -3338,6 +3342,13 @@ uiMainToolbar(void)
 
 	// File and history. Undo and redo never leave: when the window is
 	// narrow they keep only their icons.
+	// Open leaves last of all (File > Open Map and its shortcut stay).
+	if(gRibbonDensity < 5){
+		snprintf(tip, sizeof(tip), "%s (%s)", _("Open Map..."), ShortcutLabel(SC_OPEN_MAP));
+		if(uiRibbonTile("open", LU_FOLDER_OPEN, _("Open"), tip, isSA()))
+			requestMapAction(MAP_ACTION_OPEN);
+		uiRibbonGap();
+	}
 	snprintf(tip, sizeof(tip), "%s (%s)", _("Save"), ShortcutLabel(SC_SAVE_MAP));
 	if(uiRibbonTile("save", LU_SAVE, _("Save"), tip, isSA(), false, false, mapHasUnsavedChanges()))
 		savePawnMap();
@@ -3409,6 +3420,36 @@ uiMainToolbar(void)
 			if(uiRibbonTile(tools[i].id, tools[i].icon, _(tools[i].label), tools[i].tip, true, tools[i].active, false, false,
 			   UiThemeIsLight() ? ImGui::GetColorU32(ImGuiCol_CheckMark) : tools[i].colour))
 				pick = i;
+		}
+		// Beside the brush: which virtual world and interior the view shows,
+		// as the box at the top right of the 3D view has them.
+		if(isSA()){
+			uiRibbonGap();
+			bool elsewhere = gPlayerViewWorld != 0 || currentArea != 0;
+			char viewTip[256];
+			snprintf(viewTip, sizeof(viewTip), _("World and interior shown\nVirtual world %d, interior %d.\n"
+				"Other interiors' objects are hidden; the virtual world counts in Player view, as in game."),
+				gPlayerViewWorld, currentArea);
+			if(uiRibbonTile("view_world", LU_EYE, _("World"), viewTip, true, ImGui::IsPopupOpen("##view_world"), false, elsewhere))
+				ImGui::OpenPopup("##view_world");
+			if(ImGui::BeginPopup("##view_world")){
+				ImGui::TextDisabled("%s", _("What the 3D view shows"));
+				ImGui::TextDisabled("%s", _("The virtual world counts in Player view."));
+				ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+				if(ImGui::InputInt(_("Virtual world"), &gPlayerViewWorld))
+					gPlayerViewWorld = std::max(0, gPlayerViewWorld);
+				ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+				if(ImGui::InputInt(_("Interior"), &currentArea))
+					currentArea = clamp(currentArea, 0, MAX_INTERIOR_AREA_CODE);
+				ImGui::BeginDisabled(!elsewhere);
+				if(ImGui::Button(_("Back to the outside world (0, 0)"), ImVec2(-FLT_MIN, 0))){
+					gPlayerViewWorld = 0;
+					currentArea = 0;
+				}
+				ImGui::EndDisabled();
+				ImGui::TextDisabled("%s", _("Windows > Interiors lists GTA's interiors to go to."));
+				ImGui::EndPopup();
+			}
 		}
 		if(pick == 3){
 			if(gBrushMode) ExitBrushMode();
@@ -3749,6 +3790,35 @@ uiViewportOverlay(void)
 		}
 		if(count > 0)
 			uiEndOverlayPill();
+	}
+
+	// Bottom, in the middle, until the camera has been moved once: how to.
+	if(!gCameraHintDone && !BuildReplayActive()){
+		static int lookedFrames;
+		if(gCameraLooking && ++lookedFrames > 30){
+			gCameraHintDone = true;
+			saveSaveSettings();
+		}
+		// Wrapped to the 3D view's width, so it never covers the panels beside it.
+		float hintW = std::min(view.GetWidth() - margin*4.0f, ImGui::GetFontSize()*26.0f);
+		if(hintW > ImGui::GetFontSize()*10.0f &&
+		   uiBeginOverlayPill("##overlay_camera_hint", ImVec2((view.Min.x + view.Max.x)*0.5f, view.Max.y - margin - gViewportBottomInset), ImVec2(0.5f, 1))){
+			int look = cameraActiveLookButton();
+			const char *button = look == 1 ? _("Left") : look == 2 ? _("Middle") : _("Right");
+			if(ImGui::SmallButton(ICON_FA_XMARK "##camera_hint_close")){
+				gCameraHintDone = true;
+				saveSaveSettings();
+			}
+			ImGui::SetItemTooltip("%s", _("Hide this hint. Help > How do I... has it again."));
+			ImGui::SameLine();
+			ImGui::TextUnformatted(ICON_FA_VIDEO);
+			ImGui::SameLine();
+			ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + hintW);
+			ImGui::Text(_("Camera: hold %s mouse button and drag to look; W A S D fly while held (Shift faster)."), button);
+			ImGui::TextDisabled("%s", _("Middle-drag pans, the wheel zooms, F focuses the selection."));
+			ImGui::PopTextWrapPos();
+		}
+		uiEndOverlayPill();
 	}
 
 	// Bottom, in the middle: the build replay's playback.
@@ -4124,6 +4194,13 @@ uiMainMenuItems(void)
 				if(isSA() && ImGui::MenuItem(TI(ICON_FA_LOCATION_DOT, "Nodes (open.mp only)"), ShortcutLabel(SC_WINDOW_NODES), showNodesWindow)) { showNodesWindow ^= 1; }
 				if(isSA() && ImGui::MenuItem(TI(ICON_FA_GAMEPAD, "Test server"), nil, showTestServerWindow)) { showTestServerWindow ^= 1; }
 				if(isSA() && ImGui::MenuItem(TI(ICON_FA_MAP_PIN, "Interiors"), nil, showInteriorsWindow)) { showInteriorsWindow ^= 1; }
+				if(isSA() && ImGui::MenuItem(TI(ICON_FA_GLOBE, "Full Map"), nil, RadarMapOpen())){
+					if(RadarMapOpen()) RadarCloseMap();
+					else RadarOpenMap(0);
+				}
+				if(isSA()) ImGui::SetItemTooltip("%s", _("The game's map, to draw gang zones and put map icons on it."));
+				if(isSA() && ImGui::MenuItem(TI(ICON_FA_VIDEO, "Camera Path"), nil, showCameraPathWindow)) showCameraPathWindow ^= 1;
+				if(isSA()) ImGui::SetItemTooltip("%s", _("Camera shots for a cutscene or login screen, as InterpolateCameraPos code."));
 				ImGui::EndMenu();
 			}
 			if(ImGui::BeginMenu(L("Viewport"))){
@@ -5187,6 +5264,10 @@ isTextureStudioMap(const char *path)
 static int
 importMapFile(const char *path, int *skipped)
 {
+	if(IsTextDrawFile(path)){
+		log("%s is a textdraw file, not a map\n", path);
+		return -1;
+	}
 	if(isTextureStudioMap(path))
 		return ImportTextureStudioMap(path, skipped);
 	if(IsForeignMapFile(path))
@@ -5770,6 +5851,14 @@ performMapAction(int action, const char *path)
 				return;
 			path = picked;
 		}
+		// A textdraw file goes to the TextDraw editor, never into the map.
+		if(IsTextDrawFile(path)){
+			std::string file = path;	// path may be a recent-list entry
+			removeRecentMap(file.c_str());
+			saveSaveSettings();
+			OpenTextDrawFileInEditor(file.c_str());
+			return;
+		}
 		leaveJoinedSession(true);
 		if(openPawnMap(path))
 			OfferMoveMapTextDraws(path);
@@ -5804,6 +5893,19 @@ requestMapAction(int action, const char *path)
 		return;
 	}
 	gTextDrawsAskedBeforeQuit = false;
+	// The file is picked before the map is asked about: a textdraw file
+	// leaves the map as it is.
+	char picked[1024];
+	if(action == MAP_ACTION_OPEN && (path == nil || path[0] == '\0') && mapHasUnsavedChanges()){
+		if(!pickPawnFileDialog(picked, sizeof(picked), false, gPawnSavePath))
+			return;
+		path = picked;
+	}
+	// Opening a textdraw file leaves the map as it is: nothing to ask about it.
+	if(action == MAP_ACTION_OPEN && path && path[0] && IsTextDrawFile(path)){
+		performMapAction(action, path);
+		return;
+	}
 	if(!mapHasUnsavedChanges()){
 		performMapAction(action, path);
 		return;
@@ -6652,7 +6754,10 @@ uiImportPawnPopup(void)
 		}
 		bool canImport = pawnPath[0] != '\0';
 		ImGui::BeginDisabled(!canImport);
-		if(ImGui::Button(_("Merge into map"), ImVec2(ImGui::GetFontSize() * 9.0f, 0))){
+		bool mergeClicked = ImGui::Button(_("Merge into map"), ImVec2(ImGui::GetFontSize() * 9.0f, 0));
+		if(mergeClicked && IsTextDrawFile(pawnPath)){
+			ToastFor(TOAST_SPAWN, 5.0f, _("%s is a textdraw file: open it in TextDraw mode instead."), pathFilename(pawnPath));
+		}else if(mergeClicked){
 			int skipped = 0;
 			int imported = importMapFile(pawnPath, &skipped);
 			haveReport = true;
@@ -7402,6 +7507,14 @@ uiHelpWindow(void)
 	ImGui::SetItemTooltip(_("GNU GPL v2 or later, and the licenses of the components it includes."));
 
 	UiHeading(_("How do I..."));
+	if(uiHelpTopic(_("Move the camera"))){
+		ImGui::BulletText(_("Hold the right mouse button and drag to look around."));
+		ImGui::BulletText(_("While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."));
+		ImGui::BulletText(_("Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."));
+		ImGui::BulletText(_("%s focuses the selection; double-click an object to fly to it."), uiKey(SC_FOCUS_SELECTION));
+		ImGui::BulletText(_("Edit > Go to Coordinates and Windows > Camera (%s) for exact places. "
+			"Preferences > Camera changes the look button."), uiKey(SC_WINDOW_CAMERA));
+	}
 	if(uiHelpTopic(_("Start a map for my server"))){
 		ImGui::BulletText(_("File > Workspace: pick your SA-MP or open.mp server folder."));
 		ImGui::BulletText(_("File > New, place things, then %s saves a .pwn you include in a script."),
@@ -7422,6 +7535,30 @@ uiHelpWindow(void)
 		ImGui::BulletText(_("Preview movement walks it in the viewport; the map saves NPC_MoveByPath."));
 		ImGui::BulletText(_("For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."),
 			uiKey(SC_WINDOW_NODES));
+	}
+	if(uiHelpTopic(_("Save objects as a prefab"))){
+		ImGui::BulletText(_("Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."),
+			uiKey(SC_EXPORT_PREFAB));
+		ImGui::BulletText(_("Name it, add tags and save it to Mine or to the workspace."));
+		ImGui::BulletText(_("Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."));
+	}
+	if(uiHelpTopic(_("Give an object another one's textures"))){
+		ImGui::BulletText(_("Right-click the textured object > Copy materials (or Object Info > Materials)."));
+		ImGui::BulletText(_("Select the others, right-click > Paste materials."));
+		ImGui::BulletText(_("In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."));
+	}
+	if(uiHelpTopic(_("See another interior or virtual world"))){
+		ImGui::BulletText(_("The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."));
+		ImGui::BulletText(_("Windows > Interiors lists GTA's interiors: click one to go there."));
+	}
+	if(uiHelpTopic(_("Animate the camera (cutscene, login screen)"))){
+		ImGui::BulletText(_("Windows > Camera Path. Move the 3D view to the first shot and Add current view."));
+		ImGui::BulletText(_("Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."));
+		ImGui::BulletText(_("Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."));
+	}
+	if(uiHelpTopic(_("Draw gang zones and map icons on the map"))){
+		ImGui::BulletText(_("Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."));
+		ImGui::BulletText(_("Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."));
 	}
 	if(uiHelpTopic(_("Use custom models"))){
 		UiBadge("0.3.DL", _("Players on the SA-MP 0.3.DL client download custom models."));
@@ -8386,6 +8523,34 @@ uiMaterialTexturePopup(void)
 	}
 	ImGui::TextDisabled(_("Or browse one TXD:"));
 
+	// The previous and next TXD (those the TXD filter keeps), by the arrows
+	// beside the list or the Left and Right keys, to look through them in turn.
+	auto stepTxd = [](int dir){
+		int n = GetNumTxdSlots();
+		for(int k = 1, i = gMaterialTextureBrowserTxd; k <= n; k++){
+			i = ((i < 0 && dir < 0 ? 0 : i) + dir + n) % n;
+			TxdDef *txd = GetTxdDef(i);
+			if(txd == nil || txd->name[0] == '\0' || !gMaterialTxdFilter.PassFilter(txd->name))
+				continue;
+			gMaterialTextureBrowserTxd = i;
+			LoadTxd(i);
+			uiBuildMaterialTextureChoices(i);
+			gMaterialTextureFilter.Clear();
+			return;
+		}
+	};
+	if(ImGui::ArrowButton("##txd_previous", ImGuiDir_Left))
+		stepTxd(-1);
+	ImGui::SetItemTooltip("%s", _("Previous TXD (Left arrow)"));
+	ImGui::SameLine(0.0f, 2.0f);
+	if(ImGui::ArrowButton("##txd_next", ImGuiDir_Right))
+		stepTxd(1);
+	ImGui::SetItemTooltip("%s", _("Next TXD (Right arrow)"));
+	ImGui::SameLine();
+	if(!ImGui::GetIO().WantTextInput && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)){
+		if(ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) stepTxd(-1);
+		if(ImGui::IsKeyPressed(ImGuiKey_RightArrow)) stepTxd(1);
+	}
 	TxdDef *selectedTxd = GetTxdDef(gMaterialTextureBrowserTxd);
 	const char *txdPreview = selectedTxd ? selectedTxd->name : _("Select TXD...");
 	if(UiBeginCombo("TXD", txdPreview)){
@@ -8634,6 +8799,14 @@ uiMaterialTextPreview(const ObjectMaterialOverride &material)
 	ImGui::TextDisabled(_("%d x %d texture, as SA-MP renders it"), width, height);
 }
 
+// Copy materials / Paste materials (uiMaterialClipboardItems): every slot of
+// one object, waiting to go onto others.
+static ObjectMaterialOverride gMaterialClipboard[MAX_PAWN_MATERIALS];
+static bool gMaterialClipboardFull;
+static char gMaterialClipboardFrom[MODELNAMELEN];
+static void uiCopyMaterials(ObjectInst *inst);
+static int uiPasteMaterials(ObjectInst *inst);
+
 static void
 uiMaterialInfo(ObjectInst *inst)
 {
@@ -8659,6 +8832,25 @@ uiMaterialInfo(ObjectInst *inst)
 		uiMaterialTargets(inst, 0, targets);
 		if(targets.size() > 1)
 			ImGui::TextDisabled(_("Applies to %d selected (each slot to those that have it)."), (int)targets.size());
+	}
+	if(canEdit){
+		// The whole look of one object onto others.
+		float half = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
+		ImGui::BeginDisabled(!HasObjectMaterialOverrides(inst));
+		if(ImGui::Button(TI(ICON_FA_COPY, "Copy materials"), ImVec2(half, 0)))
+			uiCopyMaterials(inst);
+		ImGui::EndDisabled();
+		ImGui::SetItemTooltip("%s", _("Copies every slot's texture, colour and material text, to paste on other objects."));
+		ImGui::SameLine();
+		ImGui::BeginDisabled(!gMaterialClipboardFull);
+		if(ImGui::Button(TI(ICON_FA_PASTE, "Paste materials"), ImVec2(-FLT_MIN, 0)))
+			uiPasteMaterials(inst);
+		ImGui::EndDisabled();
+		if(gMaterialClipboardFull)
+			ImGui::SetItemTooltip(_("The textures, colours and material text of %s, on the selected objects."),
+				gMaterialClipboardFrom);
+		else
+			ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Copy materials)."));
 	}
 
 	rw::Geometry *geometry = uiGetMaterialGeometry(inst);
@@ -9310,6 +9502,8 @@ loadSaveSettings(void)
 			if(parseBoolSetting(value, &boolValue)) showLogWindow = boolValue;
 			}else if(strcmp(key, "show_help_window") == 0){
 				if(parseBoolSetting(value, &boolValue)) showHelpWindow = boolValue;
+			}else if(strcmp(key, "camera_hint_done") == 0){
+				if(parseBoolSetting(value, &boolValue)) gCameraHintDone = boolValue;
 			}else if(strcmp(key, "show_shortcuts_window") == 0){
 				if(parseBoolSetting(value, &boolValue)) showShortcutsWindow = boolValue;
 			}else if(strcmp(key, "show_time_weather_window") == 0){
@@ -9741,6 +9935,7 @@ saveSaveSettings(void)
 	fprintf(f, "show_instance_window %d\n", showInstanceWindow ? 1 : 0);
 	fprintf(f, "show_log_window %d\n", showLogWindow ? 1 : 0);
 	fprintf(f, "show_help_window %d\n", showHelpWindow ? 1 : 0);
+	fprintf(f, "camera_hint_done %d\n", gCameraHintDone ? 1 : 0);
 	fprintf(f, "show_shortcuts_window %d\n", showShortcutsWindow ? 1 : 0);
 	fprintf(f, "show_time_weather_window %d\n", showTimeWeatherWindow ? 1 : 0);
 	fprintf(f, "show_view_window %d\n", showViewWindow ? 1 : 0);
@@ -12484,6 +12679,9 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 		break;
 	}
 	case SAMP_ELEMENT_GANGZONE:
+		if(ImGui::Button(TI(ICON_FA_GLOBE, "Edit on the Full Map"), ImVec2(-FLT_MIN, 0)))
+			RadarOpenMap(0, true, inst->m_translation.x, inst->m_translation.y);
+		ImGui::SetItemTooltip("%s", _("Move it and drag its corners on the game's map. Draw zone there makes new ones."));
 		if(UiDragFloat2(_("Size (X, Y)"), &edited.zoneSizeX, 0.5f, 1.0f, 12000.0f, "%.1f")) changed = true;
 		if(uiPawnColorEdit(_("Colour"), &edited.zoneColor)) changed = true;
 		{
@@ -12502,6 +12700,9 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 		}
 		break;
 	case SAMP_ELEMENT_MAPICON:
+		if(ImGui::Button(TI(ICON_FA_GLOBE, "Edit on the Full Map"), ImVec2(-FLT_MIN, 0)))
+			RadarOpenMap(0, true, inst->m_translation.x, inst->m_translation.y);
+		ImGui::SetItemTooltip("%s", _("See and drag the map icons on the game's map. Map icon there adds new ones."));
 		if(uiNameListCombo(_("Icon"), &edited.mapIconType, uiMapIconNames, IM_ARRAYSIZE(uiMapIconNames)))
 			changed = true;
 		if(uiPawnColorEdit(_("Colour"), &edited.mapIconColor)) changed = true;
@@ -14027,6 +14228,10 @@ refreshBrowserPrefabList(void)
 	std::string starter = uiStarterPrefabDir();
 	if(!starter.empty())
 		uiScanPrefabFolder(starter, "Starter", 0);
+	// Reviewed ones from other people, as last fetched (Get community prefabs).
+	std::string community = CommunityPrefabsDir();
+	if(!community.empty() && uiIsDirectory(community + "/files"))
+		uiScanPrefabFolder(community + "/files", "Community", 0);
 	// Where prefabs used to live, before the config folder.
 	if(GetGameDir()[0] && uiIsDirectory(GamePath("prefabs")))
 		uiScanPrefabFolder(GamePath("prefabs"), "Game folder", 0);
@@ -14210,6 +14415,25 @@ uiBrowserPrefabsTab(void)
 		refreshBrowserPrefabList();
 	ImGui::SetItemTooltip(_("Read the prefab folders again."));
 
+	// Other people's prefabs, reviewed before they are published.
+	{
+		if(CommunityPrefabsTakeChanged())
+			refreshBrowserPrefabList();
+		std::string message;
+		int state = CommunityPrefabsState(&message);
+		ImGui::BeginDisabled(state == COMMUNITY_RUNNING);
+		if(ImGui::Button(state == COMMUNITY_RUNNING ? TI(ICON_FA_GLOBE, "Getting community prefabs...") :
+		   TI(ICON_FA_GLOBE, "Get community prefabs"), ImVec2(-FLT_MIN, 0)))
+			CommunityPrefabsRefresh();
+		ImGui::EndDisabled();
+		ImGui::SetItemTooltip("%s", _("Downloads the prefabs other mappers shared, after review, into the Community folder.\n"
+			"Share yours from its details: Share with the community."));
+		if(state == COMMUNITY_DONE)
+			ImGui::TextDisabled(_("Community: %s"), message.c_str());
+		else if(state == COMMUNITY_FAILED)
+			ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), _("Could not get community prefabs: %s"), message.c_str());
+	}
+
 	char foldersHeader[160];
 	snprintf(foldersHeader, sizeof(foldersHeader), _("Folder: %s###prefabfolders"),
 		gBrowserPrefabFolder.empty() ? _("all") : gBrowserPrefabFolder.c_str());
@@ -14239,6 +14463,12 @@ uiBrowserPrefabsTab(void)
 				prefab.info.vehicles, prefab.path.c_str());
 			if(!prefab.info.tags.empty())
 				ImGui::TextDisabled(_("Tags: %s"), prefab.info.tags.c_str());
+			bool community = prefab.folder.compare(0, 9, "Community") == 0;
+			if(community){
+				std::string author = CommunityPrefabAuthor(prefab.path);
+				if(!author.empty())
+					ImGui::TextDisabled(_("By %s"), author.c_str());
+			}
 			ImGui::EndGroup();
 			bool placing = gPrefabPlaceMode && prefab.path == GetPrefabPlacePath();
 			ImVec4 fill = UiAccentFill();
@@ -14265,6 +14495,18 @@ uiBrowserPrefabsTab(void)
 			ImGui::SetItemTooltip(_("Stay in placement after each click, as Shift+click does."));
 			UiCheckbox(_("As a group"), &gPrefabPlaceAsGroup);
 			ImGui::SetItemTooltip(_("Put what is placed in a group named after the prefab."));
+			if(!community && prefab.folder.compare(0, 7, "Starter") != 0){
+				if(ImGui::Button(TI(ICON_FA_GLOBE, "Share with the community..."), ImVec2(-FLT_MIN, 0))){
+					std::string error;
+					if(CommunityPrefabShare(prefab.path, prefab.name, &error))
+						ToastFor(TOAST_SAVE, 8.0f, "%s", _("The prefab is on your clipboard and the submission page is open. "
+							"Once it is reviewed, everyone gets it in Community."));
+					else
+						ToastFor(TOAST_SAVE, 6.0f, _("Can't share it: %s"), error.c_str());
+				}
+				ImGui::SetItemTooltip("%s", _("Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+					"Prefabs with custom models can't be shared: other people don't have them."));
+			}
 			ImGui::Spacing();
 		}
 	};
@@ -15940,6 +16182,91 @@ uiSelectedOrThis(ObjectInst *inst, std::vector<ObjectInst*> &out)
 		out.push_back(inst);
 }
 
+// Copy materials / Paste materials: every slot of one object, textures,
+// colours and material text, onto others, so the same look needs no hunting
+// for the texture again.
+
+static bool
+uiMaterialSlotUsed(const ObjectMaterialOverride *m)
+{
+	return m && (m->active || m->textEnabled);
+}
+
+static void
+uiCopyMaterials(ObjectInst *inst)
+{
+	if(inst == nil || !HasObjectMaterialOverrides(inst))
+		return;
+	for(int slot = 0; slot < MAX_PAWN_MATERIALS; slot++){
+		const ObjectMaterialOverride *m = GetObjectMaterialOverride((const ObjectInst*)inst, slot);
+		if(m)
+			gMaterialClipboard[slot] = *m;
+		else
+			InitObjectMaterialOverride(&gMaterialClipboard[slot]);
+	}
+	gMaterialClipboardFull = true;
+	ObjectDef *obj = GetObjectDef(inst->m_objectId);
+	snprintf(gMaterialClipboardFrom, sizeof(gMaterialClipboardFrom), "%s", obj ? obj->m_name : "?");
+	Toast(TOAST_SELECTION, _("Materials copied from %s"), gMaterialClipboardFrom);
+}
+
+static bool
+uiCanTakeMaterials(ObjectInst *inst)
+{
+	return inst && !inst->m_isDeleted && !inst->m_isVehicle &&
+		GetSampElementKind(inst) == SAMP_ELEMENT_OBJECT && IsPawnObjectEditable(inst);
+}
+
+// Onto every selected object (or inst when it isn't selected): the copied
+// slots replace theirs and the slots left empty there are cleared. One undo step.
+static int
+uiPasteMaterials(ObjectInst *inst)
+{
+	if(!gMaterialClipboardFull)
+		return 0;
+	std::vector<ObjectInst*> targets;
+	if(inst == nil || inst->m_selected){
+		for(CPtrNode *p = selection.first; p; p = p->next)
+			targets.push_back((ObjectInst*)p->item);
+	}else
+		targets.push_back(inst);
+	int pasted = 0;
+	UndoBeginGroup();
+	for(ObjectInst *target : targets){
+		if(!uiCanTakeMaterials(target))
+			continue;
+		for(int slot = 0; slot < MAX_PAWN_MATERIALS; slot++){
+			if(uiMaterialSlotUsed(&gMaterialClipboard[slot]))
+				SetObjectMaterialOverride(target, slot, gMaterialClipboard[slot], true);
+			else if(uiMaterialSlotUsed(GetObjectMaterialOverride((const ObjectInst*)target, slot)))
+				ClearObjectMaterialOverride(target, slot, true);
+		}
+		pasted++;
+	}
+	UndoEndGroup();
+	if(pasted)
+		Toast(TOAST_SELECTION, _("Materials pasted on %d object(s)"), pasted);
+	return pasted;
+}
+
+static void
+uiMaterialClipboardItems(ObjectInst *inst)
+{
+	if(ImGui::MenuItem(TI(ICON_FA_COPY, "Copy materials"), nil, false, HasObjectMaterialOverrides(inst)))
+		uiCopyMaterials(inst);
+	if(!HasObjectMaterialOverrides(inst))
+		ImGui::SetItemTooltip("%s", _("This object has no textures, colours or material text of its own."));
+	char label[160];
+	snprintf(label, sizeof(label), "%s", TI(ICON_FA_PASTE, "Paste materials"));
+	if(ImGui::MenuItem(label, nil, false, gMaterialClipboardFull))
+		uiPasteMaterials(inst);
+	if(gMaterialClipboardFull)
+		ImGui::SetItemTooltip(_("The textures, colours and material text of %s, on the selected objects."),
+			gMaterialClipboardFrom);
+	else
+		ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Copy materials)."));
+}
+
 // Right-click on a row: the selection, or this one when it isn't selected.
 static void
 uiOutlinerObjectMenu(ObjectInst *inst)
@@ -15965,6 +16292,8 @@ uiOutlinerObjectMenu(ObjectInst *inst)
 		const char *action = selectedCount > 1 ? _("Attach selected to target") : _("Attach to target");
 		if(ImGui::MenuItem(action))
 			BeginAttachmentTargetPick();
+		ImGui::Separator();
+		uiMaterialClipboardItems(inst);
 		ImGui::Separator();
 	}
 	if(!IsInstInIplMapDocument(inst)){
@@ -17316,7 +17645,11 @@ gui(void)
 				if(!opened)
 					sk::globals.quit = 1;
 			}else if(openPath && !roundtripIn){
-				if(openPawnMap(openPath))
+				// A textdraw file named on the command line (or double-clicked)
+				// opens in the TextDraw editor, not as a map.
+				if(IsTextDrawFile(openPath))
+					OpenTextDrawFileInEditor(openPath);
+				else if(openPawnMap(openPath))
 					OfferMoveMapTextDraws(openPath);
 			}
 			else if(roundtripIn){
@@ -17348,7 +17681,10 @@ gui(void)
 			}else if(StartScreenWantedAtLaunch()){
 				ShowStartScreen();	// it opens the map the user picks
 			}else if(gReopenLastMap && gNumRecentMaps > 0 && isSA()){
-				if(openPawnMap(gRecentMaps[0]))
+				// An older version could list a textdraw file among the maps.
+				while(gNumRecentMaps > 0 && IsTextDrawFile(gRecentMaps[0]))
+					removeRecentMap(gRecentMaps[0]);
+				if(gNumRecentMaps > 0 && openPawnMap(gRecentMaps[0]))
 					OfferMoveMapTextDraws(gRecentMaps[0]);
 			}
 		}
@@ -17495,6 +17831,8 @@ gui(void)
 	DrawAddCustomModelDialog();
 	if(showTestServerWindow) TestServerWindow(&showTestServerWindow, gPawnSaveFormat);
 	if(mapPanels && showInteriorsWindow) InteriorsWindow(&showInteriorsWindow);
+	if(mapPanels && showCameraPathWindow) DrawCameraPathWindow(&showCameraPathWindow);
+	CameraPathUpdate(showCameraPathWindow && mapPanels ? ImGui::GetIO().DeltaTime : 1.0e9f);	// closed: the preview ends
 	uiWorkspaceNewHints();
 	DrawNamakaWindow(&showNamakaWindow);	// also runs the updater's queued Namaka update
 	DrawMultiplayerWindow(&showMultiplayerWindow);
@@ -17678,6 +18016,11 @@ gui(void)
 bool
 OpenPawnMapFile(const char *path)
 {
+	// A textdraw file is no map (Namaka, a session's map, a script).
+	if(path && path[0] && IsTextDrawFile(path)){
+		log("%s is a textdraw file, not a map: open it in TextDraw mode\n", path);
+		return false;
+	}
 	if(path && path[0])
 		leaveJoinedSession(true);
 	return path && path[0] && openPawnMap(path);

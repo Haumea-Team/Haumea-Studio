@@ -1,0 +1,24 @@
+# The ribbon's World tile: a popup to set the virtual world and interior the
+# 3D view shows, and to go back to 0, 0. (The Open tile leaves the ribbon first
+# when it is narrow, as in this 1280-wide window.)
+open "$UI_FIXTURES/ui_floor.pwn"
+wait 5
+camera 2000 -3015 8 2000 -3000 4
+wait 10
+assert item '*' 'World'
+assert rendered.map_model 19377 == 1
+click_item '*' 'World'
+wait 5
+assert item '*' 'Virtual world'
+assert item '*' 'Back to the outside world (0, 0)'
+set_item '*' 'Interior' "5" ctrl tab
+wait 10
+assert rendered.map_model 19377 == 0
+close_popup
+wait 5
+assert rendered.map_model 19377 == 0
+click_item '*' 'World'
+wait 5
+click_item '*' 'Back to the outside world (0, 0)'
+wait 10
+assert rendered.map_model 19377 == 1

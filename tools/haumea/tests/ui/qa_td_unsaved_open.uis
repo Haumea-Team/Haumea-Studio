@@ -1,0 +1,89 @@
+# Opening a textdraw file from the start screen asks about unsaved textdraws
+# first: Cancel keeps them, the Save dialog closed keeps them (and later saves
+# don't open the file after all), Don't Save opens it.
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+click_item 'TextDraws' 'td_file_options'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+click_item 'Save TextDraws As' 'Save'
+wait 5
+click_item 'TextDraws' 'td_new'
+wait 5
+click_item 'TextDraws' 'Text'
+wait 5
+assert textdraws == 1
+click_item '*' 'File'
+wait 3
+click_item '*' 'Switch Workspace...'
+wait 5
+click_item 'Welcome to Haumea Studio' 'New workspace'
+wait 3
+set_item 'Welcome to Haumea Studio' '##parent' "."
+wait 3
+set_item 'Welcome to Haumea Studio' '##name' "fixtures"
+wait 3
+click_item 'Welcome to Haumea Studio' 'Create workspace'
+wait 60
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+wait 10
+assert window "Unsaved textdraws"
+click_item 'Unsaved textdraws' 'Cancel'
+wait 5
+assert no_window "Unsaved textdraws"
+assert textdraws == 1
+# Again, Save: the untitled file asks for a name; closing that keeps them.
+click_item '*' 'File'
+wait 3
+click_item '*' 'Switch Workspace...'
+wait 10
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+wait 10
+assert window "Unsaved textdraws"
+click_item 'Unsaved textdraws' 'Save'
+wait 5
+assert window "Save TextDraws As"
+key Escape
+wait 5
+assert no_window "Save TextDraws As"
+assert textdraws == 1
+# A later Save As is only a save: the file from the start screen doesn't open.
+click_item 'TextDraws' 'td_file_options'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+# The field saves on Enter.
+set_item 'Save TextDraws As' 'Path' "$UI_FIXTURES/qa_other_textdraws.pwn"
+wait 10
+assert file_contains "$UI_FIXTURES/qa_other_textdraws.pwn" "// TextDraws made with Haumea Studio."
+assert textdraws == 1
+assert toast_contains "Saved qa_other_textdraws.pwn"
+# Changed again, then Don't Save: the file opens.
+click_item 'TextDraws' 'Text'
+wait 5
+assert textdraws == 2
+click_item '*' 'File'
+wait 3
+click_item '*' 'Switch Workspace...'
+wait 10
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+click_item 'Welcome to Haumea Studio' '##ui_map_textdraws.pwn'
+wait 10
+assert window "Unsaved textdraws"
+click_item 'Unsaved textdraws' "Don't Save"
+wait 10
+assert toast_contains "Opened ui_map_textdraws.pwn"
+assert textdraws == 2
+assert file_lacks "$UI_FIXTURES/qa_other_textdraws.pwn" "TextDrawCreate(320.000, 10.000"
+assert objects == 4

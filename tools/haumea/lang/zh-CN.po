@@ -2788,9 +2788,6 @@ msgstr "拖动以移动端点"
 msgid "Drag to move pin"
 msgstr "拖动以移动图钉"
 
-msgid "Drag to move, wheel to zoom, double-click to fly there."
-msgstr "拖动移动，滚轮缩放，双击飞往该处。"
-
 msgid "Drag to move. Shift drags vertically; use the gizmo for an exact axis."
 msgstr "拖动可移动。按住 Shift 可垂直拖动；使用变换工具可沿指定轴移动。"
 
@@ -11522,3 +11519,321 @@ msgstr "第 255 个字符之后的颜色代码（~r~、~g~ ...）可能导致客
 
 msgid "qawno has pawncc.exe but no pawnc.dll; an antivirus may have removed it. Restore it (or allow it) and try again"
 msgstr "qawno 中有 pawncc.exe 但没有 pawnc.dll；可能被杀毒软件删除了。恢复它（或放行它）后再试"
+
+msgid "Camera Path"
+msgstr "相机路径"
+
+msgid "Camera shots for a cutscene or a login screen: move the 3D view to a shot and add it. The script moves the camera from each to the next (InterpolateCameraPos and InterpolateCameraLookAt)."
+msgstr "用于过场动画或登录界面的相机镜头：把 3D 视图移到一个镜头位置并添加。脚本会让相机从每个镜头移到下一个（InterpolateCameraPos 和 InterpolateCameraLookAt）。"
+
+msgid "Part of the Pawn names: Cam_%s_Play(playerid). Letters, digits and _."
+msgstr "Pawn 名称的一部分：Cam_%s_Play(playerid)。可用字母、数字和 _。"
+
+msgid "Add current view"
+msgstr "添加当前视角"
+
+msgid "View %d added"
+msgstr "已添加视角 %d"
+
+msgid "Where the 3D view's camera is now, and the point it looks at."
+msgstr "3D 视图相机当前所在的位置，以及它看向的点。"
+
+msgid "Plays it in the 3D view, %.1f s."
+msgstr "在 3D 视图中播放，%.1f 秒。"
+
+msgid "To the next"
+msgstr "到下一个"
+
+msgid "Click to look through it in the 3D view."
+msgstr "点击以在 3D 视图中通过它查看。"
+
+msgid "looks at %.1f, %.1f, %.1f"
+msgstr "看向 %.1f, %.1f, %.1f"
+
+msgid "Milliseconds from this view to the next."
+msgstr "从此视角到下一个的毫秒数。"
+
+msgid "Glide"
+msgstr "平滑"
+
+msgid "Jump cut"
+msgstr "硬切"
+
+msgid ""
+"Glide: the camera moves smoothly to the next view (CAMERA_MOVE).\n"
+"Jump cut: it jumps there and stays for the time (CAMERA_CUT)."
+msgstr ""
+"平滑：相机平滑移到下一个视角（CAMERA_MOVE）。\n"
+"硬切：直接跳到那里并停留该时长（CAMERA_CUT）。"
+
+msgid "last"
+msgstr "最后"
+
+msgid "Replace it with the current view"
+msgstr "用当前视角替换"
+
+msgid "Later: swap it with the next one"
+msgstr "后移：与下一个交换"
+
+msgid "No views yet: move the camera to the first shot and add it."
+msgstr "还没有视角：把相机移到第一个镜头并添加。"
+
+msgid "Copy Pawn"
+msgstr "复制 Pawn"
+
+msgid "Camera path code copied"
+msgstr "已复制相机路径代码"
+
+msgid "Paste it into your gamemode and call Cam_<name>_Play(playerid)."
+msgstr "粘贴到你的 gamemode 中并调用 Cam_<name>_Play(playerid)。"
+
+msgid "Save .pwn..."
+msgstr "保存 .pwn..."
+
+msgid "A file your gamemode includes (#include \"camera_<name>.pwn\")."
+msgstr "供 gamemode 包含的文件（#include \"camera_<name>.pwn\"）。"
+
+msgid "Could not save %s"
+msgstr "无法保存 %s"
+
+msgid ""
+"World and interior shown\n"
+"Virtual world %d, interior %d.\n"
+"Other interiors' objects are hidden; the virtual world counts in Player view, as in game."
+msgstr ""
+"显示的世界和内部\n"
+"Virtual world %d，内部 %d。\n"
+"其他内部的物体会被隐藏；在玩家视角中 virtual world 生效，与游戏中一致。"
+
+msgid "What the 3D view shows"
+msgstr "3D 视图显示的内容"
+
+msgid "The virtual world counts in Player view."
+msgstr "在玩家视角中 virtual world 生效。"
+
+msgid "Back to the outside world (0, 0)"
+msgstr "回到外部世界 (0, 0)"
+
+msgid "Windows > Interiors lists GTA's interiors to go to."
+msgstr "窗口 > 内部 列出可前往的 GTA 内部。"
+
+msgid "Middle"
+msgstr "中间"
+
+msgid "Camera: hold %s mouse button and drag to look; W A S D fly while held (Shift faster)."
+msgstr "相机：按住%s鼠标键并拖动来环顾；按住时 W A S D 飞行（Shift 加速）。"
+
+msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
+msgstr "中键拖动平移，滚轮缩放，F 聚焦所选物体。"
+
+msgid "Hide this hint. Help > How do I... has it again."
+msgstr "隐藏此提示。帮助 > 如何…… 中可再次查看。"
+
+msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
+msgstr "用于过场动画或登录界面的相机镜头，生成 InterpolateCameraPos 代码。"
+
+msgid "The game's map, to draw gang zones and put map icons on it."
+msgstr "游戏地图，用于绘制 gang zone 和放置 map icon。"
+
+msgid "Move the camera"
+msgstr "移动相机"
+
+msgid "Hold the right mouse button and drag to look around."
+msgstr "按住鼠标右键并拖动来环顾四周。"
+
+msgid "While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."
+msgstr "按住时，W A S D 飞行，Q/E 下降和上升（Shift 加速，Alt 减速）。"
+
+msgid "Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."
+msgstr "中键拖动平移，Alt+中键拖动环绕，滚轮缩放。"
+
+msgid "%s focuses the selection; double-click an object to fly to it."
+msgstr "%s 聚焦所选物体；双击物体可飞到它那里。"
+
+msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "编辑 > 前往坐标 和 窗口 > 相机（%s）用于精确位置。首选项 > 相机 可更改环顾按键。"
+
+msgid "Save objects as a prefab"
+msgstr "将物体保存为 prefab"
+
+msgid "Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."
+msgstr "选中物体（Ctrl+点击或拖出方框），然后 文件 > 导出 > 将所选物体另存为 prefab（%s）。"
+
+msgid "Name it, add tags and save it to Mine or to the workspace."
+msgstr "为它命名、添加标签，并保存到 我的 或 Workspace。"
+
+msgid "Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."
+msgstr "资源浏览器 > Prefabs 中会列出它：双击，然后在世界中点击。Q/E 旋转它。"
+
+msgid "Give an object another one's textures"
+msgstr "让一个物体使用另一个物体的贴图"
+
+msgid "Right-click the textured object > Copy materials (or Object Info > Materials)."
+msgstr "右键点击有贴图的物体 > 复制材质（或 物体信息 > 材质）。"
+
+msgid "Select the others, right-click > Paste materials."
+msgstr "选中其他物体，右键 > 粘贴材质。"
+
+msgid "In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."
+msgstr "在槽位的贴图选择器中，箭头（或左/右方向键）可逐个切换 TXD。"
+
+msgid "See another interior or virtual world"
+msgstr "查看其他内部或 virtual world"
+
+msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
+msgstr "功能区中 笔刷 旁的眼睛（世界）用于设置显示的内部和 virtual world。"
+
+msgid "Windows > Interiors lists GTA's interiors: click one to go there."
+msgstr "窗口 > 内部 列出 GTA 的内部：点击一个即可前往。"
+
+msgid "Animate the camera (cutscene, login screen)"
+msgstr "制作相机动画（过场动画、登录界面）"
+
+msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "窗口 > 相机路径。把 3D 视图移到第一个镜头，然后 添加当前视角。"
+
+msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
+msgstr "添加后续镜头；设置每个镜头的时长以及 平滑 或 硬切。预览 可播放。"
+
+msgid "Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."
+msgstr "复制 Pawn 或 保存 .pwn，然后在 gamemode 中调用 Cam_<name>_Play(playerid)。"
+
+msgid "Draw gang zones and map icons on the map"
+msgstr "在地图上绘制 gang zone 和 map icon"
+
+msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "窗口 > 完整地图。绘制区域：拖出一个矩形。Map icon：点击要放置的位置。"
+
+msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
+msgstr "平移：点击一个以选中，拖动以移动，拖动区域的角来调整大小。"
+
+msgid "Previous TXD (Left arrow)"
+msgstr "上一个 TXD（左方向键）"
+
+msgid "Next TXD (Right arrow)"
+msgstr "下一个 TXD（右方向键）"
+
+msgid "Copy materials"
+msgstr "复制材质"
+
+msgid "Copies every slot's texture, colour and material text, to paste on other objects."
+msgstr "复制每个槽位的贴图、颜色和材质文字，以粘贴到其他物体上。"
+
+msgid "Paste materials"
+msgstr "粘贴材质"
+
+msgid "The textures, colours and material text of %s, on the selected objects."
+msgstr "将 %s 的贴图、颜色和材质文字应用到所选物体上。"
+
+msgid "Copy an object's materials first (right-click it > Copy materials)."
+msgstr "请先复制一个物体的材质（右键点击它 > 复制材质）。"
+
+msgid "Edit on the Full Map"
+msgstr "在完整地图上编辑"
+
+msgid "Move it and drag its corners on the game's map. Draw zone there makes new ones."
+msgstr "在游戏地图上移动它并拖动它的角。在那里用 绘制区域 可创建新的。"
+
+msgid "See and drag the map icons on the game's map. Map icon there adds new ones."
+msgstr "在游戏地图上查看并拖动 map icon。在那里用 Map icon 可添加新的。"
+
+msgid "Getting community prefabs..."
+msgstr "正在获取社区 prefabs..."
+
+msgid "Get community prefabs"
+msgstr "获取社区 prefabs"
+
+msgid ""
+"Downloads the prefabs other mappers shared, after review, into the Community folder.\n"
+"Share yours from its details: Share with the community."
+msgstr ""
+"将其他作者分享并经过审核的 prefabs 下载到 社区 文件夹。\n"
+"在你的 prefab 详情中分享：分享到社区。"
+
+msgid "Community: %s"
+msgstr "社区：%s"
+
+msgid "Could not get community prefabs: %s"
+msgstr "无法获取社区 prefabs：%s"
+
+msgid "By %s"
+msgstr "作者：%s"
+
+msgid "Share with the community..."
+msgstr "分享到社区..."
+
+msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
+msgstr "prefab 已复制到剪贴板，提交页面已打开。审核通过后，所有人都会在 社区 中获得它。"
+
+msgid "Can't share it: %s"
+msgstr "无法分享：%s"
+
+msgid ""
+"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+"Prefabs with custom models can't be shared: other people don't have them."
+msgstr ""
+"在 Haumea-Team/prefabs 页面提交审核（需要 GitHub 帐号）。\n"
+"包含自定义模型的 prefabs 无法分享：其他人没有这些模型。"
+
+msgid "Materials copied from %s"
+msgstr "已从 %s 复制材质"
+
+msgid "Materials pasted on %d object(s)"
+msgstr "已将材质粘贴到 %d 个物体上"
+
+msgid "This object has no textures, colours or material text of its own."
+msgstr "此物体没有自己的贴图、颜色或材质文字。"
+
+msgid "The copy is detached: that player has no free attachment slot (10 at most)."
+msgstr "副本已分离：该玩家没有空闲的附加槽位（最多 10 个）。"
+
+msgid "Pan"
+msgstr "平移"
+
+msgid ""
+"Drag to move about. Click a gang zone or map icon to select it,\n"
+"drag it to move it, drag a selected zone's corners to resize it."
+msgstr ""
+"拖动以移动地图。点击 gang zone 或 map icon 以选中，\n"
+"拖动以移动，拖动所选区域的角来调整大小。"
+
+msgid "Draw zone"
+msgstr "绘制区域"
+
+msgid "Drag a rectangle on the map to make a gang zone."
+msgstr "在地图上拖出一个矩形来创建 gang zone。"
+
+msgid "Click on the map to put a map icon there."
+msgstr "在地图上点击以在该处放置 map icon。"
+
+msgid ""
+"Drag to move, wheel to zoom, double-click to fly there.\n"
+"Right-drag always moves the map. Esc goes back to Pan."
+msgstr ""
+"拖动移动，滚轮缩放，双击飞到那里。\n"
+"右键拖动总是移动地图。Esc 返回 平移。"
+
+msgid "Map icon added. Object Info sets its icon and colour."
+msgstr "已添加 map icon。物体信息 可设置它的图标和颜色。"
+
+msgid "Gang zone %.0f x %.0f m added. Object Info sets its colour."
+msgstr "已添加 %.0f x %.0f 米的 gang zone。物体信息 可设置它的颜色。"
+
+msgid ""
+"%s\n"
+"TextDraws. Double-click to open them in the TextDraw editor."
+msgstr ""
+"%s\n"
+"TextDraws。双击可在 TextDraw 编辑器中打开。"
+
+msgid "%s is a textdraw file: open it in TextDraw mode instead."
+msgstr "%s 是 TextDraw 文件：请在 TextDraws 模式中打开。"
+
+msgid "The copy is detached: what it was attached to was deleted."
+msgstr "副本已分离：它原先附加的对象已被删除。"
+
+msgid "Could not open %s: %s"
+msgstr "无法打开 %s：%s"
+
+msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
+msgstr "已导入 %d 个 TextDraw（来自 %s）。请将它们另存为独立的 TextDraw 文件。"

@@ -1,0 +1,57 @@
+# A map saved by Haumea (with its editor XML) and a textdraw file keep apart:
+# neither editor opens or saves over the other's file.
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+key Ctrl+S
+wait 10
+assert file_contains "$UI_FIXTURES/ui_map.pwn.xml" "kind=\"map\""
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+# The TextDraw editor's Open refuses the map.
+click_item 'TextDraws' 'td_open'
+wait 5
+set_item 'Open TextDraws' 'Path' "$UI_FIXTURES/ui_map.pwn"
+wait 10
+assert toast_contains "Could not open"
+assert textdraws == 0
+# Its Save As refuses the map's file. ('*': the dialog keeps its first title as
+# ImGui stores it, Open TextDraws.)
+click_item 'TextDraws' 'Text'
+wait 5
+click_item 'TextDraws' 'td_file_options'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+set_item '*' '###Path' "$UI_FIXTURES/ui_map.pwn"
+wait 10
+assert toast_contains "Could not save the textdraws"
+assert file_contains "$UI_FIXTURES/ui_map.pwn" "CreateObject(19353"
+assert file_lacks "$UI_FIXTURES/ui_map.pwn" "TextDraws made with Haumea Studio"
+# Saved to a file of its own.
+click_item 'TextDraws' 'td_file_options'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+set_item '*' '###Path' "$UI_FIXTURES/qa_guard_td.pwn"
+wait 10
+assert toast_contains "Saved qa_guard_td.pwn"
+# The map's Save As refuses the textdraw file.
+click_item '*' '##editor'
+wait 2
+click_item '*' 'Map'
+wait 5
+click_item '*' 'File'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+set_item 'Save Pawn Map As' 'Path' "$UI_FIXTURES/qa_guard_td.pwn"
+wait 3
+click_item 'Save Pawn Map As' 'Save'
+wait 10
+# Refused: the dialog stays open.
+assert window "Save Pawn Map As"
+assert file_contains "$UI_FIXTURES/qa_guard_td.pwn" "// TextDraws made with Haumea Studio."
+assert file_lacks "$UI_FIXTURES/qa_guard_td.pwn" "CreateObject("
+assert file_contains "$UI_FIXTURES/qa_guard_td.pwn.xml" "kind=\"textdraws\""

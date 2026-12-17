@@ -2829,9 +2829,6 @@ msgstr "Trage pentru a muta capătul"
 msgid "Drag to move pin"
 msgstr "Trage pentru a muta pinul"
 
-msgid "Drag to move, wheel to zoom, double-click to fly there."
-msgstr "Trage pentru a muta, rotița pentru zoom, dublu clic pentru a zbura acolo."
-
 msgid "Drag to move. Shift drags vertically; use the gizmo for an exact axis."
 msgstr "Trage pentru a muta. Shift trage pe verticală; folosește gizmo-ul pentru o axă exactă."
 
@@ -10972,3 +10969,321 @@ msgstr "un cod de culoare (~r~, ~g~ ...) după al 255-lea caracter poate bloca c
 
 msgid "qawno has pawncc.exe but no pawnc.dll; an antivirus may have removed it. Restore it (or allow it) and try again"
 msgstr "qawno are pawncc.exe, dar nu și pawnc.dll; e posibil să-l fi șters un antivirus. Restaurează-l (sau permite-l) și încearcă din nou"
+
+msgid "Camera Path"
+msgstr "Traseu cameră"
+
+msgid "Camera shots for a cutscene or a login screen: move the 3D view to a shot and add it. The script moves the camera from each to the next (InterpolateCameraPos and InterpolateCameraLookAt)."
+msgstr "Cadre de cameră pentru o scenă cinematică sau un ecran de login: mută vederea 3D la un cadru și adaugă-l. Scriptul mută camera de la fiecare la următorul (InterpolateCameraPos și InterpolateCameraLookAt)."
+
+msgid "Part of the Pawn names: Cam_%s_Play(playerid). Letters, digits and _."
+msgstr "Parte din numele Pawn: Cam_%s_Play(playerid). Litere, cifre și _."
+
+msgid "Add current view"
+msgstr "Adaugă vederea curentă"
+
+msgid "View %d added"
+msgstr "Vederea %d adăugată"
+
+msgid "Where the 3D view's camera is now, and the point it looks at."
+msgstr "Unde se află acum camera vederii 3D și punctul spre care privește."
+
+msgid "Plays it in the 3D view, %.1f s."
+msgstr "O redă în vederea 3D, %.1f s."
+
+msgid "To the next"
+msgstr "Până la următoarea"
+
+msgid "Click to look through it in the 3D view."
+msgstr "Dă clic pentru a privi prin ea în vederea 3D."
+
+msgid "looks at %.1f, %.1f, %.1f"
+msgstr "privește spre %.1f, %.1f, %.1f"
+
+msgid "Milliseconds from this view to the next."
+msgstr "Milisecunde de la această vedere la următoarea."
+
+msgid "Glide"
+msgstr "Lin"
+
+msgid "Jump cut"
+msgstr "Tăietură"
+
+msgid ""
+"Glide: the camera moves smoothly to the next view (CAMERA_MOVE).\n"
+"Jump cut: it jumps there and stays for the time (CAMERA_CUT)."
+msgstr ""
+"Lin: camera se mișcă lin spre următoarea vedere (CAMERA_MOVE).\n"
+"Tăietură: sare acolo și rămâne pe durata setată (CAMERA_CUT)."
+
+msgid "last"
+msgstr "ultima"
+
+msgid "Replace it with the current view"
+msgstr "Înlocuiește-o cu vederea curentă"
+
+msgid "Later: swap it with the next one"
+msgstr "Mai târziu: schimb-o cu următoarea"
+
+msgid "No views yet: move the camera to the first shot and add it."
+msgstr "Nicio vedere încă: mută camera la primul cadru și adaug-o."
+
+msgid "Copy Pawn"
+msgstr "Copiază Pawn"
+
+msgid "Camera path code copied"
+msgstr "Codul traseului de cameră a fost copiat"
+
+msgid "Paste it into your gamemode and call Cam_<name>_Play(playerid)."
+msgstr "Lipește-l în gamemode și apelează Cam_<name>_Play(playerid)."
+
+msgid "Save .pwn..."
+msgstr "Salvează .pwn..."
+
+msgid "A file your gamemode includes (#include \"camera_<name>.pwn\")."
+msgstr "Un fișier inclus de gamemode (#include \"camera_<name>.pwn\")."
+
+msgid "Could not save %s"
+msgstr "Nu s-a putut salva %s"
+
+msgid ""
+"World and interior shown\n"
+"Virtual world %d, interior %d.\n"
+"Other interiors' objects are hidden; the virtual world counts in Player view, as in game."
+msgstr ""
+"Lumea și interiorul afișate\n"
+"Lumea virtuală %d, interiorul %d.\n"
+"Obiectele altor interioare sunt ascunse; lumea virtuală contează în Vedere jucător, ca în joc."
+
+msgid "What the 3D view shows"
+msgstr "Ce arată vederea 3D"
+
+msgid "The virtual world counts in Player view."
+msgstr "Lumea virtuală contează în Vedere jucător."
+
+msgid "Back to the outside world (0, 0)"
+msgstr "Înapoi în lumea de afară (0, 0)"
+
+msgid "Windows > Interiors lists GTA's interiors to go to."
+msgstr "Ferestre > Interioare listează interioarele GTA la care poți merge."
+
+msgid "Middle"
+msgstr "Mijloc"
+
+msgid "Camera: hold %s mouse button and drag to look; W A S D fly while held (Shift faster)."
+msgstr "Cameră: ține apăsat butonul %s al mouse-ului și trage pentru a privi; W A S D zboară cât e apăsat (Shift mai repede)."
+
+msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
+msgstr "Trasul cu butonul din mijloc deplasează, rotița face zoom, F centrează selecția."
+
+msgid "Hide this hint. Help > How do I... has it again."
+msgstr "Ascunde acest indiciu. Ajutor > Cum fac... îl arată din nou."
+
+msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
+msgstr "Cadre de cameră pentru o scenă cinematică sau un ecran de login, ca cod InterpolateCameraPos."
+
+msgid "The game's map, to draw gang zones and put map icons on it."
+msgstr "Harta jocului, pentru a desena gang zone-uri și a pune map icon-uri pe ea."
+
+msgid "Move the camera"
+msgstr "Mută camera"
+
+msgid "Hold the right mouse button and drag to look around."
+msgstr "Ține apăsat butonul drept al mouse-ului și trage pentru a privi în jur."
+
+msgid "While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."
+msgstr "Cât e apăsat, W A S D zboară, iar Q/E coboară și urcă (Shift mai repede, Alt mai încet)."
+
+msgid "Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."
+msgstr "Trasul cu butonul din mijloc deplasează, Alt+trasul cu mijlocul rotește în jur, rotița face zoom."
+
+msgid "%s focuses the selection; double-click an object to fly to it."
+msgstr "%s centrează selecția; dublu clic pe un obiect pentru a zbura la el."
+
+msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Editează > Mergi la coordonate și Ferestre > Cameră (%s) pentru locuri exacte. Preferințe > Cameră schimbă butonul de privit."
+
+msgid "Save objects as a prefab"
+msgstr "Salvează obiecte ca prefab"
+
+msgid "Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."
+msgstr "Selectează obiectele (Ctrl+clic sau trage un dreptunghi), apoi Fișier > Exportă > Selecția ca prefab (%s)."
+
+msgid "Name it, add tags and save it to Mine or to the workspace."
+msgstr "Dă-i un nume, adaugă etichete și salvează-l în Ale mele sau în workspace."
+
+msgid "Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."
+msgstr "Explorator de resurse > Prefab-uri îl listează: dublu clic, apoi clic în lume. Q/E îl rotesc."
+
+msgid "Give an object another one's textures"
+msgstr "Dă unui obiect texturile altuia"
+
+msgid "Right-click the textured object > Copy materials (or Object Info > Materials)."
+msgstr "Clic dreapta pe obiectul texturat > Copiază materialele (sau Informații obiect > Materiale)."
+
+msgid "Select the others, right-click > Paste materials."
+msgstr "Selectează-le pe celelalte, clic dreapta > Lipește materialele."
+
+msgid "In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."
+msgstr "În selectorul de texturi al unui slot, săgețile (sau Stânga/Dreapta) trec prin TXD-uri unul câte unul."
+
+msgid "See another interior or virtual world"
+msgstr "Vezi alt interior sau altă lume virtuală"
+
+msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
+msgstr "Ochiul (Lume) de lângă Pensulă din bară setează interiorul și lumea virtuală afișate."
+
+msgid "Windows > Interiors lists GTA's interiors: click one to go there."
+msgstr "Ferestre > Interioare listează interioarele GTA: dă clic pe unul pentru a merge acolo."
+
+msgid "Animate the camera (cutscene, login screen)"
+msgstr "Animează camera (scenă cinematică, ecran de login)"
+
+msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Ferestre > Traseu cameră. Mută vederea 3D la primul cadru și Adaugă vederea curentă."
+
+msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
+msgstr "Adaugă următoarele cadre; setează durata fiecăruia și Lin sau Tăietură. Previzualizare îl redă."
+
+msgid "Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."
+msgstr "Copiază Pawn sau Salvează .pwn, apoi apelează Cam_<name>_Play(playerid) în gamemode."
+
+msgid "Draw gang zones and map icons on the map"
+msgstr "Desenează gang zone-uri și map icon-uri pe hartă"
+
+msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Ferestre > Hartă completă. Desenează zonă: trage un dreptunghi. Map icon: dă clic unde trebuie pus."
+
+msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
+msgstr "Deplasează: clic pe unul pentru a-l selecta, trage-l pentru a-l muta, trage colțurile unei zone pentru a o redimensiona."
+
+msgid "Previous TXD (Left arrow)"
+msgstr "TXD anterior (săgeată stânga)"
+
+msgid "Next TXD (Right arrow)"
+msgstr "TXD următor (săgeată dreapta)"
+
+msgid "Copy materials"
+msgstr "Copiază materialele"
+
+msgid "Copies every slot's texture, colour and material text, to paste on other objects."
+msgstr "Copiază textura, culoarea și textul de material ale fiecărui slot, pentru a le lipi pe alte obiecte."
+
+msgid "Paste materials"
+msgstr "Lipește materialele"
+
+msgid "The textures, colours and material text of %s, on the selected objects."
+msgstr "Texturile, culorile și textul de material ale %s, pe obiectele selectate."
+
+msgid "Copy an object's materials first (right-click it > Copy materials)."
+msgstr "Copiază mai întâi materialele unui obiect (clic dreapta pe el > Copiază materialele)."
+
+msgid "Edit on the Full Map"
+msgstr "Editează pe Harta completă"
+
+msgid "Move it and drag its corners on the game's map. Draw zone there makes new ones."
+msgstr "Mut-o și trage-i colțurile pe harta jocului. Desenează zonă de acolo face altele noi."
+
+msgid "See and drag the map icons on the game's map. Map icon there adds new ones."
+msgstr "Vezi și trage map icon-urile pe harta jocului. Map icon de acolo adaugă altele noi."
+
+msgid "Getting community prefabs..."
+msgstr "Se descarcă prefab-urile comunității..."
+
+msgid "Get community prefabs"
+msgstr "Descarcă prefab-urile comunității"
+
+msgid ""
+"Downloads the prefabs other mappers shared, after review, into the Community folder.\n"
+"Share yours from its details: Share with the community."
+msgstr ""
+"Descarcă prefab-urile partajate de alți mapperi, după verificare, în folderul Comunitate.\n"
+"Partajează-le pe ale tale din detaliile lor: Partajează cu comunitatea."
+
+msgid "Community: %s"
+msgstr "Comunitate: %s"
+
+msgid "Could not get community prefabs: %s"
+msgstr "Nu s-au putut descărca prefab-urile comunității: %s"
+
+msgid "By %s"
+msgstr "De %s"
+
+msgid "Share with the community..."
+msgstr "Partajează cu comunitatea..."
+
+msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
+msgstr "Prefab-ul e în clipboard și pagina de trimitere e deschisă. După verificare, toată lumea îl primește în Comunitate."
+
+msgid "Can't share it: %s"
+msgstr "Nu se poate partaja: %s"
+
+msgid ""
+"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+"Prefabs with custom models can't be shared: other people don't have them."
+msgstr ""
+"Îl trimite spre verificare pe pagina Haumea-Team/prefabs (e nevoie de un cont GitHub).\n"
+"Prefab-urile cu modele personalizate nu pot fi partajate: alții nu le au."
+
+msgid "Materials copied from %s"
+msgstr "Materiale copiate de la %s"
+
+msgid "Materials pasted on %d object(s)"
+msgstr "Materiale lipite pe %d obiect(e)"
+
+msgid "This object has no textures, colours or material text of its own."
+msgstr "Acest obiect nu are texturi, culori sau text de material proprii."
+
+msgid "The copy is detached: that player has no free attachment slot (10 at most)."
+msgstr "Copia este detașată: jucătorul nu are niciun slot de atașare liber (cel mult 10)."
+
+msgid "Pan"
+msgstr "Deplasează"
+
+msgid ""
+"Drag to move about. Click a gang zone or map icon to select it,\n"
+"drag it to move it, drag a selected zone's corners to resize it."
+msgstr ""
+"Trage pentru a te deplasa. Clic pe un gang zone sau map icon pentru a-l selecta,\n"
+"trage-l pentru a-l muta, trage colțurile unei zone selectate pentru a o redimensiona."
+
+msgid "Draw zone"
+msgstr "Desenează zonă"
+
+msgid "Drag a rectangle on the map to make a gang zone."
+msgstr "Trage un dreptunghi pe hartă pentru a crea un gang zone."
+
+msgid "Click on the map to put a map icon there."
+msgstr "Dă clic pe hartă pentru a pune un map icon acolo."
+
+msgid ""
+"Drag to move, wheel to zoom, double-click to fly there.\n"
+"Right-drag always moves the map. Esc goes back to Pan."
+msgstr ""
+"Trage pentru a muta, rotița pentru zoom, dublu clic pentru a zbura acolo.\n"
+"Trasul cu dreapta mută mereu harta. Esc revine la Deplasează."
+
+msgid "Map icon added. Object Info sets its icon and colour."
+msgstr "Map icon adăugat. Informații obiect îi setează iconița și culoarea."
+
+msgid "Gang zone %.0f x %.0f m added. Object Info sets its colour."
+msgstr "Gang zone de %.0f x %.0f m adăugat. Informații obiect îi setează culoarea."
+
+msgid ""
+"%s\n"
+"TextDraws. Double-click to open them in the TextDraw editor."
+msgstr ""
+"%s\n"
+"TextDraws. Dublu clic pentru a le deschide în editorul de TextDraw."
+
+msgid "%s is a textdraw file: open it in TextDraw mode instead."
+msgstr "%s este un fișier de textdraw-uri: deschide-l în modul TextDraws."
+
+msgid "The copy is detached: what it was attached to was deleted."
+msgstr "Copia este detașată: obiectul de care era atașată a fost șters."
+
+msgid "Could not open %s: %s"
+msgstr "Nu s-a putut deschide %s: %s"
+
+msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
+msgstr "S-au importat %d textdraw-uri din %s. Salvează-le într-un fișier de textdraw-uri propriu."

@@ -69,6 +69,10 @@ Hold and drag the right mouse button in the 3D view to look around, and while it
 back where it was. Middle-drag pans and the wheel zooms. The look button can be changed in
 **Preferences → Camera**.
 
+The **World** button (the eye beside Brush in the ribbon) sets the interior and virtual world
+the view shows; objects of other interiors are hidden, and the virtual world counts in Player
+view. **Windows → Game tools → Interiors** lists GTA's interiors to go to.
+
 **Preferences → Performance → Stream distance** sets one range from 50 to 5,000 metres
 for all objects, including Player view (`P`). Model settings, weather and time of day
 do not shorten it. **Distance fog** blends the outer half of that range into the horizon.
@@ -322,6 +326,38 @@ by name or tag, pick one and click **Place**; `Q`, `E` or the mouse wheel turn i
 click. **As a group**
 puts its objects in a group named after the prefab.
 
+**Get community prefabs** downloads prefabs other mappers shared, after review, into the
+**Community** folder; their details say who made them. To share one of yours, pick it and click
+**Share with the community...**: the prefab goes on the clipboard and a submission page opens
+on the Haumea-Team/prefabs repository (a GitHub account is needed). Once it is reviewed and
+added, everyone gets it at their next refresh. Prefabs that use custom models can't be shared,
+because other people don't have those models.
+
+## Copying textures between objects
+
+Right-click an object with textures, colours or material text and choose **Copy materials**
+(also a button in **Object Info → Materials**). Select the objects that should look the same,
+right-click and choose **Paste materials**: every slot is copied, and slots left empty in the
+copy are cleared. It is one undo step. In a slot's texture picker the arrows beside the TXD list,
+or the Left and Right keys, go through the TXDs one by one.
+
+## Drawing on the map
+
+**Windows → Game tools → Full Map** shows the game's map with the map's gang zones and map icons. **Draw
+zone** makes a gang zone from a rectangle you drag; **Map icon** puts one where you click. In
+**Pan**, drag to move about, click a zone or icon to select it, drag it to move it and drag a
+selected zone's corners to resize it; the right button always moves the map and `Esc` goes
+back to Pan. Object Info's **Edit on the Full Map** opens it for the selected zone or icon.
+
+## Camera paths
+
+**Windows → Game tools → Camera Path** makes camera shots for a cutscene or a login screen. Move the 3D view
+to the first shot and click **Add current view**, then add the next ones. Each view has the time
+to the next one and how the camera gets there: **Glide** moves smoothly (CAMERA_MOVE), **Jump cut**
+jumps and waits (CAMERA_CUT). **Preview** plays it in the 3D view. **Copy Pawn** or **Save .pwn** gives code
+that your gamemode calls with `Cam_<name>_Play(playerid)`; `Cam_<name>_Stop(playerid)` stops it.
+The views are kept in the config folder until you remove them.
+
 ## Map tools
 
 **Tools** also has tools for layouts: **Array** (copies in a line or a ring), **Mirror**,
@@ -422,7 +458,7 @@ every object, the selection or one group, seen from above, and puts the zones in
 
 ## Interiors
 
-**Windows → Interiors** lists GTA's interiors. Click one to go there and show it. Right-click one
+**Windows → Game tools → Interiors** lists GTA's interiors. Click one to go there and show it. Right-click one
 to copy the Pawn code that takes a player there (`SetPlayerInterior` and `SetPlayerPos`).
 
 ## Checking the map

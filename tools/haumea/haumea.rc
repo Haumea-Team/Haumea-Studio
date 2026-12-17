@@ -3,6 +3,10 @@
 #include <winver.h>
 #include "haumea_buildinfo.h"
 
+// The exe's icon, for Explorer, the taskbar and the installer's shortcuts
+// (gen_icon.py makes it). GLFW takes the one named GLFW_ICON for its windows.
+GLFW_ICON ICON "haumea.ico"
+
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION HAUMEA_FILEVERSION
 PRODUCTVERSION HAUMEA_FILEVERSION

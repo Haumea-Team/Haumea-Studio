@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- Draw gang zones and put map icons on the game's map: **Windows → Game tools → Full Map** (or **Edit on
+  the Full Map** in Object Info) has Pan, **Draw zone** and **Map icon** tools. In Pan, click a
+  zone or icon to select it, drag it to move it, and drag a selected zone's corners to resize it.
+- **Windows → Game tools → Camera Path**: camera shots for a cutscene or login screen. Add views from the
+  3D view, set each one's time and Glide or Jump cut, preview it, then copy or save Pawn that plays it
+  with InterpolateCameraPos and InterpolateCameraLookAt.
+- Community prefabs: **Get community prefabs** in the Prefabs tab downloads reviewed prefabs
+  that other mappers shared into a Community folder; **Share with the community...** sends one
+  of yours for review.
+- **Copy materials** and **Paste materials** (right-click menu, Object Info → Materials) give
+  objects another object's textures, colours and material text in one step.
+- The ribbon has **Open** before Save, and a **World** (eye) button beside Brush for the
+  virtual world and interior the view shows.
+- A slot's texture picker steps through the TXDs with arrow buttons or the Left/Right keys.
+- Help → How do I... explains the camera, prefabs, copying textures, interiors, camera paths
+  and the Full Map; a one-time hint over the 3D view shows how to move the camera.
+
+### Fixes
+
+- Textdraw files opened as maps (File → Open, a drop, the start screen's recent list, the
+  command line) open in the TextDraw editor instead of turning into a read-only map. The start
+  screen lists recent textdraw files, and TextDraw mode reopens the last one.
+- Duplicate and Paste in Place keep an attached object attached, with its offset, bone and
+  scale; a player attachment takes the next free slot.
+- Pickups are placed at a player's height (1 m above the ground), and To ground keeps them there.
+- The Windows build has its own icon, for the exe, the taskbar, shortcuts and the installer.
+
 ## 1.1.1: Changes since 1.1.0
 
 ### Performance

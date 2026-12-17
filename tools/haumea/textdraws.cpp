@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include <sys/stat.h>
 #include "haumea.h"
 #include "textdraws.h"
 #include "encoding.h"
@@ -197,8 +198,41 @@ OpenTextDrawFile(const char *path, std::string *error)
 	gFileEncoding = encoding;
 	gSavedSeq = ++gChangeSeq;
 	resetUndo();
+	// Another Pawn file's textdraws (a map, a gamemode) are imported into an
+	// untitled file: saving them must never replace that file's code.
+	if(xmlState == 0 && !IsTextDrawFile(path)){
+		gFilePath.clear();
+		gChangeSeq++;	// unsaved until they get a file of their own
+		log("TextDraws: imported %d from %s\n", (int)read.size(), path);
+		return true;
+	}
 	log("TextDraws: %d from %s\n", (int)read.size(), path);
 	return true;
+}
+
+bool
+IsTextDrawFile(const char *path)
+{
+	if(path == nil || path[0] == '\0')
+		return false;
+	// Its editor XML names its kind; one saved without it still starts with
+	// the line the textdraw file's code always has.
+	std::string bytes, error;
+	EditorXML::Node root;
+	if(EditorXML::ReadFile(EditorXML::Sidecar(path), &bytes, &error) && !bytes.empty() &&
+	   EditorXML::Parse(bytes, &root, &error))
+		return root.name == "haumea" && root.get("kind") == "textdraws";
+	FILE *f = fopen(path, "rb");
+	if(f == nil)
+		return false;
+	char head[64] = {};
+	size_t n = fread(head, 1, sizeof(head) - 1, f);
+	fclose(f);
+	static const char mark[] = "// TextDraws made with Haumea Studio.";
+	const char *at = head;
+	if(n >= 3 && (unsigned char)at[0] == 0xEF && (unsigned char)at[1] == 0xBB && (unsigned char)at[2] == 0xBF)
+		at += 3;	// a UTF-8 file's byte order mark
+	return strncmp(at, mark, sizeof(mark) - 1) == 0;
 }
 
 std::string
@@ -280,6 +314,12 @@ SaveTextDrawFile(const char *path, std::string *error)
 	std::string target = path && path[0] ? path : gFilePath;
 	if(target.empty()){
 		*error = "the textdraw file has no name yet";
+		return false;
+	}
+	// Never over a Pawn file that holds something else: a map, a gamemode.
+	struct stat st;
+	if(stat(target.c_str(), &st) == 0 && st.st_size > 0 && !IsTextDrawFile(target.c_str())){
+		*error = target + " is not a textdraw file: saving would replace its code. Choose another name";
 		return false;
 	}
 	if(!EnsureParentDirectoriesForPath(target.c_str())){

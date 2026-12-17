@@ -2829,9 +2829,6 @@ msgstr "Uç noktayı taşımak için sürükle"
 msgid "Drag to move pin"
 msgstr "İğneyi taşımak için sürükle"
 
-msgid "Drag to move, wheel to zoom, double-click to fly there."
-msgstr "Taşımak için sürükle, yakınlaştırmak için tekerlek, oraya uçmak için çift tıkla."
-
 msgid "Drag to move. Shift drags vertically; use the gizmo for an exact axis."
 msgstr "Taşımak için sürükleyin. Shift dikey sürükler; tam bir eksen için gizmo kullanın."
 
@@ -10972,3 +10969,321 @@ msgstr "255. karakterden sonraki bir renk kodu (~r~, ~g~ ...) istemciyi çökert
 
 msgid "qawno has pawncc.exe but no pawnc.dll; an antivirus may have removed it. Restore it (or allow it) and try again"
 msgstr "qawno'da pawncc.exe var ama pawnc.dll yok; bir antivirüs silmiş olabilir. Geri yükleyin (veya izin verin) ve tekrar deneyin"
+
+msgid "Camera Path"
+msgstr "Kamera yolu"
+
+msgid "Camera shots for a cutscene or a login screen: move the 3D view to a shot and add it. The script moves the camera from each to the next (InterpolateCameraPos and InterpolateCameraLookAt)."
+msgstr "Ara sahne veya giriş ekranı için kamera çekimleri: 3D görünümü bir çekime götürün ve ekleyin. Betik kamerayı her birinden bir sonrakine taşır (InterpolateCameraPos ve InterpolateCameraLookAt)."
+
+msgid "Part of the Pawn names: Cam_%s_Play(playerid). Letters, digits and _."
+msgstr "Pawn adlarının parçası: Cam_%s_Play(playerid). Harfler, rakamlar ve _."
+
+msgid "Add current view"
+msgstr "Geçerli görünümü ekle"
+
+msgid "View %d added"
+msgstr "Görünüm %d eklendi"
+
+msgid "Where the 3D view's camera is now, and the point it looks at."
+msgstr "3D görünüm kamerasının şu an bulunduğu yer ve baktığı nokta."
+
+msgid "Plays it in the 3D view, %.1f s."
+msgstr "3D görünümde oynatır, %.1f sn."
+
+msgid "To the next"
+msgstr "Sonrakine"
+
+msgid "Click to look through it in the 3D view."
+msgstr "3D görünümde onun içinden bakmak için tıklayın."
+
+msgid "looks at %.1f, %.1f, %.1f"
+msgstr "bakılan nokta %.1f, %.1f, %.1f"
+
+msgid "Milliseconds from this view to the next."
+msgstr "Bu görünümden sonrakine milisaniye."
+
+msgid "Glide"
+msgstr "Yumuşak"
+
+msgid "Jump cut"
+msgstr "Ani geçiş"
+
+msgid ""
+"Glide: the camera moves smoothly to the next view (CAMERA_MOVE).\n"
+"Jump cut: it jumps there and stays for the time (CAMERA_CUT)."
+msgstr ""
+"Yumuşak: kamera bir sonraki görünüme yumuşakça geçer (CAMERA_MOVE).\n"
+"Ani geçiş: oraya atlar ve süre boyunca kalır (CAMERA_CUT)."
+
+msgid "last"
+msgstr "son"
+
+msgid "Replace it with the current view"
+msgstr "Geçerli görünümle değiştir"
+
+msgid "Later: swap it with the next one"
+msgstr "Sonra: bir sonrakiyle yer değiştir"
+
+msgid "No views yet: move the camera to the first shot and add it."
+msgstr "Henüz görünüm yok: kamerayı ilk çekime götürün ve ekleyin."
+
+msgid "Copy Pawn"
+msgstr "Pawn'ı kopyala"
+
+msgid "Camera path code copied"
+msgstr "Kamera yolu kodu kopyalandı"
+
+msgid "Paste it into your gamemode and call Cam_<name>_Play(playerid)."
+msgstr "Gamemode'unuza yapıştırın ve Cam_<name>_Play(playerid) çağırın."
+
+msgid "Save .pwn..."
+msgstr ".pwn kaydet..."
+
+msgid "A file your gamemode includes (#include \"camera_<name>.pwn\")."
+msgstr "Gamemode'unuzun eklediği bir dosya (#include \"camera_<name>.pwn\")."
+
+msgid "Could not save %s"
+msgstr "%s kaydedilemedi"
+
+msgid ""
+"World and interior shown\n"
+"Virtual world %d, interior %d.\n"
+"Other interiors' objects are hidden; the virtual world counts in Player view, as in game."
+msgstr ""
+"Gösterilen dünya ve interior\n"
+"Sanal dünya %d, interior %d.\n"
+"Diğer interior'ların nesneleri gizlenir; Oyuncu görünümünde sanal dünya, oyundaki gibi geçerlidir."
+
+msgid "What the 3D view shows"
+msgstr "3D görünümün gösterdiği"
+
+msgid "The virtual world counts in Player view."
+msgstr "Oyuncu görünümünde sanal dünya geçerlidir."
+
+msgid "Back to the outside world (0, 0)"
+msgstr "Dış dünyaya dön (0, 0)"
+
+msgid "Windows > Interiors lists GTA's interiors to go to."
+msgstr "Pencereler > Interior'lar gidilebilecek GTA interior'larını listeler."
+
+msgid "Middle"
+msgstr "Orta"
+
+msgid "Camera: hold %s mouse button and drag to look; W A S D fly while held (Shift faster)."
+msgstr "Kamera: bakmak için farenin %s tuşunu basılı tutup sürükleyin; basılıyken W A S D ile uçun (Shift daha hızlı)."
+
+msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
+msgstr "Orta tuşla sürükleme kaydırır, tekerlek yakınlaştırır, F seçime odaklanır."
+
+msgid "Hide this hint. Help > How do I... has it again."
+msgstr "Bu ipucunu gizle. Yardım > Nasıl yapılır... onu yeniden gösterir."
+
+msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
+msgstr "Ara sahne veya giriş ekranı için kamera çekimleri, InterpolateCameraPos kodu olarak."
+
+msgid "The game's map, to draw gang zones and put map icons on it."
+msgstr "Oyunun haritası; gang zone çizmek ve map icon koymak için."
+
+msgid "Move the camera"
+msgstr "Kamerayı hareket ettir"
+
+msgid "Hold the right mouse button and drag to look around."
+msgstr "Etrafa bakmak için sağ fare tuşunu basılı tutup sürükleyin."
+
+msgid "While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."
+msgstr "Basılıyken W A S D ile uçun, Q/E ile inip çıkın (Shift daha hızlı, Alt daha yavaş)."
+
+msgid "Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."
+msgstr "Orta tuşla sürükleme kaydırır, Alt+orta tuşla sürükleme etrafında döndürür, tekerlek yakınlaştırır."
+
+msgid "%s focuses the selection; double-click an object to fly to it."
+msgstr "%s seçime odaklanır; bir nesneye uçmak için ona çift tıklayın."
+
+msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Kesin yerler için Düzenle > Koordinatlara git ve Pencereler > Kamera (%s). Tercihler > Kamera bakma tuşunu değiştirir."
+
+msgid "Save objects as a prefab"
+msgstr "Nesneleri prefab olarak kaydet"
+
+msgid "Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."
+msgstr "Nesneleri seçin (Ctrl+tık veya kutu sürükleyin), sonra Dosya > Dışa aktar > Seçimi Prefab olarak (%s)."
+
+msgid "Name it, add tags and save it to Mine or to the workspace."
+msgstr "Ad verin, etiket ekleyin ve Benimkiler'e veya workspace'e kaydedin."
+
+msgid "Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."
+msgstr "Varlık tarayıcısı > Prefab'lar onu listeler: çift tıklayın, sonra dünyaya tıklayın. Q/E onu döndürür."
+
+msgid "Give an object another one's textures"
+msgstr "Bir nesneye başka birinin dokularını verin"
+
+msgid "Right-click the textured object > Copy materials (or Object Info > Materials)."
+msgstr "Dokulu nesneye sağ tıklayın > Malzemeleri kopyala (veya Nesne bilgisi > Malzemeler)."
+
+msgid "Select the others, right-click > Paste materials."
+msgstr "Diğerlerini seçin, sağ tık > Malzemeleri yapıştır."
+
+msgid "In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."
+msgstr "Bir yuvanın doku seçicisinde oklar (veya Sol/Sağ) TXD'ler arasında tek tek geçer."
+
+msgid "See another interior or virtual world"
+msgstr "Başka bir interior'ı veya sanal dünyayı görün"
+
+msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
+msgstr "Şeritte Fırça'nın yanındaki göz (Dünya), gösterilen interior'ı ve sanal dünyayı ayarlar."
+
+msgid "Windows > Interiors lists GTA's interiors: click one to go there."
+msgstr "Pencereler > Interior'lar GTA'nın interior'larını listeler: oraya gitmek için birine tıklayın."
+
+msgid "Animate the camera (cutscene, login screen)"
+msgstr "Kamerayı canlandırın (ara sahne, giriş ekranı)"
+
+msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Pencereler > Kamera yolu. 3D görünümü ilk çekime götürün ve Geçerli görünümü ekle."
+
+msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
+msgstr "Sonraki çekimleri ekleyin; her birinin süresini ve Yumuşak veya Ani geçiş ayarını yapın. Önizleme oynatır."
+
+msgid "Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."
+msgstr "Pawn'ı kopyala veya .pwn kaydet, sonra gamemode'unuzda Cam_<name>_Play(playerid) çağırın."
+
+msgid "Draw gang zones and map icons on the map"
+msgstr "Haritada gang zone ve map icon çizin"
+
+msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Pencereler > Tam harita. Bölge çiz: bir dikdörtgen sürükleyin. Map icon: gideceği yere tıklayın."
+
+msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
+msgstr "Kaydır: seçmek için birine tıklayın, taşımak için sürükleyin, boyutlandırmak için bir bölgenin köşelerini sürükleyin."
+
+msgid "Previous TXD (Left arrow)"
+msgstr "Önceki TXD (Sol ok)"
+
+msgid "Next TXD (Right arrow)"
+msgstr "Sonraki TXD (Sağ ok)"
+
+msgid "Copy materials"
+msgstr "Malzemeleri kopyala"
+
+msgid "Copies every slot's texture, colour and material text, to paste on other objects."
+msgstr "Her yuvanın dokusunu, rengini ve malzeme metnini, diğer nesnelere yapıştırmak için kopyalar."
+
+msgid "Paste materials"
+msgstr "Malzemeleri yapıştır"
+
+msgid "The textures, colours and material text of %s, on the selected objects."
+msgstr "%s nesnesinin dokuları, renkleri ve malzeme metni, seçili nesnelere."
+
+msgid "Copy an object's materials first (right-click it > Copy materials)."
+msgstr "Önce bir nesnenin malzemelerini kopyalayın (ona sağ tıklayın > Malzemeleri kopyala)."
+
+msgid "Edit on the Full Map"
+msgstr "Tam haritada düzenle"
+
+msgid "Move it and drag its corners on the game's map. Draw zone there makes new ones."
+msgstr "Oyunun haritasında taşıyın ve köşelerini sürükleyin. Oradaki Bölge çiz yenilerini yapar."
+
+msgid "See and drag the map icons on the game's map. Map icon there adds new ones."
+msgstr "Oyunun haritasında map icon'ları görün ve sürükleyin. Oradaki Map icon yenilerini ekler."
+
+msgid "Getting community prefabs..."
+msgstr "Topluluk prefab'ları alınıyor..."
+
+msgid "Get community prefabs"
+msgstr "Topluluk prefab'larını al"
+
+msgid ""
+"Downloads the prefabs other mappers shared, after review, into the Community folder.\n"
+"Share yours from its details: Share with the community."
+msgstr ""
+"Diğer mapper'ların paylaştığı prefab'ları, incelemeden sonra Topluluk klasörüne indirir.\n"
+"Kendinizinkini ayrıntılarından paylaşın: Toplulukla paylaş."
+
+msgid "Community: %s"
+msgstr "Topluluk: %s"
+
+msgid "Could not get community prefabs: %s"
+msgstr "Topluluk prefab'ları alınamadı: %s"
+
+msgid "By %s"
+msgstr "Hazırlayan: %s"
+
+msgid "Share with the community..."
+msgstr "Toplulukla paylaş..."
+
+msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
+msgstr "Prefab panonuzda ve gönderim sayfası açık. İncelendikten sonra herkes onu Topluluk içinde alır."
+
+msgid "Can't share it: %s"
+msgstr "Paylaşılamıyor: %s"
+
+msgid ""
+"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+"Prefabs with custom models can't be shared: other people don't have them."
+msgstr ""
+"Haumea-Team/prefabs sayfasında incelemeye gönderir (bir GitHub hesabı gerekir).\n"
+"Özel modelli prefab'lar paylaşılamaz: başkalarında o modeller yok."
+
+msgid "Materials copied from %s"
+msgstr "Malzemeler %s nesnesinden kopyalandı"
+
+msgid "Materials pasted on %d object(s)"
+msgstr "Malzemeler %d nesneye yapıştırıldı"
+
+msgid "This object has no textures, colours or material text of its own."
+msgstr "Bu nesnenin kendine ait dokusu, rengi veya malzeme metni yok."
+
+msgid "The copy is detached: that player has no free attachment slot (10 at most)."
+msgstr "Kopya ayrıldı: o oyuncunun boş ek yuvası yok (en fazla 10)."
+
+msgid "Pan"
+msgstr "Kaydır"
+
+msgid ""
+"Drag to move about. Click a gang zone or map icon to select it,\n"
+"drag it to move it, drag a selected zone's corners to resize it."
+msgstr ""
+"Gezinmek için sürükleyin. Seçmek için bir gang zone'a veya map icon'a tıklayın,\n"
+"taşımak için sürükleyin, boyutlandırmak için seçili bölgenin köşelerini sürükleyin."
+
+msgid "Draw zone"
+msgstr "Bölge çiz"
+
+msgid "Drag a rectangle on the map to make a gang zone."
+msgstr "Gang zone yapmak için haritada bir dikdörtgen sürükleyin."
+
+msgid "Click on the map to put a map icon there."
+msgstr "Oraya map icon koymak için haritaya tıklayın."
+
+msgid ""
+"Drag to move, wheel to zoom, double-click to fly there.\n"
+"Right-drag always moves the map. Esc goes back to Pan."
+msgstr ""
+"Taşımak için sürükleyin, yakınlaştırmak için tekerlek, oraya uçmak için çift tıklayın.\n"
+"Sağ sürükleme her zaman haritayı taşır. Esc Kaydır'a döner."
+
+msgid "Map icon added. Object Info sets its icon and colour."
+msgstr "Map icon eklendi. Nesne bilgisi simgesini ve rengini ayarlar."
+
+msgid "Gang zone %.0f x %.0f m added. Object Info sets its colour."
+msgstr "%.0f x %.0f m gang zone eklendi. Nesne bilgisi rengini ayarlar."
+
+msgid ""
+"%s\n"
+"TextDraws. Double-click to open them in the TextDraw editor."
+msgstr ""
+"%s\n"
+"TextDraw'lar. TextDraw editöründe açmak için çift tıklayın."
+
+msgid "%s is a textdraw file: open it in TextDraw mode instead."
+msgstr "%s bir textdraw dosyası: TextDraws modunda açın."
+
+msgid "The copy is detached: what it was attached to was deleted."
+msgstr "Kopya ayrıldı: bağlı olduğu nesne silindi."
+
+msgid "Could not open %s: %s"
+msgstr "%s açılamadı: %s"
+
+msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
+msgstr "%d textdraw içe aktarıldı (%s). Onları kendi textdraw dosyalarına kaydedin."

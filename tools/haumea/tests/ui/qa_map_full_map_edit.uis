@@ -1,0 +1,137 @@
+# Full Map editing: Draw zone makes a gang zone of the dragged rectangle,
+# Map icon puts an icon where clicked, Pan selects, moves and resizes them;
+# tiny drags change nothing, Esc returns to Pan, each edit is one undo step.
+# The map opens from Windows > Game tools, centred on the camera (2000, -3000)
+# at 4 m a pixel, its middle at (300, 422) in this layout.
+open "$UI_FIXTURES/ui_floor.pwn"
+wait 5
+camera 2000 -3000 50 2000 -2990 0
+wait 5
+click_item '*' 'Windows'
+wait 3
+click_item '*' 'Game tools'
+wait 3
+click_item '*' 'Full Map'
+wait 10
+assert window 'Full Map'
+assert window_x 'Full Map' == 12
+assert window_y 'Full Map' == 175
+assert window_width 'Full Map' == 576
+# Draw zone: 80 x 80 px is 320 x 320 m.
+click_item 'Full Map' 'Draw zone'
+wait 3
+drag 260 397 340 477 10
+wait 5
+assert objects == 2
+assert toast_contains "Gang zone 320 x 320 m added"
+assert pawn_contains "GangZoneCreate(1840.0, -3156.0, 2160.0, -2836.0)"
+move 300 316
+key Ctrl+Z
+wait 5
+assert objects == 1
+key Ctrl+Y
+wait 5
+assert objects == 2
+assert pawn_contains "GangZoneCreate(1840.0, -3156.0, 2160.0, -2836.0)"
+# A tiny drag makes nothing; a double-click there doesn't fly the camera.
+drag 450 316 451 317 10
+wait 5
+assert objects == 2
+click 200 316
+click 200 316
+wait 5
+assert objects == 2
+assert camera_target.x > 1999
+assert camera_target.x < 2001
+# Map icon: a click puts one there (150 px east: 2600).
+click_item 'Full Map' 'Map icon'
+wait 3
+click 450 316
+wait 5
+assert objects == 3
+assert toast_contains "Map icon added"
+assert selected.x > 2590
+assert selected.x < 2610
+assert pawn_contains "SetPlayerMapIcon("
+move 450 346
+key Ctrl+Z
+wait 5
+assert objects == 2
+# Esc goes back to Pan: a click no longer adds an icon.
+move 450 346
+key Esc
+wait 3
+click 450 346
+wait 5
+assert objects == 2
+# Pan: drag an icon to move it (40 px up: +160 m), one undo step.
+click_item 'Full Map' 'Map icon'
+wait 3
+click 450 316
+wait 5
+assert objects == 3
+click_item 'Full Map' 'Pan'
+wait 3
+drag 450 316 450 276 10
+wait 5
+assert selected.y > -2360
+assert selected.y < -2344
+move 450 346
+key Ctrl+Z
+wait 5
+assert selected.y > -2520
+assert selected.y < -2504
+# Pan: click the zone to select it, drag it 40 px east (+160 m).
+click 300 437
+wait 5
+assert selected.x > 1999
+assert selected.x < 2001
+drag 300 437 301 438 10
+wait 5
+assert pawn_contains "GangZoneCreate(1840.0, -3156.0, 2160.0, -2836.0)"
+drag 300 437 340 437 10
+wait 5
+assert pawn_contains "GangZoneCreate(2000.0, -3156.0, 2320.0, -2836.0)"
+move 300 316
+key Ctrl+Z
+wait 5
+assert pawn_contains "GangZoneCreate(1840.0, -3156.0, 2160.0, -2836.0)"
+# Its bottom right corner (2160, -3156) dragged 40 px right and down.
+drag 340 477 380 517 10
+wait 5
+assert pawn_contains "GangZoneCreate(1840.0, -3316.0, 2320.0, -2836.0)"
+move 300 316
+key Ctrl+Z
+wait 5
+assert pawn_contains "GangZoneCreate(1840.0, -3156.0, 2160.0, -2836.0)"
+key Ctrl+Y
+wait 5
+assert pawn_contains "GangZoneCreate(1840.0, -3316.0, 2320.0, -2836.0)"
+# Gang zones hidden: the zone can't be picked, a drag there pans the map.
+click_item 'Full Map' 'Gang zones'
+wait 3
+drag 300 437 340 437 10
+wait 5
+assert pawn_contains "GangZoneCreate(1840.0, -3316.0, 2320.0, -2836.0)"
+click_item 'Full Map' 'Gang zones'
+wait 3
+# Right-drag pans (100 px, 400 m, after the 160 m above); a double-click in Pan flies there.
+move 300 316
+wait 2
+hold right
+move 350 316
+move 400 316
+release right
+wait 3
+click 200 316
+click 200 316
+wait 10
+assert camera_target.x > 1000
+assert camera_target.x < 1080
+key Ctrl+S
+wait 5
+reopen
+wait 8
+assert objects == 3
+assert pawn_contains "GangZoneCreate(1840.0, -3316.0, 2320.0, -2836.0)"
+assert pawn_contains "SetPlayerMapIcon("

@@ -2829,9 +2829,6 @@ msgstr "Seret untuk memindah titik akhir"
 msgid "Drag to move pin"
 msgstr "Seret untuk memindah pin"
 
-msgid "Drag to move, wheel to zoom, double-click to fly there."
-msgstr "Seret untuk bergerak, roda untuk zoom, klik dua kali untuk terbang ke sana."
-
 msgid "Drag to move. Shift drags vertically; use the gizmo for an exact axis."
 msgstr "Seret untuk memindah. Shift menyeret secara vertikal; pakai gizmo untuk sumbu pasti."
 
@@ -10972,3 +10969,321 @@ msgstr "kode warna (~r~, ~g~ ...) setelah karakter ke-255 dapat membuat klien cr
 
 msgid "qawno has pawncc.exe but no pawnc.dll; an antivirus may have removed it. Restore it (or allow it) and try again"
 msgstr "qawno memiliki pawncc.exe tetapi tidak ada pawnc.dll; mungkin dihapus antivirus. Pulihkan (atau izinkan) lalu coba lagi"
+
+msgid "Camera Path"
+msgstr "Jalur kamera"
+
+msgid "Camera shots for a cutscene or a login screen: move the 3D view to a shot and add it. The script moves the camera from each to the next (InterpolateCameraPos and InterpolateCameraLookAt)."
+msgstr "Shot kamera untuk cutscene atau layar login: pindahkan tampilan 3D ke sebuah shot lalu tambahkan. Skrip menggerakkan kamera dari tiap shot ke shot berikutnya (InterpolateCameraPos dan InterpolateCameraLookAt)."
+
+msgid "Part of the Pawn names: Cam_%s_Play(playerid). Letters, digits and _."
+msgstr "Bagian dari nama Pawn: Cam_%s_Play(playerid). Huruf, angka, dan _."
+
+msgid "Add current view"
+msgstr "Tambah tampilan saat ini"
+
+msgid "View %d added"
+msgstr "Tampilan %d ditambahkan"
+
+msgid "Where the 3D view's camera is now, and the point it looks at."
+msgstr "Posisi kamera tampilan 3D saat ini, dan titik yang dilihatnya."
+
+msgid "Plays it in the 3D view, %.1f s."
+msgstr "Memutarnya di tampilan 3D, %.1f dtk."
+
+msgid "To the next"
+msgstr "Ke berikutnya"
+
+msgid "Click to look through it in the 3D view."
+msgstr "Klik untuk melihat melaluinya di tampilan 3D."
+
+msgid "looks at %.1f, %.1f, %.1f"
+msgstr "melihat ke %.1f, %.1f, %.1f"
+
+msgid "Milliseconds from this view to the next."
+msgstr "Milidetik dari tampilan ini ke berikutnya."
+
+msgid "Glide"
+msgstr "Meluncur"
+
+msgid "Jump cut"
+msgstr "Potong langsung"
+
+msgid ""
+"Glide: the camera moves smoothly to the next view (CAMERA_MOVE).\n"
+"Jump cut: it jumps there and stays for the time (CAMERA_CUT)."
+msgstr ""
+"Meluncur: kamera bergerak mulus ke tampilan berikutnya (CAMERA_MOVE).\n"
+"Potong langsung: kamera melompat ke sana dan diam selama waktunya (CAMERA_CUT)."
+
+msgid "last"
+msgstr "terakhir"
+
+msgid "Replace it with the current view"
+msgstr "Ganti dengan tampilan saat ini"
+
+msgid "Later: swap it with the next one"
+msgstr "Nanti: tukar dengan yang berikutnya"
+
+msgid "No views yet: move the camera to the first shot and add it."
+msgstr "Belum ada tampilan: pindahkan kamera ke shot pertama lalu tambahkan."
+
+msgid "Copy Pawn"
+msgstr "Salin Pawn"
+
+msgid "Camera path code copied"
+msgstr "Kode jalur kamera disalin"
+
+msgid "Paste it into your gamemode and call Cam_<name>_Play(playerid)."
+msgstr "Tempel ke gamemode Anda dan panggil Cam_<name>_Play(playerid)."
+
+msgid "Save .pwn..."
+msgstr "Simpan .pwn..."
+
+msgid "A file your gamemode includes (#include \"camera_<name>.pwn\")."
+msgstr "File yang di-include gamemode Anda (#include \"camera_<name>.pwn\")."
+
+msgid "Could not save %s"
+msgstr "Tidak bisa menyimpan %s"
+
+msgid ""
+"World and interior shown\n"
+"Virtual world %d, interior %d.\n"
+"Other interiors' objects are hidden; the virtual world counts in Player view, as in game."
+msgstr ""
+"Dunia dan interior yang ditampilkan\n"
+"Dunia virtual %d, interior %d.\n"
+"Objek interior lain disembunyikan; dunia virtual berlaku di Tampilan pemain, seperti di game."
+
+msgid "What the 3D view shows"
+msgstr "Yang ditampilkan tampilan 3D"
+
+msgid "The virtual world counts in Player view."
+msgstr "Dunia virtual berlaku di Tampilan pemain."
+
+msgid "Back to the outside world (0, 0)"
+msgstr "Kembali ke dunia luar (0, 0)"
+
+msgid "Windows > Interiors lists GTA's interiors to go to."
+msgstr "Jendela > Interior menampilkan interior GTA yang bisa dituju."
+
+msgid "Middle"
+msgstr "Tengah"
+
+msgid "Camera: hold %s mouse button and drag to look; W A S D fly while held (Shift faster)."
+msgstr "Kamera: tahan tombol mouse %s dan seret untuk melihat; W A S D terbang selama ditahan (Shift lebih cepat)."
+
+msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
+msgstr "Seret tombol tengah untuk menggeser, roda untuk zoom, F memfokuskan pilihan."
+
+msgid "Hide this hint. Help > How do I... has it again."
+msgstr "Sembunyikan petunjuk ini. Bantuan > Bagaimana cara... menampilkannya lagi."
+
+msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
+msgstr "Shot kamera untuk cutscene atau layar login, sebagai kode InterpolateCameraPos."
+
+msgid "The game's map, to draw gang zones and put map icons on it."
+msgstr "Peta game, untuk menggambar gang zone dan menaruh map icon."
+
+msgid "Move the camera"
+msgstr "Gerakkan kamera"
+
+msgid "Hold the right mouse button and drag to look around."
+msgstr "Tahan tombol kanan mouse dan seret untuk melihat sekeliling."
+
+msgid "While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."
+msgstr "Selama ditahan, W A S D terbang dan Q/E turun dan naik (Shift lebih cepat, Alt lebih lambat)."
+
+msgid "Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."
+msgstr "Seret tombol tengah untuk menggeser, Alt+seret tengah untuk mengorbit, roda untuk zoom."
+
+msgid "%s focuses the selection; double-click an object to fly to it."
+msgstr "%s memfokuskan pilihan; klik dua kali objek untuk terbang ke sana."
+
+msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Edit > Pergi ke koordinat dan Jendela > Kamera (%s) untuk tempat yang pasti. Preferensi > Kamera mengubah tombol untuk melihat."
+
+msgid "Save objects as a prefab"
+msgstr "Simpan objek sebagai prefab"
+
+msgid "Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."
+msgstr "Pilih objek (Ctrl+klik atau seret kotak), lalu File > Ekspor > Pilihan sebagai prefab (%s)."
+
+msgid "Name it, add tags and save it to Mine or to the workspace."
+msgstr "Beri nama, tambahkan tag, dan simpan ke Milik saya atau ke workspace."
+
+msgid "Asset Browser > Prefabs lists it: double-click, then click in the world. Q/E turn it."
+msgstr "Penjelajah aset > Prefab menampilkannya: klik dua kali, lalu klik di dunia. Q/E memutarnya."
+
+msgid "Give an object another one's textures"
+msgstr "Beri objek tekstur dari objek lain"
+
+msgid "Right-click the textured object > Copy materials (or Object Info > Materials)."
+msgstr "Klik kanan objek bertekstur > Salin material (atau Info objek > Material)."
+
+msgid "Select the others, right-click > Paste materials."
+msgstr "Pilih objek lainnya, klik kanan > Tempel material."
+
+msgid "In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."
+msgstr "Di pemilih tekstur sebuah slot, tombol panah (atau Kiri/Kanan) menelusuri TXD satu per satu."
+
+msgid "See another interior or virtual world"
+msgstr "Lihat interior atau dunia virtual lain"
+
+msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
+msgstr "Mata (Dunia) di samping Kuas pada ribbon mengatur interior dan dunia virtual yang ditampilkan."
+
+msgid "Windows > Interiors lists GTA's interiors: click one to go there."
+msgstr "Jendela > Interior menampilkan interior GTA: klik salah satu untuk ke sana."
+
+msgid "Animate the camera (cutscene, login screen)"
+msgstr "Animasikan kamera (cutscene, layar login)"
+
+msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Jendela > Jalur kamera. Pindahkan tampilan 3D ke shot pertama lalu Tambah tampilan saat ini."
+
+msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
+msgstr "Tambahkan shot berikutnya; atur waktu tiap shot dan Meluncur atau Potong langsung. Pratinjau memutarnya."
+
+msgid "Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."
+msgstr "Salin Pawn atau Simpan .pwn, lalu panggil Cam_<name>_Play(playerid) di gamemode Anda."
+
+msgid "Draw gang zones and map icons on the map"
+msgstr "Gambar gang zone dan map icon di peta"
+
+msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Jendela > Peta penuh. Gambar zona: seret persegi panjang. Map icon: klik tempatnya."
+
+msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
+msgstr "Geser: klik untuk memilih, seret untuk memindahkan, seret sudut zona untuk mengubah ukurannya."
+
+msgid "Previous TXD (Left arrow)"
+msgstr "TXD sebelumnya (panah kiri)"
+
+msgid "Next TXD (Right arrow)"
+msgstr "TXD berikutnya (panah kanan)"
+
+msgid "Copy materials"
+msgstr "Salin material"
+
+msgid "Copies every slot's texture, colour and material text, to paste on other objects."
+msgstr "Menyalin tekstur, warna, dan teks material tiap slot, untuk ditempel ke objek lain."
+
+msgid "Paste materials"
+msgstr "Tempel material"
+
+msgid "The textures, colours and material text of %s, on the selected objects."
+msgstr "Tekstur, warna, dan teks material dari %s, pada objek yang dipilih."
+
+msgid "Copy an object's materials first (right-click it > Copy materials)."
+msgstr "Salin dulu material sebuah objek (klik kanan objek > Salin material)."
+
+msgid "Edit on the Full Map"
+msgstr "Edit di Peta penuh"
+
+msgid "Move it and drag its corners on the game's map. Draw zone there makes new ones."
+msgstr "Pindahkan dan seret sudutnya di peta game. Gambar zona di sana membuat yang baru."
+
+msgid "See and drag the map icons on the game's map. Map icon there adds new ones."
+msgstr "Lihat dan seret map icon di peta game. Map icon di sana menambah yang baru."
+
+msgid "Getting community prefabs..."
+msgstr "Mengambil prefab komunitas..."
+
+msgid "Get community prefabs"
+msgstr "Ambil prefab komunitas"
+
+msgid ""
+"Downloads the prefabs other mappers shared, after review, into the Community folder.\n"
+"Share yours from its details: Share with the community."
+msgstr ""
+"Mengunduh prefab yang dibagikan mapper lain, setelah ditinjau, ke folder Komunitas.\n"
+"Bagikan milik Anda dari detailnya: Bagikan ke komunitas."
+
+msgid "Community: %s"
+msgstr "Komunitas: %s"
+
+msgid "Could not get community prefabs: %s"
+msgstr "Tidak bisa mengambil prefab komunitas: %s"
+
+msgid "By %s"
+msgstr "Oleh %s"
+
+msgid "Share with the community..."
+msgstr "Bagikan ke komunitas..."
+
+msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
+msgstr "Prefab ada di clipboard dan halaman pengiriman terbuka. Setelah ditinjau, semua orang mendapatkannya di Komunitas."
+
+msgid "Can't share it: %s"
+msgstr "Tidak bisa membagikannya: %s"
+
+msgid ""
+"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+"Prefabs with custom models can't be shared: other people don't have them."
+msgstr ""
+"Mengirimnya untuk ditinjau di halaman Haumea-Team/prefabs (perlu akun GitHub).\n"
+"Prefab dengan model kustom tidak bisa dibagikan: orang lain tidak memilikinya."
+
+msgid "Materials copied from %s"
+msgstr "Material disalin dari %s"
+
+msgid "Materials pasted on %d object(s)"
+msgstr "Material ditempel ke %d objek"
+
+msgid "This object has no textures, colours or material text of its own."
+msgstr "Objek ini tidak punya tekstur, warna, atau teks material sendiri."
+
+msgid "The copy is detached: that player has no free attachment slot (10 at most)."
+msgstr "Salinan dilepas: pemain itu tidak punya slot attachment kosong (paling banyak 10)."
+
+msgid "Pan"
+msgstr "Geser"
+
+msgid ""
+"Drag to move about. Click a gang zone or map icon to select it,\n"
+"drag it to move it, drag a selected zone's corners to resize it."
+msgstr ""
+"Seret untuk bergerak. Klik gang zone atau map icon untuk memilihnya,\n"
+"seret untuk memindahkannya, seret sudut zona terpilih untuk mengubah ukurannya."
+
+msgid "Draw zone"
+msgstr "Gambar zona"
+
+msgid "Drag a rectangle on the map to make a gang zone."
+msgstr "Seret persegi panjang di peta untuk membuat gang zone."
+
+msgid "Click on the map to put a map icon there."
+msgstr "Klik di peta untuk menaruh map icon di sana."
+
+msgid ""
+"Drag to move, wheel to zoom, double-click to fly there.\n"
+"Right-drag always moves the map. Esc goes back to Pan."
+msgstr ""
+"Seret untuk bergerak, roda untuk zoom, klik dua kali untuk terbang ke sana.\n"
+"Seret kanan selalu menggeser peta. Esc kembali ke Geser."
+
+msgid "Map icon added. Object Info sets its icon and colour."
+msgstr "Map icon ditambahkan. Info objek mengatur ikon dan warnanya."
+
+msgid "Gang zone %.0f x %.0f m added. Object Info sets its colour."
+msgstr "Gang zone %.0f x %.0f m ditambahkan. Info objek mengatur warnanya."
+
+msgid ""
+"%s\n"
+"TextDraws. Double-click to open them in the TextDraw editor."
+msgstr ""
+"%s\n"
+"TextDraws. Klik dua kali untuk membukanya di editor TextDraw."
+
+msgid "%s is a textdraw file: open it in TextDraw mode instead."
+msgstr "%s adalah file textdraw: buka di mode TextDraws."
+
+msgid "The copy is detached: what it was attached to was deleted."
+msgstr "Salinan dilepas: yang ditempelinya sudah dihapus."
+
+msgid "Could not open %s: %s"
+msgstr "Tidak bisa membuka %s: %s"
+
+msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
+msgstr "%d textdraw diimpor dari %s. Simpan ke file textdraw tersendiri."
