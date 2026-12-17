@@ -18,6 +18,7 @@
 // the compositor is asked directly (xdg_toplevel.move/resize, below): its
 // own move, snapping and resize.
 #include "haumea.h"
+#include "imgui_internal.h"
 
 #ifdef LIBRW_GLFW
 #include <GLFW/glfw3.h>
@@ -45,7 +46,7 @@ enum {
 
 // This frame's row, in client pixels: its height and the empty stretch
 // between the menus and the window buttons that drags the window.
-static struct { bool valid; float height, captionX0, captionX1; } gLayout;
+static struct { bool valid; float height, captionX0, captionX1; ImGuiWindow *window; } gLayout;
 
 static float
 edgeSize(void)
@@ -112,6 +113,7 @@ TitleBarSetLayout(float height, float captionX0, float captionX1)
 	gLayout.height = height;
 	gLayout.captionX0 = captionX0;
 	gLayout.captionX1 = captionX1;
+	gLayout.window = ImGui::GetCurrentWindow()->RootWindow;
 }
 
 // ---- Windows: the frame and the hit-test ----------------------------------
@@ -412,9 +414,12 @@ ready(GLFWwindow *window)
 		return w.ready;
 	w.tried = true;
 	void *lib = dlopen("libwayland-client.so.0", RTLD_NOW | RTLD_LOCAL);
-	if(lib == nil)
+	if(lib == nil){
+		log("Title bar: libwayland-client not loaded; the window can't be dragged\n");
 		return false;
-	#define LOAD(field, symbol) *(void**)&w.field = dlsym(lib, symbol); if(w.field == nil) return false;
+	}
+	#define LOAD(field, symbol) *(void**)&w.field = dlsym(lib, symbol); \
+		if(w.field == nil){ log("Title bar: no %s in libwayland-client\n", symbol); return false; }
 	LOAD(createQueue, "wl_display_create_queue")
 	LOAD(createWrapper, "wl_proxy_create_wrapper")
 	LOAD(setQueue, "wl_proxy_set_queue")
@@ -430,8 +435,10 @@ ready(GLFWwindow *window)
 	// Not in GLFW builds without Wayland: looked up, not linked.
 	void *(*getDisplay)(void) = (void*(*)(void))dlsym(RTLD_DEFAULT, "glfwGetWaylandDisplay");
 	w.display = getDisplay ? getDisplay() : nil;
-	if(w.display == nil)
+	if(w.display == nil){
+		log("Title bar: GLFW gave no Wayland display; the window can't be dragged\n");
 		return false;
+	}
 	w.toplevel = findToplevel(window);
 	if(w.toplevel == nil){
 		log("Title bar: no xdg_toplevel found; the window can't be dragged\n");
@@ -445,13 +452,16 @@ ready(GLFWwindow *window)
 	proxy *registry = w.marshalFlags(display, 1, w.registryInterface, w.getVersion(display), 0, nil);
 	w.addListener(registry, (void(**)(void))&registryEvents, nil);
 	w.roundtripQueue(w.display, w.events);
-	if(w.seat == nil)
+	if(w.seat == nil){
+		log("Title bar: the compositor has no wl_seat; the window can't be dragged\n");
 		return false;
+	}
 	// wl_seat.get_pointer (opcode 0).
 	w.pointer = w.marshalFlags(w.seat, 0, w.pointerInterface, 1, 0, nil);
 	w.addListener(w.pointer, (void(**)(void))&pointerEvents, nil);
 	w.roundtripQueue(w.display, w.events);
 	w.ready = true;
+	log("Title bar: Wayland moves and resizes through xdg_toplevel (version %u)\n", w.getVersion(w.toplevel));
 	return true;
 }
 
@@ -463,8 +473,14 @@ begin(GLFWwindow *window, int hit)
 	if(!ready(window))
 		return false;
 	w.dispatchQueuePending(w.display, w.events);
-	if(w.pressSerial == 0)
+	if(w.pressSerial == 0){
+		static bool said;
+		if(!said){
+			said = true;
+			log("Title bar: no button press seen on our wl_pointer yet; the move was not asked for\n");
+		}
 		return false;
+	}
 	uint32_t version = w.getVersion(w.toplevel);
 	if(hit == HIT_CAPTION){
 		w.marshalFlags(w.toplevel, 5, nil, version, 0, w.seat, w.pressSerial);
@@ -508,6 +524,11 @@ TitleBarUpdate(void)
 	float mx = io.MousePos.x - origin.x, my = io.MousePos.y - origin.y;
 	bool maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != 0;
 	bool wayland = glfwWayland();
+#ifdef __linux__
+	// Ready now, not at the first drag: the log then says whether it can.
+	if(wayland)
+		wl::ready(window);
+#endif
 	int ww, wh;
 	glfwGetWindowSize(window, &ww, &wh);
 
@@ -526,7 +547,12 @@ TitleBarUpdate(void)
 	};
 
 	if(op == HIT_CLIENT){
-		bool overItem = ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+		// A menu or a window over the bar takes the click. An open dialog
+		// doesn't: behind a modal nothing is hovered, and the bar still
+		// drags, as on Windows (the welcome screen is one).
+		ImGuiWindow *hovered = GImGui->HoveredWindow;
+		bool overItem = ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive() ||
+			(hovered && hovered->RootWindow != gLayout.window);
 		int hit = io.MousePos.x == -FLT_MAX ? HIT_CLIENT : hitTest(mx, my, (float)ww, (float)wh, maximized);
 		if(hit == HIT_CAPTION && overItem)
 			hit = HIT_CLIENT;

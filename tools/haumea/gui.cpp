@@ -3801,7 +3801,9 @@ uiViewportOverlay(void)
 		}
 		// Wrapped to the 3D view's width, so it never covers the panels beside it.
 		float hintW = std::min(view.GetWidth() - margin*4.0f, ImGui::GetFontSize()*26.0f);
-		if(hintW > ImGui::GetFontSize()*10.0f &&
+		// Too narrow a view has none: no pill begun, none to end.
+		bool fits = hintW > ImGui::GetFontSize()*10.0f;
+		if(fits &&
 		   uiBeginOverlayPill("##overlay_camera_hint", ImVec2((view.Min.x + view.Max.x)*0.5f, view.Max.y - margin - gViewportBottomInset), ImVec2(0.5f, 1))){
 			int look = cameraActiveLookButton();
 			const char *button = look == 1 ? _("Left") : look == 2 ? _("Middle") : _("Right");
@@ -3818,7 +3820,8 @@ uiViewportOverlay(void)
 			ImGui::TextDisabled("%s", _("Middle-drag pans, the wheel zooms, F focuses the selection."));
 			ImGui::PopTextWrapPos();
 		}
-		uiEndOverlayPill();
+		if(fits)
+			uiEndOverlayPill();
 	}
 
 	// Bottom, in the middle: the build replay's playback.
