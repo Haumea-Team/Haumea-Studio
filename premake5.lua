@@ -308,6 +308,12 @@ project "haumea"
 	targetname "haumea"
 	characterset ("MBCS")
 	defines { 'HAUMEA_CHANNEL="' .. _OPTIONS["channel"] .. '"' }
+	-- The key of Namaka's mark in the files (namakamark.cpp): CI's secret, a
+	-- development one otherwise.
+	local markKey = os.getenv("HAUMEA_MARK_KEY")
+	if markKey and markKey:match("^[%w%-_]+$") then
+		defines { 'HAUMEA_MARK_KEY="' .. markKey .. '"' }
+	end
 	-- ImGui's item hooks, used only by --ui-script tests (off at run time otherwise)
 	defines { "IMGUI_ENABLE_TEST_ENGINE" }
 	filter { "system:windows" }

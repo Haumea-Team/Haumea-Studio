@@ -490,6 +490,9 @@ struct ObjectPawnProperties
 	float streamDistance;	// streamer streamdistance; 0 = STREAMER_OBJECT_SD
 	int virtualWorld;	// streamer worldid; -1 = every world
 	bool forceWorldReplacement;	// explicitly remove/recreate a GTA original, even at its original pose
+	// Placed or changed by Namaka (namakamark.cpp). In what was padding: the
+	// struct keeps its size, which multiplayer peers compare.
+	bool namaka;
 	int32 attachParent;	// ObjectInst::m_id of the parent, or -1
 	rw::V3d attachOffset;	// in the parent's frame
 	rw::V3d attachRotation;	// degrees, SA-MP Euler order
@@ -610,6 +613,9 @@ struct ObjectPawnProperties
 	// interior 0, instead of -1, every interior. Set when a map said 0.
 	bool interiorZeroOnly;
 };
+static_assert(offsetof(ObjectPawnProperties, namaka) == offsetof(ObjectPawnProperties, forceWorldReplacement) + 1 &&
+	offsetof(ObjectPawnProperties, attachParent) == offsetof(ObjectPawnProperties, forceWorldReplacement) + 4,
+	"ObjectPawnProperties.namaka must stay in the padding before attachParent");
 
 #define LODDISTANCE (300.0f)
 
@@ -1342,6 +1348,9 @@ bool InstStandsOnGround(const ObjectInst *inst);
 bool FindGameSurfaceBelow(rw::V3d pos, float maxDrop, rw::V3d *hitPos = nil, ObjectInst **under = nil);
 bool GetPlacementSurfaceHit(rw::V3d *hitPos, rw::V3d *hitNormal);
 rw::V3d GetPlacementPosition(void);
+// namakamark.cpp: where the files put an object or vehicle (model as written).
+rw::V3d NamakaExportPosition(const ObjectInst *inst, int model);
+int NamakaMarkCommandLine(int argc, char **argv);	// --namaka-check; -1 when not asked
 float GetPlacementBaseOffset(int objectId);
 
 // Asset Browser categories & favourites

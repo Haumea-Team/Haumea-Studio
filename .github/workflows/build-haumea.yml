@@ -36,6 +36,8 @@ env:
   # No daily ping from anything CI starts (CI alone already stops it).
   HAUMEA_NO_TELEMETRY: 1
   HAUMEA_NO_REPORTS: 1
+  # premake5.lua builds it in; empty (forks, pull requests) gives a development key.
+  HAUMEA_MARK_KEY: ${{ secrets.HAUMEA_MARK_KEY }}
   # The channel built in: a manual run's choice, "pr" for pull requests and
   # "dev" for everything else.
   CHANNEL: ${{ github.event_name == 'pull_request' && 'pr' || github.event_name == 'workflow_dispatch' && (inputs.channel || 'beta') || 'dev' }}

@@ -6698,6 +6698,13 @@ AgentBridgeUpdate(void)
 				ObjectInst *inst = (ObjectInst*)p->item;
 				if(inst->m_changeSeq > before){
 					gLastAgentEdit[inst->m_id] = agent;
+					// The map's own elements: a GTA building with any
+					// property set would be written as a replacement.
+					if(!inst->m_isDeleted && !IsPawnWorldObject(inst) && !GetObjectPawnProperties(inst)->namaka){
+						ObjectPawnProperties marked = *GetObjectPawnProperties(inst);
+						marked.namaka = true;
+						SetObjectPawnProperties(inst, marked, false);
+					}
 					// Its marker goes to what it just changed, looking down at it.
 					if(IsBackgroundWorker() && !inst->m_isDeleted)
 						MultiplayerSetPresencePose(rw::add(inst->m_translation, rw::V3d{ -8.0f, -8.0f, 6.0f }), inst->m_translation);

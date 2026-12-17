@@ -832,6 +832,11 @@ Init(void)
 		}
 	// --update-check, --update-install, --update-rollback: the updater on
 	// its own, for the tests.
+	int markExit = NamakaMarkCommandLine(sk::args.argc, sk::args.argv);
+	if(markExit >= 0){
+		fflush(stdout);
+		exit(markExit);
+	}
 	int updateExit = UpdaterCommandLine(sk::args.argc, sk::args.argv);
 	if(updateExit >= 0){
 		fflush(stdout);

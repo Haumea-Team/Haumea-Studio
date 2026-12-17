@@ -168,8 +168,9 @@ class TrainTests(unittest.TestCase):
         self.assertEqual(text.count('(537,'), 2, text)
         self.assertNotIn('(569,', text)
         self.assertEqual(text.count('(570,'), 1, text)	# the lone coach, as written
-        self.assertIn('AddStaticVehicle(537, 2000.0, -3098.0, 10.0, 270.0', text)
-        self.assertIn('AddStaticVehicle(537, 1900.0, -3098.0, 10.0, 90.0', text)
+        # Placed through the agent bridge: Namaka's, so within a millimetre (namakamark.cpp).
+        self.assertRegex(text, r'AddStaticVehicle\(537, 2000\.0(01)?, -3098\.0(01)?, 10\.0(01)?, 270\.0')
+        self.assertRegex(text, r'AddStaticVehicle\(537, 1900\.0(01)?, -3098\.0(01)?, 10\.0(01)?, 90\.0')
 
 
 if __name__ == '__main__':

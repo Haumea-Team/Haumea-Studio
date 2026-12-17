@@ -26,6 +26,8 @@ void writeProperties(Node &node, const ObjectPawnProperties &value)
 	write(node, "streamDistance", value.streamDistance);
 	write(node, "virtualWorld", value.virtualWorld);
 	write(node, "forceWorldReplacement", value.forceWorldReplacement);
+	if (value.namaka)
+		write(node, "namaka", value.namaka);
 	write(node, "attachOffset", value.attachOffset);
 	write(node, "attachRotation", value.attachRotation);
 	write(node, "attachSyncRotation", value.attachSyncRotation);
@@ -128,6 +130,8 @@ bool readProperties(const Node &node, ObjectPawnProperties &value, std::string *
 	if (!read(node, "virtualWorld", value.virtualWorld, error))
 		return false;
 	if (!read(node, "forceWorldReplacement", value.forceWorldReplacement, error))
+		return false;
+	if (!read(node, "namaka", value.namaka, error))
 		return false;
 	if (!read(node, "attachOffset", value.attachOffset, error))
 		return false;

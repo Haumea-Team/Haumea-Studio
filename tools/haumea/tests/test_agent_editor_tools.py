@@ -267,7 +267,8 @@ class AgentEditorToolsTests(unittest.TestCase):
         a = self.barrel(2010.0)['instance_id']
         done = self.cmd('export', 'pawn', f'path={out}', f'ids={a}', 'format=streamer', 'centred=1')
         self.assertGreaterEqual(done['exported'], 1, done)
-        self.assertIn('CreateDynamicObject(1225, 0.0, 0.0, 0.0', out.read_text())
+        # Namaka's own: within a millimetre (its mark, namakamark.cpp).
+        self.assertRegex(out.read_text(), r'CreateDynamicObject\(1225, 0\.0(01)?, 0\.0(01)?, 0\.0(01)?, ')
         races = self.tmp / 'haumea_races.inc'
         self.cmd('export', 'races', f'path={races}')
         self.assertTrue(races.exists())

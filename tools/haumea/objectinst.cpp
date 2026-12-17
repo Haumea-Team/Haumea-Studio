@@ -8894,7 +8894,9 @@ pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 	PawnEulerRotation e = pawnGetEulerRotation(inst);
 	const char *name = obj && obj->m_name[0] ? obj->m_name : "unknown";
 	const char *worldTag = pawnIsWorldObject(inst) ? " [world object replacement]" : "";
+	rw::V3d at;
 	if(inst->m_isVehicle){
+		at = NamakaExportPosition(inst, inst->m_objectId);
 		// A train's angle only says which way it runs (over 180 or not).
 		if(IsTrainEngineModel(inst->m_objectId))
 			e.z = TrainExportAngle(e.z);
@@ -8905,13 +8907,13 @@ pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 		if(inst->m_vehicleStatic && inst->m_vehicleRespawnDelay < 0){
 			fprintf(f, "AddStaticVehicle(%d, %s, %s, %s, %s, %d, %d); // %s\n",
 				inst->m_objectId,
-				PawnNum(inst->m_translation.x).s, PawnNum(inst->m_translation.y).s, PawnNum(inst->m_translation.z).s,
+				PawnNum(at.x).s, PawnNum(at.y).s, PawnNum(at.z).s,
 				PawnNum(e.z).s, inst->m_vehicleColor1, inst->m_vehicleColor2, name);
 		}else{
 			fprintf(f, "%s(%d, %s, %s, %s, %s, %d, %d, %d); // %s\n",
 				inst->m_vehicleStatic ? "AddStaticVehicleEx" : "CreateVehicle",
 				inst->m_objectId,
-				PawnNum(inst->m_translation.x).s, PawnNum(inst->m_translation.y).s, PawnNum(inst->m_translation.z).s,
+				PawnNum(at.x).s, PawnNum(at.y).s, PawnNum(at.z).s,
 				PawnNum(e.z).s, inst->m_vehicleColor1, inst->m_vehicleColor2,
 				inst->m_vehicleRespawnDelay, name);
 		}
@@ -8936,11 +8938,12 @@ pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 	else
 		fputs("\t", f);
 	const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
+	at = NamakaExportPosition(inst, PawnModelId(inst->m_objectId));
 	if(format == PAWN_CODE_STREAMER){
 		int interior = pawnStreamerInterior(inst);
 		fprintf(f, "CreateDynamicObject(%d, %s, %s, %s, %s, %s, %s, %d, %d, -1",
 			PawnModelId(inst->m_objectId),
-			PawnNum(inst->m_translation.x).s, PawnNum(inst->m_translation.y).s, PawnNum(inst->m_translation.z).s,
+			PawnNum(at.x).s, PawnNum(at.y).s, PawnNum(at.z).s,
 			PawnNum(e.x).s, PawnNum(e.y).s, PawnNum(e.z).s, properties->virtualWorld, interior);
 		// areaid comes after both distances, so an area writes them out.
 		if(properties->streamDistance > 0.0f || properties->drawDistance > 0.0f || pawnHasArea(properties)){
@@ -8958,7 +8961,7 @@ pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 	}else{
 		fprintf(f, "CreateObject(%d, %s, %s, %s, %s, %s, %s",
 			PawnModelId(inst->m_objectId),
-			PawnNum(inst->m_translation.x).s, PawnNum(inst->m_translation.y).s, PawnNum(inst->m_translation.z).s,
+			PawnNum(at.x).s, PawnNum(at.y).s, PawnNum(at.z).s,
 			PawnNum(e.x).s, PawnNum(e.y).s, PawnNum(e.z).s);
 		if(properties->drawDistance > 0.0f)
 			fprintf(f, ", %s", PawnNum(properties->drawDistance).s);

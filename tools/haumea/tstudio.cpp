@@ -976,9 +976,10 @@ ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport
 
 			insert.integer(1, (int64)k);
 			insert.integer(2, PawnModelId(inst->m_objectId));
-			insert.real(3, inst->m_translation.x);
-			insert.real(4, inst->m_translation.y);
-			insert.real(5, inst->m_translation.z);
+			rw::V3d at = NamakaExportPosition(inst, PawnModelId(inst->m_objectId));
+			insert.real(3, at.x);
+			insert.real(4, at.y);
+			insert.real(5, at.z);
 			insert.real(6, rx);
 			insert.real(7, ry);
 			insert.real(8, rz);
@@ -1042,9 +1043,10 @@ ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport
 			insert.integer(4, inst->m_vehicleColor2);
 			// Texture Studio's "no paintjob" is 3, as ChangeVehiclePaintjob takes it.
 			insert.integer(5, inst->m_vehiclePaintjob > 0 ? inst->m_vehiclePaintjob - 1 : 3);
-			insert.real(6, inst->m_translation.x);
-			insert.real(7, inst->m_translation.y);
-			insert.real(8, inst->m_translation.z);
+			rw::V3d at = NamakaExportPosition(inst, inst->m_objectId);
+			insert.real(6, at.x);
+			insert.real(7, at.y);
+			insert.real(8, at.z);
 			insert.real(9, rz);
 			insert.blob(10, compressArray(components, TSTUDIO_CAR_COMPONENTS));
 			insert.blob(11, objectRefs);
