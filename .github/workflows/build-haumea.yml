@@ -168,6 +168,14 @@ jobs:
           path: haumea/bin/win-amd64-gl3/Release/haumea.pdb
           if-no-files-found: error
 
+      # haumea-d3d9.exe's own PDB (the build names it haumea.pdb too).
+      - name: Upload the Windows symbols (Direct3D 9)
+        uses: actions/upload-artifact@v4
+        with:
+          name: haumea-symbols-windows-d3d9
+          path: haumea/bin/win-amd64-d3d9/Release/haumea.pdb
+          if-no-files-found: error
+
   build-linux:
     runs-on: ubuntu-24.04  # the oldest glibc we ship for; the Wine check runs this build on 24.04 too
 
@@ -950,12 +958,13 @@ jobs:
             --engine dist/macos/haumea \
             --namaka dist/namaka/haumea-namaka-macos-arm64/Haumea-Namaka-macos-arm64.zip \
             --stage dist/macos-bundle --output dist/release
-          # The symbols for crash reports (tools/telemetry/symbols.py reads this zip);
-          # not part of any bundle.
+          # The symbols for crash reports (haumea-telemetry's symbols.py reads this zip);
+          # not part of any bundle. Windows exes go in too: llvm-symbolizer reads a PDB through its exe.
           python3 haumea/tools/release/make_symbols.py \
             "dist/release/haumea-symbols-${{ needs.build-windows.outputs.version }}.zip" \
             --linux dist/linux/haumea dist/symbols/haumea-symbols-linux/haumea.debug \
             --windows dist/windows/haumea.exe dist/symbols/haumea-symbols-windows/haumea.pdb \
+            --windows-d3d9 dist/windows/haumea-d3d9.exe dist/symbols/haumea-symbols-windows-d3d9/haumea.pdb \
             --macos dist/macos/haumea dist/symbols/haumea-symbols-macos
           (cd dist/release && sha256sum * > SHA256SUMS && cat SHA256SUMS)
 
