@@ -1,0 +1,20 @@
+# Menu commands with no shortcut are found by what people call them too:
+# "import ipl" finds Merge Pawn File, "lost panels" Reset Panel Layout.
+open "$UI_FIXTURES/ui_map.pwn"
+wait 5
+shortcut command_search
+wait 3
+type "import ipl"
+wait 3
+key Enter
+wait 5
+assert window "Merge Pawn File"
+key Escape
+wait 3
+shortcut command_search
+wait 3
+type "saved selections"
+wait 3
+key Enter
+wait 5
+assert window "Saved selections"

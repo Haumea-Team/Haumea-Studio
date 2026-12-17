@@ -7712,7 +7712,11 @@ uiHelpTopic(const char *title)
 // "How do I..." answers: type what you want to do, Enter runs it.
 enum { SEARCH_COMMAND, SEARCH_WINDOW, SEARCH_HELP };
 enum { WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SERVER, WIN_MULTIPLAYER,
-	WIN_HISTORY, WIN_NAMAKA, WIN_HELP, WIN_WORKSPACE, WIN_PREFABS };
+	WIN_HISTORY, WIN_NAMAKA, WIN_HELP, WIN_WORKSPACE, WIN_PREFABS,
+	// Menu commands with no shortcut of their own
+	WIN_SWITCH_WORKSPACE, WIN_MERGE_PAWN, WIN_CUSTOM_MODEL, WIN_EXPORT_PAWN, WIN_EXPORT_TSTUDIO,
+	WIN_LAUNCH_GAME, WIN_RELOAD_GAME, WIN_SAVED_SELECTIONS, WIN_ATTACHMENTS, WIN_KEYCAST, WIN_RADAR,
+	WIN_BUILD_REPLAY, WIN_RESET_LAYOUT, WIN_PANELS_HOME };
 struct SearchWindowEntry { int id; const char *name; const char *keywords; };
 static const SearchWindowEntry gSearchWindows[] = {
 	{ WIN_FULL_MAP, N_("Full Map"), "radar gang zone gangzone map icon draw" },
@@ -7726,6 +7730,22 @@ static const SearchWindowEntry gSearchWindows[] = {
 	{ WIN_HELP, N_("Help"), "help guide how documentation" },
 	{ WIN_WORKSPACE, N_("Workspace Settings..."), "workspace server folder gamemodes" },
 	{ WIN_PREFABS, N_("Prefabs"), "prefab community share reuse asset browser" },
+	{ WIN_SWITCH_WORKSPACE, N_("Switch Workspace..."), "start screen workspace game folder gta path" },
+	{ WIN_MERGE_PAWN, N_("Merge Pawn File..."), "import merge pwn inc texture studio db mta map ipl add" },
+	{ WIN_CUSTOM_MODEL, N_("Custom Model..."), "import custom model dff txd addsimplemodel 0.3dl artconfig" },
+	{ WIN_EXPORT_PAWN, N_("Selection as Pawn..."), "export selection pawn pwn code copy part" },
+	{ WIN_EXPORT_TSTUDIO, N_("Map as Texture Studio .db..."), "export texture studio tstudio db loadmap" },
+	{ WIN_LAUNCH_GAME, N_("Launch game"), "launch start game play join samp open.mp client" },
+	{ WIN_RELOAD_GAME, N_("Reload Game Files..."), "reload restart game files img mod refresh" },
+	{ WIN_SAVED_SELECTIONS, N_("Saved selections"), "saved selections sets star remember group" },
+	{ WIN_ATTACHMENTS, N_("Attachment Workspace"), "attach attachment player skin vehicle setplayerattachedobject attachobjecttovehicle" },
+	{ WIN_KEYCAST, N_("Show Pressed Keys"), "keys keycast record tutorial video" },
+	{ WIN_RADAR, N_("Show Radar"), "radar minimap corner gang zones" },
+	{ WIN_BUILD_REPLAY, N_("Build Replay"), "replay timelapse video build order showcase" },
+	{ WIN_RESET_LAYOUT, N_("Reset Panel Layout"), "reset panels layout windows lost missing default" },
+#if defined(_WIN32) && defined(RW_D3D9)
+	{ WIN_PANELS_HOME, N_("Bring Panels Back to Main Window"), "panels lost missing monitor screen offscreen recover" },
+#endif
 };
 
 struct SearchEntry
@@ -7810,6 +7830,39 @@ searchRun(const SearchEntry &e)
 	case WIN_NAMAKA: showNamakaWindow = true; break;
 	case WIN_HELP: showHelpWindow = true; break;
 	case WIN_WORKSPACE: gShowWorkspaceWindow = true; break;
+	case WIN_SWITCH_WORKSPACE: ShowStartScreen(); break;
+	case WIN_MERGE_PAWN: if(isSA()) gOpenImportPawn = true; break;
+	case WIN_CUSTOM_MODEL: if(isSA()) OpenAddCustomModelDialog(nil); break;
+	case WIN_EXPORT_PAWN:
+		if(selection.first == nil) Toast(TOAST_SAVE, _("Selection as Pawn needs a selection."));
+		else gOpenExportPawn = true;
+		break;
+	case WIN_EXPORT_TSTUDIO: if(isSA()) gOpenExportTStudio = true; break;
+	case WIN_LAUNCH_GAME: if(isSA()) TestServerLaunchGame(); break;
+	case WIN_RELOAD_GAME:
+		finishTransformPanelEdit();
+		if(!gConfirmReloadGame && !mapHasUnsavedChanges()) restartHaumeaFromUi();
+		else gOpenReloadGame = true;
+		break;
+	case WIN_SAVED_SELECTIONS: showSavedSelectionsWindow = true; break;
+	case WIN_KEYCAST: KeycastSetEnabled(!KeycastEnabled()); saveSaveSettings(); break;
+	case WIN_RADAR: RadarSetEnabled(!RadarEnabled()); saveSaveSettings(); break;
+	case WIN_BUILD_REPLAY: if(BuildReplayActive()) BuildReplayStop(); else BuildReplayStart(); break;
+	case WIN_RESET_LAYOUT: uiResetPanelLayout(); break;
+#if defined(_WIN32) && defined(RW_D3D9)
+	case WIN_PANELS_HOME: BringEditorPanelsHome(); break;
+#endif
+	case WIN_ATTACHMENTS:
+		if(!isSA()) break;
+		if(IsAttachmentWorkspaceActive())
+			CloseAttachmentWorkspace();
+		else{
+			ObjectInst *target = selection.first ? (ObjectInst*)selection.first->item : nil;
+			if(target && !target->m_isVehicle && !IsPlayerAttachmentTarget(target))
+				target = GetAttachParent(target);
+			OpenAttachmentWorkspace(target, false);
+		}
+		break;
 	case WIN_PREFABS:
 		showBrowserWindow = true;
 		gBrowserActiveTab = BROWSER_TAB_PREFABS;
