@@ -16,6 +16,7 @@ own result; a single test named on the command line runs by itself. A summary
 of the times follows the run.
 """
 from pathlib import Path
+import atexit
 import glob
 import os
 import shutil
@@ -140,6 +141,30 @@ _shared_lock = threading.Lock()
 _shared = {}
 
 
+def release_shared():
+    """Removes the shared temp folder once nothing still runs in it.
+
+    The script pool plays in the background while other test classes run: one
+    of them removing the folder in its tearDownClass took the fixtures, game
+    and work folders from under scripts still playing (CI failed a different
+    script each time). With scripts pending it is left to the exit handler."""
+    with _shared_lock:
+        if not _shared or any(not future.done() for future in _futures.values()):
+            return
+        shutil.rmtree(_shared['tmp'], ignore_errors=True)
+        _shared.clear()
+
+
+def _remove_shared_at_exit():
+    with _shared_lock:
+        if _shared:
+            shutil.rmtree(_shared['tmp'], ignore_errors=True)
+            _shared.clear()
+
+
+atexit.register(_remove_shared_at_exit)
+
+
 def shared():
     """The run's temp folder and game folder (the synthetic one made once)."""
     with _shared_lock:
@@ -253,10 +278,7 @@ def ui_jobs():
 class UiScriptTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
-        with _shared_lock:
-            if _shared:
-                shutil.rmtree(_shared['tmp'], ignore_errors=True)
-                _shared.clear()
+        release_shared()
 
     def play(self, name):
         future = _futures.pop(name, None)

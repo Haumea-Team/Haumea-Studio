@@ -6,7 +6,6 @@ Also the one-time camera hint's setting across a restart (gui.cpp).
 
 Needs the editor and Xvfb, as test_ui_scripts."""
 import re
-import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -46,10 +45,7 @@ def keys(config):
 class CameraPathUiTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
-        with ui._shared_lock:
-            if ui._shared:
-                shutil.rmtree(ui._shared['tmp'], ignore_errors=True)
-                ui._shared.clear()
+        ui.release_shared()
 
     def play(self, script, files=None, work=None, settings=qa_uirun.DEFAULT_SETTINGS, keep_settings=False):
         result, work, config = qa_uirun.run(script, files, work=work, settings=settings, keep_settings=keep_settings)

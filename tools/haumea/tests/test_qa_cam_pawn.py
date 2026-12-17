@@ -168,10 +168,7 @@ class CameraPathPawnTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        with ui._shared_lock:
-            if ui._shared:
-                shutil.rmtree(ui._shared['tmp'], ignore_errors=True)
-                ui._shared.clear()
+        ui.release_shared()
 
     def code(self, n):
         p = self.files[n]

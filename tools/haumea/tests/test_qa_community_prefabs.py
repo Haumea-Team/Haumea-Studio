@@ -180,10 +180,7 @@ assert no_item 'Asset Browser' 'Share with the community...'
     def tearDownClass(cls):
         cls.server.stop()
         shutil.rmtree(cls.tmp, ignore_errors=True)
-        with ui._shared_lock:
-            if ui._shared:
-                shutil.rmtree(ui._shared['tmp'], ignore_errors=True)
-                ui._shared.clear()
+        ui.release_shared()
 
     def test_1_fetch_script(self):
         self.assertEqual(self.result1.returncode, 0, qa_uirun.tail(self.result1, 60))
@@ -281,10 +278,7 @@ assert item 'Asset Browser' 'good  (2)'
 class CommunityShareTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
-        with ui._shared_lock:
-            if ui._shared:
-                shutil.rmtree(ui._shared['tmp'], ignore_errors=True)
-                ui._shared.clear()
+        ui.release_shared()
 
     def test_share(self):
         import tempfile
