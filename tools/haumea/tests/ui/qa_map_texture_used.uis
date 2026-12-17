@@ -1,0 +1,45 @@
+# The texture picker shows the textures already on the map's objects: one
+# click puts one on another object. "All TXDs" in the TXD list leads to the
+# search of every texture.
+open "$UI_FIXTURES/ui_materials.pwn"
+wait 5
+shortcut window_map_objects
+wait 10
+click_item 'Map Objects' 'crate_a (gunbox)'
+wait 3
+shortcut window_object_info
+wait 20
+scroll_until 'Object Info' 'Browse textures...'
+wait 3
+click_item 'Object Info' 'Browse textures...'
+wait 10
+# crate_a gets a texture from icons1 (the next TXD after gunbox).
+click_item 'Choose Material Texture' '##txd_next'
+wait 5
+click_item 'Choose Material Texture' '##texture'
+wait 5
+assert pawn_count "\"icons1\"" == 1
+# On wall_c, the first texture "used in this map" is crate_a's new one.
+click_item 'Map Objects' 'wall_c (wall001)'
+wait 10
+scroll_until 'Object Info' 'Browse textures...'
+wait 3
+click_item 'Object Info' 'Browse textures...'
+wait 10
+click_item 'Choose Material Texture' '##used'
+wait 5
+assert no_window "Choose Material Texture"
+assert pawn_count "\"icons1\"" == 2
+# "All TXDs" closes the list and leaves the picker open, on its search.
+click_item 'Map Objects' 'crate_b (gunbox)'
+wait 10
+scroll_until 'Object Info' 'Browse textures...'
+wait 3
+click_item 'Object Info' 'Browse textures...'
+wait 10
+click_item 'Choose Material Texture' 'TXD'
+wait 5
+click_item '*' 'All TXDs: search every texture'
+wait 5
+assert window "Choose Material Texture"
+assert no_item '*' 'Filter TXDs'

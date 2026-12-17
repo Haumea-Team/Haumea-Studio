@@ -108,6 +108,8 @@ static std::vector<int> gSel;
 static bool gLayerSelection;
 // Double-clicking a group enters it; its members can then be edited alone.
 static std::string gIsolatedGroup;
+// Said once: a click takes the whole group, a double-click one of it.
+static bool gGroupHintDone;
 // The artboard on the canvas, and boards made but still empty.
 static std::string gBoard;
 static std::vector<std::string> gEmptyBoards;
@@ -367,7 +369,9 @@ LoadTextDrawSetting(const char *key, const char *value)
 		gHud.hudScaleFix = fix != 0;
 		gHud.proportionalIcon = icon != 0;
 		gHud.roundOutlines = round != 0;
-	}else if(strcmp(key, "textdraw_hud_messages") == 0){
+	}else if(strcmp(key, "textdraw_group_hint_done") == 0)
+		gGroupHintDone = atoi(value) != 0;
+	else if(strcmp(key, "textdraw_hud_messages") == 0){
 		// \n between messages, \\ for a backslash.
 		size_t n = 0;
 		for(const char *p = value; *p && n + 1 < sizeof(gHud.messages); p++){
@@ -410,6 +414,7 @@ SaveTextDrawSettings(FILE *f)
 		gHud.roundOutlines ? 1 : 0);
 	fprintf(f, "textdraw_hud_wsfix %d %.3f %.3f %.1f %.1f\n", gHud.wsfix ? 1 : 0, gHud.hudWidthScale,
 		gHud.hudHeightScale, gHud.radarWidth, gHud.radarHeight);
+	fprintf(f, "textdraw_group_hint_done %d\n", gGroupHintDone ? 1 : 0);
 	fputs("textdraw_hud_messages ", f);
 	for(const char *p = gHud.messages; *p; p++)
 		if(*p == '\n') fputs("\\n", f);
@@ -949,6 +954,12 @@ float
 TextDrawCanvasZoom(void)
 {
 	return gZoom;
+}
+
+int
+TextDrawsSelectedCount(void)
+{
+	return (int)gSel.size();
 }
 
 // For UI scripts: a canvas x (or y) on the screen; ruler, the middle of the ruler strip.
@@ -3639,7 +3650,19 @@ DrawTextDrawsOverlay(void)
 				picked = i;
 			gLayerSelection = false;
 			TextDraw &target = tds[picked];
-			bool enterGroup = !target.group.empty() && target.group != gIsolatedGroup &&
+			// The rest of its group locked: this one is what can be edited.
+			bool othersLocked = false;
+			if(!target.group.empty() && !target.locked){
+				othersLocked = true;
+				bool others = false;
+				for(int j = 0; j < (int)tds.size(); j++)
+					if(j != picked && tds[j].group == target.group){
+						others = true;
+						othersLocked &= tds[j].locked;
+					}
+				othersLocked &= others;
+			}
+			bool enterGroup = !target.group.empty() && target.group != gIsolatedGroup && !othersLocked &&
 				ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 			if(enterGroup){
 				gIsolatedGroup = target.group;
@@ -3647,16 +3670,20 @@ DrawTextDrawsOverlay(void)
 			}else{
 				if(!gIsolatedGroup.empty() && target.group != gIsolatedGroup)
 					gIsolatedGroup.clear();
-				if(!target.group.empty() && target.group != gIsolatedGroup){
+				if(!target.group.empty() && target.group != gIsolatedGroup && !othersLocked){
 					if(io.KeyCtrl)
 						toggleGroupSelection(target.group, picked);
 					else{
 						selectGroup(target.group, io.KeyShift);
 						gSelected = picked;
+						if(!gGroupHintDone){
+							gGroupHintDone = true;
+							Toast(TOAST_SELECTION, "%s", _("The whole group is selected. Double-click a textdraw to edit it alone; Esc takes the group again."));
+						}
 					}
 				}else if(io.KeyShift || io.KeyCtrl)
 					toggleSelected(picked);
-				else if(!isSelected(picked))
+				else if(!isSelected(picked) || othersLocked)
 					selectOnly(picked);
 				else
 					gSelected = picked;

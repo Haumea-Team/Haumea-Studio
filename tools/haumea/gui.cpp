@@ -8449,9 +8449,40 @@ uiMaterialTexturePopup(void)
 	static char globalQuery[64];
 	static std::string lastQuery;
 	static std::vector<TextureSearchResult> globalResults;
+	static bool focusSearch;	// "All TXDs" in the list below
 	const int globalLimit = 600;
-	if(ImGui::IsWindowAppearing())
+	// The textures already on the map's objects, the ones most often wanted
+	// again: one click puts one on this slot too.
+	static std::vector<MaterialTextureChoice> used;
+	if(ImGui::IsWindowAppearing()){
+		used.clear();
+		for(CPtrNode *p = instances.first; p && used.size() < 40; p = p->next){
+			ObjectInst *inst = (ObjectInst*)p->item;
+			if(inst->m_isDeleted)
+				continue;
+			for(int slot = 0; slot < MAX_PAWN_MATERIALS && used.size() < 40; slot++){
+				const ObjectMaterialOverride *m = GetObjectMaterialOverride((const ObjectInst*)inst, slot);
+				if(m == nil || !m->active || !m->hasTexture || m->textureName[0] == '\0' || m->txdSlot < 0)
+					continue;
+				bool seen = false;
+				for(const MaterialTextureChoice &c : used)
+					seen |= c.txdSlot == m->txdSlot && strcmp(c.textureName, m->textureName) == 0;
+				if(seen)
+					continue;
+				MaterialTextureChoice c = {};
+				c.txdSlot = c.textureDictionarySlot = m->txdSlot;
+				c.sourceModel = m->sourceModel;
+				c.textureIndex = -1;
+				snprintf(c.txdName, sizeof(c.txdName), "%s", m->txdName);
+				snprintf(c.textureName, sizeof(c.textureName), "%s", m->textureName);
+				used.push_back(c);
+			}
+		}
+	}
+	if(ImGui::IsWindowAppearing() || focusSearch){
 		ImGui::SetKeyboardFocusHere();
+		focusSearch = false;
+	}
 	ImGui::SetNextItemWidth(520.0f);
 	ImGui::InputTextWithHint("##material_search_all", TI(ICON_FA_MAGNIFYING_GLASS, "Search all textures (e.g. white)"),
 		globalQuery, sizeof(globalQuery));
@@ -8524,6 +8555,32 @@ uiMaterialTexturePopup(void)
 		ImGui::EndPopup();
 		return;
 	}
+	if(!used.empty()){
+		ImGui::TextDisabled(_("Used in this map:"));
+		if(ImGui::BeginChild("##material_used", ImVec2(520.0f, 0.0f), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
+			ImGuiWindowFlags_HorizontalScrollbar)){
+			int loadsLeft = 4;
+			for(size_t i = 0; i < used.size(); i++){
+				const MaterialTextureChoice &c = used[i];
+				ImGui::PushID((int)i);
+				if(i > 0)
+					ImGui::SameLine();
+				rw::Texture *texture = nil;
+				if(IsTxdLoaded(c.txdSlot) || loadsLeft-- > 0)
+					texture = FindTextureInTxd(c.txdSlot, c.textureName);
+				bool clicked = texture && texture->raster ?
+					ImGui::ImageButton("##used", (void*)(intptr_t)texture, ImVec2(56.0f, 48.0f)) :
+					ImGui::Button(c.textureName, ImVec2(56.0f, 48.0f));
+				ImGui::SetItemTooltip("%s\n%s %s", c.textureName, _("TXD"), c.txdName);
+				if(clicked){
+					uiApplyMaterialTextureChoice(c);
+					ImGui::CloseCurrentPopup();
+				}
+				ImGui::PopID();
+			}
+		}
+		ImGui::EndChild();
+	}
 	ImGui::TextDisabled(_("Or browse one TXD:"));
 
 	// The previous and next TXD (those the TXD filter keeps), by the arrows
@@ -8558,6 +8615,11 @@ uiMaterialTexturePopup(void)
 	const char *txdPreview = selectedTxd ? selectedTxd->name : _("Select TXD...");
 	if(UiBeginCombo("TXD", txdPreview)){
 		gMaterialTxdFilter.Draw(_("Filter TXDs"), 220.0f);
+		// For whoever looks for every texture here: the search above has them.
+		if(ImGui::Selectable(TI(ICON_FA_MAGNIFYING_GLASS, "All TXDs: search every texture"))){
+			focusSearch = true;
+			ImGui::CloseCurrentPopup();
+		}
 		if(ImGui::BeginChild("##material_txd_list", ImVec2(500.0f, 180.0f), true)){
 			for(int i = 0; i < GetNumTxdSlots(); i++){
 				TxdDef *txd = GetTxdDef(i);

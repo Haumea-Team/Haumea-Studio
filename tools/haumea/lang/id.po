@@ -11287,3 +11287,12 @@ msgstr "Tidak bisa membuka %s: %s"
 
 msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
 msgstr "%d textdraw diimpor dari %s. Simpan ke file textdraw tersendiri."
+
+msgid "The whole group is selected. Double-click a textdraw to edit it alone; Esc takes the group again."
+msgstr "Seluruh grup terpilih. Klik dua kali sebuah textdraw untuk mengeditnya sendiri; Esc memilih grup lagi."
+
+msgid "Used in this map:"
+msgstr "Dipakai di peta ini:"
+
+msgid "All TXDs: search every texture"
+msgstr "Semua TXD: cari di semua tekstur"

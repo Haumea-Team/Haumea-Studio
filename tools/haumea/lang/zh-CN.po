@@ -11837,3 +11837,12 @@ msgstr "无法打开 %s：%s"
 
 msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
 msgstr "已导入 %d 个 TextDraw（来自 %s）。请将它们另存为独立的 TextDraw 文件。"
+
+msgid "The whole group is selected. Double-click a textdraw to edit it alone; Esc takes the group again."
+msgstr "已选中整个组。双击某个 textdraw 可单独编辑；Esc 重新选中整个组。"
+
+msgid "Used in this map:"
+msgstr "本地图已用："
+
+msgid "All TXDs: search every texture"
+msgstr "全部 TXD：搜索所有纹理"

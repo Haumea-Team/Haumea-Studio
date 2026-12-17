@@ -147,6 +147,7 @@ void TextDrawsShapeMenu(void);	// the shapes; a click adds one
 void DrawTextDrawsWindow(void);
 float TextDrawCanvasToScreen(float at, bool vertical, bool ruler);	// for UI scripts
 float TextDrawCanvasZoom(void);	// 1 when it fits
+int TextDrawsSelectedCount(void);
 bool AddTextDrawImageLayer(const char *path);	// a dropped picture, in TextDraw mode	// the mode's panel, banner and popups
 void DrawTextDrawsOverlay(void);	// the canvas
 // Each line's text colours as RRGGBBAA, after the ~colour~, ~h~ and ~n~

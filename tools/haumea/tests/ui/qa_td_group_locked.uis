@@ -1,0 +1,48 @@
+# A group whose other members are all locked: one click on the canvas takes
+# the unlocked one alone (the rest can't be edited anyway). An unlocked group
+# still selects whole.
+open "$UI_FIXTURES/ui_map.pwn"
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+click_item 'TextDraws' 'Text' 1
+wait 3
+click_item 'TextDraws' 'Text' 1
+wait 3
+assert textdraws == 2
+# Apart, so each has its own spot on the canvas.
+click_item 'TextDraws' 'text  Text' 2
+wait 2
+drag td:290 td:205 td:290 td:300 12
+wait 3
+click_item 'TextDraws' 'text  Text' 1
+hold Ctrl
+click_item 'TextDraws' 'text  Text' 2
+release Ctrl
+wait 2
+click_item 'TextDraws' 'Group'
+wait 3
+# Unlocked, a click on either takes the whole group.
+key Escape
+wait 2
+click td:290 td:205
+wait 3
+assert textdraws_selected == 2
+# Lock the one up top (picked alone in Layers), then click the other.
+click_item 'TextDraws' 'text  Text' 1
+wait 2
+click_item 'TextDraws' 'lock'
+wait 3
+assert textdraw.0.locked == 0
+assert textdraw.1.locked == 1
+# Out of the group Layers entered (Esc takes the whole group), then onto
+# the unlocked one.
+key Escape
+wait 2
+click td:290 td:300
+wait 3
+assert textdraws_selected == 1
+drag td:290 td:300 td:330 td:300 12
+wait 3
+assert textdraw.0.y > 290

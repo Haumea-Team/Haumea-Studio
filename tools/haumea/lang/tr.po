@@ -11287,3 +11287,12 @@ msgstr "%s açılamadı: %s"
 
 msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
 msgstr "%d textdraw içe aktarıldı (%s). Onları kendi textdraw dosyalarına kaydedin."
+
+msgid "The whole group is selected. Double-click a textdraw to edit it alone; Esc takes the group again."
+msgstr "Tüm grup seçildi. Tek başına düzenlemek için bir textdraw'a çift tıklayın; Esc grubu yeniden seçer."
+
+msgid "Used in this map:"
+msgstr "Bu haritada kullanılanlar:"
+
+msgid "All TXDs: search every texture"
+msgstr "Tüm TXD'ler: tüm dokularda ara"

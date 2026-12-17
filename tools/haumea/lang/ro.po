@@ -11287,3 +11287,12 @@ msgstr "Nu s-a putut deschide %s: %s"
 
 msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
 msgstr "S-au importat %d textdraw-uri din %s. Salvează-le într-un fișier de textdraw-uri propriu."
+
+msgid "The whole group is selected. Double-click a textdraw to edit it alone; Esc takes the group again."
+msgstr "Tot grupul e selectat. Dublu clic pe un textdraw pentru a-l edita singur; Esc selectează din nou grupul."
+
+msgid "Used in this map:"
+msgstr "Folosite în această hartă:"
+
+msgid "All TXDs: search every texture"
+msgstr "Toate TXD-urile: caută în toate texturile"

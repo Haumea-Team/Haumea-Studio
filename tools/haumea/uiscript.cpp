@@ -1092,13 +1092,14 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		why = "visible LOD overlaps: " + std::to_string(count);
 		return compare(count, arg(1), atof(arg(2).c_str()));
 	}
-	if(what == "objects" || what == "selected" || what == "selected_world" || what == "textdraws" || what == "textdraw_zoom" || what == "radar_zones" ||
+	if(what == "objects" || what == "selected" || what == "selected_world" || what == "textdraws" || what == "textdraws_selected" || what == "textdraw_zoom" || what == "radar_zones" ||
 	   what == "selected.model" || what == "selected.x" || what == "selected.y" || what == "selected.z"){
 		double v = 0;
 		if(what == "objects") v = countObjects();
 		else if(what == "selected") v = countSelected();
 		else if(what == "selected_world"){for(CPtrNode *p=selection.first;p;p=p->next)if(IsPawnWorldObject((ObjectInst*)p->item))v++;}
 		else if(what == "textdraws") v = GetTextDraws().size();
+		else if(what == "textdraws_selected") v = TextDrawsSelectedCount();
 		else if(what == "textdraw_zoom") v = TextDrawCanvasZoom();
 		else if(what == "radar_zones") v = CountRadarArtZones();
 		else if(sel == nil){ why = "nothing selected"; return false; }

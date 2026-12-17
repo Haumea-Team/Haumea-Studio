@@ -11287,3 +11287,12 @@ msgstr "No se pudo abrir %s: %s"
 
 msgid "Imported %d textdraws from %s. Save them as a textdraw file of their own."
 msgstr "Se importaron %d textdraws de %s. Guárdalos en un archivo de textdraws propio."
+
+msgid "The whole group is selected. Double-click a textdraw to edit it alone; Esc takes the group again."
+msgstr "Se seleccionó todo el grupo. Doble clic en un textdraw para editarlo solo; Esc vuelve a tomar el grupo."
+
+msgid "Used in this map:"
+msgstr "Usadas en este mapa:"
+
+msgid "All TXDs: search every texture"
+msgstr "Todos los TXD: buscar todas las texturas"

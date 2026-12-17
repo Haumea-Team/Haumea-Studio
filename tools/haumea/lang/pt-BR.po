@@ -1450,6 +1450,9 @@ msgstr "Todos (%d)"
 msgid "All IDE files"
 msgstr "Todos os arquivos IDE"
 
+msgid "All TXDs: search every texture"
+msgstr "Todos os TXDs: buscar todas as texturas"
+
 msgid "All brush settings"
 msgstr "Todas as configurações do pincel"
 
@@ -10196,6 +10199,9 @@ msgstr ""
 "A roda aproxima em volta do cursor, o botão do meio arrasta a vista.\n"
 "Ctrl+roda muda o tamanho da interface."
 
+msgid "The whole group is selected. Double-click a textdraw to edit it alone; Esc takes the group again."
+msgstr "O grupo inteiro foi selecionado. Dê dois cliques em um textdraw para editá-lo sozinho; Esc seleciona o grupo de novo."
+
 msgid "The workspace's prefabs are shared with everyone who maps for that server."
 msgstr "Os prefabs do workspace são compartilhados com todos que mapeiam para esse servidor."
 
@@ -10734,6 +10740,9 @@ msgstr "Usar esta pasta do jogo"
 
 msgid "Use this workspace"
 msgstr "Usar este workspace"
+
+msgid "Used in this map:"
+msgstr "Usadas neste mapa:"
 
 msgid "User guide"
 msgstr "Guia do usuário"
