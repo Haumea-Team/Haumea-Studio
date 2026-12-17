@@ -1361,14 +1361,14 @@ drawOtherScriptText(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 			}
 		}
 	};
-	if(td.outline > 0){
+	if(td.outline != 0){
 		// CFont's edge all the way round, as far as the outline is wide.
 		float o = (float)td.outline;
 		for(int k = 0; k < 8; k++){
 			float a = k * 3.14159265f / 4.0f;
 			draw(cosf(a) * o, sinf(a) * o, back, true);
 		}
-	}else if(td.shadow > 0)
+	}else if(td.shadow != 0)
 		draw((float)td.shadow, (float)td.shadow, back, true);
 	draw(0.0f, 0.0f, 0, false);
 }
@@ -1431,7 +1431,7 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 	int lines;
 	layoutText(td, glyphs, &minX, &maxX, &lines);
 	ImU32 back = rgbaToImU32(td.backgroundColour);
-	if(td.outline > 0){
+	if(td.outline != 0){
 		float o = (float)td.outline;
 		if(gHud.wsfix && gHud.roundOutlines){
 			// The newer Widescreen Fix: a ring of 16, as far as the edge in
@@ -1451,7 +1451,7 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 					if(ox || oy)
 						drawGlyphs(dl, cv, td, glyphs, ox * ex, oy * ey, back, true);
 		}
-	}else if(td.shadow > 0)
+	}else if(td.shadow != 0)
 		drawGlyphs(dl, cv, td, glyphs, (float)td.shadow, (float)td.shadow, back, true);
 	drawGlyphs(dl, cv, td, glyphs, 0.0f, 0.0f, 0, false);
 }
@@ -4607,9 +4607,9 @@ properties(void)
 	if(UiSection(L("Style"))){
 		if(isText){
 			int shadow = td.shadow, outline = td.outline;
-			if(ImGui::SliderInt(propertyLabel(L("Shadow")), &shadow, 0, 10))
+			if(ImGui::SliderInt(propertyLabel(L("Shadow")), &shadow, -10, 10))
 				all([&](TextDraw &t){ t.shadow = shadow; });
-			if(ImGui::SliderInt(propertyLabel(L("Outline")), &outline, 0, 10))
+			if(ImGui::SliderInt(propertyLabel(L("Outline")), &outline, -10, 10))
 				all([&](TextDraw &t){ t.outline = outline; });
 		}
 		unsigned int back = td.backgroundColour;

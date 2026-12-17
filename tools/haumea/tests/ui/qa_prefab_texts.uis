@@ -1,0 +1,55 @@
+# A prefab keeps material text and 3D text labels when placed again.
+open "$UI_FIXTURES/qa_prefab_texts.pwn"
+wait 5
+assert objects == 2
+assert pawn_contains 'Hello sign'
+assert pawn_contains 'Hello label'
+camera 2001.5 -3015 8 2001.5 -3000 5
+wait 5
+shortcut window_map_objects
+wait 3
+click_item 'Map Objects' 'Ungrouped (2)' right
+click_item '*' 'Select all'
+shortcut window_map_objects
+wait 3
+assert selected == 2
+click_item '*' 'File'
+wait 3
+hover_item '*' 'Export'
+wait 3
+click_item '*' 'Selection as Prefab...'
+wait 5
+type "texts"
+click_item '*' 'Save'
+wait 10
+assert toast_contains "Saved 2 instance(s) as texts"
+key Delete
+wait 5
+assert objects == 0
+shortcut window_browser
+wait 5
+click_item 'Asset Browser' '##browser_source'
+wait 3
+click_item '*' 'Objects'
+wait 3
+click_item 'Asset Browser' '##browser_view' right
+wait 3
+click_item '*' 'List'
+close_popup
+click_item 'Asset Browser' '##browser_source'
+wait 3
+click_item '*' 'Prefabs'
+wait 5
+click_item 'Asset Browser' 'texts  (2)'
+wait 3
+scroll_until 'Asset Browser' 'Place'
+click_item 'Asset Browser' 'Place'
+wait 3
+move 50% 55%
+click 50% 55%
+wait 10
+assert objects == 2
+assert pawn_contains 'Hello sign'
+assert pawn_contains 'Hello label'
+assert pawn_contains 'Create3DTextLabel'
+assert pawn_lacks 'CreateObject(1239'

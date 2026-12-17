@@ -4906,6 +4906,9 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 		count = maxEntries;
 	}
 
+	// Each object's own lines (props, element, material...) follow its record
+	// (ExportPrefabEx), so a line that isn't a record is kept for after them.
+	std::vector<std::string> extraLines;
 	int numEntries = 0;
 	while(numEntries < count && fgets(line, sizeof(line), f)){
 		PrefabEntry *e = &entries[numEntries];
@@ -4926,13 +4929,16 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 			if(comma) *comma = '\0';
 			if(n < 11) e->lodRef = -1;
 			numEntries++;
-		}
+		}else
+			extraLines.push_back(line);
 	}
 	// Version 2 stores instance-local material edits after the object records.
 	// Version 1 files simply have no material lines and remain fully compatible.
 	if(version >= 2){
-		while(fgets(line, sizeof(line), f)){
-			const char *cursor = line;
+		while(fgets(line, sizeof(line), f))
+			extraLines.push_back(line);
+		for(const std::string &extra : extraLines){
+			const char *cursor = extra.c_str();
 			char type[32];
 			if(!prefabNextToken(&cursor, type, sizeof(type)))
 				continue;
