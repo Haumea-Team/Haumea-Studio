@@ -184,7 +184,7 @@ ObjectDef::GetAtomicForDist(float dist)
 	for(i = 0; i < this->m_numAtomics; i++)
 		if(dist < this->m_drawDist[i]*TheCamera.m_LODmult)
 			return this->m_atomics[i];
-	// We never want to return nil, so just pick one for the largest distance
+	// Never return nil: fall back to the largest distance.
 	int n = 0;
 	float dd = 0.0f;
 	for(i = 0; i < this->m_numAtomics; i++)
@@ -202,7 +202,7 @@ ObjectDef::IsLoaded(void)
 		return m_atomics[0] != nil;
 	else if(m_type == CLUMP)
 		return m_clump != nil;
-	return false;	// can't happen
+	return false;
 }
 
 static void
@@ -244,14 +244,12 @@ GetNameAndDamage(char *nodename, char *name, int *n)
 	}
 }
 
-// lightUnprelit: an atomic model (an object), not a part of a ped, vehicle or
-// other clump, which keep the pipeline they always had. customModel: a
-// 0.3.DL/open.mp custom model, lit as the game lights it (below).
+// lightUnprelit: an atomic object model, not part of a ped, vehicle or other
+// clump. customModel: a 0.3.DL/open.mp custom model, lit as the game does.
 static void
 SetupAtomic(rw::Atomic *atm, bool lightUnprelit, bool customModel = false)
 {
-	// Make sure we are not pre-instanced
-	gta::attachCustomPipelines(atm);	// attach xbox pipelines, which we want to uninstance
+	gta::attachCustomPipelines(atm);	// xbox pipelines, which we want to uninstance
 	int32 driver = rw::platform;
 	int32 platform = rw::findPlatform(atm);
 	if(platform){
@@ -262,11 +260,11 @@ SetupAtomic(rw::Atomic *atm, bool lightUnprelit, bool customModel = false)
 		atm->uninstance();
 	rw::ps2::unconvertADC(atm->geometry);
 	rw::platform = driver;
-	// no need to switch back pipes because we reset it anyway
+	// No need to switch pipes back; it's reset anyway.
 
 //	rw::MatFX::disableEffects(atm);	// so cloning won't reattach any MatFX pipes
 
-	// Asked before SetupBuildingPipe, which marks every atomic as a building.
+	// Before SetupBuildingPipe, which marks every atomic as a building.
 	bool buildingInGame = IsBuildingPipeAttached(atm);
 	if(params.neoWorldPipe)
 		atm->pipeline = neoWorldPipe;
@@ -276,22 +274,17 @@ SetupAtomic(rw::Atomic *atm, bool lightUnprelit, bool customModel = false)
 		SetupBuildingPipe(atm);
 	else{
 		if(params.daynightPipe)
-			// The building pipe also applies the material UV transform used by
-			// animated textures.
+			// The building pipe also applies the material UV transform for animated textures.
 			SetupBuildingPipe(atm);
 		else
 			atm->pipeline = nil;
 	}
 	atm->setRenderCB(myRenderCB);
-	// A model without prelighting but with normals (SA-MP's own walls, floors
-	// and most 0.3.x objects) is made to be lit: the game draws it with the
-	// ambient and the sun. The building pipeline only has prelighting to go
-	// on, so it came out black in daylight. Light it as the game lights
-	// objects; it is not instanced yet, so the pipeline can still change.
-	// A custom model with prelighting but no night colours or building
-	// pipeline ID is lit that way too in the game: its baked shading plus the
-	// ambient and the sun on its faces (gta-reversed CustomBuildingRenderer
-	// only takes the building pipe for those). Stock objects keep theirs.
+	// Unprelit models with normals (SA-MP's walls, floors, most 0.3.x objects) are
+	// lit by ambient and sun in game; the building pipe would leave them black.
+	// Not instanced yet, so the pipeline can still change.
+	// Custom models with prelighting but no night colours or building pipeline ID
+	// also get ambient+sun on top (gta-reversed CustomBuildingRenderer).
 	rw::Geometry *geo = atm->geometry;
 	bool lit = geo && (!(geo->flags & rw::Geometry::PRELIT) || (customModel && !buildingInGame));
 	if(lightUnprelit && params.daynightPipe && !params.neoWorldPipe && !params.leedsPipe && geo &&
@@ -347,9 +340,8 @@ buildVehicleSelectionCollision(ObjectDef *obj, rw::Clump *clump)
 		frameMatrix.setIdentity();
 		if(atomic->getFrame())
 			frameMatrix = *atomic->getFrame()->getLTM();
-		// The vertices give the real extent: a body's bounding sphere reaches
-		// as far below it as it is long, and placement stands the car on
-		// this box (2.5 m in the air for an Infernus).
+		// Use vertices: a body's bounding sphere reaches as far below as it is long,
+		// standing the car 2.5 m up (Infernus).
 		const rw::V3d *vertices = geometry->morphTargets[0].vertices;
 		if(vertices && geometry->numVertices > 0){
 			for(int32 i = 0; i < geometry->numVertices; i++){
@@ -451,11 +443,10 @@ ObjectDef::LoadAtomic(void)
 	if(looseFile) free(buffer);
 }
 
-// Ped skins have no animation in the editor, so their bind pose has to be
-// stood up by hand. In root space the bind pose stands along +Y facing +Z;
-// SA-MP skins stand along +Z facing +Y at angle 0. Instances replace the root
-// frame's matrix but keep the atomic's own frame below it, so the vertices
-// are turned in root space and then expressed in that frame again.
+// Skins aren't animated here, so stand the bind pose up by hand: bind pose is
+// +Y up facing +Z in root space; SA-MP skins are +Z up facing +Y at angle 0.
+// Instances replace the root frame but keep the atomic's frame, so rotate in
+// root space and re-express in that frame.
 static rw::V3d
 applyBasis(const rw::Matrix &m, rw::V3d v)
 {
@@ -485,7 +476,7 @@ standSkinUpright(rw::Clump *clump)
 		rw::Geometry *geo = atomic->geometry;
 		if(geo == nil || rw::Skin::get(geo) == nil)
 			continue;
-		// The atomic's frame relative to the root (a pure rotation here).
+		// Atomic frame relative to the root (pure rotation).
 		rw::Matrix rel;
 		rw::Matrix::mult(&rel, atomic->getFrame()->getLTM(), &invRoot);
 		for(int m = 0; m < geo->numMorphTargets; m++){
@@ -618,10 +609,8 @@ CreateObjectPreviewRwObject(int id, rw::Atomic **atomicOut, rw::Clump **clumpOut
 	if(obj->IsLoaded())
 		return cloneLoadedObjectForPreview(obj, atomicOut, clumpOut);
 
-	// Thumbnail generation must not populate the registered ObjectDef: doing so
-	// changes world streaming and HD/LOD visibility while the browser scrolls.
-	// Load into a detached copy and suppress 2DFX registration, which is another
-	// global side effect of the normal ObjectDef::Load path.
+	// Don't populate the registered ObjectDef for thumbnails: it changes streaming
+	// and HD/LOD visibility while scrolling. Load a detached copy, no 2DFX registration.
 	ObjectDef preview = *obj;
 	for(int i = 0; i < (int)nelem(preview.m_atomics); i++)
 		preview.m_atomics[i] = nil;
@@ -630,8 +619,7 @@ CreateObjectPreviewRwObject(int id, rw::Atomic **atomicOut, rw::Clump **clumpOut
 	preview.m_numEffects = 0;
 	preview.m_hasPreRendered = false;
 
-	// Its effects read into the caller's list (when it has none known yet),
-	// never onto the object.
+	// Effects go to the caller's list (if still empty), never onto the object.
 	if(effects && effects->empty())
 		Effects::SetEffectCapture(effects);
 	TxdPush();
@@ -692,7 +680,7 @@ ObjectDef::SetupBigBuilding(int first, int last)
 	if(m_drawDist[0] > LODDISTANCE)
 		m_isBigBuilding = true;
 
-	// in SA level of detail is handled by instances
+	// In SA, LOD is handled by instances.
 	if(!isSA() && m_isBigBuilding && m_relatedModel == nil){
 		hqobj = FindRelatedObject(this, first, last);
 		if(hqobj){
@@ -731,7 +719,6 @@ ObjectDef::SetFlags(int flags)
 		if(flags & 0x400) m_isArtistGlass = true;
 		break;
 	case GAME_SA:
-		// base model info
 		if(flags & (4|8)) m_drawLast = true;
 		if(flags & 8) m_additive = true;
 		if(flags & 0x40) m_noZwrite = true;
@@ -741,7 +728,7 @@ ObjectDef::SetFlags(int flags)
 		if(m_type == ATOMIC){
 			if(flags & 1) m_wetRoadReflection = true;
 			if(flags & 0x8000) m_dontCollideWithFlyer = true;
-			// these are exclusive:
+			// mutually exclusive:
 			if(flags &    0x200) m_isCodeGlass = true;
 			if(flags &    0x400) m_isArtistGlass = true;
 			if(flags &    0x800) m_isGarageDoor = true;
@@ -823,9 +810,8 @@ RemoveObjectDef(int id)
 	objdefs[id] = nil;
 }
 
-// Drops what was loaded for a model (its DFF and collision), keeping the
-// definition: the next request reads the file again. Instances drawing it
-// must have let go of their RW objects first (ReloadModelsInPlace).
+// Drops the loaded DFF and collision, keeping the definition; the next request
+// rereads. Instances must release their RW objects first (ReloadModelsInPlace).
 void
 UnloadObjectDefModel(int id)
 {

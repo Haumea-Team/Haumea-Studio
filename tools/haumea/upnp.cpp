@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// UPnP port forwarding (upnp.h), as the UPnP Forum's Internet Gateway Device
-// specs have it: SSDP finds the router (an M-SEARCH to 239.255.255.250:1900),
-// its device description names the WANIPConnection (or WANPPPConnection)
-// service's control URL, and SOAP calls on it add and delete the mapping.
+// UPnP IGD port forwarding: SSDP M-SEARCH to 239.255.255.250:1900 finds the
+// router, its description gives the WANIPConnection/WANPPPConnection control
+// URL, and SOAP calls add and delete the mapping.
 // HAUMEA_UPNP_LOCATION skips the search and uses that description (tests).
 #include "mpprotocol.h"	// first: winsock2.h before windows.h
 #include "haumea.h"
@@ -84,7 +83,7 @@ dechunk(const std::string &body)
 	return out;
 }
 
-// The response's status and body; localAddress: ours, as the router sees it.
+// localAddress: ours, as the router sees it.
 static int
 httpRequest(const Url &url, const std::string &request, std::string *body, std::string *localAddress)
 {
@@ -157,7 +156,6 @@ hostHeader(const Url &url)
 	return url.host + ":" + std::to_string(url.port);
 }
 
-// The text of the first <tag> at or after from.
 static std::string
 element(const std::string &xml, const char *tag, size_t from = 0, size_t *end = nil)
 {
@@ -182,7 +180,7 @@ namespace {
 struct Gateway
 {
 	Url control;
-	std::string service;	// its serviceType
+	std::string service;
 };
 }
 
@@ -269,7 +267,6 @@ findGateway(Gateway *gateway)
 	return false;
 }
 
-// A SOAP call; the response's body, or why not.
 static bool
 soap(const Gateway &gateway, const char *action, const std::string &arguments, std::string *response,
 	std::string *localAddress = nil)
@@ -328,8 +325,8 @@ run(int port)
 		setState(UPNP_FAILED, "no router here answers UPnP");
 		return;
 	}
-	// An hour at a time, renewed, so a forward Haumea didn't get to take
-	// away (a crash) goes by itself; some routers only keep permanent ones.
+	// Hour-long lease, renewed, so a forward left by a crash expires; some routers
+	// only accept permanent ones.
 	int lease = 3600;
 	std::string error;
 	if(!addMapping(gateway, port, lease, &error)){

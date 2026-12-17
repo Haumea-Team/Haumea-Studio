@@ -1,5 +1,4 @@
-// FontAwesome 6 Free Solid icon codepoints for use with ImGui
-// Only includes icons actually used in the Haumea UI
+// FontAwesome 6 Free Solid codepoints used by the UI.
 
 #pragma once
 
@@ -25,7 +24,7 @@
 #define ICON_FA_LIST             "\xef\x80\xba"  // f03a
 #define ICON_FA_ARROWS_UP_DOWN_LEFT_RIGHT "\xef\x81\x87" // f047
 #define ICON_FA_ROTATE          "\xef\x8b\xb1"  // f2f1
-#define ICON_FA_CODE_COMPARE    "\xee\x84\xab"  // e13a
+#define ICON_FA_CODE_COMPARE    "\xee\x84\xab"  // e12b
 #define ICON_FA_CIRCLE_QUESTION "\xef\x81\x99"  // f059
 #define ICON_FA_WINDOW_MAXIMIZE "\xef\x8b\x90"  // f2d0
 #define ICON_FA_WATER           "\xef\x9d\xb3"  // f773
@@ -43,7 +42,7 @@
 #define ICON_FA_ROTATE_LEFT     "\xef\x8b\xaa"  // f2ea
 #define ICON_FA_ROTATE_RIGHT    "\xef\x8b\xb9"  // f2f9
 #define ICON_FA_SUN             "\xef\x86\x85"  // f185
-#define ICON_FA_CLOUD_SUN       "\xef\x9d\x83"  // f6c4
+#define ICON_FA_CLOUD_SUN       "\xef\x9d\x83"  // f743
 #define ICON_FA_BELL            "\xef\x83\xb3"  // f0f3
 #define ICON_FA_BOLT            "\xef\x83\xa7"  // f0e7
 #define ICON_FA_LINK            "\xef\x83\x81"  // f0c1

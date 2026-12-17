@@ -15,19 +15,19 @@
 
 namespace {
 
-// A view, and how the camera gets from it to the next one.
+// A view, and how the camera moves from it to the next.
 struct CamKey {
 	rw::V3d pos, look;
 	int ms = 3000;	// to the next key
-	bool cut = false;	// CAMERA_CUT: a jump to the next view, then a wait
+	bool cut = false;	// CAMERA_CUT: jump to the next view, then wait
 };
 
 std::vector<CamKey> gKeys;
-char gName[17] = "intro";	// in the Pawn names: Cam_<name>_Play, 31 characters at most
+char gName[17] = "intro";	// Pawn names: Cam_<name>_Play, 31 chars max
 char gSavePath[1024];
 bool gLoaded;
 bool gPlaying;
-float gPlayTime;	// seconds since the preview started
+float gPlayTime;
 int gSelected = -1;
 
 std::string
@@ -37,7 +37,7 @@ storePath(void)
 	return GetHaumeaDataPath(path, sizeof(path), "camera_path.txt") ? path : "";
 }
 
-// One line a key ("key x y z lx ly lz ms cut"), after the name.
+// One line per key ("key x y z lx ly lz ms cut"), after the name.
 void
 save(void)
 {
@@ -83,7 +83,7 @@ load(void)
 	fclose(f);
 }
 
-// Letters, digits and _ only, not starting with a digit: a part of Pawn names.
+// Pawn-identifier fragment: letters, digits, _; no leading digit.
 void
 sanitizeName(char *name)
 {
@@ -105,8 +105,8 @@ lengthOf(const rw::V3d &v)
 	return sqrtf(v.x*v.x + v.y*v.y + v.z*v.z);
 }
 
-// The camera at t seconds into the path, as the client plays it: each
-// segment from its key to the next over the key's time, linear, or a cut.
+// The camera at t seconds, as the client plays it: linear per segment over the
+// key's time, or a cut.
 void
 viewAt(float t, rw::V3d *pos, rw::V3d *look, bool *done)
 {
@@ -154,7 +154,7 @@ currentView(void)
 	CamKey k;
 	k.pos = TheCamera.m_position;
 	k.look = TheCamera.m_target;
-	// A target on top of the camera would give no direction: look ahead.
+	// A target on the camera gives no direction: look ahead.
 	if(lengthOf(sub(k.look, k.pos)) < 0.01f)
 		k.look = add(k.pos, { 0.0f, 1.0f, 0.0f });
 	return k;
@@ -257,7 +257,7 @@ BuildCameraPathCode(void)
 	for(size_t i = 0; i < count; i++)
 		add("\t{ %.4f, %.4f, %.4f }%s\n", gKeys[i].look.x, gKeys[i].look.y, gKeys[i].look.z, i + 1 < count ? "," : "");
 	add("};\n");
-	// The time and the way from each view to the next (the last one's are unused).
+	// Time and mode to each next view (the last one's are unused).
 	add("static const Cam_%s_Time[%d] = { ", n, (int)count);
 	for(size_t i = 0; i < count; i++)
 		add("%d%s", i + 1 < count ? std::max(gKeys[i].ms, 1) : 0, i + 1 < count ? ", " : " };\n");
@@ -271,9 +271,9 @@ BuildCameraPathCode(void)
 	add("\tnew i = Cam_%s_Step[playerid];\n", n);
 	add("\tCam_%s_Timer[playerid] = 0;\n", n);
 	add("\tif(i + 1 >= sizeof(Cam_%s_Time))\n\t\treturn 0;\n", n);
-	// A jump cut sets the next view at once and holds it; otherwise the
-	// camera glides there. (CAMERA_CUT in the Interpolate natives only means
-	// "start from the first point", which would glide too.)
+	// A cut sets the next view at once and holds it; else the camera glides.
+	// (CAMERA_CUT in the Interpolate natives only means "start from the first
+	// point", which still glides.)
 	add("\tif(Cam_%s_Cut[i])\n\t{\n", n);
 	add("\t\tSetPlayerCameraPos(playerid, Cam_%s_Pos[i + 1][0], Cam_%s_Pos[i + 1][1], Cam_%s_Pos[i + 1][2]);\n", n, n, n);
 	add("\t\tSetPlayerCameraLookAt(playerid, Cam_%s_Look[i + 1][0], Cam_%s_Look[i + 1][1], Cam_%s_Look[i + 1][2]);\n", n, n, n);
@@ -335,7 +335,6 @@ DrawCameraPathWindow(bool *open)
 	ImGui::EndDisabled();
 	ImGui::SetItemTooltip(_("Plays it in the 3D view, %.1f s."), totalMs() / 1000.0f);
 
-	// The keys: go to one, take the current view into it, its time and way to the next.
 	int remove = -1, later = -1;
 	bool changed = false;
 	ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY |
@@ -419,7 +418,6 @@ DrawCameraPathWindow(bool *open)
 	if(changed)
 		save();
 
-	// The Pawn: to the clipboard, or a file the gamemode includes.
 	ImGui::BeginDisabled(gKeys.empty());
 	w = ImGui::GetContentRegionAvail().x;
 	if(ImGui::Button(TI(ICON_FA_COPY, "Copy Pawn"), ImVec2(floorf((w - gap) * 0.5f), 0))){

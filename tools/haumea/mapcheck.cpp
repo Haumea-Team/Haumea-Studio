@@ -30,8 +30,7 @@
 
 namespace {
 
-// The Map Check panel shows the results in the UI's language; the agent
-// (agentbridge's map_check) gets them in English.
+// The panel shows results in the UI language; the agent's map_check gets English.
 bool gTranslated;
 
 const char*
@@ -53,7 +52,7 @@ const int MAP_ICONS = 100;	// SetPlayerMapIcon iconid 0-99
 const int CLIENT_OBJECTS = 1000;	// objects a 0.3.7 client creates at once
 const float STREAMER_OBJECT_SD = 300.0f;
 const int CLIENT_ACTORS = 51;	// actors a client shows at once
-const float ACTOR_STREAM_RADIUS = 200.0f;	// open.mp's network.stream_radius, and STREAMER_ACTOR_SD
+const float ACTOR_STREAM_RADIUS = 200.0f;	// network.stream_radius, and STREAMER_ACTOR_SD
 const int CLIENT_SPRITES = 100;	// sprite textdraws on one screen
 const int MIN_NAME = 3, MAX_NAME = 24;
 const int GLOBAL_TEXTDRAWS = 2048, PLAYER_TEXTDRAWS = 256;	// GLOBAL_/PLAYER_TEXTDRAW_POOL_SIZE
@@ -96,7 +95,7 @@ readFile(const std::string &path)
 	return text;
 }
 
-// The few config.json values that change limits; open.mp's defaults otherwise.
+// The few config.json values that change limits; open.mp defaults otherwise.
 ServerConfig
 readServerConfig(void)
 {
@@ -165,9 +164,8 @@ instanceGeometry(ObjectInst *inst)
 	return nil;
 }
 
-// The most of these within radius of one of them, and which one that is: what
-// a player standing there has streamed in. Cells a radius wide, so a spot's
-// neighbours are in the 3x3 cells around it; big lists are sampled.
+// Max count within radius of one of them (what a player there streams in), and
+// which one. Radius-wide cells, so neighbours are the 3x3 around; big lists sampled.
 int
 busiestSpot(const std::vector<ObjectInst*> &list, float radius, ObjectInst **at)
 {
@@ -307,7 +305,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 		if(props->name[0])
 			variables[props->name].push_back(inst);
 	}
-	// Radar art's zones count as the gang zones the Pawn file makes of them.
+	// Radar art zones count as the gang zones the Pawn file makes of them.
 	struct StandIns {
 		std::vector<ObjectInst*> list;
 		~StandIns() { FreeRadarArtStandIns(list); }
@@ -332,7 +330,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 			c.add(MAPCHECK_WARNING, LIMITS, std::vector<int>(), tr(N_("%d of %d objects (%s): the rest of the gamemode "
 				"has little room left.")), (int)objects.size(), objectLimit, objectWhy);
 	}else if(objects.size() > CLIENT_OBJECTS){
-		// The streamer creates what is near a player; find the busiest spot.
+		// The streamer creates what is near a player: find the busiest spot.
 		ObjectInst *worstAt;
 		int worst = busiestSpot(objects, STREAMER_OBJECT_SD, &worstAt);
 		if(worst > CLIENT_OBJECTS)
@@ -340,8 +338,8 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 				"shows at most %d at once, so the streamer will leave some out there.")),
 				worst, STREAMER_OBJECT_SD, CLIENT_OBJECTS);
 	}
-	// Gang zones by how they are shown: only global ones share the server's
-	// pool; every player has their own 1024, global ones included.
+	// Only global zones share the server pool; each player has 1024 of their own,
+	// global ones included.
 	std::vector<ObjectInst*> zonesBy[NUM_SAMP_ZONE_MODES];
 	for(ObjectInst *inst : byKind[SAMP_ELEMENT_GANGZONE])
 		zonesBy[GetObjectPawnProperties(inst)->zoneMode].push_back(inst);
@@ -384,7 +382,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 			c.add(MAPCHECK_ERROR, LIMITS, ids(byKind[pool.kind]), tr(N_("%d %s, over the server's limit of %d; "
 				"the extra ones are not created.")), n, tr(pool.what), pool.limit);
 	}
-	// Native or streamed, the client shows only so many actors at once.
+	// Native or streamed, the client shows only so many actors.
 	if((int)byKind[SAMP_ELEMENT_ACTOR].size() > CLIENT_ACTORS){
 		ObjectInst *worstAt;
 		int worst = busiestSpot(byKind[SAMP_ELEMENT_ACTOR], ACTOR_STREAM_RADIUS, &worstAt);
@@ -392,7 +390,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 			c.add(MAPCHECK_WARNING, LIMITS, worstAt, tr(N_("%d actors within %.0f m of one spot: a client shows at most "
 				"%d at once, so some there won't appear.")), worst, ACTOR_STREAM_RADIUS, CLIENT_ACTORS);
 	}
-	// A train takes a vehicle id for the engine and each carriage.
+	// A train uses a vehicle id for the engine and each carriage.
 	int vehicleIds = 0, trainIds = 0;
 	for(ObjectInst *inst : vehicles){
 		int n = IsTrainEngineModel(inst->m_objectId) ? GetTrainVehicleIds(inst->m_objectId) : 1;
@@ -432,9 +430,9 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 	}
 
 	// --- Removed buildings ---
-	// One RemoveBuildingForPlayer per removed or changed world building, and one
-	// per -1 area removal (which covers every building inside it).
-	const int REMOVALS = 1000;	// SA-MP 0.3.7 removes at most this many per player
+	// One RemoveBuildingForPlayer per removed/changed building, plus one per -1
+	// area removal (covers every building inside).
+	const int REMOVALS = 1000;	// SA-MP 0.3.7's per-player cap
 	std::vector<ObjectInst*> removedOne, inArea;
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
@@ -484,7 +482,6 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 			list.empty() ? "" : tr(N_(" IDs: ")), list.c_str(),
 			custom.empty() ? "" : list.empty() ? tr(N_(" Custom IDs not in artconfig.txt or AddSimpleModel: ")) :
 				tr(N_(". Custom IDs not in artconfig.txt or AddSimpleModel: ")), custom.c_str());
-		// What to do about it.
 		c.add(MAPCHECK_INFO, MODELS, std::vector<int>(), tr(N_("To keep them: add it as a custom model "
 			"(File > Import > Custom Model) with its DFF and TXD; anything "
 			"else needs a similar game or SA-MP object in its place (search the Asset Browser).")));
@@ -497,8 +494,8 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 			continue;
 		}
 		// Trees and palms sway: CEntity::ModifyMatrixForTreeInWind (gta-reversed
-		// Entity.cpp) rewrites the up axis's X and Y every frame, so a tilt is lost.
-		// The up axis's Z is 1 - 2(x^2 + y^2); under cos(0.5 deg) it leans.
+		// Entity.cpp) rewrites up.x/y each frame, losing any tilt. up.z = 1 - 2(x^2 + y^2);
+		// below cos(0.5 deg) it leans.
 		const rw::Quat &q = inst->m_rotation;
 		if(obj->m_type == ObjectDef::ATOMIC && (obj->m_isTree || obj->m_isPalmTree) && !obj->m_isTag &&
 		   1.0f - 2.0f*(q.x*q.x + q.y*q.y) < 0.99996f)
@@ -555,8 +552,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 				c.add(MAPCHECK_WARNING, MATERIALS, inst, tr(N_("%s: material slot %d is set, but the model has %d slot(s), "
 					"so it does nothing.")), label(inst, name, sizeof(name)), slot, count);
 			if(m->active && !m->textEnabled){
-				// The TXD and texture as the client looks them up (game, SA-MP
-				// or the workspace's custom models).
+				// TXD and texture as the client resolves them (game, SA-MP or workspace models).
 				char why[512];
 				int check = CheckMaterialTexture(*m, why, sizeof(why), gTranslated);
 				if(check != MATERIAL_TEXTURE_OK)
@@ -604,8 +600,8 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 				c.add(MAPCHECK_WARNING, ELEMENTS, inst, tr(N_("%s plays %s / %s, which twists the skin out of shape.")),
 					label(inst, name, sizeof(name)), p->animLib, p->animName);
 		}
-	// Custom models get their collision when their DFF loads: load the ones
-	// the map uses, so the checks below see what the game would.
+	// Custom model collision comes with the DFF: load the ones in use so the
+	// checks see what the game would.
 	{
 		bool requested = false;
 		for(ObjectInst *inst : customModels){
@@ -631,11 +627,11 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 				PawnModelId(model.first), obj ? obj->m_name : "?");
 		}
 	}
-	// An actor stands where it is put, on whatever collision is under it: with
-	// none close below its feet it drops (or stands in the air) in the game.
+	// Actors stand on whatever collision is below; with none near their feet they
+	// drop (or float) in game.
 	for(ObjectInst *inst : byKind[SAMP_ELEMENT_ACTOR]){
 		rw::V3d feet = inst->m_translation;
-		feet.z -= 1.0f;	// an actor's position is about 1 m above its feet
+		feet.z -= 1.0f;	// actor position is ~1 m above its feet
 		rw::V3d hit;
 		if(!FindGameSurfaceBelow(feet, 2.0f, &hit))
 			c.add(MAPCHECK_WARNING, ELEMENTS, inst, tr(N_("%s has nothing to stand on within 2 m under its feet: "
@@ -786,7 +782,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 	for(auto &path : unusedPaths)
 		c.add(MAPCHECK_INFO, NPCS, ids(path.second), tr(N_("Path \"%s\" (%d point(s)) isn't followed by any NPC.")),
 			path.first.empty() ? tr(N_("(no name)")) : path.first.c_str(), (int)path.second.size());
-	// open.mp walks a path once; repeating it needs the generated helper hooked up.
+	// open.mp walks a path once; repeating needs the generated helper hooked up.
 	std::vector<ObjectInst*> repeating;
 	for(ObjectInst *inst : byKind[SAMP_ELEMENT_NPC])
 		if(GetObjectPawnProperties(inst)->npcPathRepeat != NPC_PATH_ONCE)
@@ -945,7 +941,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 	if(playerTds > PLAYER_TEXTDRAWS)
 		c.add(MAPCHECK_ERROR, TEXTDRAWS, std::vector<int>(), tr(N_("%d player textdraws, over the limit of %d per player.")),
 			playerTds, PLAYER_TEXTDRAWS);
-	// A board is one screen, shown together; shapes are made of several sprites.
+	// A board is one screen shown at once; shapes are several sprites.
 	std::map<std::string, int> spritesOn;
 	for(const TextDraw &td : textDraws)
 		if(td.font == TD_FONT_SPRITE)
@@ -957,11 +953,11 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 				board.first.empty() ? tr(N_("Main")) : board.first.c_str(), board.second, CLIENT_SPRITES);
 
 	// --- Text encoding ---
-	// SA-MP and open.mp clients draw a string's bytes as Windows-1252.
+	// SA-MP and open.mp clients draw strings as Windows-1252 bytes.
 	const char *TEXT = tr(N_("Text"));
 	bool cp1252 = GetPawnTextEncoding() == PAWN_TEXT_CP1252;
 	std::vector<int> utf8Text;
-	// format: the whole sentence, with the element's name and the missing characters.
+	// format: the full sentence, with the element name and missing characters.
 	auto checkText = [&](ObjectInst *inst, int textDraw, const char *format, const char *who, const char *text, bool shown){
 		if(text == nil || IsAscii(text))
 			return;

@@ -19,12 +19,10 @@
 #include <dirent.h>
 #endif
 
-// The latest open.mp server release, downloaded into a folder in the
-// background: the release's archive for this platform is unpacked next to
-// it, and its Server folder merged in without replacing anything already
-// there (the workspace's own gamemodes, config.json and so on). The streamer
-// plugin's release goes in the same way: its plugins folder, and its include
-// into qawno/include, where open.mp's pawncc looks.
+// Latest open.mp server, downloaded in the background: unpack the platform
+// archive beside the folder and merge its Server folder in without replacing
+// anything (the workspace's gamemodes, config.json...). The streamer goes the
+// same way: plugins, and its include into qawno/include where pawncc looks.
 
 static const char *const RELEASE_URL = "https://api.github.com/repos/openmultiplayer/open.mp/releases/latest";
 #ifdef _WIN32
@@ -34,10 +32,8 @@ static const char *const ASSET_NAME = "open.mp-linux-x86.tar.gz";
 #endif
 static const char *const STREAMER_URL = "https://api.github.com/repos/samp-incognito/samp-streamer-plugin/releases/latest";
 
-// When the API won't answer (GitHub allows 60 calls an hour per address,
-// which a shared connection runs out of), the release pages' own links, which
-// aren't limited: open.mp's latest by its fixed name, and the streamer's last
-// release (its archive is named after the version).
+// Fallback when the API is rate-limited (60 calls/hour per address): release
+// page links, which aren't. The streamer's archive is named after its version.
 static const char *const OPENMP_DIRECT = "https://github.com/openmultiplayer/open.mp/releases/latest/download/";
 static const char *const STREAMER_DIRECT_TAG = "v2.9.6";
 static const char *const STREAMER_DIRECT =
@@ -82,7 +78,7 @@ listDir(const std::string &dir)
 	return names;
 }
 
-// Moves what from has into to, folder by folder; a file to already has stays.
+// Folder by folder; files already in to stay.
 static void
 merge(const std::string &from, const std::string &to)
 {
@@ -95,7 +91,7 @@ merge(const std::string &from, const std::string &to)
 	}
 }
 
-// The folder in the archive with the server in it (open.mp's is "Server").
+// open.mp's is "Server".
 static std::string
 findServer(const std::string &dir, int depth)
 {
@@ -112,7 +108,7 @@ findServer(const std::string &dir, int depth)
 	return "";
 }
 
-// A release's asset whose name passes match: its URL and the release tag.
+// URL and release tag of the asset whose name passes match.
 template <typename F> static bool
 findAsset(const std::string &releaseUrl, const std::string &work, F match,
           std::string *name, std::string *url, std::string *tag, std::string *error)
@@ -139,7 +135,7 @@ findAsset(const std::string &releaseUrl, const std::string &work, F match,
 	return false;
 }
 
-// Downloads url into work and unpacks it into work/unpacked.
+// Into work/unpacked.
 static bool
 fetchAndUnpack(const std::string &url, const std::string &name, const std::string &work,
                std::string *unpacked, std::string *error)
@@ -156,7 +152,7 @@ fetchAndUnpack(const std::string &url, const std::string &name, const std::strin
 	UpdateMakeDirs(*unpacked);
 	bool zip = name.size() > 4 && name.compare(name.size() - 4, 4, ".zip") == 0;
 #ifdef _WIN32
-	// Windows 10's tar (bsdtar) reads zip files too.
+	// Windows 10's tar (bsdtar) reads zip too.
 	(void)zip;
 	std::string command = "tar -xf \"" + archive + "\" -C \"" + *unpacked + "\"";
 #else
@@ -195,7 +191,7 @@ fetchOpenMp(const std::string &dir, const std::string &work, std::string *tag, s
 static bool
 fetchStreamer(const std::string &dir, const std::string &work, std::string *tag, std::string *error)
 {
-	// samp-streamer-plugin-<version>.zip has both platforms; not the debug one.
+	// samp-streamer-plugin-<version>.zip has both platforms; skip the debug one.
 	std::string name, url, unpacked;
 	if(!findAsset(STREAMER_URL, work, [](const std::string &n){
 	                  return n.compare(0, 21, "samp-streamer-plugin-") == 0 &&
@@ -242,7 +238,7 @@ worker(std::string dir, int what)
 		finish(SERVER_DOWNLOAD_FAILED, error.empty() ? "the download failed" : error);
 		return;
 	}
-	// The tags, for the toast: "v1.6.7.3218, streamer v2.9.6".
+	// e.g. "v1.6.7.3218, streamer v2.9.6".
 	std::string message = tag;
 	if(!streamerTag.empty())
 		message += (message.empty() ? "streamer " : ", streamer ") + streamerTag;

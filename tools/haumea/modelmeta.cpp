@@ -24,9 +24,9 @@
 namespace {
 
 std::vector<ModelMeta> gMeta;	// by model id
-std::unordered_set<std::string> gDynamic;	// object.dat's names
-std::unordered_set<std::string> gExplosive;	// the ones whose "causes explosion" column is set
-std::vector<bool> gLodTarget;	// models that are another's far version
+std::unordered_set<std::string> gDynamic;	// object.dat names
+std::unordered_set<std::string> gExplosive;	// object.dat "causes explosion" set
+std::vector<bool> gLodTarget;	// models that are another's LOD
 
 struct MetaZone { std::string name; int city; };
 std::vector<MetaZone> gZones;
@@ -34,7 +34,7 @@ std::vector<MetaZone> gZones;
 // ---- Details: polygons and materials from the DFF, texture names from the TXD ----
 
 bool gDetailsWanted;
-int gDetailsNext;	// the next model id to read
+int gDetailsNext;	// next model id to read
 std::vector<std::vector<std::string>> gTxdTextures;	// by TXD slot, lower case
 std::vector<bool> gTxdRead;
 
@@ -47,8 +47,7 @@ read32(const uint8 *p)
 enum { RW_STRUCT = 0x01, RW_MATLIST = 0x08, RW_GEOMETRY = 0x0F, RW_CLUMP = 0x10, RW_TEXNATIVE = 0x15,
 	RW_TEXDICT = 0x16, RW_GEOMLIST = 0x1A };
 
-// Walks a RenderWare chunk stream: adds each geometry's triangles and each
-// material list's count.
+// Walks a RW chunk stream, summing geometry triangles and material counts.
 void
 walkDff(const uint8 *p, const uint8 *end, int *polygons, int *materials)
 {
@@ -61,7 +60,7 @@ walkDff(const uint8 *p, const uint8 *end, int *polygons, int *materials)
 		if(type == RW_CLUMP || type == RW_GEOMLIST)
 			walkDff(body, bodyEnd, polygons, materials);
 		else if(type == RW_GEOMETRY){
-			// Its struct: format flags, triangles, vertices, morph targets...
+			// Struct: format flags, triangles, vertices, morph targets...
 			if(body + 20 <= bodyEnd && read32(body) == RW_STRUCT)
 				*polygons += (int)read32(body + 16);
 			walkDff(body, bodyEnd, polygons, materials);
@@ -73,8 +72,7 @@ walkDff(const uint8 *p, const uint8 *end, int *polygons, int *materials)
 	}
 }
 
-// A PC TXD's texture names: each native texture's struct starts with the
-// platform, the filter flags and the 32-byte name.
+// PC TXD: each native texture's struct starts with platform, filter flags and the 32-byte name.
 void
 readTxdNames(const uint8 *p, const uint8 *end, std::vector<std::string> &names)
 {
@@ -143,13 +141,13 @@ readDetails(int id)
 	}
 }
 
-// ---- What the game files say ----
+// ---- Game files ----
 
 std::unordered_set<std::string>
 readDynamicNames(std::unordered_set<std::string> *explosive)
 {
-	// data/object.dat: one line per model that moves when hit. Column L
-	// (the 12th) is "causes explosion": barrels, petrol pumps, SAM sites.
+	// data/object.dat: one line per model that moves when hit; column 12 is
+	// "causes explosion" (barrels, petrol pumps, SAM sites).
 	std::unordered_set<std::string> names;
 	FILE *f = fopen(GamePath("data/object.dat").c_str(), "rb");
 	if(f == nil)
@@ -219,7 +217,7 @@ scanPawnFile(const std::string &path)
 	while((n = fread(buf, 1, sizeof(buf), f)) > 0 && text.size() < 16u << 20)
 		text.append(buf, n);
 	fclose(f);
-	// CreateObject(model, ... and the streamer's and Texture Studio's kin.
+	// CreateObject(model, ... and its streamer and Texture Studio variants.
 	static const char *calls[] = { "CreateObject(", "CreateDynamicObject(", "CreateDynamicObjectEx(",
 		"CreatePlayerObject(", "CreateDynamicObject (" };
 	for(const char *call : calls)
@@ -285,7 +283,7 @@ scanFolder(const std::string &dir, int depth)
 #endif
 }
 
-// What the model's definition says; also for custom models registered later.
+// Also for custom models registered later.
 void
 fillModel(int id)
 {
@@ -324,7 +322,7 @@ fillModel(int id)
 	m.upgrade = pathHas(m.ideFile, "veh_mods.ide");
 	m.interior = pathHas(m.ideFile, "/interior/") || pathHas(m.ideFile, "interior/");
 	m.alpha = obj->m_drawLast || obj->m_additive || obj->m_noZwrite;
-	// What the categories file under Buildings and land, and that stays put.
+	// Categorised under Buildings and land, and static.
 	int top = GetObjectCategory(id);
 	while(top >= 0 && top < NUM_OBJ_CATEGORIES && objCategories[top].parent >= 0)
 		top = objCategories[top].parent;
@@ -357,8 +355,7 @@ BuildModelMeta(void)
 	for(int id = 0; id < NUMOBJECTDEFS; id++)
 		fillModel(id);
 
-	// Where the world places each model: its city, and the zone by its name
-	// in the game text (zones with the same name are one).
+	// Each model's city, and zone by its game-text name (same-named zones merge).
 	std::map<std::string, int> zoneByName;
 	std::unordered_map<int, int> zoneOf;	// navigation zone -> gZones index
 	std::vector<std::set<int>> zonesOf(NUMOBJECTDEFS);
@@ -428,7 +425,7 @@ ModelMetaTick(void)
 {
 	if(!gDetailsWanted || gDetailsNext >= (int)gMeta.size())
 		return;
-	// About 4 ms a frame, so the editor stays smooth while it reads.
+	// About 4 ms a frame, so the editor stays smooth.
 	auto start = std::chrono::steady_clock::now();
 	while(gDetailsNext < (int)gMeta.size() &&
 	      std::chrono::steady_clock::now() - start < std::chrono::milliseconds(4)){

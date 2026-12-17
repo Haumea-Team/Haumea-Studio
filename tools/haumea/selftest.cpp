@@ -13,8 +13,8 @@
 #include <string.h>
 #include <functional>
 
-// Developer self-tests, run from the command line on an opened map. Each
-// one writes "PASS name" / "FAIL name: why" lines and a final summary.
+// Developer self-tests on an opened map, run from the command line. Each writes
+// "PASS name" / "FAIL name: why" lines, then a summary.
 
 namespace {
 
@@ -37,7 +37,7 @@ pawn(void)
 	return code;
 }
 
-// The first exported element of a kind (and, for objects, not a vehicle).
+// For objects, excludes vehicles.
 ObjectInst*
 findElement(int kind, bool vehicle = false, const char *name = nil)
 {
@@ -63,9 +63,8 @@ selectOnly(std::initializer_list<ObjectInst*> insts)
 			inst->Select();
 }
 
-// Applies an edit and checks it is exactly one undo step: undo gives the
-// Pawn (and node data) from before byte for byte, redo the Pawn from after.
-// Undoes it again at the end, so every test starts from the opened map.
+// Checks an edit is exactly one undo step: undo restores the Pawn (and node data)
+// byte for byte, redo the after state. Undoes at the end so every test starts clean.
 void
 undoTest(const char *name, std::function<bool(void)> edit, bool expectChange = true)
 {
@@ -188,7 +187,7 @@ RunUndoSelfTest(FILE *out)
 		p.npcNodePoint = 4;
 	}); });
 	undoTest("path point order", [&]{
-		// The first point goes to the end, so the path is walked differently.
+		// Move the first point to the end so the path is walked differently.
 		if(point == nil) return false;
 		std::vector<ObjectInst*> points;
 		GetNpcPathPoints(GetObjectPawnProperties(point)->pathName, points);
@@ -235,7 +234,7 @@ RunUndoSelfTest(FILE *out)
 		snprintf(p.labelText, sizeof(p.labelText), "Changed {FF0000}text");
 	}); });
 	{
-		// The textdraw file has its own undo; the map's is not touched.
+		// The textdraw file has its own undo; the map's must stay untouched.
 		int position = GetUndoPosition();
 		NewTextDrawFile();
 		TextDraw td;
@@ -327,10 +326,9 @@ RunUndoSelfTest(FILE *out)
 	}, false);
 	ShowAllInstances();
 
-	// The Nodes tool, on the game's own node files.
 	if(SAPaths::NodesLoaded()){
-		// Two neighbours of one kind (vehicle nodes link only to vehicle nodes):
-		// 15:3 and 15:4 in the game, 15:4 and 15:5 in the test game's synthetic files.
+		// Two neighbours of one kind (vehicle nodes only link to vehicle nodes): 15:3 and
+		// 15:4 in the game, 15:4 and 15:5 in the test game's synthetic files.
 		SAPaths::Node *a = nil, *b = nil;
 		for(int point = 3; a == nil && point < 40; point++){
 			SAPaths::Node *n = SAPaths::FindNode(15, point), *next = SAPaths::FindNode(15, point + 1);
@@ -366,13 +364,13 @@ RunUndoSelfTest(FILE *out)
 	}else
 		fprintf(gReport, "SKIP nodes: the game's node files aren't loaded\n");
 
-	// Object snap with several objects moving: B, not the leader A, is 0.2 m
-	// short of T, so the selection snaps by B (only the leader's box was tried).
+	// Multi-object snap: B, not the leader A, is 0.2 m short of T, so the selection
+	// must snap by B (only the leader's box used to be tried).
 	std::vector<ObjectInst*> snappable;
 	for(CPtrNode *p = instances.first; p && snappable.size() < 3; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
 		ObjectDef *def = GetObjectDef(inst->m_objectId);
-		// Not editor icons (labels, sounds...): those are never snap targets.
+		// Editor icons (labels, sounds...) are never snap targets.
 		if(!inst->m_isDeleted && PawnObjectNeedsExport(inst) && def && def->m_colModel &&
 		   GetObjectPawnProperties(inst)->attachParent < 0 && !InstUsesEditorIcon(inst))
 			snappable.push_back(inst);
@@ -383,7 +381,7 @@ RunUndoSelfTest(FILE *out)
 		auto put = [](ObjectInst *inst, rw::V3d pos){
 			inst->m_translation = pos;
 			inst->m_rotation = { 0.0f, 0.0f, 0.0f, 1.0f };
-			inst->m_area = 0;	// the same interior, or they aren't snap targets
+			inst->m_area = 0;	// same interior, or they aren't snap targets
 			inst->UpdateMatrix();
 			RemoveInstFromSectors(inst);
 			InsertInstIntoSectors(inst);

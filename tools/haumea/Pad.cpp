@@ -21,11 +21,9 @@ CPad::UpdatePads(void)
 	GetPad(0)->Update(0);
 	GetPad(1)->Update(1);
 
-	// keyboard
 	memcpy(CPad::oldKeystates, CPad::newKeystates, sizeof(CPad::oldKeystates));
 	memcpy(CPad::newKeystates, CPad::tempKeystates, sizeof(CPad::newKeystates));
 
-	// mouse
 	oldMouseState = newMouseState;
 	newMouseState = tempMouseState;
 	if(clickState == 2) clickState = 0;
@@ -40,9 +38,9 @@ CPad::UpdatePads(void)
 			CancelClick();
 		}else if(newMouseState.btns == 0){
 			clickState = 2;
-			// get bit of leftmost released button
+			// leftmost released button
 			clickbtn = oldMouseState.btns & ~(oldMouseState.btns-1);
-			// get button number (this could be one lookup, but meh)
+			// its number (could be one lookup)
 			static int logtab[] = { 0, 1, 2, 0, 3 };
 			clickbtn = logtab[clickbtn&7];
 		}

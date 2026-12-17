@@ -41,9 +41,8 @@ inline Point mix(Point a, Point b, float t)
 {
 	return add(mul(a, 1 - t), mul(b, t));
 }
-// How a point's handles behave: computed from the neighbours (AUTO),
-// opposite each other with their own lengths (ALIGNED), independent (FREE),
-// or straight at the neighbours (VECTOR, a corner).
+// AUTO: from the neighbours; ALIGNED: opposite, own lengths; FREE: independent;
+// VECTOR: straight at the neighbours (a corner).
 enum Handles { HANDLES_AUTO, HANDLES_ALIGNED, HANDLES_FREE, HANDLES_VECTOR, NUM_HANDLES };
 struct Knot {
 	Point p, in = {0, 0, 0}, out = {0, 0, 0};
@@ -83,7 +82,7 @@ inline void automaticHandles(std::vector<Knot> &v, bool closed)
 			v[i].in = mul(d, -1);
 		}
 }
-// de Casteljau subdivision preserves the curve exactly before a new point moves.
+// de Casteljau subdivision keeps the curve exactly.
 inline Knot split(Knot &a, Knot &b, float t = .5f)
 {
 	Point a1 = mix(a.p, add(a.p, a.out), t), b1 = mix(add(a.p, a.out), add(b.p, b.in), t),
@@ -91,7 +90,6 @@ inline Knot split(Knot &a, Knot &b, float t = .5f)
 	Point a2 = mix(a1, b1, t), b2 = mix(b1, c1, t), p = mix(a2, b2, t);
 	a.out = sub(a1, a.p);
 	b.in = sub(c1, b.p);
-	// The split keeps the curve only if the handles stay as they are now.
 	if (a.handles != HANDLES_FREE)
 		a.handles = HANDLES_ALIGNED;
 	if (b.handles != HANDLES_FREE)
@@ -107,10 +105,10 @@ inline Knot split(Knot &a, Knot &b, float t = .5f)
 struct Sample {
 	Point p, tangent, normal;
 	float distance = 0;
-	float tilt = 0;	// degrees, from the points around it
+	float tilt = 0;	// degrees
 };
-// The curve as closely spaced points with their distance along it; empty if
-// the knots aren't usable.
+// Densely spaced points with distance along the curve; empty if the knots
+// aren't usable.
 inline std::vector<Sample> densePoints(const std::vector<Knot> &knots, bool curved, bool closed, float spacing)
 {
 	std::vector<Sample> dense;
@@ -136,7 +134,7 @@ inline std::vector<Sample> densePoints(const std::vector<Knot> &knots, bool curv
 			Sample s;
 			s.p = curved ? bezier(a, b, t) : mix(a.p, b.p, t);
 			s.tangent = unit(curved ? tangent(a, b, t) : sub(b.p, a.p));
-			// Smoothstep, so a banked stretch eases in and out at its points.
+			// Smoothstep, so banking eases in and out at its points.
 			s.tilt = a.tilt + (b.tilt - a.tilt) * t * t * (3 - 2 * t);
 			if (!dense.empty())
 				total += length(sub(s.p, dense.back().p));
@@ -153,7 +151,7 @@ inline float curveLength(const std::vector<Knot> &knots, bool curved, bool close
 	std::vector<Sample> dense = densePoints(knots, curved, closed, .1f);
 	return dense.empty() ? 0 : dense.back().distance;
 }
-// Points every spacing metres from from to to, fractions of the length.
+// Points every spacing metres between fractions from and to.
 inline std::vector<Sample> sample(const std::vector<Knot> &knots, bool curved, bool closed, float spacing,
                                   size_t limit = 2000, float from = 0, float to = 1)
 {

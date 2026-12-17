@@ -127,7 +127,7 @@ sampScanDir(const char *dir, const char *ext, int maxDepth,
 #endif
 }
 
-// ./<path inside the game folder>, for paths found by scanning it.
+// ./<path inside the game folder>, for scanned paths.
 static void
 sampRelativeToGame(std::vector<std::string> &paths)
 {
@@ -255,7 +255,7 @@ DiscoverAndRegisterImages(void)
 	const char *scanRoots[] = { "SAMP", "samp", nullptr };
 	for(int si = 0; scanRoots[si]; si++){
 		char subdir[1024];
-		// Scan the game folder, but keep names relative to it like the rest.
+		// Scan the game folder, but keep names relative to it.
 		sampBuildPath(subdir, sizeof(subdir), GetGameDir(), scanRoots[si]);
 		std::vector<std::string> found;
 		sampScanDir(subdir, "img", 3, found);
@@ -319,7 +319,7 @@ loadIdeFiles(void)
 	const char *scanRoots[] = { "SAMP", "samp", nullptr };
 	for(int si = 0; scanRoots[si]; si++){
 		char subdir[1024];
-		// Scan the game folder, but keep names relative to it like the rest.
+		// Scan the game folder, but keep names relative to it.
 		sampBuildPath(subdir, sizeof(subdir), GetGameDir(), scanRoots[si]);
 		std::vector<std::string> found;
 		sampScanDir(subdir, "ide", 3, found);
@@ -364,7 +364,7 @@ loadColFiles(void)
 	const char *scanRoots[] = { "SAMP", "samp", "models", nullptr };
 	for(int si = 0; scanRoots[si]; si++){
 		char subdir[1024];
-		// Scan the game folder, but keep names relative to it like the rest.
+		// Scan the game folder, but keep names relative to it.
 		sampBuildPath(subdir, sizeof(subdir), GetGameDir(), scanRoots[si]);
 		std::vector<std::string> found;
 		sampScanDir(subdir, "col", 2, found);
@@ -383,9 +383,8 @@ loadColFiles(void)
 	}
 }
 
-// Collision packed in SA-MP's IMGs (SAMPCOL.img holds AllSAMPCOLs.col) is
-// read with the game's, before these models exist, so none of it sticks:
-// read it again now that they do.
+// Collision in SA-MP's IMGs (SAMPCOL.img: AllSAMPCOLs.col) loads with the
+// game's, before these models exist, so it's dropped: reload it now.
 static void
 loadImgCollisions(void)
 {
@@ -428,7 +427,7 @@ loadIplFiles(void)
 	const char *scanRoots[] = { "SAMP", "samp", nullptr };
 	for(int si = 0; scanRoots[si]; si++){
 		char subdir[1024];
-		// Scan the game folder, but keep names relative to it like the rest.
+		// Scan the game folder, but keep names relative to it.
 		sampBuildPath(subdir, sizeof(subdir), GetGameDir(), scanRoots[si]);
 		std::vector<std::string> found;
 		sampScanDir(subdir, "ipl", 2, found);
@@ -477,7 +476,6 @@ ExtendCategories(void)
 	if(sLoadedIdeFiles.empty())
 		return;
 
-	// SA-MP's own models get the SA-MP branch of the categories.
 	int assigned = 0;
 	for(int id = 0; id < NUMOBJECTDEFS; id++){
 		if(!GetObjectDef(id) || !isObjectFromSamp(id))

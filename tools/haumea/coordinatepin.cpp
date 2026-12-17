@@ -126,7 +126,7 @@ void snapObject(ObjectInst *inst, void *data)
 	float depth = dot(to, search.ray.dir);
 	if(depth < -radius || depth - radius > search.hitDepth + depth * .03f)
 		return;
-	// A small silhouette margin makes corners reachable from either side.
+	// A small margin makes corners reachable from either side.
 	float margin = std::max(.1f, depth * .03f);
 	rw::V3d perpendicular = sub(to, scale(search.ray.dir, depth));
 	if(dot(perpendicular, perpendicular) > (radius + margin) * (radius + margin))
@@ -235,8 +235,7 @@ void result(int count, const std::string &error)
 }
 } // namespace
 
-// Namaka's way to the pin (Tools > Coordinate pin): a new pin, with a ruler
-// to end when given; it becomes the active one and shows in the 3D view.
+// For Namaka: places a new pin (with a ruler to rulerEnd if given) and makes it active.
 void CoordinatePinPlace(const rw::V3d &position, const rw::V3d *rulerEnd)
 {
 	append(position, {0, 0, 1});
@@ -247,7 +246,7 @@ void CoordinatePinPlace(const rw::V3d &position, const rw::V3d *rulerEnd)
 	}
 }
 
-// Removes the active pin, or all of them; how many went.
+// Returns how many were removed.
 int CoordinatePinClear(bool all)
 {
 	cancel();
@@ -303,15 +302,14 @@ bool CoordinatePinScreen(ImVec2 *point, int handle, int index)
 		point->y -= 24 * GetUiScale();
 	return true;
 }
-// Panel layout helpers, defined in maptools.cpp.
+// maptools.cpp
 float MapToolsButtonWidth(int n);
 float MapToolsWidthBeforeButton(const char *label);
 bool MapToolsMainButton(const char *label, const ImVec2 &size = ImVec2(-FLT_MIN, 0.0f));
 
 namespace
 {
-// A row's name from a translated "Name:" caption: without the colon (ASCII
-// or full-width) and the spaces before it.
+// Strips the colon (ASCII or full-width) and preceding spaces from a translated "Name:".
 std::string rowName(const char *caption)
 {
 	std::string name = caption;
@@ -323,7 +321,6 @@ std::string rowName(const char *caption)
 		name.pop_back();
 	return name;
 }
-// A row of X, Y and Z checkboxes after the row's name in the left column.
 void axisCheckboxes(const char *caption, const char *const labels[3], bool values[3])
 {
 	char id[128];
@@ -375,7 +372,7 @@ void CoordinatePinPanel()
 		ImGui::PopStyleColor();
 	}
 
-	// Showing and snapping: the on/off options together, then the step.
+	// Toggles together, then the step.
 	ImGui::Spacing();
 	UiCheckbox(_("Show pins and guides"), &showPins);
 	UiCheckbox(_("Snap to surfaces"), &snapSurface);
@@ -450,7 +447,7 @@ void CoordinatePinPanel()
 			pin->endPin = 0;
 		rw::V3d d = sub(pin->end, pin->position);
 		ImGui::TextDisabled("dX %.3f   dY %.3f   dZ %.3f", d.x, d.y, d.z);
-		// Midpoint, then X, Y and Z to line the pin up with the endpoint.
+		// Midpoint, then X/Y/Z to align the pin with the endpoint.
 		char id[128];
 		std::string name = rowName(_("Align pin:"));
 		UiFieldLabel(name.c_str(), id, sizeof(id));
@@ -602,8 +599,8 @@ void CoordinatePinSnapTargets(int area, const rw::V3d &centre, std::vector<rw::V
 }
 void CoordinatePinOverlay(bool enabled)
 {
-	// Pins are document content now. Finish a drag/typed edit as one dirty
-	// change, independently of which panel is visible.
+	// Pins are document content: commit a drag or typed edit as one dirty change,
+	// whichever panel is visible.
 	EditorXML::Node state = WriteCoordinatePinXML();
 	state.attributes.erase("active");
 	std::string signature = EditorXML::Serialize(state);

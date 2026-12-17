@@ -17,7 +17,7 @@ enum PawnEditorAction {
 };
 void PawnEditorRequest(PawnEditorAction action);
 void PawnEditorDraw(void);
-// The ribbon's Code commands.
+// Ribbon Code commands.
 void PawnEditorFindReplace(void);
 int PawnEditorFormat(void);
 void PawnEditorSetFormat(int format);
@@ -29,11 +29,10 @@ void PawnEditorFlushDraft(void);
 bool PawnEditorHasUnsavedChanges(void);
 bool InPawnIdeMode(void);
 
-// UI automation checks the real editor document, not the generated map.
+// For UI automation: the real document, not the generated map.
 const std::string &PawnEditorText(void);
-// For Namaka: the text (generated from the map when nothing is loaded yet),
-// replacing it, regenerating it from the map, opening a script and saving it
-// (to path, or its own file). Errors are the editor's messages.
+// For Namaka: text (generated from the map if nothing loaded), replace,
+// regenerate, open and save (to path, or its own file). Errors are the editor's messages.
 const std::string &PawnEditorAgentText(void);
 void PawnEditorAgentSetText(const std::string &text);
 bool PawnEditorAgentRefresh(std::string *message);

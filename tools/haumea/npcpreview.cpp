@@ -9,43 +9,40 @@
 #include <vector>
 #include <map>
 
-// open.mp (Server/Components/NPCs/NPC/npc.cpp) moves an NPC towards its
-// target at moveSpeed / 100 units per millisecond and calls a point reached
-// once it is within the point's stop range. Path movement then heads for
-// the next point; node movement picks a random link of the point it reached,
-// avoiding the one it came from when there is a choice (Node/node.cpp).
+// open.mp (Server/Components/NPCs/NPC/npc.cpp) moves an NPC towards its target at
+// moveSpeed / 100 units per ms and counts a point reached within its stop range.
+// Paths then head for the next point; nodes pick a random link, avoiding the one
+// they came from when there's a choice (Node/node.cpp).
 
 namespace {
 
 enum { MOVE_WALK = 1, MOVE_JOG = 2, MOVE_SPRINT = 3 };
 const float SPEED_WALK = 0.1552086f, SPEED_JOG = 0.56444f, SPEED_SPRINT = 0.926784f;
-// Node positions are on the ground; a standing ped's position is about 1m up.
+// Node positions are on the ground; a standing ped is about 1 m up.
 const float NODE_HEIGHT = 1.0f;
 const float REPLAY_PAUSE = 1.5f;
 
 struct Preview
 {
-	// The NPC as it was, put back on stop.
+	// Restored on stop.
 	rw::V3d origPos;
 	rw::Quat origRot;
 	bool hadAnim;
 	AnimPlayback anim;
-	// Where the preview last put it, to notice the user moving it.
+	// To detect the user moving it.
 	rw::V3d appliedPos;
 	rw::Quat appliedRot;
 
 	bool byNodes;
 	int moveType;
 	float speed;	// units per second
-	// Path movement: the points as they were when the preview started.
+	// Path points as they were when the preview started.
 	std::vector<rw::V3d> points;
 	std::vector<float> stopRanges;
 	int pointIndex;
 	bool reversed;
-	// Node movement.
 	SAPaths::Node *node, *lastNode;
 	float nodeRadius;
-	// Current leg.
 	rw::V3d pos, target;
 	float stopRange;
 	bool finished;
@@ -87,8 +84,7 @@ nodePosition(SAPaths::Node *node)
 	return pos;
 }
 
-// open.mp's NPCNode::process: a random link, not back where it came from
-// when there is another way.
+// open.mp's NPCNode::process: a random link, not back where it came from when possible.
 SAPaths::Node*
 nextNode(Preview &p)
 {
@@ -104,7 +100,7 @@ nextNode(Preview &p)
 	return links[0];
 }
 
-// The move type and speed open.mp would use (NPC::move).
+// As open.mp's NPC::move picks them.
 void
 setMovement(Preview &p, int moveType, float moveSpeed)
 {
@@ -138,7 +134,6 @@ playMoveAnimation(ObjectInst *inst, int moveType)
 			return;
 }
 
-// Back to the start of the route.
 bool
 startRoute(ObjectInst *inst, Preview &p)
 {
@@ -172,7 +167,7 @@ startRoute(ObjectInst *inst, Preview &p)
 	return true;
 }
 
-// The next target, or false when the route has ended.
+// False when the route has ended.
 bool
 advance(Preview &p)
 {
@@ -219,8 +214,7 @@ NpcPreviewStart(ObjectInst *npc)
 	p.origPos = npc->m_translation;
 	p.origRot = npc->m_rotation;
 	p.hadAnim = GetInstanceAnimation(npc, &p.anim);
-	// As the map plays them: a recording (the .rec player shows those), else
-	// the nodes, else the path.
+	// Priority as in play: a recording (the .rec player shows those), else nodes, else path.
 	if(props->npcRecording[0])
 		return false;
 	setMovement(p, props->npcMoveType, props->npcMoveSpeed);
@@ -288,7 +282,7 @@ NpcPreviewUpdate(float timeStep)
 			continue;
 		}
 		if(!samePlace(inst, p.appliedPos, p.appliedRot)){
-			// The user moved or rotated it: keep their edit as its own place.
+			// The user moved or rotated it: keep that as its new place.
 			restore(inst, p, false);
 			it = gPreviews.erase(it);
 			continue;

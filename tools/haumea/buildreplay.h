@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
-// Build replay: the map's own elements appear one at a time, in the order
-// they were loaded (the .pwn's order, then anything added since), while the
-// camera circles the map. It only changes what the 3D view draws: the map,
-// its saving and its editing see every element as usual.
+// Build replay: the map's elements appear one at a time in load order (.pwn
+// order, then later additions) while the camera orbits. Affects drawing only;
+// saving and editing see every element.
 
 struct ObjectInst;
 
 void BuildReplayStart(void);
-void BuildReplayStop(void);	// shows everything and puts the camera back
+void BuildReplayStop(void);	// restores everything and the camera
 bool BuildReplayActive(void);
 
-// Once per frame after the camera's own input: the playhead and the orbit.
+// Per frame, after camera input.
 void BuildReplayUpdate(void);
-// For the renderer: an element the replay hasn't reached yet.
+// An element the replay hasn't reached yet.
 bool BuildReplayHides(const ObjectInst *inst);
-// The playback controls, inside the 3D view's overlay pill.
+// Inside the 3D view's overlay pill.
 void BuildReplayControls(void);

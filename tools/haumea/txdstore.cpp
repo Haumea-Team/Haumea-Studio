@@ -5,7 +5,7 @@
 
 static TxdDef txdlist[NUMTEXDICTS];
 static int numTxds;
-static int32 txdStoreOffset;	// RW plugin 
+static int32 txdStoreOffset;	// RW plugin
 static rw::TexDictionary *pushedTxd;
 static const char *txdLookupObjectName;
 static int txdLookupSlot = -1;
@@ -89,7 +89,7 @@ RemoveTxdSlot(int i)
 	return true;
 }
 
-// Drops a loaded TXD so the next LoadTxd reads its file again.
+// Next LoadTxd re-reads the file.
 void
 UnloadTxd(int i)
 {
@@ -367,8 +367,7 @@ LogMissingTexture(const char *name)
 		txd = *PLUGINOFFSET(rw::TexDictionary*, txd, txdStoreOffset);
 	}
 
-	// Once each: a map's material that names a texture its TXD doesn't have
-	// is looked up again every time its objects are made, hundreds of times.
+	// Report once: a missing texture is looked up again for every object that uses it.
 	static std::set<std::string> reported;
 	std::string key = std::string(name ? name : "") + '|' +
 		(txdLookupObjectName ? txdLookupObjectName : "") + '|' + chain;

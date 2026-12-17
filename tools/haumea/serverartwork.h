@@ -6,8 +6,8 @@
 #include <sstream>
 #include <algorithm>
 
-// A server's configured artwork directory, relative to its root unless absolute.
-// open.mp's config.json takes precedence over the legacy server.cfg.
+// Artwork directory, relative to the server root unless absolute; config.json
+// wins over legacy server.cfg.
 inline std::string
 ServerArtworkDirectory(const std::string &server)
 {
@@ -52,9 +52,8 @@ ServerArtworkDirectory(const std::string &server)
 	return absolute ? path : server + "/" + path;
 }
 
-// Whether the server sends custom models to players: 1 on, 0 off, -1 when
-// it has no config.json or server.cfg to say. open.mp: "artwork": { "enable" }
-// in config.json; SA-MP 0.3.DL: useartwork 1 in server.cfg.
+// Whether the server sends custom models: 1, 0, or -1 with no config. open.mp:
+// config.json "artwork": { "enable" }; SA-MP 0.3.DL: useartwork 1 in server.cfg.
 inline int
 ServerArtworkEnabled(const std::string &server)
 {
@@ -84,8 +83,7 @@ ServerArtworkEnabled(const std::string &server)
 	return 0;
 }
 
-// Turns artwork on in the server's config (config.json, else server.cfg),
-// changing only that setting. False with error when it can't.
+// Enables artwork in config.json (else server.cfg), touching only that setting.
 inline bool
 ServerEnableArtwork(const std::string &server, std::string *error)
 {

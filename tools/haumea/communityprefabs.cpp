@@ -46,7 +46,7 @@ baseUrl(void)
 	return url;
 }
 
-// A path in the index: folders and a name, nothing that leaves the folder.
+// Folders and a name only; nothing that escapes the folder.
 bool
 safeRelativePath(const std::string &p)
 {
@@ -58,7 +58,7 @@ safeRelativePath(const std::string &p)
 	for(unsigned char c : p)
 		if(!(isalnum(c) || c == '_' || c == '-' || c == ' ' || c == '.' || c == '/'))
 			return false;
-	// Every part a plain name: no empty part, none starting with a dot.
+	// No empty parts, none starting with a dot.
 	size_t start = 0;
 	while(start <= p.size()){
 		size_t end = p.find('/', start);
@@ -71,7 +71,7 @@ safeRelativePath(const std::string &p)
 	return true;
 }
 
-// The path in a URL: spaces and the like percent-encoded, slashes kept.
+// Percent-encoded, slashes kept.
 std::string
 urlPath(const std::string &p)
 {
@@ -89,7 +89,7 @@ urlPath(const std::string &p)
 	return out;
 }
 
-// Every file under dir (relative paths), for removing what the index dropped.
+// Relative paths, for removing what the index dropped.
 void
 listFiles(const std::string &dir, const std::string &rel, std::vector<std::string> &out, int depth)
 {
@@ -162,13 +162,12 @@ worker(std::string dir, std::string base)
 		if((int)keep.size() >= MAX_PREFABS)
 			break;
 		std::string file = item.text("file"), sum = item.text("sha256");
-		// Each file needs its checksum: without it, nothing says it's the one reviewed.
+		// A checksum is required: it's what ties the file to the reviewed one.
 		if(!safeRelativePath(file) || sum.size() != 64){
 			skipped++;
 			continue;
 		}
 		std::string target = dir + "/files/" + file, data;
-		// Already here and the same: nothing to fetch.
 		std::string have;
 		if(Sha256File(target, &have) && have == sum){
 			keep.insert(file);
@@ -190,7 +189,7 @@ worker(std::string dir, std::string base)
 			skipped++;
 		}
 	}
-	// What the index no longer lists goes (a prefab taken down after review).
+	// Remove what the index no longer lists (taken down after review).
 	std::vector<std::string> present;
 	listFiles(dir + "/files", "", present, 0);
 	for(const std::string &rel : present)
@@ -304,8 +303,7 @@ CommunityPrefabSubmitUrl(const std::string &name, const std::string &text)
 {
 	std::string body = "**Name:** " + name + "\n**Where it fits (street, park, interior...):** \n"
 		"**Tags:** \n\n";
-	// A small one goes in the page; a big one is pasted from the clipboard
-	// (addresses past about 8 KB are refused).
+	// Small ones go in the page; big ones are pasted from the clipboard (URLs over ~8 KB are refused).
 	std::string inPage = body + "```\n" + text + "```\n";
 	if(urlEncode(inPage).size() < 6000)
 		body = inPage;
@@ -322,7 +320,7 @@ CommunityPrefabShare(const std::string &path, const std::string &name, std::stri
 		*error = "could not read the prefab";
 		return false;
 	}
-	// A workspace's custom models (negative ids) aren't in anyone else's game.
+	// Workspace custom models (negative ids) aren't in anyone else's game.
 	size_t at = 0;
 	while(at < text.size()){
 		size_t end = text.find('\n', at);

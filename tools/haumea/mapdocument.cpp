@@ -67,8 +67,8 @@ IsInstInIplMapDocument(const ObjectInst *inst)
 {
 	if(inst == nil || inst->m_file == nil || inst->m_file->name == nil)
 		return false;
-	// Runtime-opened external IPLs remain visible after leaving document mode,
-	// but never silently join whole-world editing or game operations.
+	// Runtime-opened external IPLs stay visible outside document mode but never
+	// join whole-world editing or game operations.
 	if(!IsIplMapDocumentOpen())
 		return !IsExternalIplMapLogicalPath(inst->m_file->name);
 	if(inst->m_imageIndex < 0)

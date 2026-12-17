@@ -20,10 +20,9 @@
 #include <dirent.h>
 #endif
 
-// The game's interiors, from the entry/exit markers in its text IPLs
-// ("enex"). A marker inside an interior (its area is not 0) has the point
-// where the game puts a player who comes in through that door; its name is a
-// GXT key for the place's name.
+// Interiors from the text IPLs' "enex" markers. A marker inside an interior
+// (area not 0) holds where the game puts a player entering by that door; its
+// name is a GXT key.
 //
 // enex: x1, y1, z1, angle, sizex, sizey, sizez, x2, y2, z2, exitangle,
 //       area, flags, "name", sky, numpeds, timeon, timeoff
@@ -31,7 +30,7 @@
 struct GameInterior {
 	int id;
 	std::string key;	// GXT key from the IPL
-	std::string name;	// its American text, or the key
+	std::string name;	// American text, or the key
 	rw::V3d pos;	// where a player coming in stands
 	float angle;
 };
@@ -80,7 +79,7 @@ findIpls(const std::string &dir, int depth, std::vector<std::string> &out)
 	}
 }
 
-// ---- GXT (SA: version 4, 8-bit text, keys hashed with CRC32) --------------
+// ---- GXT (SA: version 4, 8-bit text, CRC32-hashed keys) ----
 
 static uint32
 gxtKeyHash(const char *key)
@@ -100,7 +99,6 @@ readU32(const std::vector<uint8> &d, size_t at)
 	return at + 4 <= d.size() ? d[at] | d[at+1] << 8 | d[at+2] << 16 | (uint32)d[at+3] << 24 : 0;
 }
 
-// The MAIN table of an SA .gxt, hash -> text.
 static std::unordered_map<uint32, std::string>
 loadGxtMain(const std::string &path)
 {
@@ -138,7 +136,7 @@ loadGxtMain(const std::string &path)
 	return texts;
 }
 
-// ---- loading --------------------------------------------------------------
+// ---- loading ----
 
 static std::vector<std::string>
 splitFields(const std::string &line)
@@ -233,7 +231,6 @@ matches(const GameInterior &in, const char *filter)
 static void
 goToInterior(const GameInterior &in)
 {
-	// Behind and above the spawn point, looking at it.
 	float a = in.angle * 3.14159265f / 180.0f;
 	rw::V3d forward = { -sinf(a), cosf(a), 0.0f };
 	TheCamera.m_target = in.pos;
@@ -288,7 +285,6 @@ GameInteriorPawn(int index)
 	return index >= 0 && index < (int)gInteriors.size() ? interiorPawn(gInteriors[index]) : std::string();
 }
 
-// Find a GTA interior by name, key or ID and go there; copy where it is as Pawn.
 void
 InteriorsWindow(bool *open)
 {
@@ -303,7 +299,6 @@ InteriorsWindow(bool *open)
 	if(!gInteriorsLoaded)
 		loadInteriors();
 
-	// The toolbar: the search filling the row, reload at its end.
 	static char filter[64];
 	const ImGuiStyle &style = ImGui::GetStyle();
 	float h = ImGui::GetFrameHeight();
@@ -322,8 +317,6 @@ InteriorsWindow(bool *open)
 		return;
 	}
 
-	// The list: a row each, the interior's ID, its name and GXT key; a click
-	// goes there, the copy button shows on the row under the mouse.
 	ImGui::BeginChild("##interiors", UiFillRest(UiListMinHeight()));
 	float idWidth = ImGui::CalcTextSize("000").x + style.ItemSpacing.x;
 	int shown = 0;
@@ -335,7 +328,7 @@ InteriorsWindow(bool *open)
 		ImGui::PushID((int)i);
 		ImVec2 rowAt = ImGui::GetCursorPos();
 		float rowW = ImGui::GetContentRegionAvail().x;
-		// The ID is the row's label, so UI scripts find a row by it.
+		// The ID is the row label, so UI scripts find rows by it.
 		char id[24];
 		snprintf(id, sizeof(id), "%d##interior", in.id);
 		bool here = params.numAreas && currentArea == in.id &&
@@ -351,7 +344,7 @@ InteriorsWindow(bool *open)
 				goToInterior(in);
 			ImGui::EndPopup();
 		}
-		// The name, and its key: many places share a name ("House").
+		// Show the key too: many places share a name ("House").
 		ImGui::SetCursorPos(ImVec2(rowAt.x + idWidth, rowAt.y));
 		ImGui::AlignTextToFramePadding();
 		float right = rowAt.x + rowW - h - style.ItemSpacing.x;

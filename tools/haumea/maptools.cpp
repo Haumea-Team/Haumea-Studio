@@ -17,9 +17,8 @@
 #include <unordered_set>
 #include <vector>
 
-// Transform tools for the selection. Everything goes through the editor's
-// transform targets (CaptureObjectTransformTargets and friends), so linked
-// LODs follow their objects, and each action is one undo group.
+// Selection transform tools. All go through the editor's transform targets
+// (CaptureObjectTransformTargets etc.) so linked LODs follow; one undo group each.
 
 enum { MAX_TOOL_OBJECTS = 2000 };
 
@@ -35,8 +34,7 @@ setComp(rw::V3d &v, int axis, float value)
 	(axis == 0 ? v.x : axis == 1 ? v.y : v.z) = value;
 }
 
-// The selection in the order it was picked (the list keeps the newest
-// first), without LODs whose building is selected too.
+// Pick order (the list keeps newest first), without LODs whose building is selected.
 static std::vector<ObjectInst*>
 selectedObjects(void)
 {
@@ -56,7 +54,7 @@ selectedObjects(void)
 	return objs;
 }
 
-// World axes of a stored (conjugated) rotation: right, up, at = local x, y, z.
+// Stored rotations are conjugated: right, up, at = local x, y, z.
 static rw::Matrix
 basisOf(const rw::Quat &stored)
 {
@@ -84,7 +82,7 @@ modelBox(int model, rw::V3d *mn, rw::V3d *mx)
 	}
 }
 
-// The world-space box around an object's collision box at pos/rot.
+// World box around the collision box at pos/rot.
 static void
 worldBox(int model, const rw::V3d &pos, const rw::Quat &rot, rw::V3d *outMin, rw::V3d *outMax)
 {
@@ -107,7 +105,6 @@ instBox(ObjectInst *inst, rw::V3d *mn, rw::V3d *mx)
 	worldBox(inst->m_objectId, inst->m_translation, inst->m_rotation, mn, mx);
 }
 
-// The centre of the box around every object's box.
 static rw::V3d
 groupCentre(const std::vector<ObjectInst*> &objs)
 {
@@ -127,7 +124,7 @@ groupCentre(const std::vector<ObjectInst*> &objs)
 
 rw::V3d MapToolsSelectionCentre() { return groupCentre(selectedObjects()); }
 
-// A world rotation of degrees around X, then Y, then Z.
+// Degrees around X, then Y, then Z.
 static rw::Quat
 worldRotation(const rw::V3d &degrees)
 {
@@ -138,8 +135,7 @@ worldRotation(const rw::V3d &degrees)
 	return rw::normalize(rw::mult(qz, rw::mult(qy, qx)));
 }
 
-// An object turned by the world rotation w around pivot. Stored rotations
-// are conjugated, so the stored delta is conj(w).
+// Stored rotations are conjugated, so the stored delta is conj(w).
 static void
 turnAround(const rw::V3d &pivot, const rw::Quat &w, rw::V3d *pos, rw::Quat *rot)
 {
@@ -147,7 +143,7 @@ turnAround(const rw::V3d &pivot, const rw::Quat &w, rw::V3d *pos, rw::Quat *rot)
 	*rot = rw::normalize(rw::mult(*rot, rw::conj(w)));
 }
 
-// Puts one object (and its LOD) at pos/rot; recorded in the open undo group.
+// Also moves its LOD; recorded in the open undo group.
 static bool
 placeObject(ObjectInst *inst, const rw::V3d &pos, const rw::Quat &rot)
 {
@@ -195,8 +191,8 @@ int MapToolsCenterParent(std::string *error)
 	rw::V3d centre=groupCentre(family);
 	UndoBeginGroup();
 	placeObject(parent,centre,parent->m_rotation);
-	// Children have not moved: recompute the direct children's offsets before
-	// UpdateObjectAttachments runs, preserving the whole descendant tree in world space.
+	// Children haven't moved yet: rebase direct children before
+	// UpdateObjectAttachments so the whole tree keeps its world placement.
 	for(auto *child:direct) RebaseObjectAttachment(child);
 	UndoEndGroup();
 	return (int)family.size();
@@ -211,10 +207,10 @@ reselect(const std::vector<ObjectInst*> &objs)
 			objs[i]->Select();
 }
 
-// ---- array ----------------------------------------------------------------
+// ---- array ----
 
-// Copies made, not counting the selection: count, or a grid of rows lines
-// of count + 1 less the selection itself.
+// Copies made, excluding the selection: count, or a grid of rows lines of
+// count + 1 minus the selection.
 static int
 arrayCopies(const MapArrayParams &params)
 {
@@ -290,7 +286,6 @@ MapToolsArray(const MapArrayParams &params, std::string *error)
 	int made = 0;
 	UndoBeginGroup();
 	for(int k = 1; k <= arrayCopies(params); k++){
-		// A copy of the originals in place, then moved to copy k.
 		reselect(originals);
 		if(DuplicateSelected() <= 0)
 			break;
@@ -311,7 +306,7 @@ MapToolsArray(const MapArrayParams &params, std::string *error)
 	return made > 0 ? made : -1;
 }
 
-// ---- duplicate offset -----------------------------------------------------
+// ---- duplicate offset ----
 
 static MapCloneOffset gCloneOffset;
 
@@ -329,7 +324,7 @@ MapToolsDuplicate(std::string *error)
 	std::vector<ObjectInst*> copies = selectedObjects();
 	const MapCloneOffset &o = gCloneOffset;
 	if(made > 0 && o.enabled && !copies.empty()){
-		// One sample for the whole duplicate, so a group stays together.
+		// One sample per duplicate, so a group stays together.
 		static std::mt19937 random(std::random_device{}());
 		float v[6];
 		for(int i = 0; i < 6; i++){
@@ -341,7 +336,7 @@ MapToolsDuplicate(std::string *error)
 		rw::V3d move = { v[0], v[1], v[2] };
 		rw::Quat turn = worldRotation({ v[3], v[4], v[5] });
 		if(o.local){
-			// The first object's axes: its world rotation is its stored one conjugated.
+			// The first object's axes (world rotation = stored one conjugated).
 			rw::Quat axes = rw::conj(copies[0]->m_rotation);
 			move = rw::rotate(move, axes);
 			turn = rw::normalize(rw::mult(axes, rw::mult(turn, rw::conj(axes))));
@@ -361,11 +356,9 @@ MapToolsDuplicate(std::string *error)
 	return made > 0 ? made : -1;
 }
 
-// ---- panel layout ---------------------------------------------------------
-// Shared with the Tools panel's other sections (coordinatepin.cpp,
-// layoutpaths.cpp) and the node panels (nodes_ui.cpp, sapaths.cpp).
+// ---- panel layout ----
+// Shared with coordinatepin.cpp, layoutpaths.cpp, nodes_ui.cpp and sapaths.cpp.
 
-// The width of each of n buttons sharing the rest of the row.
 float
 MapToolsButtonWidth(int n)
 {
@@ -373,8 +366,7 @@ MapToolsButtonWidth(int n)
 	return floorf((ImGui::GetContentRegionAvail().x - spacing * (n - 1)) / n);
 }
 
-// The item width (negative: from the right edge) that leaves room for a
-// button with this label at the end of the field's row.
+// Item width (negative: from the right) leaving room for a button with this label.
 float
 MapToolsWidthBeforeButton(const char *label)
 {
@@ -382,8 +374,7 @@ MapToolsWidthBeforeButton(const char *label)
 	return -(ImGui::CalcTextSize(label, nil, true).x + style.FramePadding.x * 2.0f + style.ItemSpacing.x);
 }
 
-// A section's one main action: solid accent, white text, size as given
-// (full width by default).
+// Solid accent, white text; full width by default.
 bool
 MapToolsMainButton(const char *label, const ImVec2 &size = ImVec2(-FLT_MIN, 0.0f))
 {
@@ -430,11 +421,10 @@ cloneOffsetSection(void)
 	}
 }
 
-// ---- mirror ---------------------------------------------------------------
+// ---- mirror ----
 
-// Which of a model's sideways axes it is symmetric across: 0 for local X
-// (left and right alike), 1 for local Y. Taken from where its collision
-// mesh's area lies: a ramp rising along Y has it off the middle along Y.
+// Sideways axis the model is symmetric across: 0 local X, 1 local Y. Judged by
+// where its collision mesh's area lies (a ramp rising along Y is off-centre in Y).
 static int
 modelSymmetryAxis(int model)
 {
@@ -476,9 +466,8 @@ modelSymmetryAxis(int model)
 	return offY < offX - 0.02f ? 1 : 0;
 }
 
-// Objects can't be mirrored, only turned. A turned object can match the
-// mirror image in all but one sideways axis, so it reverses the one its
-// model is symmetric across: a ramp or stair then rises the mirrored way.
+// Objects can't be mirrored, only rotated. A rotation can match the mirror image
+// in all but one axis, so reverse the one the model is symmetric across.
 static rw::Quat
 mirroredRotation(const rw::Quat &stored, int axis, int symmetryAxis)
 {
@@ -547,7 +536,7 @@ MapToolsMirror(int axis, const float *at, bool keepOriginal, std::string *error)
 	UndoBeginGroup();
 	std::vector<ObjectInst*> originals = objs;
 	if(keepOriginal){
-		// A copy in place, mirrored; the originals stay selected with it.
+		// Mirrored copy in place; the originals stay selected with it.
 		reselect(objs);
 		if(DuplicateSelected() <= 0){
 			UndoEndGroup();
@@ -567,12 +556,12 @@ MapToolsMirror(int axis, const float *at, bool keepOriginal, std::string *error)
 	if(keepOriginal){
 		originals.insert(originals.end(), objs.begin(), objs.end());
 		reselect(originals);
-		return (int)objs.size();	// copies made, also those on the mirror itself
+		return (int)objs.size();	// includes copies on the mirror itself
 	}
 	return changed;
 }
 
-// ---- align and distribute ---------------------------------------------------
+// ---- align and distribute ----
 
 int
 MapToolsAlign(int axis, int mode, std::string *error)
@@ -710,7 +699,7 @@ MapToolsSnapRotations(float step, std::string *error)
 	return changed;
 }
 
-// ---- drop and copy -------------------------------------------------------
+// ---- drop and copy ----
 
 int
 MapToolsDropToGround(std::string *error)
@@ -721,7 +710,7 @@ MapToolsDropToGround(std::string *error)
 	return SnapSelectedToGround(false);
 }
 
-// Degrees for printing: float noise (44.999996, -0.0) rounded away.
+// Rounds away float noise (44.999996, -0.0).
 static rw::V3d
 cleanDegrees(const rw::V3d &d)
 {
@@ -748,8 +737,8 @@ MapToolsRelativeOffsetsPawn(bool attach, std::string *error)
 	std::string code;
 	char line[512];
 	if(attach){
-		// AttachObjectToObject: the offset and rotation in the parent's frame
-		// (rotation synced), as the editor's own attachments work it out.
+		// AttachObjectToObject: offset and rotation in the parent's frame (rotation
+		// synced), matching the editor's attachments.
 		rw::Matrix parent = basisOf(ref->m_rotation);
 		snprintf(line, sizeof(line), "// Attached to %s (model %d)\n"
 			"new parent = CreateObject(%d, %.6f, %.6f, %.6f, %.6f, %.6f, %.6f);\n",
@@ -777,7 +766,7 @@ MapToolsRelativeOffsetsPawn(bool attach, std::string *error)
 		}
 		return code;
 	}
-	// World-axis offsets from the first object, rotations as they are.
+	// World-axis offsets from the first object; rotations unchanged.
 	snprintf(line, sizeof(line), "// Around %s (model %d), which is at %.6f, %.6f, %.6f\n"
 		"stock CreateRelativeObjects(Float:x, Float:y, Float:z)\n{\n",
 		modelName(ref->m_objectId), ref->m_objectId, rp.x, rp.y, rp.z);
@@ -796,7 +785,7 @@ MapToolsRelativeOffsetsPawn(bool attach, std::string *error)
 	return code;
 }
 
-// ---- along a line -------------------------------------------------------------
+// ---- along a line ----
 
 float
 MapToolsModelLength(int model, bool *alongX)
@@ -866,7 +855,7 @@ MapToolsLayAlong(const std::vector<rw::V3d> &points, int model, float spacing,
 			N_("the spacing must be above 0");
 		return -1;
 	}
-	// Placed like the Place tool would, then the previous spawn model back.
+	// Placed like the Place tool, then restore the previous spawn model.
 	int oldModel = GetSpawnObjectId(), oldKind = GetSpawnElementKind();
 	SetSpawnObjectId(model);
 	ClearSelection();
@@ -887,7 +876,7 @@ MapToolsLayAlong(const std::vector<rw::V3d> &points, int model, float spacing,
 	return (int)positions.size();
 }
 
-// ---- UI ----------------------------------------------------------------------
+// ---- UI ----
 
 static bool gPicking;
 static std::vector<rw::V3d> gPickedLine, gLinePoints;
@@ -918,7 +907,7 @@ ResetMapToolsLine()
 	gLinePanelFrame = gPanelFrame = -100;
 }
 
-// The cursor indicator and the actual click share the same surface query.
+// Cursor indicator and click share the same surface query.
 static rw::V3d
 linePickPosition()
 {
@@ -1144,8 +1133,7 @@ mirrorSection(const std::vector<ObjectInst*> &objs)
 	float where;
 	if(preview && !objs.empty() &&
 	   MapToolsMirrorPreview(axis, plane, positions, rotations, &where, nil)){
-		// The mirror: a line across the selection at its height, then a box
-		// where each object goes.
+		// Mirror preview: a line across the selection at its height, and a box per target.
 		rw::V3d mn = objs[0]->m_translation, mx = mn;
 		for(ObjectInst *inst : objs)
 			for(int c = 0; c < 3; c++){
@@ -1172,7 +1160,6 @@ alignSection(const std::vector<ObjectInst*> &objs)
 	static int axis = 2;
 	static float step = 90.0f;
 	UiCombo(_("Axis##align"), &axis, axisNames, IM_ARRAYSIZE(axisNames));
-	// Min, Centre, Max and Distribute share one row.
 	float quarter = MapToolsButtonWidth(4);
 	ImGui::BeginDisabled(objs.size() < 2);
 	static const char *modes[] = { N_("Min"), N_("Centre"), N_("Max") };
@@ -1365,8 +1352,7 @@ MapToolsHeader(const char *name, int flags)
 	return open;
 }
 
-// The Tools panel's sections of one of its tabs: 0 placing (the coordinate
-// pin, the pivot), 1 arranging what is selected, 2 making more of it.
+// tab: 0 placing (pin, pivot), 1 arranging the selection, 2 duplicating it.
 void
 MapToolsTab(int tab)
 {
@@ -1385,7 +1371,6 @@ MapToolsTab(int tab)
 			UiCombo(L("Pivot mode"), &gGizmoPivot, pivots, 4);
 			if(gGizmoPivot == GIZMO_PIVOT_CUSTOM){
 				UiDragFloat3(L("Pivot position"), &gGizmoCustomPivot.x, .1f, -100000.f, 100000.f, "%.3f");
-				// Where to put the point: three equal buttons on one row.
 				float third = MapToolsButtonWidth(3);
 				if(ImGui::Button(L("Selection centre"), ImVec2(third, 0)))
 					gGizmoCustomPivot = MapToolsSelectionCentre();
@@ -1443,7 +1428,7 @@ MapToolsTab(int tab)
 		gPicking = false;	// no picking behind a closed section
 }
 
-// Which tab holds a section MapToolsOpenSection asked for: -1 none asked.
+// -1 when none was asked for.
 int
 MapToolsRequestedTab(void)
 {

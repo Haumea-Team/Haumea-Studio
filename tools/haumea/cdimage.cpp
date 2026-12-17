@@ -391,8 +391,8 @@ AddCdImage(const char *path)
 		stockPath[sizeof(stockPath)-1] = '\0';
 		GamePath(stockPath, stockPath, sizeof(stockPath));
 
-		// Mod Loader IMG files are overlays: entries present in the mod archive
-		// override stock entries, but missing stock TXDs/DFFs must remain visible.
+		// Mod Loader IMGs overlay the stock one: their entries win, but stock
+		// TXDs/DFFs they lack must stay visible.
 		FILE *stock = fopen(stockPath, "rb");
 		if(stock){
 			fclose(stock);
@@ -521,9 +521,8 @@ ReadDirEntryData(CdImage *cdimg, DirEntry *de, int *size, const char **outLooseO
 	if(outLooseOverridePath)
 		*outLooseOverridePath = nil;
 
-	// When the directory entry already resolved to a loose override during
-	// modloader scanning, prefer that exact physical file over reconstructing
-	// the lookup key again here.
+	// Prefer a loose override already resolved during modloader scanning over
+	// rebuilding the lookup key.
 	if(de->file && de->file->sourcePath){
 		uint8 *overrideBuffer = ReadLooseOverrideBuffer(de->file->sourcePath, size);
 		if(overrideBuffer){
@@ -992,8 +991,6 @@ WriteFileToImage(int i, uint8 *data, int size)
 	hotReloadTrace("WriteFileToImage: wrote %d/%d bytes for %s at sector %d in %s (source %s)\n",
 		(int)written, size, de->name, de->position, cdimg->logicalName, cdimg->sourcePath);
 
-	// Also update the in-memory cached file handle
-	// (re-read will pick up new data)
 	return true;
 }
 

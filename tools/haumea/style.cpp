@@ -12,16 +12,13 @@
 #include <cstdio>
 
 ImFont *gCodeFont;
-ImFont *gIconFont;	// Lucide: the ribbon's outline icons
+ImFont *gIconFont;	// Lucide: ribbon outline icons
 ImFont *gTerminalFont;
-ImFont *gTitleFont;	// large Inter for the splash screen title
-ImFont *gBoldFont;	// Manrope SemiBold at the UI size: tabs, section titles, the selected row
+ImFont *gTitleFont;	// large Inter, splash title
+ImFont *gBoldFont;	// Manrope SemiBold: tabs, section titles, selected row
 
-// Accent colors — used for highlights, active elements and selection.
 static int gUiTheme = UI_THEME_DARK;
-static ImVec4 gAccentFill;	// a filled button or tool that is on, under white text
-// Graphite and blue, like a creative suite: the colour stays on what is
-// active or selected, everything else is neutral grey.
+static ImVec4 gAccentFill;	// filled button/tool that is on, under white text
 static const ImVec4 kDarkAccent       = ImVec4(0.424f, 0.498f, 0.859f, 1.00f);	// #6C7FDB
 static const ImVec4 kDarkAccentHover  = ImVec4(0.451f, 0.522f, 0.867f, 1.00f);	// #7385DD
 static const ImVec4 kDarkAccentActive = ImVec4(0.369f, 0.439f, 0.788f, 1.00f);	// #5E70C9
@@ -29,9 +26,8 @@ static const ImVec4 kLightAccent       = ImVec4(0.078f, 0.451f, 0.902f, 1.00f);	
 static const ImVec4 kLightAccentHover  = ImVec4(0.051f, 0.400f, 0.816f, 1.00f);
 static const ImVec4 kLightAccentActive = ImVec4(0.035f, 0.353f, 0.729f, 1.00f);
 
-// More themes, each from seven colours (0xRRGGBB): the window, panels,
-// controls, borders, text, secondary text and the accent. Dark and Light
-// use Haumea's own palettes.
+// Extra themes from seven 0xRRGGBB colours: window, panels, controls, borders,
+// text, secondary text, accent. Dark and Light have their own palettes.
 struct UiPalette
 {
 	const char *name;
@@ -140,7 +136,6 @@ UiThemePreviewBackground(void)
 	return gUiTheme == UI_THEME_LIGHT ? rw::RGBA{ 240, 240, 240, 255 } : rw::RGBA{ 35, 35, 35, 255 };
 }
 
-// A palette's colours over the whole style, after SetupStyle's own.
 static void
 applyPalette(ImVec4 *c, const UiPalette &p)
 {
@@ -225,9 +220,8 @@ UiSemanticColor(int color)
 	return ImGui::GetStyleColorVec4(ImGuiCol_Text);
 }
 
-// A section of a panel, folding: its title in small capitals in the label
-// grey, flat, with a faint wash on hover; no bar of colour. Takes what
-// ImGui::CollapsingHeader takes. The ID stays the label's own.
+// Collapsing section: small-caps grey title, flat, hover wash. Same args and ID as
+// ImGui::CollapsingHeader.
 bool
 UiSection(const char *label, ImGuiTreeNodeFlags flags)
 {
@@ -251,8 +245,7 @@ UiSection(const char *label, ImGuiTreeNodeFlags flags)
 	return open;
 }
 
-// A group's title that doesn't fold: small capitals in the label grey, with
-// room above it (in place of ImGui::SeparatorText).
+// Non-folding group title, in place of ImGui::SeparatorText.
 void
 UiHeading(const char *label)
 {
@@ -268,12 +261,9 @@ UiHeading(const char *label)
 	ImGui::PopStyleColor();
 }
 
-// A field's name in a properties panel's left column, the field filling the
-// rest of the row; above the field when the panel is too narrow for both or
-// the name too long for its column; just before it when the field follows
-// something on the same line. A width set for the field is kept. Writes
-// the ID the field takes: "###" and its English name, so it stays the
-// same ID (and UI scripts find it by name) whatever the language.
+// Field name in the left column, field filling the row; stacked above when too
+// narrow or the name too long. Keeps a set width. Writes the ID as "###" + the
+// English name, so it is language-independent (UI scripts find it by name).
 void
 UiFieldLabel(const char *label, char *id, size_t size)
 {
@@ -307,8 +297,6 @@ UiFieldLabel(const char *label, char *id, size_t size)
 	ImGui::SetNextItemWidth(widthSet ? width : -FLT_MIN);
 }
 
-// The on/off switch: a pill, the accent and a knob at the right when on, the
-// field grey with a ringed knob at the left when off.
 static void
 drawTogglePill(ImDrawList *dl, ImVec2 at, float width, float height, bool on)
 {
@@ -324,10 +312,8 @@ drawTogglePill(ImDrawList *dl, ImVec2 at, float width, float height, bool on)
 	}
 }
 
-// An option that is on or off, as a properties panel shows one: on its own
-// line, a row with its name on the left and a switch at the right end, the
-// whole row clickable; after something on the same line, the switch and its
-// name; with no name, the switch alone. In place of ImGui::Checkbox.
+// Replaces ImGui::Checkbox: a full-width clickable row with a switch at the
+// right; after SameLine, switch and name; with no name, the switch alone.
 bool
 UiCheckbox(const char *label, bool *value)
 {
@@ -343,7 +329,7 @@ UiCheckbox(const char *label, bool *value)
 	if(!named) size = ImVec2(pillW, h);
 	else if(inRow) size = ImVec2(pillW + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label, end).x, h);
 	else{
-		// The row's width, or SetNextItemWidth's, so a button can end the row.
+		// Row width (or SetNextItemWidth's), so a button can end the row.
 		float w = ImGui::GetContentRegionAvail().x;
 		if(g.NextItemData.HasFlags & ImGuiNextItemDataFlags_HasWidth)
 			w = g.NextItemData.Width > 0.0f ? g.NextItemData.Width : w + g.NextItemData.Width;
@@ -371,9 +357,7 @@ UiCheckbox(const char *label, bool *value)
 	return pressed;
 }
 
-// A segmented switch: the choices in one well of the field grey, the current
-// one raised on the panel's grey with the full text, the others dim. fill:
-// share the row's width; otherwise each as wide as its name.
+// Segmented switch. fill: share the row width; else each as wide as its name.
 bool
 UiSegmented(const char *id, const char *const *labels, int count, int *current, bool fill)
 {
@@ -418,8 +402,7 @@ UiSegmented(const char *id, const char *const *labels, int count, int *current, 
 	return changed;
 }
 
-// A window's main action, along its foot: full width, the accent fill and
-// white text. Pushed to the bottom of the window when there is room.
+// Full-width accent button at the window's foot (pushed to the bottom if room).
 bool
 UiFooterButton(const char *label, bool enabled)
 {
@@ -440,9 +423,7 @@ UiFooterButton(const char *label, bool enabled)
 	return pressed && enabled;
 }
 
-// A read-only detail as a properties-panel row: its name in grey on the
-// left, its value as plain text, and a copy button that shows on the row
-// under the mouse. True when the value was copied.
+// Read-only row with a copy button on hover. True when copied.
 bool
 UiInfoRow(const char *label, const char *value, const char *tooltip)
 {
@@ -496,12 +477,9 @@ SetupStyle(void)
 	ImVec4 accent = light ? kLightAccent : kDarkAccent;
 	ImVec4 accentHover = light ? kLightAccentHover : kDarkAccentHover;
 	ImVec4 accentActive = light ? kLightAccentActive : kDarkAccentActive;
-	gAccentFill = light ? accentActive : accent;	// the main buttons
+	gAccentFill = light ? accentActive : accent;
 
-	// ---- Geometry: soft, roomy and flat. Surfaces are told apart by tone,
-	// not by outlines; controls are rounded and a little taller. ----
-	// ---- Geometry: soft, roomy and flat. Surfaces are told apart by tone,
-	// not by outlines; controls are rounded and a little taller. ----
+	// ---- Geometry: flat, rounded; surfaces differ by tone, not outlines ----
 	style.WindowRounding    = 8.0f;
 	style.ChildRounding     = 8.0f;
 	style.FrameRounding     = 5.0f;
@@ -529,31 +507,23 @@ SetupStyle(void)
 #endif
 
 	style.WindowTitleAlign  = ImVec2(0.0f, 0.5f);
-	// No collapse arrow at the start of title bars and tab strips.
 	style.WindowMenuButtonPosition = ImGuiDir_None;
 
 #ifdef IMGUI_HAS_DOCK
-	// Panels dock by dragging their title bar onto the edges of the
-	// screen or onto another panel. Needs the docking ImGui that the
-	// librw submodule (Haumea-Team/librw) ships.
+	// Needs the docking ImGui from the librw submodule (Haumea-Team/librw).
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 #endif
 	style.SeparatorTextAlign = ImVec2(0.0f, 0.5f);
 	style.SeparatorTextPadding = ImVec2(0.0f, 4.0f);
 	style.SeparatorTextBorderSize = 1.0f;
 
-	// ---- Colors ----
 	ImVec4 *c = style.Colors;
-	// Every grey below is one of these: the app's frame (menus, bars),
-	// panels, input wells, raised controls, lines and text.
 	auto rgb = [](int hex) { return ImVec4(((hex >> 16) & 255)/255.0f, ((hex >> 8) & 255)/255.0f, (hex & 255)/255.0f, 1.0f); };
-	// Dark: neutral near-black, a properties-panel editor's: the ground and
-	// the gaps between panels black, panels and bars one step up, fields
-	// and buttons another. Neutral on purpose: a cool cast would tint every
-	// colour judged against it. Light: soft cool greys.
+	// Dark is neutral on purpose: a cool cast would tint every colour judged
+	// against it. Light: soft cool greys.
 	ImVec4 chrome  = light ? rgb(0xE6E8EE) : rgb(0x0A0A0B);	// menus, the ground
-	ImVec4 bar     = light ? rgb(0xEDEFF4) : rgb(0x121213);	// tab strips, side bars, the ribbon
-	ImVec4 panel   = light ? rgb(0xF3F4F7) : rgb(0x121213);	// panels
+	ImVec4 bar     = light ? rgb(0xEDEFF4) : rgb(0x121213);	// tab strips, side bars, ribbon
+	ImVec4 panel   = light ? rgb(0xF3F4F7) : rgb(0x121213);
 	ImVec4 well    = light ? rgb(0xFFFFFF) : rgb(0x191A1C);	// fields
 	ImVec4 raised  = light ? rgb(0xE2E5EC) : rgb(0x1E1F21);	// buttons
 	ImVec4 line    = light ? rgb(0xD2D6E0) : ImVec4(1.0f, 1.0f, 1.0f, 0.07f);
@@ -574,7 +544,6 @@ SetupStyle(void)
 	c[ImGuiCol_FrameBgHovered]       = lift(well, 0.05f);
 	c[ImGuiCol_FrameBgActive]        = lift(well, 0.09f);
 
-	// Floating panels' title bars and the docked panels' tab strips.
 	c[ImGuiCol_TitleBg]              = bar;
 	c[ImGuiCol_TitleBgActive]        = bar;
 	c[ImGuiCol_TitleBgCollapsed]     = ImVec4(bar.x, bar.y, bar.z, 0.85f);
@@ -593,14 +562,12 @@ SetupStyle(void)
 	c[ImGuiCol_ButtonHovered]        = light ? lift(raised, 0.08f) : rgb(0x26272A);
 	c[ImGuiCol_ButtonActive]         = light ? ImVec4(accent.x, accent.y, accent.z, 0.55f) : rgb(0x2E2F33);
 
-	// Rows: hover a faint white wash, pressed a stronger one; the selected
-	// row is the accent's, as a tree selects.
+	// Selected row uses the accent, like a tree.
 	c[ImGuiCol_Header]               = light ? lift(panel, 0.05f) : ImVec4(accent.x, accent.y, accent.z, 0.72f);
 	c[ImGuiCol_HeaderHovered]        = light ? ImVec4(accent.x, accent.y, accent.z, 0.22f) : ImVec4(1, 1, 1, 0.05f);
 	c[ImGuiCol_HeaderActive]         = light ? ImVec4(accent.x, accent.y, accent.z, 0.42f) : ImVec4(1, 1, 1, 0.10f);
 
-	// Menus' and lists' dividers: a faint line on dark; the gaps between
-	// panels stay the ground's black (DockingEmptyBg).
+	// Gaps between panels stay black (DockingEmptyBg).
 	c[ImGuiCol_Separator]            = light ? divider : ImVec4(1.0f, 1.0f, 1.0f, 0.10f);
 	c[ImGuiCol_SeparatorHovered]     = accentHover;
 	c[ImGuiCol_SeparatorActive]      = accent;
@@ -609,9 +576,7 @@ SetupStyle(void)
 	c[ImGuiCol_ResizeGripHovered]    = accentHover;
 	c[ImGuiCol_ResizeGripActive]     = accent;
 
-	// Tabs: the open one is the panel's own colour, the rest sink into the strip.
-	// Tabs: the open one a pill of the field grey on the dock's ground, the
-	// others bare; no line of colour.
+	// Open tab: a field-grey pill on the dock ground; others bare.
 	c[ImGuiCol_Tab]                  = bar;
 	c[ImGuiCol_TabHovered]           = light ? lift(bar, 0.08f) : rgb(0x1A1A1C);
 	c[ImGuiCol_TabSelected]          = light ? panel : well;
@@ -640,9 +605,8 @@ SetupStyle(void)
 	if(const UiPalette *palette = currentPalette())
 		applyPalette(c, *palette);
 
-	// Keep ImGui geometry in GLFW logical coordinates. The camera raster and
-	// viewport map those positions to framebuffer pixels; scissor clips need
-	// their own framebuffer scaling in the draw-list adapter.
+	// ImGui geometry stays in GLFW logical coordinates; scissor clips get their
+	// own framebuffer scaling in the draw-list adapter.
 }
 
 void
@@ -651,9 +615,8 @@ SetupFonts(void)
 	ImGuiIO &io = ImGui::GetIO();
 	float fontSize = 16.0f;
 
-	// Only bake the exact icons used by Haumea. Packing the entire private-use
-	// area creates a very large atlas, which can fail on some D3D9 GPUs during
-	// startup even though the rest of the app is fine.
+	// Bake only the icons used: the whole private-use area makes an atlas too big
+	// for some D3D9 GPUs at startup.
 	static const ImWchar iconRanges[] = {
 		0xe13a, 0xe13a, // code-compare
 		0xf002, 0xf005, // magnifying-glass, star
@@ -714,8 +677,7 @@ SetupFonts(void)
 		0,
 	};
 
-	// --- Main font: Manrope (embedded), a properties-panel editor's face;
-	// Inter merged under it for the letters Manrope lacks. ---
+	// ---- Main font: Manrope (embedded), Inter merged for what Manrope lacks ----
 	ImFontConfig fontCfg;
 	fontCfg.FontDataOwnedByAtlas = false;
 	io.Fonts->AddFontFromMemoryTTF(
@@ -728,7 +690,7 @@ SetupFonts(void)
 		(void *)inter_font_data, inter_font_size,
 		fontSize, &fallbackCfg);
 
-	// --- Icon font: FontAwesome 6 (embedded, merged) ---
+	// ---- Icon font: FontAwesome 6 (embedded, merged) ----
 	ImFontConfig iconCfg;
 	iconCfg.MergeMode = true;
 	iconCfg.PixelSnapH = true;
@@ -738,23 +700,17 @@ SetupFonts(void)
 		(void *)fa_solid_font_data, fa_solid_font_size,
 		fontSize - 1.0f, &iconCfg, iconRanges);
 
-	// --- Other scripts: Inter covers Latin, Greek and Cyrillic, and the atlas
-	// holds only the ranges it is given, so a catalog in any other script drew
-	// every character as "?". Bake the characters the catalogs translate into,
-	// so a language pays only for the glyphs it uses, and merge them in from a
-	// face that has them. Static, like iconRanges: the atlas is built at the
-	// first frame, after this function returns. ---
+	// ---- Other scripts: Inter covers Latin, Greek and Cyrillic only, and the
+	// atlas holds only given ranges. Bake just the characters the catalogs use,
+	// merged from a face that has them. Static: the atlas builds after we return. ----
 	static const ImWchar *scriptRanges = nil;
 	static std::vector<ImWchar> scriptRangeList;
 	static bool eastAsian = false;
 	if(scriptRanges == nil){
 		std::vector<unsigned int> codepoints;
 		I18nCatalogCodepoints(codepoints);
-		// Text the user types (group names, notes) is in no catalog, so an East
-		// Asian catalog also gets the common Chinese set. Only characters past
-		// Latin-1 need baking: the default range stops at U+00FF, so Polish,
-		// Romanian and Turkish letters (Latin Extended-A, U+0100..U+017F) need
-		// it too.
+		// User text is in no catalog, so East Asian catalogs also get the common Chinese
+		// set. Bake everything past U+00FF (incl. Latin Extended-A for pl/ro/tr).
 		for(unsigned int cp : codepoints)
 			if(cp >= 0x2E80)
 				eastAsian = true;
@@ -770,8 +726,7 @@ SetupFonts(void)
 		}
 		std::sort(baked.begin(), baked.end());
 		baked.erase(std::unique(baked.begin(), baked.end()), baked.end());
-		// Neighbouring characters share one range; a range per character would
-		// make this array needlessly large.
+		// Merge neighbouring characters into one range to keep the array small.
 		for(size_t i = 0; i < baked.size(); ){
 			size_t last = i;
 			while(last + 1 < baked.size() && baked[last + 1] == baked[last] + 1)
@@ -786,8 +741,7 @@ SetupFonts(void)
 		}
 	}
 	if(scriptRanges != nil && !eastAsian){
-		// Inter carries Greek, Cyrillic and the Latin extensions itself: bake
-		// those from the embedded copy instead of loading another face.
+		// Inter has Greek, Cyrillic and Latin extensions: bake those from it.
 		ImFontConfig latinCfg;
 		latinCfg.MergeMode = true;
 		latinCfg.PixelSnapH = true;
@@ -797,8 +751,7 @@ SetupFonts(void)
 			fontSize, &latinCfg, scriptRanges);
 	}
 	if(scriptRanges != nil && eastAsian){
-		// Ship the same CJK face on every platform. System paths are only a
-		// fallback for installations made without the bundled fonts folder.
+		// Same bundled CJK face everywhere; system paths are a fallback only.
 		std::string scriptFace;
 		ImU32 scriptFaceNo = 0;
 		char fontRoot[2048];
@@ -814,7 +767,7 @@ SetupFonts(void)
 			}
 		}
 		if(scriptFace.empty()){
-			// A .ttc holds several faces; FontNo picks one from it.
+			// A .ttc holds several faces; FontNo picks one.
 			struct { const char *path; ImU32 face; } faces[] = {
 				{ "C:/Windows/Fonts/msyh.ttc", 0 },	// Microsoft YaHei
 				{ "C:/Windows/Fonts/simhei.ttf", 0 },	// SimHei
@@ -839,7 +792,7 @@ SetupFonts(void)
 		}
 	}
 
- // A real monospace face, bundled for material text in every release.
+ // Real monospace face, bundled for material text.
  char editorRoot[2048];
  std::string mono;
  if(GetEditorRootDirectory(editorRoot, sizeof(editorRoot))){
@@ -850,28 +803,24 @@ SetupFonts(void)
    if(f){ fclose(f); mono = candidate; break; }
   }
  }
-	// --- Ribbon icons: Lucide (embedded), a face of its own: its codepoints
-	// share Font Awesome's private-use range. ---
+	// ---- Ribbon icons: Lucide, its own face (codepoints clash with Font Awesome's) ----
 	ImFontConfig lucideCfg;
 	lucideCfg.FontDataOwnedByAtlas = false;
 	lucideCfg.PixelSnapH = true;
 	static const ImWchar lucideRanges[] = { 0xe000, 0xe5ff, 0 };
 	gIconFont = io.Fonts->AddFontFromMemoryTTF((void *)lucide_font_data, lucide_font_size, fontSize, &lucideCfg, lucideRanges);
 
-	// Code: JetBrains Mono (embedded).
 	ImFontConfig codeCfg;
 	codeCfg.FontDataOwnedByAtlas = false;
 	gCodeFont = io.Fonts->AddFontFromMemoryTTF((void *)jetbrains_mono_font_data, jetbrains_mono_font_size, fontSize, &codeCfg);
- // Latin, Greek, Cyrillic, punctuation, arrows, maths and shapes. Line drawing
- // isn't here: the terminal draws it itself, so it joins up (terminal.cpp).
+ // No line drawing: the terminal draws it itself so it joins up (terminal.cpp).
  static const ImWchar terminalRanges[] = {
   0x0020, 0x02FF, 0x0370, 0x04FF, 0x2000, 0x20CF, 0x2100, 0x22FF, 0x25A0, 0x25FF, 0,
  };
  gTerminalFont = mono.empty() ? gCodeFont : io.Fonts->AddFontFromFileTTF(mono.c_str(), fontSize, nullptr, terminalRanges);
 
-	// --- Title font: the splash wordmark. Baked large because the backend
-	// cannot render fonts at new sizes, so it is only ever scaled down; only
-	// the wordmark's letters, to keep the atlas small ---
+	// ---- Title font: splash wordmark, baked large since the backend can only
+	// scale down; only its letters, to keep the atlas small ----
 	static const ImWchar wordmarkRanges[] = {
 		' ', ' ', 'H', 'H', 'S', 'S', 'a', 'a', 'd', 'e', 'i', 'i', 'm', 'm', 'o', 'o',
 		't', 'u', 0,
@@ -882,7 +831,7 @@ SetupFonts(void)
 		(void *)manrope_semibold_font_data, manrope_semibold_font_size,
 		fontSize, &boldCfg);
 	{
-		// Its icons and other scripts, as the main face has them.
+		// Merge the icon and script fallbacks into the bold face too.
 		ImFontConfig fallback;
 		fallback.MergeMode = true;
 		fallback.FontDataOwnedByAtlas = false;

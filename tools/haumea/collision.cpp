@@ -16,8 +16,8 @@ CColModel::CColModel(void)
 	this->allocFlag = 0;	// SA does something strange here
 	this->rawdata = nil;
 
-	// Vehicle selection bounds are synthesized from the DFF and have no COL
-	// file. Model Details still reads these metadata fields.
+	// Vehicle selection bounds come from the DFF, with no COL file; Model Details
+	// still reads these fields.
 	this->name[0] = '\0';
 	this->file = nil;
 }
@@ -66,7 +66,7 @@ ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 	colmodel->numLines = *(int16*)buf;
 	buf += 4;
 	if(colmodel->numLines){
-		// lines aren't really used...
+		// lines are unused
 		colmodel->lines = rwNewT(CColLine, colmodel->numLines, 0);
 		for(int i = 0; i < colmodel->numLines; i++){
 			colmodel->lines[i].Set((rw::V3d*)buf, (rw::V3d*)(buf+12));

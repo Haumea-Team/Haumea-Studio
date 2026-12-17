@@ -19,10 +19,9 @@
 #include <strings.h>
 #endif
 
-// NPC recordings, read like open.mp's NPCRecordManager::parseRecordFile and
-// played like NPCPlayback::process. The server sends frame i once i's
-// timestamp has passed and the client smooths towards it; in the viewport
-// that smoothing is a lerp/slerp to the next frame.
+// NPC recordings, parsed like open.mp's NPCRecordManager::parseRecordFile and
+// played like NPCPlayback::process: the server sends frame i once its timestamp
+// passes and the client smooths towards it (here a lerp/slerp to the next frame).
 
 #define REC_HEADER_SIZE 8
 #define REC_DRIVER_FRAME_SIZE (4 + 63)
@@ -199,8 +198,8 @@ RecSampleAt(const RecFile &rec, float t, RecSample *out)
 	if(rec.frames.empty())
 		return false;
 
-	// Last frame whose timestamp has passed; before the first one the
-	// server has sent nothing yet, so show where playback will begin.
+	// Last frame whose timestamp has passed; before the first, show where playback
+	// will begin.
 	double ms = t * 1000.0;
 	int n = (int)rec.frames.size();
 	int lo = 0, hi = n;
@@ -259,31 +258,31 @@ struct RecPlayer
 	int32 instId;
 	RecFile rec;
 	bool loaded;
-	char name[256];	// recording name the file was loaded for
+	char name[256];	// recording the file was loaded for
 	float time;
 	bool playing;
 	bool loop;
 	bool showRoute;
 	bool startAtInst;
-	// The instance's own transform, put back on stop.
+	// The instance's own transform, restored on stop.
 	bool applied;
 	rw::V3d origPos;
 	rw::Quat origRot;
-	// What the player last wrote, to notice the user moving the instance.
+	// To notice the user moving the instance.
 	rw::V3d lastPos;
 	rw::Quat lastRot;
 	int lastUiFrame;
-	// On-foot recordings animate the skin; its own animation is put back on stop.
+	// On-foot recordings animate the skin; its animation is restored on stop.
 	bool animated;
 	bool hadAnim;
 	AnimPlayback ownAnim;
-	char animLib[32], animName[32];	// what the recording plays now; empty: idle
+	char animLib[32], animName[32];	// empty: idle
 };
 
 std::vector<RecPlayer*> players;
 char recFolder[1024];
 bool recFolderLoaded;
-// A folder the user chose; otherwise the workspace's npcmodes/recordings.
+// Otherwise the workspace's npcmodes/recordings.
 bool recFolderCustom;
 char serverHint[1024];
 
@@ -341,8 +340,8 @@ sameTransform(ObjectInst *inst, rw::V3d pos, rw::Quat rot)
 		inst->m_rotation.z == rot.z && inst->m_rotation.w == rot.w;
 }
 
-// open.mp's NPC_StartPlayback with a start position moves the whole route
-// so its first frame lands there.
+// open.mp's NPC_StartPlayback with a start position shifts the whole route so
+// its first frame lands there.
 rw::V3d
 routeOffset(RecPlayer *p, ObjectInst *inst)
 {
@@ -370,8 +369,8 @@ restore(RecPlayer *p, ObjectInst *inst)
 	p->playing = false;
 }
 
-// The animation the recorded player had, or walk/jog/sprint from its speed
-// when the recording has none the editor knows. While paused it stays as is.
+// The recorded animation, or walk/jog/sprint from speed when unknown. Unchanged
+// while paused.
 void
 animateSample(RecPlayer *p, ObjectInst *inst, const RecSample &s)
 {
@@ -392,7 +391,7 @@ animateSample(RecPlayer *p, ObjectInst *inst, const RecSample &s)
 		if(speed >= 7.0f) strcpy(name, "sprint_civi");
 		else if(speed >= 2.5f) strcpy(name, "run_player");
 		else if(speed >= 0.3f) strcpy(name, "WALK_player");
-		else lib[0] = '\0';	// standing
+		else lib[0] = '\0';
 	}
 	if(rw::strcmp_ci(lib, p->animLib) == 0 && rw::strcmp_ci(name, p->animName) == 0)
 		return;
@@ -442,7 +441,6 @@ drawRoute(RecPlayer *p, ObjectInst *inst)
 		}
 		prev = j;
 	}
-	// a cross where the route starts
 	rw::V3d s = add(fr[0].pos, off);
 	rw::RGBA green = { 60, 230, 90, 255 };
 	RenderLine({ s.x-1.0f, s.y, s.z }, { s.x+1.0f, s.y, s.z }, green, green);
@@ -504,7 +502,7 @@ findRecordingsFolder(const char *path, char *dst, size_t size)
 void
 saveFolderSetting(void)
 {
-	// An emptied field goes back to following the workspace.
+	// An emptied field follows the workspace again.
 	recFolderCustom = recFolder[0] != '\0';
 	FILE *f = fopenHaumeaDataWrite(REC_FOLDER_SETTING);
 	if(f == nil)
@@ -513,8 +511,6 @@ saveFolderSetting(void)
 	fclose(f);
 }
 
-// The default folder: the workspace's npcmodes/recordings, or one found
-// around the server hint.
 void
 followWorkspace(void)
 {
@@ -526,7 +522,7 @@ followWorkspace(void)
 		snprintf(folder, sizeof(folder), "%s", WorkspacePath("npcmodes/recordings").c_str());
 	else if(serverHint[0])
 		findRecordingsFolder(serverHint, folder, sizeof(folder));
-	// Only when the default moves, so typing in the field is not undone.
+	// Only when the default moves, so typing in the field isn't undone.
 	if(lastDefault != folder){
 		lastDefault = folder;
 		snprintf(recFolder, sizeof(recFolder), "%s", folder);
@@ -558,7 +554,6 @@ hasRecExtension(const char *name)
 		tolower(name[n-3]) == 'r' && tolower(name[n-2]) == 'e' && tolower(name[n-1]) == 'c';
 }
 
-// Names without .rec, sorted.
 void
 listRecordings(const char *dir, std::vector<std::string> &names)
 {
@@ -631,7 +626,7 @@ RecTypeOfName(const char *name)
 	FILE *f = fopen(path, "rb");
 	if(f == nil)
 		return REC_NONE;
-	// The header: uint32 version, int32 type.
+	// uint32 version, int32 type
 	uint8 header[8];
 	bool ok = fread(header, 1, sizeof(header), f) == sizeof(header);
 	fclose(f);
@@ -671,11 +666,9 @@ RecPlayerUpdate(void)
 			}
 			applySample(p, inst);
 		}
-		// Panels shown in the last couple of frames draw their route.
 		bool shown = p->lastUiFrame >= frame - 2;
 		if(p->loaded && p->showRoute && (shown || p->applied))
 			drawRoute(p, inst);
-		// Forget players nobody looks at and that are not posing anything.
 		if(!shown && !p->applied){
 			removePlayer(i);
 			continue;
@@ -726,7 +719,6 @@ uiRecPlayer(ObjectInst *inst, char *recName, size_t size)
 
 	ImGui::PushID("RecPlayer");
 
-	// Folder
 	static std::vector<std::string> names;
 	static char listedFolder[1024];
 	static int listedFrame = -1000;
@@ -759,7 +751,6 @@ uiRecPlayer(ObjectInst *inst, char *recName, size_t size)
 		listedFrame = ImGui::GetFrameCount();
 	}
 
-	// Recording
 	const char *preview = recName[0] ? recName : _("(none)");
 	if(UiBeginCombo(_("Recording"), preview, ImGuiComboFlags_HeightLarge)){
 		if(ImGui::Selectable(_("(none)"), recName[0] == '\0') && recName[0]){
@@ -811,7 +802,6 @@ uiRecPlayer(ObjectInst *inst, char *recName, size_t size)
 	if(p->rec.trailingBytes)
 		ImGui::TextDisabled(_("%d trailing bytes ignored"), p->rec.trailingBytes);
 
-	// Transport: Play and Stop share the row, the options below them.
 	ImGui::Spacing();
 	float half = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2.0f);
 	if(ImGui::Button(p->playing ? _("Pause") : _("Play"), ImVec2(half, 0))){
@@ -847,7 +837,6 @@ uiRecPlayer(ObjectInst *inst, char *recName, size_t size)
 		ImGui::SetTooltip(_("Move the route so it starts at the element, like NPC_StartPlayback\n"
 			"with a start position. Off plays it where it was recorded."));
 
-	// Timeline
 	ImGui::Spacing();
 	char timeText[32], label[80];
 	formatTime(timeText, sizeof(timeText), p->time);

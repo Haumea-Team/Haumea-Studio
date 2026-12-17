@@ -7,9 +7,8 @@
 #include <string.h>
 #include <string>
 
-// Help > About > Licenses: LICENSE and THIRD_PARTY_NOTICES.md, which every
-// release ships next to the editor. A build run from the source tree finds
-// them a few folders up (bin/<platform>/Release/haumea).
+// Shipped beside the editor; from the source tree they're a few folders up
+// (bin/<platform>/Release/haumea).
 
 static const char *licenseFiles[] = {
 	"LICENSE", "THIRD_PARTY_NOTICES.md", "fonts/material/LICENSE-Liberation.txt", "fonts/LICENSE-NotoSansSC.txt"
@@ -44,7 +43,6 @@ readLicenseFile(const char *name, std::string &text)
 	return false;
 }
 
-// Read the licenses Haumea ships under: pick a file, search it, read it.
 void
 DrawLicensesWindow(bool *open)
 {
@@ -69,7 +67,6 @@ DrawLicensesWindow(bool *open)
 	ImGui::PopStyleColor();
 	ImGui::Spacing();
 
-	// The toolbar: the search filling the row, the file at its right end.
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
 	float fileWidth = floorf(ImGui::GetFontSize() * 13.0f);
 	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - fileWidth - spacing);
@@ -86,7 +83,7 @@ DrawLicensesWindow(bool *open)
 		ImGui::EndCombo();
 	}
 
-	// The text filling the rest; while searching, only the lines that match.
+	// While searching, only matching lines.
 	ImGui::BeginChild("##license_text", ImVec2(0, 0), ImGuiChildFlags_Borders);
 	const std::string &text = texts[current];
 	if(!found[current])

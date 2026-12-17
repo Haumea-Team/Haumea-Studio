@@ -85,8 +85,8 @@ AddNode(PathType type, int id, PathNode node)
 		int idx = t.size() / 12 - 1;
 		for(int i = 0; i < 12; i++){
 			PathNode *nd = &t[idx*12+i];
-			// From the file as it is: a modded or broken IPL's link past the
-			// group of 12, or to the node itself, wrote outside the table.
+			// Modded or broken IPLs can link past the group of 12 or to the node itself,
+			// writing outside the table.
 			if(nd->link >= 12 || nd->link == i)
 				nd->link = -1;
 			if(nd->link >= 0 && nd->numLinks < 12 && t[idx*12+nd->link].numLinks < 12){
@@ -207,7 +207,7 @@ DrawLanes(rw::V3d positions[], NodeTable &nodes, int idx, rw::RGBA col)
 		rw::RGBA c = nd == selectedNode ? white : nd->linkType ? yellow : col;
 		rw::V3d p1 = positions[i];
 		rw::V3d p2 = positions[nd->link];
-		// make sure p1 is external is possible
+		// Make p1 external if possible.
 		if(nd->type == PathNode::NodeInternal){
 			nd = &nodes[idx+nd->link];
 			p1 = p2;

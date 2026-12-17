@@ -8,26 +8,24 @@ void ModloaderInit(void);
 bool ModloaderIsActive(void);
 bool BuildModloaderLogicalExportPath(const char *logicalPath, char *dst, size_t size);
 
-// DFF/TXD override: returns physical disk path or nil
+// DFF/TXD override: physical disk path, or nil
 const char *ModloaderFindOverride(const char *basename, const char *ext);
 
-// Read a loose file into malloc'd buffer. Caller must free().
+// Caller must free().
 uint8 *ReadLooseFile(const char *path, int *size);
 
-// Path redirect: returns physical path for a logical path, or nil
+// Physical path for a logical one, or nil
 const char *ModloaderRedirectPath(const char *logicalPath);
 
-// Get the physical source path for a logical path (for save-back).
-// Returns physical path or nil (nil = base game file, use default save path).
+// For save-back: physical path, or nil for a base game file (default save path).
 const char *ModloaderGetSourcePath(const char *logicalPath);
 
-// Get the winning loose override for an archive entry.
-// archiveLogicalPath is GTA-relative (for example models/gta3.img).
-// entryFilename includes extension (for example foo.ipl).
+// Winning loose override for an archive entry. archiveLogicalPath is GTA-relative
+// (models/gta3.img); entryFilename has its extension (foo.ipl).
 const char *ModloaderFindImageEntryOverride(const char *archiveLogicalPath, const char *entryFilename);
 
-// Collect readme-defined gta.dat addition lines (post-LoadLevel injection)
-// Returns count. Each entry has type ("IDE"/"IPL"/"COLFILE"/"IMG"/"CDIMAGE") and logical path.
+// readme-defined gta.dat lines, injected after LoadLevel. Returns count; type is
+// "IDE"/"IPL"/"COLFILE"/"IMG"/"CDIMAGE".
 struct ModloaderDatEntry { const char *type; const char *logicalPath; };
 int ModloaderGetAdditions(ModloaderDatEntry *entries, int maxCount);
 

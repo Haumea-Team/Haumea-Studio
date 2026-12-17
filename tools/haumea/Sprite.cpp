@@ -121,7 +121,6 @@ Sprite::CalcScreenCoors(const rw::V3d &in, rw::V3d *out, float *outw, float *out
 	float recip = 1.0f/out->z;
 	out->x *= sk::globals.width * recip;
 	out->y *= sk::globals.height * recip;
-	// What is this? size?
 	*outw = 70.0f/TheCamera.m_fov;
 	*outh = 70.0f/TheCamera.m_fov;
 	*outw *= sk::globals.width * recip;
@@ -135,7 +134,6 @@ Sprite::CalcScreenZ(float z)
 	float camNearZ = TheCamera.m_rwcam->nearPlane;
 	float camFarZ = TheCamera.m_rwcam->farPlane;
 	// (DrawZ - DrawNear)/(DrawFar - DrawNear) = (SpriteZ-SpriteNear)/(SpriteFar-SpriteNear)
-	// So to calculate SpriteZ:
 	return rw::im2d::GetNearZ() +
 		(z-camNearZ)*(rw::im2d::GetFarZ()-rw::im2d::GetNearZ())*camFarZ /
 		((camFarZ-camNearZ)*z);
@@ -197,7 +195,6 @@ Sprite::RenderOneXLUSprite(float x, float y, float z, float w, float h, uint8 r,
 	ys[2] = y+h;	vs[2] = 1.0f;
 	ys[3] = y-h;	vs[3] = 0.0f;
 
-	// clip
 	for(i = 0; i < 4; i++){
 		if(xs[i] < 0.0f){
 			us[i] = -xs[i] / (2.0f*w);
@@ -257,7 +254,6 @@ Sprite::RenderBufferedOneXLUSprite(float x, float y, float z, float w, float h, 
 	ys[2] = y+h;	vs[2] = 1.0f;
 	ys[3] = y-h;	vs[3] = 0.0f;
 
-	// clip
 	for(i = 0; i < 4; i++){
 		if(xs[i] < 0.0f){
 			us[i] = -xs[i] / (2.0f*w);

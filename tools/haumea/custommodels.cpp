@@ -21,19 +21,17 @@
 #include <dirent.h>
 #endif
 
-// Custom models (open.mp, SA-MP 0.3.DL): DFF and TXD files in the server's
-// models folder, registered by AddSimpleModel/AddCharModel calls. A map
-// registers the ones it uses in its own code, as open.mp scripts do; Haumea
-// keeps the workspace's models in models/haumea_models.txt (the same calls,
-// which servers don't read) so they show before any map uses them. A
-// server's artconfig.txt, SA-MP's way, is read but never written. Nothing is
-// copied into the game.
+// Custom models (open.mp, SA-MP 0.3.DL): DFF/TXD in the server's models folder,
+// registered by AddSimpleModel/AddCharModel. Maps register what they use in their
+// own code, as open.mp scripts do; the workspace's models are listed in
+// models/haumea_models.txt (servers don't read it) so they show before any map
+// uses them. artconfig.txt is read, never written. Nothing is copied into the game.
 
 static const char *const CUSTOM_MODELS_LIST = "haumea_models.txt";
-// In a session's model list: the models before it are the host's artconfig.txt.
+// In a session's model list, models before this line come from the host's artconfig.txt.
 static const char *const SESSION_OWN_MODELS = "// models the maps register\n";
 
-// The same patterns open.mp's CustomModels component reads artconfig.txt with.
+// Same patterns open.mp's CustomModels component uses for artconfig.txt.
 static const std::regex rAddCharModel(R"(AddCharModel\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*\"(.+?)\"\s*,\s*\"(.+?)\"\s*\))");
 static const std::regex rAddSimpleModel(R"(AddSimpleModel\s*\(\s*(-?\d+)\s*,\s*(\d+)\s*,\s*(-\d+)\s*,\s*\"(.+?)\"\s*,\s*\"(.+?)\"\s*\))");
 static const std::regex rAddSimpleModelTimed(R"(AddSimpleModelTimed\s*\(\s*(-?\d+)\s*,\s*(\d+)\s*,\s*(-\d+)\s*,\s*\"(.+?)\"\s*,\s*\"(.+?)\"\s*,\s*(\d+)\s*,\s*(\d+)\s*\))");
@@ -41,29 +39,27 @@ static const std::regex rAddSimpleModelTimed(R"(AddSimpleModelTimed\s*\(\s*(-?\d
 struct CustomModel {
 	int editorId;
 	std::string dffPath;
-	// As the server lists it, for a multiplayer session's copy.
+	// As the server lists it, for a session's copy.
 	int pawnId, baseId;
 	std::string txdPath;
 	bool timed, character;
 	int timeOn, timeOff;
-	// Listed in the server's artconfig.txt (SA-MP's way): registered there,
-	// so a map leaves it out of its own AddSimpleModel calls.
+	// Registered by artconfig.txt, so maps omit it from their AddSimpleModel calls.
 	bool inArtconfig;
 };
 
-static std::string gServerDir;	// the server folder holding models/
+static std::string gServerDir;	// holds models/
 static std::string gModelsDir;	// artwork.models_path / artpath, or models/
 static std::vector<CustomModel> gModels;
-static std::map<int, std::string> gTxdPaths;	// txd slot -> file
-static std::map<std::string, int> gTxdSlots;	// file -> txd slot
+static std::map<int, std::string> gTxdPaths;
+static std::map<std::string, int> gTxdSlots;
 static std::string gLastMapPath;
 static std::map<int, int> gLegacyRemap;	// old modloader/Haumea ID -> editor ID
-static std::string gLookupDir;	// where model files are looked up instead of gModelsDir
-// Custom models whose DFF carries no collision: Haumea makes one from the
-// triangles so they can be clicked and stood on here, but in the game
-// nothing collides with them.
+static std::string gLookupDir;	// overrides gModelsDir for lookups (sessions)
+// DFFs without collision: we generate one from the triangles for picking, but
+// in game nothing collides with them.
 static std::set<int> gGeneratedCollision;
-// Size and time of each model's DFF and TXD when read, to notice a rebuild.
+// DFF/TXD size and mtime when read, to notice rebuilds.
 struct FileStamp { long long size, time; };
 static std::map<std::string, FileStamp> gFileStamps;
 
@@ -112,8 +108,7 @@ isFile(const std::string &path)
 	return stat(path.c_str(), &st) == 0 && (st.st_mode & S_IFREG);
 }
 
-// The one place that decides the server folder: the workspace, or else the
-// open map's folder or one above it that has a models/ or gamemodes/ folder.
+// Server folder: the workspace, else the map's folder or a parent with models/ or gamemodes/.
 static std::string
 customModelsServerDir(const char *mapPath)
 {
@@ -145,8 +140,7 @@ GetCustomModelsDir(void)
 	return gModelsDir.empty() ? nil : gModelsDir.c_str();
 }
 
-// open.mp runs on Linux too, where a server's file names must match; the
-// client doesn't care. Look the name up without case if it isn't there as is.
+// Linux servers are case-sensitive, the client isn't: fall back to a case-insensitive lookup.
 static std::string
 findModelFile(const std::string &name)
 {
@@ -230,7 +224,7 @@ txdSlotForFile(const std::string &path)
 	std::map<std::string, int>::iterator it = gTxdSlots.find(path);
 	if(it != gTxdSlots.end())
 		return it->second;
-	// Custom TXDs get slots of their own so they never share a stock name.
+	// Own slots for custom TXDs so they never clash with a stock name.
 	char name[MODELNAMELEN];
 	snprintf(name, sizeof(name), "~custom%d", (int)gTxdSlots.size());
 	int slot = AddTxdSlot(name);
@@ -336,7 +330,6 @@ ListServerTextureFiles(std::vector<std::string> &files)
 	std::sort(files.begin(), files.end());
 }
 
-// fmt with its one %s or %d filled in.
 static std::string
 message(const char *fmt, const std::string &arg)
 {
@@ -366,7 +359,7 @@ modelName(const std::string &dff, char *dst, size_t size)
 	snprintf(dst, size, "%s", base.c_str());
 }
 
-// problems are logged, so English unless translated (for the dialog).
+// Logged in English unless translated (for the dialog).
 static void
 addModel(int pawnId, int baseId, const std::string &dff, const std::string &txd,
 	bool timed, int timeOn, int timeOff, bool character, std::vector<std::string> &problems,
@@ -380,7 +373,7 @@ addModel(int pawnId, int baseId, const std::string &dff, const std::string &txd,
 	if(GetObjectDef(editorId)){
 		if(!IsCustomModel(editorId))
 			problems.push_back(message(translated ? _("ID %d is already a game model") : "ID %d is already a game model", pawnId));
-		return;	// listed twice: the first one counts, as on the server
+		return;	// duplicate: the first wins, as on the server
 	}
 	std::string dffPath = findModelFile(dff);
 	std::string txdPath = findModelFile(txd);
@@ -487,7 +480,7 @@ unloadModels(void)
 		SetObjectCategory(gModels[i].editorId, -1);
 	}
 	gModels.clear();
-	// TXD slots stay registered; a TXD that comes back keeps its slot.
+	// TXD slots stay registered so a returning TXD keeps its slot.
 }
 
 void
@@ -505,8 +498,7 @@ LoadCustomModelsForMap(const char *mapPath, const std::string &source)
 		return;
 	size_t before = gModels.size();
 	std::vector<std::string> problems;
-	// The server's artconfig.txt (SA-MP's way, still read), then Haumea's own
-	// list of the workspace's models, then the scripts that register them.
+	// artconfig.txt, then our workspace list, then the registering scripts.
 	readModelCalls(readText(gModelsDir + "/artconfig.txt"), problems, true);
 	readModelCalls(readText(gModelsDir + "/" + CUSTOM_MODELS_LIST), problems);
 	std::vector<std::string> gamemodes;
@@ -514,8 +506,8 @@ LoadCustomModelsForMap(const char *mapPath, const std::string &source)
 	for(size_t i = 0; i < gamemodes.size(); i++)
 		readModelCalls(readText(gamemodes[i]), problems);
 	readModelCalls(source, problems);
-	// The maps beside it: a map generated without its registrations (a 0.3.7
-	// copy, say) often sits next to the 0.3.DL one that has them.
+	// Sibling maps: one generated without registrations (e.g. a 0.3.7 copy)
+	// often sits next to the 0.3.DL one that has them.
 	if(mapPath && mapPath[0]){
 		std::string dir = mapPath;
 		size_t slash = dir.find_last_of("/\\");
@@ -526,7 +518,7 @@ LoadCustomModelsForMap(const char *mapPath, const std::string &source)
 		for(const std::string &sibling : siblings)
 			if(sibling != mapPath)
 				readModelCalls(readText(sibling), theirProblems);
-		// Theirs aren't this map's problems: logged, not shown.
+		// Logged, not shown: not this map's problems.
 		for(const std::string &problem : theirProblems)
 			log("CustomModels: (a map beside it) %s\n", problem.c_str());
 	}
@@ -538,10 +530,8 @@ LoadCustomModelsForMap(const char *mapPath, const std::string &source)
 		Toast(TOAST_SPAWN, _("Custom models that couldn't be loaded: %d (see the log)"), (int)problems.size());
 }
 
-// Reads the custom models' DFF and TXD files again (all of them, or only
-// the ones that changed on disk) and redraws what uses them; with lists,
-// also reads the model lists again for models added since. Returns how
-// many models were read again.
+// Rereads DFF/TXD (all, or only changed ones) and redraws users; with lists,
+// also rereads the model lists. Returns how many models were reread.
 static int
 reloadCustomModelFiles(bool onlyChanged, bool lists)
 {
@@ -556,7 +546,7 @@ reloadCustomModelFiles(bool onlyChanged, bool lists)
 		gFileStamps[path] = now;
 		return !onlyChanged || differs;
 	};
-	std::map<std::string, bool> seen;	// a TXD shared by many models is checked once
+	std::map<std::string, bool> seen;	// shared TXDs checked once
 	for(const CustomModel &m : gModels){
 		if(seen.find(m.dffPath) == seen.end())
 			seen[m.dffPath] = changed(m.dffPath);
@@ -587,9 +577,8 @@ ReloadCustomModels(void)
 	return reloadCustomModelFiles(false, true);
 }
 
-// Each frame: a model file rebuilt under the same name and ID shows without
-// a restart. In a session the host's new file reaches the others' copies,
-// which this notices the same way.
+// Per frame: picks up a model file rebuilt under the same name, including the
+// host's files arriving in a session.
 void
 CustomModelsTick(void)
 {
@@ -602,7 +591,7 @@ CustomModelsTick(void)
 		Toast(TOAST_SPAWN, _("Custom models changed on disk were reloaded"));
 }
 
-// ---- A multiplayer session's custom models ----
+// ---- Multiplayer session ----
 
 static std::string
 baseName(const std::string &path)
@@ -629,8 +618,8 @@ CustomModelsSessionList(std::map<std::string, std::string> &files)
 		else
 			snprintf(line, sizeof(line), "AddSimpleModel(-1, %d, %d, \"%s\", \"%s\");\n", m.baseId, m.pawnId,
 				dff.c_str(), txd.c_str());
-		// The host's artconfig.txt models first: a guest's map leaves those
-		// out of its own registrations too, so both save the same code.
+		// Host's artconfig.txt models first: guests omit them from registrations
+		// too, so both save the same code.
 		lines.emplace_back(m.inArtconfig ? m.pawnId - 100000 : m.pawnId, line);
 	}
 	std::sort(lines.begin(), lines.end());
@@ -654,7 +643,7 @@ AddSessionCustomModels(const std::string &dir, const std::string &artconfig)
 	size_t before = gModels.size();
 	std::vector<std::string> problems;
 	gLookupDir = dir;
-	// Before the marker: the host's artconfig.txt; after it, models maps register.
+	// Before the marker: host's artconfig.txt; after: map-registered models.
 	size_t mark = artconfig.find(SESSION_OWN_MODELS);
 	readModelCalls(artconfig.substr(0, mark), problems, mark != std::string::npos);
 	if(mark != std::string::npos)
@@ -665,9 +654,7 @@ AddSessionCustomModels(const std::string &dir, const std::string &artconfig)
 	return (int)(gModels.size() - before);
 }
 
-// The AddSimpleModel/AddCharModel calls for these custom models (editor
-// IDs), one a line with indent before each, leaving out the ones the
-// server's artconfig.txt registers.
+// One call per line with indent, omitting those artconfig.txt registers.
 std::string
 CustomModelRegistrations(const std::vector<int> &editorIds, const char *indent)
 {
@@ -675,7 +662,7 @@ CustomModelRegistrations(const std::vector<int> &editorIds, const char *indent)
 	for(const CustomModel &m : gModels){
 		if(m.inArtconfig || std::find(editorIds.begin(), editorIds.end(), m.editorId) == editorIds.end())
 			continue;
-		// As the server finds them: relative to its models folder.
+		// Relative to the server's models folder.
 		auto relative = [](const std::string &path){
 			std::string dir = gModelsDir + "/";
 			return path.compare(0, dir.size(), dir) == 0 ? path.substr(dir.size()) : baseName(path);
@@ -708,8 +695,7 @@ MapUsesCustomModels(void)
 	return !gModels.empty();
 }
 
-// Collision of a custom model: the COL stored in its DFF, as 0.3.DL wants
-// it, or one made from the model's own triangles.
+// The COL inside the DFF, as 0.3.DL wants it, or one generated from the triangles.
 bool
 CustomModelHasNoGameCollision(int editorId)
 {
@@ -721,8 +707,8 @@ SetupCustomModelCollision(ObjectDef *obj, rw::Clump *clump)
 {
 	if(obj == nil || obj->m_colModel || clump == nil)
 		return;
-	gGeneratedCollision.erase(obj->m_id);	// read again: the file may have changed
-	// The layout of librwgta's collision plugin data (gtaplg.cpp).
+	gGeneratedCollision.erase(obj->m_id);	// the file may have changed
+	// Layout of librwgta's collision plugin data (gtaplg.cpp).
 	struct SizedData { uint32 size; uint8 *data; };
 	SizedData *data = PLUGINOFFSET(SizedData, clump, gta::collisionOffset);
 	std::vector<char> generated;
@@ -784,8 +770,7 @@ readFile(const std::string &path, std::vector<uint8> &data)
 	return true;
 }
 
-// Copies src into the models folder under its own name, or name_2 and so on
-// when a different file already has it. Returns the name used.
+// Copies src into the models folder, as name_2 etc. if a different file has the name.
 static bool
 copyIntoModels(const std::string &modelsDir, const std::string &src, std::string &usedName, std::string &err)
 {
@@ -803,7 +788,7 @@ copyIntoModels(const std::string &modelsDir, const std::string &src, std::string
 		std::string dst = modelsDir + "/" + candidate;
 		if(readFile(dst, existing)){
 			if(existing == data){
-				usedName = candidate;	// already there
+				usedName = candidate;	// identical file already there
 				return true;
 			}
 			continue;
@@ -841,8 +826,8 @@ nextFreeId(bool character)
 	return 0;
 }
 
-// Copies the DFF and TXD into <server>/models, adds its line to Haumea's list
-// and loads the model. Returns its editor ID, or -1.
+// Copies DFF/TXD into <server>/models, adds the line to our list and loads it.
+// Returns the editor ID, or -1.
 static int
 addModelToServer(const std::string &dff, const std::string &txd, bool character, int id, int baseId,
 	std::string &err)
@@ -963,7 +948,7 @@ MigrateLegacyImports(const std::vector<int> &ids, std::string &err)
 		for(size_t j = 0; j < imports.size(); j++){
 			if(imports[j].id != ids[i] || gLegacyRemap.count(ids[i]))
 				continue;
-			// The same files moved before keep the ID they got then.
+			// Files moved earlier keep their ID.
 			int editorId = -1;
 			for(size_t m = 0; m < gModels.size() && editorId < 0; m++){
 				std::string name = gModels[m].dffPath.substr(gModels[m].dffPath.find_last_of("/\\") + 1);
@@ -1050,7 +1035,7 @@ OpenAddCustomModelDialog(const char *droppedPath)
 	gDialog.id = nextFreeId(false);
 	gDialog.baseId = 19379;
 	if(droppedPath){
-		// A dropped DFF or TXD: the other one usually sits next to it.
+		// A dropped DFF or TXD: its pair is usually next to it.
 		std::string p = droppedPath;
 		size_t dot = p.find_last_of('.');
 		std::string stem = dot == std::string::npos ? p : p.substr(0, dot);
@@ -1059,10 +1044,8 @@ OpenAddCustomModelDialog(const char *droppedPath)
 	}
 }
 
-// Adds a DFF/TXD pair to the server as a custom model: where it goes (the
-// server), the two files, what it is (object or skin) and its IDs, then Add.
-// The Add custom model dialog's add, for Namaka: id 0 picks a free one;
-// baseId 0 takes the dialog's default (19379, or skin 7). Returns the Pawn id.
+// For Namaka: id 0 picks a free one; baseId 0 uses the dialog default (19379,
+// or skin 7). Returns the Pawn id.
 int
 AddCustomModelToServer(const char *dff, const char *txd, bool character, int id, int baseId, std::string &err)
 {
@@ -1088,7 +1071,7 @@ DrawAddCustomModelDialog(void)
 {
 	if(!gDialog.open)
 		return;
-	// ###addcustommodel, not L(): the ID the window has always had, so saved layouts stay.
+	// Fixed ###addcustommodel ID so saved layouts keep working.
 	char title[160];
 	snprintf(title, sizeof(title), "%s###addcustommodel", _("Add Custom Model"));
 	ImGuiWindowFlags placed = UiPlaceToolWindow(title, 30.0f, true);
@@ -1103,7 +1086,7 @@ DrawAddCustomModelDialog(void)
 		"into the game folder.");
 	std::string server = serverDirForWriting();
 	if(server.empty()){
-		// Asked here when nothing says which server: it becomes the workspace.
+		// No server known: the chosen folder becomes the workspace.
 		ImGui::PushStyleColor(ImGuiCol_Text, UiSemanticColor(UI_COLOR_WARNING));
 		ImGui::TextWrapped("%s", _("Which server are these models for?"));
 		ImGui::PopStyleColor();
@@ -1118,7 +1101,7 @@ DrawAddCustomModelDialog(void)
 		ImGui::End();
 		return;
 	}
-	// 1. Where it goes, and whether that server sends custom models at all.
+	// 1. Destination, and whether that server sends custom models.
 	UiInfoRow(_("Server"), server.c_str(), about);
 	if(ServerArtworkEnabled(server) == 0){
 		ImGui::PushStyleColor(ImGuiCol_Text, UiSemanticColor(UI_COLOR_WARNING));
@@ -1141,7 +1124,7 @@ DrawAddCustomModelDialog(void)
 			"Files rebuilt on disk are also picked up by themselves."));
 	}
 
-	// 2. The model's two files: a path filling the row, Browse at its end.
+	// 2. Model files
 	UiHeading(_("Model files"));
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
 	float browseWidth = ImGui::CalcTextSize(_("Browse...")).x + ImGui::GetStyle().FramePadding.x * 2.0f;
@@ -1159,7 +1142,7 @@ DrawAddCustomModelDialog(void)
 		ImGui::PopID();
 	}
 
-	// 3. What it is, and the IDs scripts use for it.
+	// 3. Type and IDs
 	UiHeading(_("Model"));
 	int kind = gDialog.character ? 1 : 0;
 	const char *kinds[2] = { L("Object (AddSimpleModel)"), L("Skin (AddCharModel)") };

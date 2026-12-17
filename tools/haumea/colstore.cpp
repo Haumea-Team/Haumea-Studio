@@ -19,7 +19,6 @@ ColDef*
 GetColDef(int i)
 {
 	if(i < 0 || i >= numCols){
-//		log("warning: invalid col slot %d\n", i);
 		return nil;
 	}
 	return &collist[i];

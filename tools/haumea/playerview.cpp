@@ -33,7 +33,7 @@ byDistance(const Candidate &a, const Candidate &b)
 	return a.dist < b.dist;
 }
 
-// Streams the nearest `limit` of the candidates in range; the rest are hidden.
+// Streams the nearest `limit` candidates in range; the rest are hidden.
 int
 streamNearest(std::vector<Candidate> &list, int limit)
 {
@@ -60,7 +60,7 @@ playerInArea(const ObjectInst *area)
 void
 PlayerViewUpdate(void)
 {
-	// Off: one pass to clear what the last frame set, then nothing.
+	// Off: one pass to clear what the last frame set.
 	static bool wasOn;
 	if(!gPlayerView && !wasOn)
 		return;
@@ -74,8 +74,8 @@ PlayerViewUpdate(void)
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
 		inst->m_playerView = PV_UNTOUCHED;
-		// An unchanged world building inside a model -1 removal is gone for
-		// players (a changed one is recreated by the map, so it shows).
+		// An unchanged world building inside a model -1 removal is gone for players
+		// (a changed one is recreated by the map).
 		if(gPlayerView && !inst->m_isDeleted && IsPawnWorldObject(inst) && !PawnObjectNeedsExport(inst) &&
 		   InsidePawnAreaRemoval(inst)){
 			inst->m_playerView = PV_HIDDEN;
@@ -87,8 +87,8 @@ PlayerViewUpdate(void)
 		int kind = GetSampElementKind(inst);
 		bool nativeObject = !streamer && kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle;
 
-		// Virtual world and interior. Native objects have neither; native
-		// elements have a world but no interior, except vehicles.
+		// Native objects have neither; native elements have a world but no interior,
+		// except vehicles.
 		if(!nativeObject){
 			bool world = props->virtualWorld < 0 || props->virtualWorld == gPlayerViewWorld;
 			bool usesInterior = streamer || inst->m_isVehicle;
@@ -100,9 +100,8 @@ PlayerViewUpdate(void)
 			}
 		}
 
-		// Areas are never seen; an item limited to one streams only while the
-		// player is in it (by its shape, world and interior). One whose area
-		// is missing is written without an areaid, so it shows everywhere.
+		// Areas are never seen; an item limited to one streams only while the player is
+		// inside. A missing area is exported without areaid, so it shows everywhere.
 		if(kind == SAMP_ELEMENT_AREA){
 			inst->m_playerView = PV_HIDDEN;
 			continue;
@@ -134,7 +133,7 @@ PlayerViewUpdate(void)
 	if(!gPlayerView)
 		return;
 
-	// Native objects past the pool are never created; the client has the rest.
+	// Native objects past the pool are never created.
 	if(!streamer){
 		std::sort(nativeObjects.begin(), nativeObjects.end(),
 			[](const ObjectInst *a, const ObjectInst *b){ return a->m_id < b->m_id; });

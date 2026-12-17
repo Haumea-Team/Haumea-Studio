@@ -16,18 +16,18 @@
 #include <windows.h>
 #endif
 
-// The textdraw file (its own .pwn/.inc), the read-only textdraws of maps
-// made before that, their Pawn code, and reading it back.
+// The textdraw file (its own .pwn/.inc), read-only textdraws of older maps,
+// their Pawn code, and reading it back.
 
-static std::vector<TextDraw> gTextDraws;	// the textdraw file's
+static std::vector<TextDraw> gTextDraws;
 static std::vector<TextDraw> gMapTextDraws;	// an old map's, saved back with it
 static std::string gFilePath;
 static PawnTextEncoding gFileEncoding = PAWN_TEXT_CP1252;
 static TextDrawCodeTarget gCodeTarget = TEXTDRAW_CODE_OPENMP;
 static unsigned int gChangeSeq, gSavedSeq;
-static bool gEditPending;	// changed since the last undo step was recorded
+static bool gEditPending;	// changed since the last undo step
 static std::vector<std::vector<TextDraw>> gUndo, gRedo;
-static std::vector<TextDraw> gUndoBase;	// the list as of the last step
+static std::vector<TextDraw> gUndoBase;
 static std::vector<TextDrawGuide> gGuides;
 
 void
@@ -135,8 +135,8 @@ resetUndo(void)
 	gEditPending = false;
 }
 
-// Someone else's change to the file (multiplayer): a step back to a list
-// from before it would throw it away, so the history starts again here.
+// Someone else changed the file (multiplayer): undoing past it would discard
+// their change, so history restarts here.
 void
 TextDrawsReplacedByOthers(void)
 {
@@ -198,8 +198,8 @@ OpenTextDrawFile(const char *path, std::string *error)
 	gFileEncoding = encoding;
 	gSavedSeq = ++gChangeSeq;
 	resetUndo();
-	// Another Pawn file's textdraws (a map, a gamemode) are imported into an
-	// untitled file: saving them must never replace that file's code.
+	// Another Pawn file's textdraws go into an untitled file: saving must never
+	// replace that file's code.
 	if(xmlState == 0 && !IsTextDrawFile(path)){
 		gFilePath.clear();
 		gChangeSeq++;	// unsaved until they get a file of their own
@@ -215,8 +215,8 @@ IsTextDrawFile(const char *path)
 {
 	if(path == nil || path[0] == '\0')
 		return false;
-	// Its editor XML names its kind; one saved without it still starts with
-	// the line the textdraw file's code always has.
+	// Its editor XML names its kind; without one, check for the line the
+	// textdraw file's code always has.
 	std::string bytes, error;
 	EditorXML::Node root;
 	if(EditorXML::ReadFile(EditorXML::Sidecar(path), &bytes, &error) && !bytes.empty() &&
@@ -231,7 +231,7 @@ IsTextDrawFile(const char *path)
 	static const char mark[] = "// TextDraws made with Haumea Studio.";
 	const char *at = head;
 	if(n >= 3 && (unsigned char)at[0] == 0xEF && (unsigned char)at[1] == 0xBB && (unsigned char)at[2] == 0xBF)
-		at += 3;	// a UTF-8 file's byte order mark
+		at += 3;	// UTF-8 BOM
 	return strncmp(at, mark, sizeof(mark) - 1) == 0;
 }
 
@@ -316,7 +316,7 @@ SaveTextDrawFile(const char *path, std::string *error)
 		*error = "the textdraw file has no name yet";
 		return false;
 	}
-	// Never over a Pawn file that holds something else: a map, a gamemode.
+	// Never overwrite a Pawn file that holds something else (map, gamemode).
 	struct stat st;
 	if(stat(target.c_str(), &st) == 0 && st.st_size > 0 && !IsTextDrawFile(target.c_str())){
 		*error = target + " is not a textdraw file: saving would replace its code. Choose another name";
@@ -344,7 +344,7 @@ SaveTextDrawFile(const char *path, std::string *error)
 void
 UpdateTextDrawsUndo(void)
 {
-	// A drag or a typed field is one step, taken when it is let go.
+	// A drag or typed field is one step, taken on release.
 	if(gEditPending && !ImGui::IsAnyItemActive()){
 		gEditPending = false;
 		gUndo.push_back(gUndoBase);
@@ -434,7 +434,6 @@ MoveMapTextDrawsToFile(const char *path, std::string *error)
 	gTextDraws.insert(gTextDraws.end(), gMapTextDraws.begin(), gMapTextDraws.end());
 	TextDrawsChanged();
 	if(!SaveTextDrawFile(gFilePath.empty() ? path : nil, error)){
-		// As it was, saved or not.
 		gTextDraws = before;
 		gChangeSeq = seq;
 		gEditPending = pending;
@@ -460,18 +459,18 @@ isIdentifier(const char *s)
 	return true;
 }
 
-// How the code refers to each textdraw: "name" or "name[playerid]" for one
-// with a plain name of its own; the unnamed ones share an array per kind,
-// "<prefix>_td[k]" and "<prefix>_ptd[playerid][k]", once there are two or more.
+// "name" or "name[playerid]" for a plainly named textdraw; unnamed ones share
+// an array per kind ("<prefix>_td[k]", "<prefix>_ptd[playerid][k]") once
+// there are two or more.
 struct TdNames {
-	std::vector<std::string> refs;	// per textdraw; empty for reference images
+	std::vector<std::string> refs;	// empty for reference images
 	std::vector<std::string> globals, players;	// variables of their own
 	std::string globalArray, playerArray;
 	int globalCount = 0, playerCount = 0;
 };
 
-// A name Haumea made itself earlier, "<prefix>_ptd3" (also under the file's
-// old name), or an array element read back from a file: neither is the user's.
+// A name Haumea made earlier ("<prefix>_ptd3", also under the file's old
+// name) or an array element read back: not the user's.
 static bool
 generatedName(const char *name, const char *prefix)
 {
@@ -563,9 +562,8 @@ WriteTextDrawsPawnHeader(FILE *f, const char *prefix)
 		"// when a player should see the textdraws (it also creates the per-player ones).\n", prefix, prefix);
 }
 
-// open.mp's names and tags; SA-MP 0.3.7 gets them from these defines,
-// so the same code compiles without warnings on both. Once only, as a map
-// and a textdraw file can both have them.
+// SA-MP 0.3.7 gets open.mp's names and tags from these defines, so the code
+// compiles cleanly on both. Once only: a map and a textdraw file can both have them.
 static void
 writeCompatDefines(FILE *f)
 {
@@ -618,7 +616,7 @@ TextDrawBoardSuffix(const std::string &board)
 	return out.substr(0, 24);
 }
 
-// The boards the Pawn has functions for: those with textdraws, not only images.
+// Only boards with textdraws, not just images, get Pawn functions.
 static void
 codeBoards(const std::vector<TextDraw> &tds, std::vector<std::string> &out)
 {
@@ -629,7 +627,6 @@ codeBoards(const std::vector<TextDraw> &tds, std::vector<std::string> &out)
 	TextDrawBoards(game, out);
 }
 
-// The Show/Hide functions' suffix for each board, made unique.
 static void
 boardSuffixes(const std::vector<std::string> &boards, std::vector<std::string> &out)
 {
@@ -680,7 +677,6 @@ writeTextDraw(FILE *f, const TextDraw &td, const std::string &name, TextDrawCode
 {
 	TextDraw def;
 	InitTextDraw(&def);
-	// Global: TextDrawX(t, ...); per player: PlayerTextDrawX(playerid, t[playerid], ...)
 	std::string fn = td.perPlayer ? "PlayerTextDraw" : "TextDraw";
 	std::string target = td.perPlayer ? "playerid, " + name : name;
 	const char *n = name.c_str();
@@ -761,8 +757,8 @@ writeFunctions(FILE *f, const std::vector<TextDraw> &tds, const char *prefix, Te
 		fprintf(f, "}\n\n");
 		return;
 	}
-	// Artboards: each one shown and hidden on its own. Show<Board> makes its
-	// per-player textdraws the first time, Hide<Board> destroys them.
+	// Show<Board> creates its per-player textdraws the first time, Hide<Board>
+	// destroys them.
 	boardSuffixes(boards, suffixes);
 	for(size_t b = 0; b < boards.size(); b++){
 		const char *s = suffixes[b].c_str();
@@ -837,8 +833,8 @@ trim(const std::string &s)
 	return s.substr(a, b - a);
 }
 
-// A handle: the variable without [playerid] (or [i]); other indexes stay,
-// so PlayerTD[playerid][0] and PlayerTD[playerid][1] are two textdraws.
+// The variable without [playerid] (or [i]); other indexes stay, so
+// PlayerTD[playerid][0] and [1] are two textdraws.
 static std::string
 handleName(const std::string &expr)
 {
@@ -864,7 +860,6 @@ scanCalls(const std::string &src, std::vector<TdCall> &calls)
 	size_t i = 0, n = src.size();
 	while(i < n){
 		char c = src[i];
-		// Skip comments and strings.
 		if(c == '/' && i + 1 < n && src[i+1] == '/'){
 			size_t start = i;
 			while(i < n && src[i] != '\n') i++;
@@ -904,7 +899,6 @@ scanCalls(const std::string &src, std::vector<TdCall> &calls)
 		while(j < n && isspace((unsigned char)src[j])) j++;
 		if(j >= n || src[j] != '(')
 			continue;
-		// Arguments, split at top-level commas.
 		TdCall call;
 		call.name = word;
 		int depth = 0;
@@ -943,7 +937,6 @@ scanCalls(const std::string &src, std::vector<TdCall> &calls)
 			else if(rest.find("// locked in Haumea") != std::string::npos)	// before groups and hiding
 				call.note = " locked";
 		}
-		// The variable it is stored in.
 		size_t b = start;
 		while(b > 0 && isspace((unsigned char)src[b-1])) b--;
 		if(b > 0 && src[b-1] == '=' && (b < 2 || (src[b-2] != '=' && src[b-2] != '!' && src[b-2] != '<' && src[b-2] != '>'))){
@@ -1133,7 +1126,6 @@ ImportTextDrawsFromSource(const std::string &source, std::vector<TextDraw> &out,
 			added++;
 			continue;
 		}
-		// Setters: TextDrawX(t, ...) and PlayerTextDrawX(playerid, t, ...).
 		bool playerSetter = c.name.compare(0, 14, "PlayerTextDraw") == 0;
 		bool globalSetter = c.name.compare(0, 8, "TextDraw") == 0;
 		if(!playerSetter && !globalSetter)

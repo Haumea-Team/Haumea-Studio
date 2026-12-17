@@ -16,14 +16,12 @@ struct InstDist
 	union { float dist, sort; };
 };
 
-static uint16 currentScanCode;	// m_scanCode of what this pass has seen (BuildRenderList, GetInstsNear)
+static uint16 currentScanCode;	// m_scanCode this pass has seen (BuildRenderList, GetInstsNear)
 static std::vector<ObjectInst*> visibleInsts;
-// What BuildRenderList's sector scan saw this frame (each once): the
-// instances in view, for the passes that need only those (lights, particles,
-// outlines) instead of walking every instance in the world and the map.
+// Instances BuildRenderList's sector scan saw this frame, so lights, particles and
+// outlines needn't walk the whole world.
 static std::vector<ObjectInst*> scannedInsts;
-// Instances whose m_highlight or m_numChildrenRendered was set since the last
-// reset: BuildRenderList puts back only these.
+// Instances with m_highlight or m_numChildrenRendered set since the last reset; only these are reset.
 static std::vector<ObjectInst*> touchedInsts;
 
 void
@@ -41,8 +39,7 @@ GetScannedInsts(void)
 void
 GetInstsNear(rw::V3d centre, float radius, std::vector<ObjectInst*> &out)
 {
-	// Each once by the scan code, as BuildRenderList does (it is done for
-	// this frame when this runs, and starts a new code next frame).
+	// Dedupe by scan code, as BuildRenderList does (its pass is finished when this runs).
 	out.clear();
 	uint16 code = ++currentScanCode;
 	auto scan = [&](CPtrList *list){
@@ -141,8 +138,7 @@ AddToRenderList(ObjectInst *inst, float dist)
 {
 	ObjectDef *obj = GetObjectDef(inst->m_objectId);
 	if(obj == nil) return;
-	// Labels, sounds, map icons, gang zones and path points are drawn as
-	// editor icons, never as their stand-in model (editoricons.cpp).
+	// These are drawn as editor icons, never as their stand-in model (editoricons.cpp).
 	if(InstUsesEditorIcon(inst)){
 		QueueElementIcon(inst);
 		return;
@@ -163,16 +159,15 @@ AddToRenderList(ObjectInst *inst, float dist)
 static void
 AddToLodRenderList(ObjectInst *inst, float dist)
 {
-	// Selection must still resolve HD/LOD
-	// coverage. Bypassing this queue drew the selected building's LOD on top.
+	// Selection must still go through HD/LOD coverage; bypassing this queue drew the selected building's LOD on top.
 	InstDist e;
 	e.inst = inst;
 	e.dist = dist;
 	lodList.push_back(e);
 }
 
-// One hard range for every model, including selected objects. Individual
-// IDE distances, weather, altitude and projected size never shorten it.
+// One hard range for every model, selected ones included. IDE distances, weather,
+// altitude and projected size never shorten it.
 static bool
 beyondDrawDistance(float camdist)
 {
@@ -369,21 +364,18 @@ SetupBigBuildingVisibilitySA(ObjectInst *inst, float *distout)
 	camdist = TheCamera.distanceTo(inst->m_translation);
 	*distout = camdist;
 	if(inst->m_numChildrenRendered > 0){
-		// There is something to render here...
-
-		// tell LOD parent that we (or children) want to be rendered
+		// Tell the LOD parent we (or children) want to be rendered.
 		if(lodinst){
 			lodinst->m_numChildrenRendered++;
 			MarkInstTouched(lodinst);
 		}
 
-		// Defer every fallback until all of its children have been scanned.
-		// Keep the count until ProcessLodList, including single-child LODs.
+		// Defer every fallback until all its children are scanned; keep the count until
+		// ProcessLodList, including single-child LODs.
 		AddToLodRenderList(inst, camdist);
 		return VIS_INVISIBLE;
 	}else{
-		// No child wants to be rendered (yet?)
-		// but maybe this LOD...
+		// No child wants to be rendered (yet?), but maybe this LOD.
 
 		v = SetupVisibilitySA(inst, camdist);
 
@@ -407,8 +399,8 @@ SetupHdVisibilitySA(ObjectInst *inst, float *distout)
 static void
 ProcessLodList(void)
 {
-	// Resolve coverage before drawing any queued LOD. A visible detailed
-	// child also covers its ancestors; this must not depend on sector order.
+	// Resolve coverage before drawing any queued LOD. A visible detailed child also
+	// covers its ancestors, independent of sector order.
 	for(const InstDist &entry : lodList){
 		if(entry.inst->m_numChildrenRendered == 0)
 			continue;
@@ -420,9 +412,8 @@ ProcessLodList(void)
 	}
 	for(const InstDist &entry : lodList){
 		ObjectInst *inst = entry.inst;
-		// As in SA's ProcessLodRenderLists, don't overlay a coarse LOD on
-		// any of its visible detailed children. Frustum-culled children do
-		// not count, and unloaded children leave their fallback available.
+		// As SA's ProcessLodRenderLists: no coarse LOD over visible detailed children.
+		// Frustum-culled children don't count; unloaded ones leave the fallback.
 		if(inst->m_numChildrenRendered > 0)
 			continue;
 		if(inst->m_rwObject == nil && inst->CreateRwObject() == nil)
@@ -460,7 +451,7 @@ RenderPlacementGhost(int objectId, rw::V3d position, rw::Quat rotation, rw::RGBA
 		return;
 	}
 
-	// A few models at once: a train's engine and carriages, a prefab's parts.
+	// Several models at once: a train's cars, a prefab's parts.
 	struct Ghost { int objectId; rw::Atomic *atomic; rw::Clump *clump; uint32 used; };
 	static Ghost ghosts[8];
 	static uint32 useCount;
@@ -541,9 +532,8 @@ RenderPlacementGhost(int objectId, rw::V3d position, rw::Quat rotation, rw::RGBA
 	SetRenderState(rw::ALPHATESTREF, aref);
 }
 
-// An atomic in one colour with its alpha blended (checkpoint markers). The
-// colour-code pipeline turns blending off only in the pick pass, so this
-// draws through it outside that pass.
+// Single colour, alpha blended (checkpoint markers). The colour-code pipeline only
+// disables blending in the pick pass, so this draws through it otherwise.
 void
 RenderAtomicTinted(rw::Atomic *atomic, rw::RGBA colour)
 {
@@ -582,9 +572,8 @@ myRenderCB(rw::Atomic *atomic)
 		atomic->getPipeline()->render(atomic);
 }
 
-// An object whose material colour took its prelighting away, as the
-// SA-MP client does: the game lights it like any dynamic object, with the
-// object ambient and the directional light, not like a building.
+// Material colour removed its prelighting, as in the SA-MP client: lit like a
+// dynamic object (object ambient plus directional), not like a building.
 void
 LitObjectRenderCB(rw::Atomic *atomic)
 {
@@ -592,10 +581,9 @@ LitObjectRenderCB(rw::Atomic *atomic)
 		myRenderCB(atomic);
 		return;
 	}
-	// As SA lights an object (gta-reversed CEntity::SetupLighting and
-	// SetLightColoursForPedsCarsAndObjects): the objects' ambient and the
-	// directional light (illumination * 0.99609375, SetLightsWithTimeOfDayColour), both
-	// times GenerateLightsAffectingObject's 1 in the open * 0.5.
+	// As SA (gta-reversed CEntity::SetupLighting, SetLightColoursForPedsCarsAndObjects):
+	// object ambient and directional light (illumination * 0.99609375,
+	// SetLightsWithTimeOfDayColour), both times GenerateLightsAffectingObject's 0.5 outdoors.
 	const float lighting = 0.5f;
 	rw::RGBAf ambient = pAmbient->color, direct = pDirect->color;
 	uint32 directFlags = pDirect->getFlags();
@@ -616,7 +604,7 @@ RenderInst(ObjectInst *inst)
 	static rw::RGBA black = { 0, 0, 0, 255 };
 	static rw::RGBA green = { 0, 255, 0, 255 };
 	static rw::RGBA yellow = { 255, 220, 60, 255 };
-	// Selected light blue, hovered orange, as a properties-panel editor marks them.
+	// Selected light blue, hovered orange.
 	static rw::RGBA selectedTint = { 92, 181, 245, 255 };
 	static rw::RGBA hoveredTint = { 250, 166, 39, 255 };
 	static rw::RGBA highlightCols[] = { black, green, selectedTint, hoveredTint, yellow };
@@ -625,12 +613,11 @@ RenderInst(ObjectInst *inst)
 //	if(!inst->m_isUnimportant && !inst->m_isUnderWater && !inst->m_isTunnel && !inst->m_isTunnelTransition)
 //		return;
 	obj = GetObjectDef(inst->m_objectId);
-	// The render list is built before the UI runs, and a model swap there
-	// (a skin or pickup model change) replaces the RW object; when the new
-	// model can't be built (a missing or broken DFF) there is none left.
+	// The render list is built before the UI runs; a model swap there (skin or pickup
+	// change) can leave no RW object if the new DFF won't build.
 	if(obj == nil || inst->m_rwObject == nil) return;
 	if(InstUsesEditorIcon(inst))
-		NoteElementProxyModelDraw();	// never: they are queued as icons instead
+		NoteElementProxyModelDraw();	// never: queued as icons instead
 	obj->m_hasPreRendered = false;
 
 	uint32 cull;
@@ -639,17 +626,15 @@ RenderInst(ObjectInst *inst)
 		SetRenderState(rw::CULLMODE, rw::CULLNONE);
 	}
 
-	// The isolated attachment view uses a simple preview rig so models stay
-	// readable without the map's sky and surrounding world lighting.
+	// The isolated attachment view uses a simple rig, without the map's sky and world lighting.
 	pDirect->setFlags(AttachmentWorkspaceHidesWorld() ? rw::Light::LIGHTATOMICS : 0);
 	gta::colourCode.red = inst->m_id & 0xFF;
 	gta::colourCode.green = inst->m_id>>8 & 0xFF;
 	gta::colourCode.blue = inst->m_id>>16 & 0xFF;
 	gta::colourCode.alpha = 255;
 
-	// Showing its material indexes, it isn't tinted: the outline still marks it.
-	// A building drawn in place of its selected LOD (close up) is tinted as the
-	// selection too, or flying in would make the selection look unselected.
+	// Showing material indexes: not tinted, the outline still marks it. A building
+	// drawn in place of its selected LOD (close up) is tinted too.
 	bool selected = inst->m_selected || (inst->m_lod && inst->m_lod->m_selected);
 	if(selected && inst->m_highlight < HIGHLIGHT_SELECTION && !inst->m_showingMaterialIndexes){
 		inst->m_highlight = HIGHLIGHT_SELECTION;
@@ -658,14 +643,14 @@ RenderInst(ObjectInst *inst)
 	highlightColor = highlightCols[inst->m_highlight];
 	highlightAlpha = inst->m_highlight == HIGHLIGHT_SELECTION ?
 		(uint8)(gSelectionHighlightOpacity * 255 / 100) : 128;
-	// Focus my map: a grey veil over the game's buildings.
+	// Focus my map: grey veil over game buildings.
 	static rw::RGBA veil = { 120, 122, 128, 255 };
 	if(gFocusMyMap && inst->m_highlight == HIGHLIGHT_NONE && !gPlayerView && !IsUserMapObject(inst)){
 		highlightColor = veil;
 		highlightAlpha = 170;
 	}
 
-	// A train stands where the client puts it, its carriages behind.
+	// Placed where the client puts it, carriages behind.
 	ObjectInst *carriages[TRAIN_MAX_CARS];
 	int numCarriages = 0;
 	if(inst->m_isVehicle && IsTrainEngineModel(inst->m_objectId))
@@ -763,10 +748,8 @@ RenderTransparentInst(ObjectInst *inst)
 		SetRenderState(rw::ZWRITEENABLE, 0);
 		SetRenderState(rw::ALPHATESTREF, 0);
 	}else
-		// The opaque pass uses SA's high cutout threshold (100), but sorted
-		// draw-last objects also contain soft-alpha decals, grime and shadows.
-		// Restore the platform's default threshold here so those pixels blend
-		// instead of being discarded almost entirely.
+		// The opaque pass uses SA's high cutout (100), but sorted draw-last objects include
+		// soft-alpha decals, grime and shadows: restore the default so they blend.
 		SetRenderState(rw::ALPHATESTREF, params.alphaRefDefault);
 
 //	This is not handled that way by GTA, only on fading entities....
@@ -890,8 +873,8 @@ BuildRenderList(void)
 
 	ProcessLodList();
 
-	// Reset instances: the ones marked since the last reset, and every
-	// instance now and then, in case something set one without marking it.
+	// Reset the instances marked since the last reset, plus all of them now and then
+	// in case one was set without marking.
 	static int framesSinceFullReset;
 	if(++framesSinceFullReset >= 30){
 		framesSinceFullReset = 0;
@@ -906,7 +889,7 @@ BuildRenderList(void)
 			touched->m_highlight = HIGHLIGHT_NONE;
 		}
 	touchedInsts.clear();
-	// And the other way: a LOD drawn far away for its selected building.
+	// And the reverse: a far LOD drawn for its selected building.
 	for(p = selection.first; p; p = p->next){
 		inst = (ObjectInst*)p->item;
 		if(inst->m_selected && inst->m_lod && inst->m_lod->m_highlight < HIGHLIGHT_SELECTION){
@@ -940,7 +923,6 @@ RenderTransparent(void)
 	});
 	for(int i = (int)sortedInsts.size()-1; i >= 0; i--)
 		RenderTransparentInst(sortedInsts[i].inst);
-	// Checkpoint markers, then the icons over them.
 	if(gta::renderColourCoded){
 		RenderCheckpointMarkersColourCoded();
 		RenderElementIconsColourCoded();
@@ -1156,21 +1138,18 @@ RenderInit(void)
 	MakeLeedsPipe();
 }
 
-// Object outlines: the edges that shape a model, drawn as lines on top of
-// it. They show selected and hovered objects whatever their textures, so
-// invisible and see-through objects can still be found and retextured.
+// Object outlines: edges drawn as lines over selected and hovered objects,
+// so invisible and see-through ones can be found and retextured.
 
-// A smooth edge between two faces: on the silhouette when the camera sees
-// one face and not the other. Smooth models (barrels, rocks) have no borders
-// or creases, so only these give them a contour.
+// A smooth edge on the silhouette (camera sees one face, not the other). The only
+// contour smooth models (barrels, rocks) get, having no borders or creases.
 struct SilhouetteEdge
 {
 	rw::V3d a, b, n1, n2;
 };
 
-// Model-space segments (pairs of points) along a geometry's open borders
-// and sharp creases. Vertices are welded by position first, so texture
-// seams do not count as borders.
+// Model-space segment pairs along open borders and sharp creases. Vertices are
+// welded by position first so texture seams aren't borders.
 static void
 BuildOutlineEdges(rw::Geometry *geo, std::vector<rw::V3d> &out, std::vector<SilhouetteEdge> &smooth)
 {
@@ -1183,7 +1162,7 @@ BuildOutlineEdges(rw::Geometry *geo, std::vector<rw::V3d> &out, std::vector<Silh
 	std::vector<int> weld(geo->numVertices);
 	std::unordered_map<uint64, int> byPosition;
 	for(int i = 0; i < geo->numVertices; i++){
-		// 2 mm grid; 21 bits per axis covers +-2 km of model space.
+		// 2 mm grid; 21 bits per axis covers +-2 km.
 		uint64 qx = (uint64)(lroundf(verts[i].x * 500.0f) & 0x1FFFFF);
 		uint64 qy = (uint64)(lroundf(verts[i].y * 500.0f) & 0x1FFFFF);
 		uint64 qz = (uint64)(lroundf(verts[i].z * 500.0f) & 0x1FFFFF);
@@ -1254,7 +1233,7 @@ static const OutlineCacheEntry&
 GetOutlineEdges(rw::Geometry *geo)
 {
 	auto it = outlineCache.find(geo);
-	// A streamed-out model's geometry can be freed and the address reused.
+	// A streamed-out model's geometry can be freed and its address reused.
 	if(it != outlineCache.end() && it->second.numVertices == geo->numVertices &&
 	   it->second.numTriangles == geo->numTriangles)
 		return it->second;
@@ -1267,8 +1246,7 @@ GetOutlineEdges(rw::Geometry *geo)
 	return entry;
 }
 
-// silhouette: also the smooth edges on the contour from the camera; only
-// for the few selected and hovered objects, since it changes every frame.
+// silhouette: add the smooth contour edges too. Per-frame, so only for the few selected/hovered objects.
 static void
 AddAtomicOutline(rw::Atomic *atomic, std::vector<rw::V3d> &out, bool silhouette)
 {
@@ -1284,8 +1262,7 @@ AddAtomicOutline(rw::Atomic *atomic, std::vector<rw::V3d> &out, bool silhouette)
 		rw::V3d::transformPoints(&out[start], edges.data(), (int32)edges.size(), ltm);
 	}
 	if(silhouette && !entry.smooth.empty()){
-		// The camera in model space: which side of a face it is on doesn't
-		// change under the object's transform, scaled or not.
+		// Camera in model space: face sidedness survives the object's transform, scaled or not.
 		rw::Matrix inverse;
 		rw::Matrix::invert(&inverse, ltm);
 		rw::V3d eye;
@@ -1302,8 +1279,7 @@ AddAtomicOutline(rw::Atomic *atomic, std::vector<rw::V3d> &out, bool silhouette)
 			rw::V3d::transformPoints(&out[silhouetteStart], &out[silhouetteStart],
 				(int32)(out.size() - silhouetteStart), ltm);
 	}
-	// Pull the lines a little toward the camera so they win the depth test
-	// against the surface they lie on.
+	// Pull lines toward the camera so they win the depth test against their surface.
 	for(size_t i = start; i < out.size(); i++)
 		out[i] = add(out[i], scale(sub(TheCamera.m_position, out[i]), 0.002f));
 }
@@ -1328,8 +1304,8 @@ RenderObjectOutlines(void)
 	enum { OUTLINE_MAP, OUTLINE_HOVER, OUTLINE_SELECTED, OUTLINE_MATCH, NUM_OUTLINES };
 	static const rw::RGBA colours[NUM_OUTLINES] = {
 		{ 90, 200, 255, 170 },	// map objects
-		{ 250, 166, 39, 200 },	// hovered: orange
-		{ 92, 181, 245, 255 },	// selected: light blue
+		{ 250, 166, 39, 200 },	// hovered
+		{ 92, 181, 245, 255 },	// selected
 		{ 255, 220, 60, 255 },	// search matches
 	};
 	static std::vector<rw::V3d> points[NUM_OUTLINES];
@@ -1338,8 +1314,7 @@ RenderObjectOutlines(void)
 
 	for(int k = 0; k < NUM_OUTLINES; k++)
 		points[k].clear();
-	// What can have an outline: what is in view (map objects near the
-	// camera), the selection, and what is highlighted (hover, search matches).
+	// Candidates: what's in view near the camera, the selection and highlights (hover, search).
 	static std::vector<ObjectInst*> candidates;
 	static std::unordered_set<ObjectInst*> seen;
 	candidates.clear();
@@ -1376,8 +1351,7 @@ RenderObjectOutlines(void)
 
 	rw::SetRenderState(rw::VERTEXALPHA, 1);
 	rw::SetRenderState(rw::ZWRITEENABLE, 0);
-	// Faintly where something is in front, so an object behind a wall or
-	// inside another can still be found.
+	// Faint where occluded, so objects behind walls or inside others can be found.
 	rw::SetRenderState(rw::ZTESTENABLE, 0);
 	for(int k = OUTLINE_HOVER; k < NUM_OUTLINES; k++){
 		rw::RGBA faint = colours[k];
@@ -1390,10 +1364,10 @@ RenderObjectOutlines(void)
 	rw::SetRenderState(rw::ZWRITEENABLE, 1);
 }
 
-// Where selected moving objects go (MoveObject): a line, a ghost at the end
-// and one gliding there and back at the object's speed, pausing at each end.
-// The client moves at a constant speed and turns in step with the distance
-// (reSA-MP MoveObjectRuntimeToTarget); with no distance the turn takes a second here.
+// MoveObject preview for selected objects: a line, a ghost at the end and one
+// gliding there and back at the object's speed. The client moves at constant
+// speed and turns in step with distance (reSA-MP MoveObjectRuntimeToTarget);
+// with no distance the turn takes a second here.
 void
 RenderObjectMovePreviews(void)
 {

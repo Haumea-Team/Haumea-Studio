@@ -15,11 +15,10 @@
 #include <shlobj.h>
 #endif
 
-// The Nodes window: edits copies of NODES0-63.DAT for open.mp NPCs
-// (NPC_PlayNode, NPC_OpenNode). Saving writes into a folder of your choice,
-// such as a server's scriptfiles/NPCs/nodes, never into the game's files.
+// Edits copies of NODES0-63.DAT for open.mp NPCs (NPC_PlayNode, NPC_OpenNode).
+// Saves to a chosen folder (e.g. scriptfiles/NPCs/nodes), never the game's files.
 
-// Panel layout helpers, defined in maptools.cpp.
+// maptools.cpp
 float MapToolsButtonWidth(int n);
 float MapToolsWidthBeforeButton(const char *label);
 bool MapToolsMainButton(const char *label, const ImVec2 &size = ImVec2(-FLT_MIN, 0.0f));
@@ -59,7 +58,7 @@ readFolderSetting(void)
 	fclose(f);
 }
 
-// Without a saved folder, the workspace's scriptfiles/NPCs/nodes.
+// Defaults to the workspace's scriptfiles/NPCs/nodes.
 static void
 defaultFolderFromWorkspace(void)
 {
@@ -133,8 +132,8 @@ HandleNodesViewportClick(void)
 			else
 				Toast(TOAST_SPAWN, _("Can't link: %s"), reason ? _(reason) : _("unknown"));
 		}
-		// Linking doesn't move nodes in memory, so target is still valid.
-		// The selection moves on, so a route is clicked node by node.
+		// Linking doesn't move nodes in memory, so target stays valid. Selecting
+		// it lets a route be clicked node by node.
 		selectedNode = target;
 		return true;
 	}
@@ -153,8 +152,6 @@ HandleNodesViewportClick(void)
 	return true;
 }
 
-// One of the tool buttons sharing a row; the tool in use is filled with the
-// accent.
 static void
 drawModeButton(const char *label, int mode, const char *tooltip, float width)
 {
@@ -166,7 +163,7 @@ drawModeButton(const char *label, int mode, const char *tooltip, float width)
 	ImGui::SetItemTooltip("%s", tooltip);
 }
 
-// Buttons of the same width for a popup that sizes itself to its contents.
+// Equal widths, for a popup that sizes to its contents.
 static float
 popupButtonWidth(const char *a, const char *b)
 {
@@ -200,8 +197,6 @@ drawSelectedNode(void)
 	ImGui::SetItemTooltip("%s", _("Stored in steps of 0.125. A node can't leave its 750x750 area;\n"
 		"press W to drag it with the gizmo instead."));
 
-	// The links: one row each, the node it goes to filling the row and its
-	// Unlink button at the end.
 	Node *links[16];
 	int numLinks = GetNodeLinks(node, links, 16);
 	ImGui::Spacing();
@@ -243,15 +238,12 @@ drawSelectedNode(void)
 	ImGui::SetItemTooltip(_("Removes the node and its links. Later nodes in NODES%d.DAT move up one point id."), area);
 }
 
-// Two jobs, one at a time: Edit (add, link, move and delete nodes) and Go to
-// (a node by its file and point id).
 enum { NODES_TASK_EDIT, NODES_TASK_GOTO };
 static int gTask = NODES_TASK_EDIT;
 
 static void
 drawEditTask(void)
 {
-	// The tools: four equal buttons, the one in use filled.
 	float quarter = MapToolsButtonWidth(4);
 	drawModeButton(LI(ICON_FA_ARROW_POINTER, "Select"), NODES_SELECT,
 		_("Click nodes to select them; W moves the selected node."), quarter);
@@ -296,7 +288,7 @@ drawGotoTask(void)
 		if(node){
 			jumpToNode(node);
 			showNodeKind(IsVehicleNode(node));
-			gTask = NODES_TASK_EDIT;	// the node it went to, selected, to edit
+			gTask = NODES_TASK_EDIT;
 		}else
 			Toast(TOAST_SELECTION, _("NODES%d.DAT has no point %d"), gGotoArea, gGotoPoint);
 	}
@@ -314,8 +306,6 @@ loadFromFolder(void)
 		Toast(TOAST_SAVE, _("Couldn't load the nodes: %s"), err);
 }
 
-// Edit open.mp NPC nodes: pick what the viewport shows, add, link, move or
-// delete nodes (or go to one by its id), then save the files to a server.
 void
 DrawNodesWindow(bool *open)
 {
@@ -323,7 +313,7 @@ DrawNodesWindow(bool *open)
 		return;
 	readFolderSetting();
 	defaultFolderFromWorkspace();
-	// ###nodes, not LI(): the ID the window has always had, so saved layouts stay.
+	// Fixed ###nodes ID so saved layouts keep working.
 	char title[64];
 	snprintf(title, sizeof(title), ICON_FA_LOCATION_DOT " %s###nodes", _("Nodes"));
 	ImGuiWindowFlags flags = UiPlaceToolWindow(title, 24.0f, true);
@@ -344,7 +334,6 @@ DrawNodesWindow(bool *open)
 		return;
 	}
 
-	// What the viewport shows, whichever job is on.
 	UiCheckbox(L("Vehicle nodes"), &gRenderSaCarPaths);
 	UiCheckbox(L("Ped nodes"), &gRenderSaPedPaths);
 	UiCheckbox(L("Area grid"), &gRenderSaAreaGrid);
@@ -353,14 +342,13 @@ DrawNodesWindow(bool *open)
 	ImGui::Spacing();
 	const char *tasks[] = { _("Edit"), _("Go to") };
 	if(UiSegmented("##nodes_task", tasks, 2, &gTask) && gTask != NODES_TASK_EDIT)
-		gMode = NODES_SELECT;	// no adding or linking while the tools are out of sight
+		gMode = NODES_SELECT;	// no adding or linking while the tools are hidden
 	ImGui::Spacing();
 	if(gTask == NODES_TASK_EDIT)
 		drawEditTask();
 	else
 		drawGotoTask();
 
-	// The files: where they go, Load and Game nodes, then Save at the foot.
 	int dirty = GetDirtyAreaCount();
 	UiHeading(_("Files"));
 	const char *source = GetFolderSource();

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "pawnsyntax.h"
 
-// Categories and Pawn keywords follow openmultiplayer/vscode-pawn's
-// syntaxes/Pawn.tmLanguage (MIT; see THIRD_PARTY_NOTICES.md). The palette
-// uses VS Code Dark+ colors; no TextMate/browser runtime is needed.
+// Categories and keywords follow openmultiplayer/vscode-pawn's
+// syntaxes/Pawn.tmLanguage (MIT; see THIRD_PARTY_NOTICES.md); VS Code Dark+ colors.
 PawnWordKind ClassifyPawnWord(const std::string &word, char next)
 {
 	static const char *controls[] = {"assert", "break",  "case",	"continue", "default", "do",	 "else",

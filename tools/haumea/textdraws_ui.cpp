@@ -24,12 +24,10 @@
 #include <dirent.h>
 #endif
 
-// A section title in the panel and a row's name in its label column (below).
 static bool panelSection(const char *label, const char *id, bool collapsible = false, bool defaultOpen = true);
 static void panelRowLabel(const char *label);
 static bool luButton(const char *id, const char *icon, const char *tip, bool enabled = true);
 
-// The width of each of n buttons sharing the rest of the row.
 static float
 equalWidth(int n)
 {
@@ -37,7 +35,6 @@ equalWidth(int n)
 	return std::max(1.0f, floorf((ImGui::GetContentRegionAvail().x - spacing * (n - 1)) / n));
 }
 
-// A square button at the right end of the row the last item is on.
 static bool
 rowEndButton(const char *label, const char *tooltip)
 {
@@ -50,7 +47,6 @@ rowEndButton(const char *label, const char *tooltip)
 	return pressed;
 }
 
-// An action under a group of rows: in the field column, as wide as the fields.
 static bool
 fieldButton(const char *label)
 {
@@ -60,7 +56,6 @@ fieldButton(const char *label)
 	return ImGui::Button(label, ImVec2(-FLT_MIN, 0));
 }
 
-// The window's main action: the accent fill with white text.
 static void
 pushAccentButton(void)
 {
@@ -77,60 +72,50 @@ popAccentButton(void)
 	ImGui::PopStyleColor(4);
 }
 
-// TextDraw mode: the textdraw file on a 640x448 canvas in place of the world,
-// drawn with the game's own font textures (models/fonts.txd) and widths
-// (data/fonts.dat). Map editing is off while it is on.
+// TextDraw mode: a 640x448 canvas instead of the world, using the game's font
+// textures (models/fonts.txd) and widths (data/fonts.dat). Map editing is off.
 
 static int gSelected = -1;
 static bool gMode;
 enum { TD_BACKGROUND_PLAIN, TD_BACKGROUND_STILL };
 static int gBackground = TD_BACKGROUND_STILL;
 static unsigned int gCanvasColour = 0x3C4450FF;
-static bool gStillPending;	// take the still frame after this frame's world
-static int gStillWait;	// frames the world streams in before it is taken, after a move
+static bool gStillPending;
+static int gStillWait;	// frames to let the world stream in after a move
 static rw::Texture *gStillFrame;
 static std::vector<std::string> gRecent;
 static const int MAX_RECENT_TEXTDRAW_FILES = 8;
 
-// The canvas: the player's screen shape, zoom and pan, the grid and snapping.
 enum { TD_SCREEN_WINDOW, TD_SCREEN_4_3, TD_SCREEN_16_10, TD_SCREEN_16_9, TD_SCREEN_21_9, NUM_TD_SCREENS };
 static const float gScreenAspects[NUM_TD_SCREENS] = { 0.0f, 4.0f / 3.0f, 16.0f / 10.0f, 16.0f / 9.0f, 21.0f / 9.0f };
 static const char *gScreenNames[NUM_TD_SCREENS] = { N_("Window"), "4:3", "16:10", "16:9", "21:9" };
 static int gScreen = TD_SCREEN_WINDOW;
-static float gZoom = 1.0f, gPanX, gPanY;	// the pan in pixels, from the centred canvas
+static float gZoom = 1.0f, gPanX, gPanY;	// pixels, from the centred canvas
 static bool gSnap = true, gGrid, gCompare, gRulers = true, gGuidesLocked, gPixelExact;
 static float gGridSize = 10.0f;
-static float gNudge = 1.0f;	// the arrow keys' step; Shift ten times it
+static float gNudge = 1.0f;	// arrow-key step; Shift x10
 static bool gClickThroughLocked = true;
-// Selection: gSel in file order; gSelected is the one the panel edits.
 static std::vector<int> gSel;
-// A row picked in Layers takes precedence over overlapping canvas hit boxes.
 static bool gLayerSelection;
-// Double-clicking a group enters it; its members can then be edited alone.
 static std::string gIsolatedGroup;
-// Said once: a click takes the whole group, a double-click one of it.
 static bool gGroupHintDone;
-// The artboard on the canvas, and boards made but still empty.
 static std::string gBoard;
 static std::vector<std::string> gEmptyBoards;
-// Colours the user saved, shared by every colour field (and kept in the settings).
 static std::vector<unsigned int> gSavedColours;
-static std::vector<std::string> gFavSprites;	// "txd:texture", starred in the sprite picker
-// The eyedropper: a colour field asks, the next click on the canvas answers
-// with the reference image's colour there.
+static std::vector<std::string> gFavSprites;	// "txd:texture"
+// Eyedropper: a colour field asks, the next canvas click answers from the reference image.
 static ImGuiID gPickFor;
 static bool gPicking, gPicked;
 static unsigned int gPickedColour;
 
-// CHud's layout on the 640x448 screen, under the textdraws as in game:
-// gta-reversed's Hud.cpp, and gta_sa.exe 1.0 US for what it doesn't have
-// (DrawPlayerInfo 0x58EAF0, DrawWanted 0x58D9A0). As SA-MP shows it: max
-// health 100, so GetYPosBasedOnHealth moves the bars, money and stars up.
+// CHud's layout on the 640x448 screen, from gta-reversed's Hud.cpp and gta_sa.exe
+// 1.0 US (DrawPlayerInfo 0x58EAF0, DrawWanted 0x58D9A0). SA-MP's max health is 100,
+// so GetYPosBasedOnHealth moves the bars, money and stars up.
 enum {
 	HUD_RADAR = 1 << 0, HUD_CLOCK = 1 << 1, HUD_MONEY = 1 << 2, HUD_WEAPON = 1 << 3, HUD_AMMO = 1 << 4,
 	HUD_HEALTH = 1 << 5, HUD_ARMOUR = 1 << 6, HUD_BREATH = 1 << 7, HUD_WANTED = 1 << 8,
 	HUD_ZONE = 1 << 9, HUD_VEHICLE = 1 << 10,
-	// SA-MP's defaults: no clock (TogglePlayerClock), zone names or breath bar.
+	// SA-MP defaults: no clock (TogglePlayerClock), zone names or breath bar.
 	HUD_DEFAULT = HUD_RADAR | HUD_MONEY | HUD_WEAPON | HUD_AMMO | HUD_HEALTH | HUD_ARMOUR | HUD_WANTED,
 };
 struct HudSettings {
@@ -140,25 +125,23 @@ struct HudSettings {
 	int money;
 	int health, armour, breath;	// percent
 	int wanted;
-	int weapon;	// in gHudWeapons
-	int ammo, clip;	// the total, and what is in the clip
+	int weapon;	// index into gHudWeapons
+	int ammo, clip;	// total, and in the clip
 	char zone[64], vehicle[64];
-	// SA-MP's chat, which is sized in the player's pixels, not the 640x448 screen.
+	// Sized in the player's pixels, not the 640x448 screen.
 	bool chat;
-	int resolution;	// in gHudResolutions
+	int resolution;	// index into gHudResolutions
 	int fontSize;	// /fontsize, -3 to 5
 	int pageSize;	// /pagesize, 10 to 20 lines
 	bool timestamps;	// /timestamp
 	char messages[2048];	// one per line, {RRGGBB} colours
-	// ThirteenAG's GTA SA Widescreen Fix, which many players have: the HUD
-	// unstretched and smaller, the radar round. Its ini's values.
+	// ThirteenAG's Widescreen Fix: HUD unstretched and smaller, round radar. Values from its ini.
 	bool wsfix;
-	float hudWidthScale, hudHeightScale;	// HudWidthScale, HudHeightScale (0.8)
-	float radarWidth, radarHeight;	// RadarWidth, RadarHeight (85.5, 78)
-	bool proportionalIcon;	// ProportionalWeaponIcon: the icon's width scaled as its height
+	float hudWidthScale, hudHeightScale;	// (0.8)
+	float radarWidth, radarHeight;	// (85.5, 78)
+	bool proportionalIcon;	// ProportionalWeaponIcon
 	bool roundOutlines;	// newer builds draw text edges as a ring that grows with the screen
-	// SA-MP 0.3.7-R3 and newer: /hudscalefix (on unless nohudscalefix=1 in sa-mp.cfg)
-	// makes the radar round on screens 16:10 and wider.
+	// SA-MP 0.3.7-R3+: /hudscalefix (off with nohudscalefix=1 in sa-mp.cfg) makes the radar round at 16:10 and wider.
 	bool hudScaleFix;
 };
 static const struct { int w, h; } gHudResolutions[] = {
@@ -173,8 +156,8 @@ static const HudSettings HUD_DEFAULTS = { false, HUD_DEFAULT, 12, 0, 1500, 100, 
 	false, 0.8f, 0.8f, 85.5f, 78.0f, true, false, true };
 static HudSettings gHud = HUD_DEFAULTS;
 
-// The weapon's model, its icon is <model>icon in <model>.txd; its clip as
-// CWeaponInfo has it at poor skill (1 and below or 1000 and above: the total only).
+// Icon is <model>icon in <model>.txd. Clip as CWeaponInfo has it at poor skill
+// (skill <= 1 or >= 1000: total only).
 static const struct { const char *name, *model; int clip; bool ammo; } gHudWeapons[] = {
 	{ N_("Fist"), nil, 0, false },
 	{ N_("Baseball bat"), "bat", 0, false },
@@ -223,7 +206,7 @@ TextDrawModeHidesWorld(void)
 }
 
 static void reopenLastFile(void);
-static bool gReopenTried;	// once a session
+static bool gReopenTried;
 
 void
 EnterTextDrawMode(void)
@@ -231,7 +214,6 @@ EnterTextDrawMode(void)
 	if(gMode)
 		return;
 	gMode = true;
-	// The world as it is now, behind the canvas.
 	releaseStillFrame();
 	gStillPending = gBackground == TD_BACKGROUND_STILL;
 	reopenLastFile();
@@ -250,8 +232,7 @@ ExitTextDrawMode(void)
 void
 TextDrawsAfterWorldRender(void)
 {
-	// After a camera preset: the world is drawn (under the canvas) for a
-	// while so its models stream in, then the still frame is taken.
+	// After a camera preset, draw the world for a while so models stream in, then take the still.
 	if(gStillWait > 0 && --gStillWait == 0)
 		gStillPending = true;
 	if(!gStillPending)
@@ -372,7 +353,6 @@ LoadTextDrawSetting(const char *key, const char *value)
 	}else if(strcmp(key, "textdraw_group_hint_done") == 0)
 		gGroupHintDone = atoi(value) != 0;
 	else if(strcmp(key, "textdraw_hud_messages") == 0){
-		// \n between messages, \\ for a backslash.
 		size_t n = 0;
 		for(const char *p = value; *p && n + 1 < sizeof(gHud.messages); p++){
 			if(*p == '\\' && (p[1] == 'n' || p[1] == '\\')){
@@ -425,8 +405,8 @@ SaveTextDrawSettings(FILE *f)
 
 // ---- Game fonts ----
 
-// font2 holds Beckett (0) above Bank Gothic (2), font1 Aharoni (1) above
-// Pricedown (3). fonts.dat's first table is font2's, the second font1's.
+// font2 holds Beckett (0) above Bank Gothic (2), font1 Aharoni (1) above Pricedown (3).
+// fonts.dat's first table is font2's, the second font1's.
 static rw::Texture *gFontTex[2];
 static int gPropWidths[2][208];
 static int gUnpropWidth[2] = { 27, 27 };
@@ -474,7 +454,7 @@ loadFonts(void)
 	fclose(file);
 }
 
-// The glyph a character uses: its index in the 16-wide grid.
+// Index in the 16-wide glyph grid.
 static int
 glyphIndex(int font, unsigned char c)
 {
@@ -482,7 +462,7 @@ glyphIndex(int font, unsigned char c)
 	if(i < 0 || i >= 208)
 		return 0;
 	if(font == TD_FONT_BANK_GOTHIC || font == TD_FONT_PRICEDOWN){
-		// These fonts sit in the lower rows and only have digits and capitals
+		// These fonts use the lower rows and have only digits and capitals
 		// (CFont::FindSubFontCharacter, 0x7192C0), Pricedown a few signs too.
 		if(font == TD_FONT_PRICEDOWN){
 			if(i == 1) return 208;	// !
@@ -524,9 +504,8 @@ rgbaToImU32(unsigned int c)
 	return IM_COL32(c >> 24 & 0xFF, c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF);
 }
 
-// A token's letter applied to the colour, as CFont::ParseToken (0x718F00)
-// does: the colour letters set a HUD colour keeping the alpha, ~h~ multiplies
-// by 1.5. Only these letters are remembered as the line's tag.
+// Like CFont::ParseToken (0x718F00): colour letters set a HUD colour keeping the
+// alpha, ~h~ multiplies by 1.5. Only these letters are remembered as the line's tag.
 static bool
 applyColourToken(char code, unsigned int *colour)
 {
@@ -550,17 +529,15 @@ applyColourToken(char code, unsigned int *colour)
 	return false;
 }
 
-// The token at s[i] ('~'): its letter, and where the text goes on. The game
-// reads only the first letter and skips to the closing '~' (~red~ is ~r~);
-// an unclosed one hides the rest.
+// The game reads only the token's first letter and skips to the closing '~'
+// (~red~ is ~r~); an unclosed one hides the rest.
 static char
 readToken(const std::string &s, size_t i, size_t *next)
 {
 	size_t end = s.find('~', i + 1);
 	*next = end == std::string::npos ? s.size() : end + 1;
 	char code = i + 1 < s.size() ? s[i + 1] : '\0';
-	// ~k~~ACTION~ is a key name, put in before any token is read
-	// (CMessages::InsertPlayerControlKeysInString): its action isn't a colour.
+	// ~k~~ACTION~ is expanded before tokens are read (CMessages::InsertPlayerControlKeysInString).
 	if((code == 'k' || code == 'K') && *next < s.size() && s[*next] == '~'){
 		end = s.find('~', *next + 1);
 		*next = end == std::string::npos ? s.size() : end + 1;
@@ -568,10 +545,8 @@ readToken(const std::string &s, size_t i, size_t *next)
 	return code;
 }
 
-// How many continuation bytes this one starts, 0 when it is an ASCII byte or a
-// stray one. The game's font knows nothing of UTF-8 and gives every byte a cell
-// of its own, which is why a canvas that draws a character as a character
-// counts it once instead (three cells make a box three times too wide).
+// Continuation bytes after this one (0 for ASCII or stray). The game's font gives
+// every byte its own cell; the canvas counts a character once instead.
 static size_t
 utf8ContinuationBytes(const std::string &s, size_t i)
 {
@@ -587,9 +562,8 @@ utf8ContinuationBytes(const std::string &s, size_t i)
 	return len - 1;
 }
 
-// SA-MP sets CFont::SetScale(letterX, letterY * 0.5) in 640x448 units
-// (DrawTextDrawRuntimeText, 0x100B31A0): glyphs are 32 * x by 20 * y * 0.5
-// (CFont::PrintChar) and lines 18 * y * 0.5 apart (ProcessCurrentString).
+// SA-MP: CFont::SetScale(letterX, letterY * 0.5) in 640x448 units (0x100B31A0).
+// Glyphs are 32x by 20y * 0.5 (CFont::PrintChar), lines 18y * 0.5 apart.
 static const float TD_GLYPH_HEIGHT = 10.0f, TD_LINE_HEIGHT = 9.0f;	// per unit of letterY
 
 static float
@@ -598,11 +572,10 @@ lineHeight(const TextDraw &td)
 	return TD_LINE_HEIGHT * td.letterY;
 }
 
-// Glyphs in canvas units, and the text's bounds. Like CFont::ProcessCurrentString
-// (0x71A220): a word that doesn't fit starts a new line, and every line starts
-// in the textdraw's colour plus the last colour token before it, which the game
-// copies to the line's start ("~%c~"). So ~y~a~n~b is yellow twice, but
-// ~w~~h~a~n~b's second line is TextDrawColor highlighted, not white.
+// Like CFont::ProcessCurrentString (0x71A220): a word that doesn't fit wraps, and
+// each line starts in the textdraw colour plus the last colour token before it
+// ("~%c~"). So ~y~a~n~b is yellow twice, but ~w~~h~a~n~b's second line is
+// TextDrawColor highlighted, not white.
 static void
 layoutText(const TextDraw &td, std::vector<Glyph> &glyphs, float *minX, float *maxX, int *numLines)
 {
@@ -640,13 +613,12 @@ layoutText(const TextDraw &td, std::vector<Glyph> &glyphs, float *minX, float *m
 			inWord = false;
 			continue;
 		}
-		// A character in another script takes one cell here, not one per byte.
 		size_t extra = utf8ContinuationBytes(s, i);
 		float advance = charAdvance(td, (unsigned char)c);
 		if(c == ' ')
 			inWord = false;
 		else if(!inWord){
-			// Word wrap at the text size: the whole word moves, like the client.
+			// Wrap moves the whole word, like the client.
 			inWord = true;
 			float word = 0.0f;
 			for(size_t k = i; k < s.size() && s[k] != ' ' && s[k] != '\n'; k++){
@@ -667,8 +639,7 @@ layoutText(const TextDraw &td, std::vector<Glyph> &glyphs, float *minX, float *m
 		Line *line = &lines.back();
 		Glyph g;
 		g.x = line->width;
-		// '_' is the usual invisible character in textdraws, and a character in
-		// another script has no glyph in the game's atlas at all.
+		// '_' is the usual invisible character; non-Latin characters have no glyph in the atlas.
 		g.index = extra || c == '_' ? 0 : glyphIndex(td.font, (unsigned char)c);
 		g.colour = rgbaToImU32(colour);
 		g.rgba = colour;
@@ -719,7 +690,6 @@ DescribeTextDrawColours(const TextDraw &td)
 	return out;
 }
 
-// The area a textdraw covers on the canvas: its box, sprite or text.
 static void
 textDrawBounds(const TextDraw &td, float *x0, float *y0, float *x1, float *y1)
 {
@@ -739,7 +709,7 @@ textDrawBounds(const TextDraw &td, float *x0, float *y0, float *x1, float *y1)
 		else if(td.alignment == 3){ *x0 = td.sizeX; *x1 = td.x; }
 		else{ *x0 = td.x; *x1 = td.sizeX; }
 		if(*x1 < *x0) std::swap(*x0, *x1);
-		if(*y1 < *y0) std::swap(*y0, *y1);	// a negative letter height: the box grows up
+		if(*y1 < *y0) std::swap(*y0, *y1);	// negative letter height: box grows up
 		*x0 -= 2.0f; *x1 += 2.0f; *y0 -= 2.0f; *y1 += 2.0f;
 	}else{
 		*x0 = minX;
@@ -768,10 +738,9 @@ fileExists(const std::string &path)
 	return f != nil;
 }
 
-// The client looks sprite TXDs up in models/txd, then models and SA-MP's folder.
-// SA-MP 0.3.DL (and open.mp): "mdl-2018:name" is a texture in the TXD of the
-// custom model AddSimpleModel added as -2018, which players download. The
-// open map's custom models give it here. -2 when the name isn't one.
+// Sprite TXDs are looked up in models/txd, then models and SA-MP's folder.
+// 0.3.DL/open.mp: "mdl-2018:name" is a texture in custom model -2018's TXD,
+// taken from the open map's custom models. -2 when the name isn't one.
 static int
 customSpriteTxdSlot(const std::string &name)
 {
@@ -794,7 +763,7 @@ spriteTxdSlot(const std::string &name)
 {
 	int custom = customSpriteTxdSlot(name);
 	if(custom != -2)
-		return custom;	// not kept: the map, and its custom models, can change
+		return custom;	// not cached: the map's custom models can change
 	std::string key = lowered(name);
 	std::map<std::string, int>::iterator it = gSpriteTxds.find(key);
 	if(it != gSpriteTxds.end())
@@ -873,12 +842,12 @@ listSpriteTxds(std::vector<std::string> &out)
 
 struct Canvas {
 	float x, y, sx, sy;	// screen origin and units per canvas unit
-	float areaY;	// the top of the free area, above the canvas when it is letterboxed
+	float areaY;	// top of the free area, above a letterboxed canvas
 	ImVec2 at(float cx, float cy) const { return ImVec2(x + cx * sx, y + cy * sy); }
 };
 
-// The current frame's reserved bars are authoritative when a workspace changes.
-// Viewport::WorkPos still describes the preceding frame during a mode switch.
+// Use this frame's reserved bars: during a mode switch Viewport::WorkPos still
+// describes the previous frame.
 static void
 textDrawWorkspaceArea(ImVec2 *pos, ImVec2 *size)
 {
@@ -897,15 +866,13 @@ textDrawWorkspaceArea(ImVec2 *pos, ImVec2 *size)
 	*size = work.GetSize();
 }
 
-// The free area between the docked panels, beneath the workspace bar.
 static void
 canvasArea(ImVec2 *pos, ImVec2 *size)
 {
 	textDrawWorkspaceArea(pos, size);
 }
 
-// The screen fitted in a rectangle: its shape is the window's, as a
-// player's screen would be, or the one picked.
+// Shaped like the window (as a player's screen would be) or the picked aspect.
 static Canvas
 fitCanvas(ImVec2 pos, ImVec2 size, float aspect)
 {
@@ -932,7 +899,6 @@ screenAspect(int screen)
 	return vp->Size.x / std::max(1.0f, vp->Size.y);
 }
 
-// The canvas as edited: fitted with a margin, then zoomed and panned.
 static Canvas
 getCanvas(void)
 {
@@ -962,7 +928,7 @@ TextDrawsSelectedCount(void)
 	return (int)gSel.size();
 }
 
-// For UI scripts: a canvas x (or y) on the screen; ruler, the middle of the ruler strip.
+// For UI scripts: canvas x (or y) on screen; ruler picks the middle of the ruler strip.
 float
 TextDrawCanvasToScreen(float at, bool vertical, bool ruler)
 {
@@ -985,7 +951,7 @@ struct PreviewEntry {
 	rw::Raster *color, *depth;
 	rw::Texture *texture;
 	bool ready;
-	bool failed;	// it couldn't be drawn: shown as its background, not tried again
+	bool failed;	// can't be drawn: show background, don't retry
 	int lastFrame;
 };
 static PreviewEntry gPreviews[16];
@@ -999,7 +965,6 @@ previewMatches(const PreviewEntry &e, const TextDraw &td)
 		e.colour2 == td.previewColour2 && e.background == td.backgroundColour;
 }
 
-// The texture of a preview, or nil until it has been rendered.
 static rw::Texture*
 previewTexture(const TextDraw &td)
 {
@@ -1009,7 +974,7 @@ previewTexture(const TextDraw &td)
 			gPreviews[i].lastFrame = frame;
 			return gPreviews[i].ready && !gPreviews[i].failed ? gPreviews[i].texture : nil;
 		}
-	// Take the least recently used entry and render it next frame.
+	// Reuse the least recently used entry; rendered next frame.
 	PreviewEntry *e = &gPreviews[0];
 	for(int i = 1; i < 16; i++)
 		if(gPreviews[i].lastFrame < e->lastFrame)
@@ -1035,10 +1000,8 @@ previewTexture(const TextDraw &td)
 
 // ---- Pixel-exact canvas ----
 
-// The screen drawn at the player's resolution, then scaled onto the canvas:
-// where a box edge meets an edge inside a picture, the pixels come out as a
-// player at that resolution sees them. Last frame's draw list is drawn here,
-// before the world.
+// Rendered at the player's resolution, then scaled onto the canvas, so edges show
+// the pixels a player sees. Draws last frame's draw list, before the world.
 static ImDrawList *gExactList;
 static rw::Camera *gExactCamera;
 static rw::Raster *gExactColor, *gExactDepth;
@@ -1066,15 +1029,14 @@ exactTarget(int w, int h)
 	}
 	if(gExactColor) gExactColor->destroy();
 	if(gExactDepth) gExactDepth->destroy();
-	// No alpha channel: blending translucent textdraws in lowers the alpha,
-	// and the picture, drawn over the editor's background, came out darker.
+	// No alpha channel: blending translucent textdraws lowered alpha and darkened the picture.
 	gExactColor = rw::Raster::create(w, h, 32, rw::Raster::C888|rw::Raster::CAMERATEXTURE);
 	gExactDepth = rw::Raster::create(w, h, 0, rw::Raster::ZBUFFER);
 	gExactReady = false;
 	if(gExactColor == nil || gExactDepth == nil)
 		return false;
 	gExactTexture = rw::Texture::create(gExactColor);
-	gExactTexture->setFilter(rw::Texture::NEAREST);	// zoomed in, its pixels show
+	gExactTexture->setFilter(rw::Texture::NEAREST);	// show pixels when zoomed in
 	return true;
 }
 
@@ -1110,8 +1072,7 @@ renderExactScreen(int w, int h)
 	int filter = rw::GetRenderState(rw::TEXTUREFILTER);
 	int addrU = rw::GetRenderState(rw::TEXTUREADDRESSU), addrV = rw::GetRenderState(rw::TEXTUREADDRESSV);
 	int alphaTest = rw::GetRenderState(rw::ALPHATESTFUNC);
-	// No alpha test, as for the interface: it cut the faint edges of soft
-	// sprites (lamp_shad_64's glow) away.
+	// No alpha test: it cut away the faint edges of soft sprites (lamp_shad_64's glow).
 	rw::SetRenderState(rw::ALPHATESTFUNC, rw::ALPHAALWAYS);
 	rw::SetRenderState(rw::VERTEXALPHA, 1);
 	rw::SetRenderState(rw::SRCBLEND, rw::BLENDSRCALPHA);
@@ -1161,8 +1122,7 @@ TextDrawsBeforeWorldRender(void)
 		rw::RGBA bg = { (uint8)(e.background >> 24), (uint8)(e.background >> 16),
 			(uint8)(e.background >> 8), (uint8)e.background };
 		rw::V3d rot = { e.rx, e.ry, e.rz };
-		// A model that can't be drawn stays failed while it is asked for: it
-		// used to be asked for, loaded and drawn again every frame.
+		// Failed models stay failed instead of being reloaded every frame.
 		e.failed = !RenderModelPreviewToRaster(e.model, rot, e.zoom, e.colour1, e.colour2, bg, e.color, e.depth);
 		e.ready = true;
 		return;	// one per frame
@@ -1172,9 +1132,9 @@ TextDrawsBeforeWorldRender(void)
 // ---- Reference images ----
 
 struct RefImage { rw::Image *image; rw::Texture *texture; };
-static std::map<std::string, RefImage> gRefImages;	// by file, nil when it can't be read
+static std::map<std::string, RefImage> gRefImages;	// nil when unreadable
 
-// PNG, BMP or TGA, read once and kept as 32-bit for the eyedropper.
+// PNG, BMP or TGA, kept as 32-bit for the eyedropper.
 static const RefImage*
 refImage(const std::string &path)
 {
@@ -1203,14 +1163,13 @@ refImage(const std::string &path)
 	return ref.texture ? &gRefImages[path] : nil;
 }
 
-// The image's colour at a point of the canvas, or false when it isn't over it.
 static bool
 refImageColour(const TextDraw &td, float cx, float cy, unsigned int *rgba)
 {
 	const RefImage *ref = refImage(td.text);
 	if(ref == nil || td.sizeX == 0.0f || td.sizeY == 0.0f)
 		return false;
-	float u = (cx - td.x) / td.sizeX, v = (cy - td.y) / td.sizeY;	// a negative size mirrors it
+	float u = (cx - td.x) / td.sizeX, v = (cy - td.y) / td.sizeY;	// negative size mirrors
 	if(u < 0.0f || u >= 1.0f || v < 0.0f || v >= 1.0f)
 		return false;
 	rw::Image *im = ref->image;
@@ -1240,31 +1199,24 @@ drawGlyphs(ImDrawList *dl, const Canvas &cv, const TextDraw &td, const std::vect
 
 // ---- Text in another script ----
 
-// The game's textdraw atlas holds Latin glyphs only (glyphIndex above), so a
-// string in another script lands on arbitrary cells and every byte takes one
-// cell of its own. Haumea previews those with its own UI font instead:
-// style.cpp merges a face that covers the script, and the atlas loads glyphs on
-// demand at the size it is asked for, so this is sharp at any zoom. It stands
-// in for a client with a CJK font patch (wm_sachs and the like) - the catalog
-// and the map file need no change, the client does. Text the game can draw
-// keeps the faithful path; only a multibyte UTF-8 sequence takes this one.
+// The game's atlas has Latin glyphs only and gives every byte its own cell, so
+// multibyte UTF-8 text is previewed with our UI font (style.cpp merges a face
+// covering the script; glyphs load on demand, sharp at any zoom). This stands in
+// for a client with a CJK font patch (wm_sachs etc.).
 static bool
 textInOtherScript(const std::string &s)
 {
 	for(size_t i = 0; i + 1 < s.size(); i++){
 		unsigned char lead = (unsigned char)s[i], next = (unsigned char)s[i + 1];
-		// A lead byte. 0x80..0xBF on its own is a Windows-1252 character,
-		// which the atlas does carry, so that stays on the game's path.
+		// A lone 0x80..0xBF is Windows-1252, which the atlas has.
 		if(lead >= 0xC2 && lead <= 0xF4 && (next & 0xC0) == 0x80)
 			return true;
 	}
 	return false;
 }
 
-// CFont's glyphs are 10 * letterY units tall (TD_GLYPH_HEIGHT above); a font's
-// em box is taller than its capitals, so the size is chosen to keep the height
-// close. Only the height is matched: the advance comes from the font, so a
-// string is laid out like the font does it, not like the client does.
+// CFont glyphs are 10 * letterY tall (TD_GLYPH_HEIGHT); an em box is taller than
+// capitals, so scale to match the height. Advance comes from the font, not the client.
 static const float TD_OTHER_SCRIPT_EM = 0.8f;
 
 static void
@@ -1275,13 +1227,12 @@ drawOtherScriptText(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 		return;
 	float size = TD_GLYPH_HEIGHT * td.letterY * cv.sy / TD_OTHER_SCRIPT_EM;
 	if(size < 1.0f)
-		size = 1.0f;	// a thumbnail keeps its text, however small it gets
-	// The wrap width as the game reads it (layoutText above), in this canvas's
-	// pixels: only the right and left alignments wrap at TextDrawTextSize.
+		size = 1.0f;	// thumbnails keep their text however small
+	// Wrap width as the game reads it (layoutText), in canvas pixels. Only right and
+	// left alignments wrap at TextDrawTextSize.
 	float wrap = (td.alignment == 2 ? td.sizeY : td.alignment == 3 ? td.x - td.sizeX : td.sizeX - td.x) * cv.sx;
 
-	// One item per character, holding its UTF-8 bytes, so a wrap can move a
-	// whole word the way the client moves it.
+	// One item per character so a wrap moves whole words, like the client.
 	struct Item { std::string utf8; unsigned int colour; };
 	struct Line { std::vector<Item> items; float width; };
 	std::vector<Line> lines(1);
@@ -1293,8 +1244,7 @@ drawOtherScriptText(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 		return font->CalcTextSizeA(size, 1e9f, 0.0f, t.c_str()).x;
 	};
 	auto newLine = [&](bool resetColour){
-		// Like ProcessCurrentString, a new line starts in the textdraw's colour
-		// again; a wrap keeps the colour the text is already in.
+		// Like ProcessCurrentString: a new line resets to the textdraw colour; a wrap keeps the current one.
 		lines.push_back(Line());
 		lines.back().width = 0.0f;
 		if(resetColour)
@@ -1332,9 +1282,7 @@ drawOtherScriptText(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 			i++;
 			continue;
 		}
-		// One item for the whole character, so it is never cut in half.
 		size_t len = 1 + utf8ContinuationBytes(s, i);
-		// '_' is the usual invisible character in textdraws.
 		bool blank = c == ' ' || c == '_';
 		Item item;
 		item.utf8 = blank ? " " : s.substr(i, len);
@@ -1360,7 +1308,6 @@ drawOtherScriptText(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 			float x = td.alignment == 2 ? td.x - lines[l].width * 0.5f / cv.sx :
 				td.alignment == 3 ? td.x - lines[l].width / cv.sx : td.x;
 			float y = td.y + l * step;
-			// A run of one colour goes to the list in one call.
 			for(size_t i = 0; i < lines[l].items.size(); ){
 				unsigned int runColour = lines[l].items[i].colour;
 				std::string run;
@@ -1373,7 +1320,7 @@ drawOtherScriptText(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 		}
 	};
 	if(td.outline != 0){
-		// CFont's edge all the way round, as far as the outline is wide.
+		// CFont's edge all round, as wide as the outline.
 		float o = (float)td.outline;
 		for(int k = 0; k < 8; k++){
 			float a = k * 3.14159265f / 4.0f;
@@ -1390,7 +1337,6 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 	float x0, y0, x1, y1;
 	textDrawBounds(td, &x0, &y0, &x1, &y1);
 	if(td.font == TD_FONT_REFERENCE){
-		// Drawn in its colour: the alpha is how much of it shows.
 		const RefImage *ref = refImage(td.text);
 		ImVec2 uv0(x1 < x0 ? 1.0f : 0.0f, y1 < y0 ? 1.0f : 0.0f), uv1(1.0f - uv0.x, 1.0f - uv0.y);
 		if(x1 < x0) std::swap(x0, x1);
@@ -1404,7 +1350,7 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 		return;
 	}
 	if(td.font == TD_FONT_SPRITE){
-		// A negative width or height mirrors it, as in game (e.g. LD_DRV:tvcorn's four corners).
+		// Negative width or height mirrors, as in game (e.g. LD_DRV:tvcorn's corners).
 		rw::Texture *tex = spriteTexture(td.text, td.serverTxd.c_str());
 		ImVec2 uv0(x1 < x0 ? 1.0f : 0.0f, y1 < y0 ? 1.0f : 0.0f), uv1(1.0f - uv0.x, 1.0f - uv0.y);
 		if(x1 < x0) std::swap(x0, x1);
@@ -1416,11 +1362,9 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 		return;
 	}
 	if(td.font == TD_FONT_PREVIEW){
-		// Rendered with its own background, rotation and zoom, then drawn in
-		// TextDrawColor like any textdraw texture (DrawTextDrawRuntimeTexture).
-		// A negative size mirrors it, as it does a sprite. The rendered
-		// picture is upside down and the wrong way round (the preview camera
-		// is turned half round), so u and v run from 1 unless mirrored.
+		// Tinted by TextDrawColor like any textdraw texture (DrawTextDrawRuntimeTexture).
+		// Negative size mirrors. The preview camera faces backwards, so the render is
+		// flipped both ways: u and v run from 1 unless mirrored.
 		rw::Texture *tex = previewTexture(td);
 		ImVec2 uv0(x1 < x0 ? 0.0f : 1.0f, y1 < y0 ? 0.0f : 1.0f), uv1(1.0f - uv0.x, 1.0f - uv0.y);
 		if(x1 < x0) std::swap(x0, x1);
@@ -1445,16 +1389,14 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 	if(td.outline != 0){
 		float o = (float)td.outline;
 		if(gHud.wsfix && gHud.roundOutlines){
-			// The newer Widescreen Fix: a ring of 16, as far as the edge in
-			// 640 x 448 units, kept round on wide screens.
+			// Newer Widescreen Fix: a ring of 16, edge-width out in 640x448 units, round on wide screens.
 			float square = (4.0f / 3.0f) / (640.0f * cv.sx / (448.0f * cv.sy));
 			for(int k = 0; k < 16; k++){
 				float a = k * 3.14159265f / 8.0f;
 				drawGlyphs(dl, cv, td, glyphs, cosf(a) * o * square, sinf(a) * o, back, true);
 			}
 		}else{
-			// CFont's edge is in the player's pixels, so it is thinner on
-			// bigger screens: in 640 x 448 units at the HUD's resolution.
+			// CFont's edge is in player pixels: convert at the HUD resolution.
 			int r = std::max(0, std::min(gHud.resolution, NUM_HUD_RESOLUTIONS - 1));
 			float ex = o * 640.0f / gHudResolutions[r].w, ey = o * 448.0f / gHudResolutions[r].h;
 			for(int oy = -1; oy <= 1; oy++)
@@ -1469,7 +1411,6 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 
 // ---- The game's HUD ----
 
-// CHudColours.
 static const unsigned int HUD_RED = 0xB4191DFF, HUD_GREEN = 0x36682CFF, HUD_LIGHT_BLUE = 0xACCBF1FF,
 	HUD_LIGHT_GRAY = 0xE1E1E1FF, HUD_GOLD = 0x906210FF, HUD_BLACK = 0x000000FF;
 
@@ -1494,9 +1435,9 @@ hudWeaponIcon(int weapon)
 	return icons[weapon];
 }
 
-// CFont text as a textdraw draws it: the same fonts and edges. The HUD sets
-// CFont's scale itself, a textdraw's letter height is halved first.
-// fromBottom: y is where the line ends (CFont::PrintStringFromBottom).
+// CFont text with textdraw fonts and edges. The HUD sets CFont's scale itself
+// (a textdraw's letter height is halved first). fromBottom: y is the line's end
+// (CFont::PrintStringFromBottom).
 static void
 hudText(ImDrawList *dl, const Canvas &cv, const char *text, float x, float y, int font, float sx, float sy,
 	int alignment, bool proportional, int edge, unsigned int colour, bool fromBottom = false)
@@ -1533,10 +1474,9 @@ hudBar(ImDrawList *dl, const Canvas &cv, float x, float y, float w, float h, flo
 	dl->AddRectFilled(cv.at(x + w - bx, y), cv.at(x + w, y + h), black);
 }
 
-// CChatWindow: Arial bold at GetFontSize's size for the screen width
-// (14 under 1024, 16 under 1400, 18, 20 from 1600, two per /fontsize step),
-// outlined in black, from 45, 10 in the player's pixels. White unless a
-// {RRGGBB} changes it.
+// CChatWindow: Arial bold at GetFontSize's size for the screen width (14 under 1024,
+// 16 under 1400, 18, 20 from 1600, +-2 per /fontsize step), black outline, at
+// 45,10 in player pixels. White unless {RRGGBB}.
 static void
 drawChat(ImDrawList *dl, const Canvas &cv)
 {
@@ -1553,7 +1493,6 @@ drawChat(ImDrawList *dl, const Canvas &cv)
 		lines.push_back(std::string(p, e ? e - p : strlen(p)));
 		p = e ? e + 1 : p + strlen(p);
 	}
-	// The last pageSize lines, at the bottom of the page as new ones arrive.
 	size_t first = lines.size() > (size_t)gHud.pageSize ? lines.size() - gHud.pageSize : 0;
 	y += (gHud.pageSize - (int)(lines.size() - first)) * fontSize;
 	for(size_t i = first; i < lines.size(); i++, y += fontSize){
@@ -1564,7 +1503,6 @@ drawChat(ImDrawList *dl, const Canvas &cv)
 		while(at < text.size()){
 			size_t open = text.find('{', at);
 			size_t end = open;
-			// A run of text up to the next {RRGGBB}.
 			while(open != std::string::npos){
 				bool hex = open + 7 < text.size() && text[open + 7] == '}';
 				for(int k = 1; hex && k <= 6; k++)
@@ -1581,7 +1519,7 @@ drawChat(ImDrawList *dl, const Canvas &cv)
 						if(ox || oy)
 							dl->AddText(font, fontSize, ImVec2(x + ox * px, y + oy * px), IM_COL32(0, 0, 0, 255), b, e);
 				dl->AddText(font, fontSize, ImVec2(x, y), colour, b, e);
-				dl->AddText(font, fontSize, ImVec2(x + 0.5f * px, y), colour, b, e);	// Arial bold
+				dl->AddText(font, fontSize, ImVec2(x + 0.5f * px, y), colour, b, e);
 				x += font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, b, e).x + 0.5f * px;
 			}
 			if(open == std::string::npos)
@@ -1593,10 +1531,10 @@ drawChat(ImDrawList *dl, const Canvas &cv)
 	}
 }
 
-// Where the HUD's 640x448 numbers land. The game stretches them to the
-// screen. The Widescreen Fix makes them square ((4/3) / aspect across) and
-// scales them by HudWidthScale and HudHeightScale, keeping each part against
-// its edge (its Frontend.ixx); the radar is only made square.
+// Where the HUD's 640x448 coordinates land. The game stretches them to the screen.
+// The Widescreen Fix makes them square ((4/3) / aspect across), scales by
+// HudWidthScale/HudHeightScale and keeps each part on its edge (Frontend.ixx);
+// the radar is only made square.
 struct HudLayout {
 	float kx, ky;
 	float R(float x) const { return 640.0f - kx * (640.0f - x); }	// from the right edge
@@ -1621,8 +1559,7 @@ drawHud(ImDrawList *dl, const Canvas &cv)
 		float kx = gHud.wsfix ? square : 1.0f, ky = 1.0f;
 		float w = (gHud.wsfix ? gHud.radarWidth : 94.0f) * kx, h = gHud.wsfix ? gHud.radarHeight : 76.0f;
 		if(gHud.hudScaleFix && !gHud.wsfix && aspect >= 1.6f){
-			// SA-MP's ProcessHudScaleFix, round CHud::DrawRadar: 96 x 82, the
-			// x scale 0.00222 / aspect of the width and y 0.00242 of the height.
+			// SA-MP's ProcessHudScaleFix: round radar 96 x 82; x scale 0.00222 / aspect of the width, y 0.00242 of the height.
 			kx = 0.00222f * 640.0f / aspect;
 			ky = 0.00242f * 448.0f;
 			w = 96.0f * kx;
@@ -1632,9 +1569,8 @@ drawHud(ImDrawList *dl, const Canvas &cv)
 		DrawRadarOnCanvas(dl, centre, ImVec2(w * 0.5f * cv.sx, h * 0.5f * cv.sy), cv.sy);
 	}
 	if(p & HUD_WEAPON){
-		// 32 from the right and 111 (0.1734 of the width) for the icon, 47 x 58.
+		// Icon: 32 from the right and 111 (0.1734 of the width), 47 x 58.
 		rw::Texture *icon = hudWeaponIcon(gHud.weapon);
-		// The Widescreen Fix's ProportionalWeaponIcon sizes its width as its height.
 		float right = gHud.wsfix && gHud.proportionalIcon ? l.R(497.0f) + 47.0f * l.ky * (640.0f / 448.0f) /
 			(640.0f * cv.sx / (448.0f * cv.sy)) : l.R(544.0f);
 		if(icon)
@@ -1674,7 +1610,7 @@ drawHud(ImDrawList *dl, const Canvas &cv)
 		hudText(dl, cv, buf, l.R(608.0f), l.T(77.0f), TD_FONT_PRICEDOWN, 0.55f * l.kx, 1.1f * l.ky, 3, false, 2,
 			gHud.money < 0 ? HUD_RED : HUD_GREEN);
 	}
-	if((p & HUD_WANTED) && gHud.wanted > 0)	// six stars (']'), the first on the right, 18 apart
+	if((p & HUD_WANTED) && gHud.wanted > 0)	// six stars (']'), first on the right, 18 apart
 		for(int i = 0; i < 6; i++)
 			hudText(dl, cv, "]", l.R(611.0f - 18.0f * i), l.T(102.0f), TD_FONT_BECKETT, 0.605f * l.kx, 1.21f * l.ky,
 				3, true, 1, i < gHud.wanted ? HUD_GOLD : HUD_BLACK);
@@ -1682,7 +1618,7 @@ drawHud(ImDrawList *dl, const Canvas &cv)
 		hudText(dl, cv, gHud.vehicle, l.R(608.0f), l.B(344.0f), TD_FONT_BANK_GOTHIC, 1.0f * l.kx, 1.5f * l.ky,
 			3, true, 2, HUD_GREEN);
 	if((p & HUD_ZONE) && gHud.zone[0]){
-		// The line ends 104 - 76 above the bottom.
+		// Line ends 104 - 76 above the bottom.
 		hudText(dl, cv, gHud.zone, l.R(608.0f), l.B(420.0f), TD_FONT_BECKETT, 1.2f * l.kx, 1.9f * l.ky, 3, true, 2,
 			HUD_LIGHT_BLUE, true);
 	}
@@ -1693,7 +1629,6 @@ drawHud(ImDrawList *dl, const Canvas &cv)
 static void
 hudSettings(void)
 {
-	// Short of the row's end, which the settings button takes.
 	ImGui::SetNextItemWidth(-(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x));
 	bool changed = UiCheckbox(L("Game HUD"), &gHud.show);
 	ImGui::SetItemTooltip("%s", _("The game's HUD under the textdraws, where SA-MP shows it, to check they don't cover it."));
@@ -1823,7 +1758,6 @@ onBoard(const TextDraw &td)
 	return td.board == gBoard;
 }
 
-// Drawn on the canvas: on this board and not hidden.
 static bool
 shown(const TextDraw &td)
 {
@@ -1871,7 +1805,7 @@ toggleSelected(int i)
 		addToSelection(i);
 }
 
-// After an undo, a delete or a board switch: only what exists and is on the board.
+// After undo, delete or board switch: keep only what exists and is on the board.
 static void
 validateSelection(void)
 {
@@ -1905,7 +1839,7 @@ SelectTextDraw(int index)
 	selectOnly(index);
 }
 
-// Canvas-unit bounds, smallest corner first (mirrored sprites have them the other way).
+// Smallest corner first (mirrored sprites store them the other way).
 static void
 boundsOf(const TextDraw &td, float *x0, float *y0, float *x1, float *y1)
 {
@@ -1914,8 +1848,8 @@ boundsOf(const TextDraw &td, float *x0, float *y0, float *x1, float *y1)
 	if(*y1 < *y0) std::swap(*y0, *y1);
 }
 
-// Moved as a whole: a text's wrap or box edge (TextSize's x, a position on
-// the screen for left and right alignment) moves with it.
+// A text's wrap or box edge (TextSize x, a screen position for left/right
+// alignment) moves with it.
 struct ShapeSettings;
 static bool parseShapeSpec(const std::string &spec, ShapeSettings *sh);
 static std::string shapeSpec(const ShapeSettings &sh);
@@ -1943,8 +1877,7 @@ deleteSelected(void)
 	TextDrawsChanged();
 }
 
-// A group name not in use: the name's words with the first free number
-// from `from` ("Rounded box 1" gives "Rounded box 2" when 1 is taken).
+// The name's words with the first free number from `from` ("Rounded box 1" -> "Rounded box 2").
 static std::string
 uniqueGroupName(std::string base, int from = 1)
 {
@@ -1962,19 +1895,16 @@ uniqueGroupName(std::string base, int from = 1)
 	}
 }
 
-// Copies after the last one, offset unless in place; the copies end up selected.
 static void
 appendCopies(const std::vector<TextDraw> &copies, float offset)
 {
 	std::vector<TextDraw> &tds = GetTextDraws();
 	gSel.clear();
-	// A copied group is a group of its own: "Rounded box 1" copies as "Rounded box 2".
 	std::map<std::string, std::string> renamed;
 	for(TextDraw td : copies){
 		if(!td.group.empty()){
 			if(renamed.find(td.group) == renamed.end()){
 				std::string name = uniqueGroupName(td.group);
-				// Not one an earlier copied group was given either.
 				for(int n = 2; ; n++){
 					bool taken = false;
 					for(const auto &r : renamed)
@@ -2009,8 +1939,7 @@ selectedCopies(void)
 
 static std::vector<TextDraw> gClipboard;
 
-// One step towards the top (later in the file) or the bottom, past the
-// textdraws that aren't selected.
+// One step up (later in the file) or down, past unselected textdraws.
 static void
 restackSelected(bool up)
 {
@@ -2041,8 +1970,7 @@ restackSelected(bool up)
 		TextDrawsChanged();
 }
 
-// The selection moved to before file index `at` (tds.size() for the end),
-// in its order; it stays selected.
+// Moves the selection before file index `at` (tds.size() for the end), keeping its order.
 static void
 moveSelectionTo(int at)
 {
@@ -2069,7 +1997,6 @@ moveSelectionTo(int at)
 	TextDrawsChanged();
 }
 
-// A group is one name on its textdraws, kept together in the file.
 static void
 groupSelected(const char *name)
 {
@@ -2093,7 +2020,6 @@ selectGroup(const std::string &group, bool add)
 			addToSelection(i);
 }
 
-// Shift adds a group; Ctrl toggles all of its members together.
 static void
 toggleGroupSelection(const std::string &group, int key)
 {
@@ -2133,10 +2059,9 @@ newGroupName(void)
 
 // ---- Shapes: what they are made of ----
 
-// Shapes made of several textdraws, as Textdraw Studio builds them: boxes
-// of LD_SPAC:white, circles of LD_BEAT:chit, a ring of LD_BEAT:cring and
-// arrows of LD_BEAT's. They are added as a group, and each part keeps the
-// shape's settings, so the shape can be changed and resized after.
+// Multi-textdraw shapes, as Textdraw Studio builds them: boxes of LD_SPAC:white,
+// circles of LD_BEAT:chit, a ring of LD_BEAT:cring, arrows of LD_BEAT. Each part
+// stores the shape's settings so it can be changed and resized later.
 enum { SHAPE_ROUNDED_BOX, SHAPE_CIRCLE, SHAPE_BAR, SHAPE_RING, SHAPE_PILL, SHAPE_OUTLINE,
 	SHAPE_CIRCLE_OUTLINE, SHAPE_GRADIENT, SHAPE_TRIANGLE, SHAPE_ARROW, SHAPE_PLUS, SHAPE_LINE_ARROW, NUM_SHAPES };
 static const char *gShapeKeys[NUM_SHAPES] = { "rounded", "circle", "bar", "ring", "pill", "outline",
@@ -2144,7 +2069,6 @@ static const char *gShapeKeys[NUM_SHAPES] = { "rounded", "circle", "bar", "ring"
 static const char *gShapeNames[NUM_SHAPES] = { N_("Rounded box"), N_("Circle"), N_("Progress bar"),
 	N_("Progress ring"), N_("Pill"), N_("Outline"), N_("Circle outline"), N_("Gradient"), N_("Triangle"),
 	N_("Arrow"), N_("Plus"), N_("Line arrow") };
-// The order the list offers them in.
 static const int gShapeOrder[NUM_SHAPES] = { SHAPE_ROUNDED_BOX, SHAPE_PILL, SHAPE_OUTLINE, SHAPE_CIRCLE,
 	SHAPE_CIRCLE_OUTLINE, SHAPE_TRIANGLE, SHAPE_ARROW, SHAPE_LINE_ARROW, SHAPE_PLUS, SHAPE_GRADIENT, SHAPE_BAR, SHAPE_RING };
 enum { DIR_RIGHT, DIR_LEFT, DIR_UP, DIR_DOWN };
@@ -2152,28 +2076,26 @@ enum { DIR_RIGHT, DIR_LEFT, DIR_UP, DIR_DOWN };
 struct ShapeSettings {
 	int kind;
 	float x, y, w, h;	// the box it fills
-	float radius;	// the rounded box's corners
-	float thickness;	// a border or line, the ring's dots, the gap between a bar's segments
-	int segments;	// the ring's dots, a bar's segments, a gradient's bands, a triangle's steps
-	int value;	// percent, for the bar and the ring
-	int dir;	// where a bar fills to, a gradient runs, a triangle or an arrow points
+	float radius;	// rounded box corners
+	float thickness;	// border/line, ring dots, gap between bar segments
+	int segments;	// ring dots, bar segments, gradient bands, triangle steps
+	int value;	// percent, for bar and ring
+	int dir;	// fill / gradient / point direction
 	unsigned int colour;
-	unsigned int back;	// the empty part, the gradient's end, the border, an outline's inside
-	float shadow;	// a drop shadow this far down and right, 0 for none
+	unsigned int back;	// empty part, gradient end, border, outline inside
+	float shadow;	// drop shadow offset, 0 for none
 	unsigned int shadowColour;
 };
 static ShapeSettings gShape = { SHAPE_ROUNDED_BOX, 0.0f, 0.0f, 160.0f, 90.0f, 12.0f, 0.0f, 24, 65, DIR_RIGHT,
 	0x2B2F36FF, 0x000000AA, 0.0f, 0x00000080 };
 
-// Shapes whose sprites overlap: a see-through colour would show the
-// overlaps darker, so they are always opaque.
+// Their sprites overlap, so a translucent colour would show darker overlaps: always opaque.
 static bool
 shapeOpaque(const ShapeSettings &sh)
 {
 	return sh.kind == SHAPE_ROUNDED_BOX || sh.kind == SHAPE_PILL || (sh.kind == SHAPE_CIRCLE && sh.thickness > 0.0f);
 }
 
-// A new kind's own settings, keeping the place, the size and the colour.
 static void
 shapeDefaults(ShapeSettings &sh, int kind)
 {
@@ -2223,7 +2145,6 @@ parseShapeSpec(const std::string &spec, ShapeSettings *sh)
 	return false;
 }
 
-// A shape's part moved: so is the place its settings give.
 static void
 moveShapeSpec(std::string &spec, float dx, float dy)
 {
@@ -2249,9 +2170,9 @@ shapeSprite(const char *sprite, float x, float y, float w, float h, unsigned int
 	return td;
 }
 
-// LD_BEAT:chit's circle doesn't fill its texture: these are its margins.
+// LD_BEAT:chit's circle doesn't fill its texture.
 static const float CHIT_LEFT = 0.164f, CHIT_RIGHT = 0.164f, CHIT_TOP = 0.158f, CHIT_BOTTOM = 0.17f;
-// LD_BEAT:cring's ring, 10 of its 64 pixels in from each side.
+// LD_BEAT:cring's ring is 10 of 64 pixels in from each side.
 static const float CRING_MARGIN = 10.0f / 64.0f;
 
 static unsigned int
@@ -2265,7 +2186,6 @@ mixColour(unsigned int a, unsigned int b, float t)
 	return out;
 }
 
-// The shape's sprites, in drawing order.
 static void
 buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 {
@@ -2284,15 +2204,13 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 		if(bw > 0.01f && bh > 0.01f)
 			parts.push_back(shapeSprite(white, bx, by, bw, bh, c));
 	};
-	// An ellipse filling the box: the chit, grown by its margins.
 	auto ellipse = [&](float bx, float by, float bw, float bh, unsigned int c){
 		if(bw <= 0.01f || bh <= 0.01f)
 			return;
 		float sw = bw / (1.0f - CHIT_LEFT - CHIT_RIGHT), sh2 = bh / (1.0f - CHIT_TOP - CHIT_BOTTOM);
 		parts.push_back(shapeSprite("LD_BEAT:chit", bx - sw * CHIT_LEFT, by - sh2 * CHIT_TOP, sw, sh2, c));
 	};
-	// A middle column and two side strips, so translucent colours only
-	// double up where the corners' circles are.
+	// Middle column plus two side strips, so translucent colours only overlap at the corners.
 	auto rounded = [&](float bx, float by, float bw, float bh, float r, unsigned int c){
 		r = std::max(0.0f, std::min(r, std::min(bw, bh) * 0.5f));
 		box(bx + r, by, bw - 2.0f * r, bh, c);
@@ -2349,12 +2267,10 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 		break;
 	}
 	case SHAPE_LINE_ARROW: {
-		// A shaft and the two strokes of its head, of plain boxes: the
-		// head's slopes are steps (textdraws can't be turned).
+		// Shaft and two head strokes of plain boxes; textdraws can't rotate, so slopes are steps.
 		bool across = sh.dir == DIR_LEFT || sh.dir == DIR_RIGHT;
 		float len = across ? w : h, wide = across ? h : w;
 		float lt = std::max(t, 0.5f);
-		// Along runs to the point, side across it, both from the box's corner.
 		auto piece = [&](float a0, float a1, float s0, float s1){
 			s0 = std::max(s0, 0.0f);
 			s1 = std::min(s1, wide);
@@ -2380,14 +2296,12 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 		break;
 	}
 	case SHAPE_TRIANGLE: {
-		// Steps of boxes, widest at the base; the point is the way it points.
 		int n = std::max(1, std::min(sh.segments, 64));
 		bool across = sh.dir == DIR_LEFT || sh.dir == DIR_RIGHT;
 		float len = across ? w : h, wide = across ? h : w;
 		for(int k = 0; k < n; k++){
 			float a = len * k / n, b = len * (k + 1) / n;
 			float span = wide * (k + 1) / n;
-			// k counts from the point.
 			float from = sh.dir == DIR_UP || sh.dir == DIR_LEFT ? a : len - b;
 			if(across)
 				box(x + from, y + (h - span) * 0.5f, b - a, span, sh.colour);
@@ -2397,7 +2311,6 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 		break;
 	}
 	case SHAPE_GRADIENT: {
-		// Bands from the colour to the end colour, the way it runs.
 		int n = std::max(2, std::min(sh.segments, 128));
 		bool across = sh.dir == DIR_LEFT || sh.dir == DIR_RIGHT;
 		bool reversed = sh.dir == DIR_LEFT || sh.dir == DIR_UP;
@@ -2411,12 +2324,11 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 		break;
 	}
 	case SHAPE_BAR: {
-		// The empty part, then the filled one from where it fills from.
 		float v = std::max(0, std::min(sh.value, 100)) / 100.0f;
 		bool across = sh.dir == DIR_LEFT || sh.dir == DIR_RIGHT;
 		bool reversed = sh.dir == DIR_LEFT || sh.dir == DIR_UP;
 		float len = across ? w : h;
-		auto piece = [&](float a, float b, unsigned int c){	// along the bar, from where it fills from
+		auto piece = [&](float a, float b, unsigned int c){
 			if(reversed){ float f = len - b; b = len - a; a = f; }
 			if(across) box(x + a, y, b - a, h, c);
 			else box(x, y + a, w, b - a, c);
@@ -2434,7 +2346,7 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 		break;
 	}
 	case SHAPE_RING: {
-		// Dots round an ellipse from the top, clockwise; the first value% lit.
+		// Dots round an ellipse clockwise from the top; the first value% lit.
 		int n = std::max(3, std::min(sh.segments, 120));
 		float d = std::max(1.0f, sh.thickness);
 		float rx = (w - d) * 0.5f, ry = (h - d) * 0.5f;
@@ -2448,7 +2360,7 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 	}
 	}
 	if(sh.shadow != 0.0f && !parts.empty()){
-		// The same sprites again, under it, offset and in the shadow's colour.
+		// Shadow: the same sprites underneath, offset, in the shadow colour.
 		size_t n = parts.size();
 		parts.insert(parts.begin(), parts.begin(), parts.begin() + n);
 		for(size_t k = 0; k < n; k++){
@@ -2459,7 +2371,6 @@ buildShape(const ShapeSettings &sh, std::vector<TextDraw> &parts)
 	}
 }
 
-// The group's shape settings, at the place the group is now; false when it isn't one.
 static bool
 groupShape(const std::string &group, ShapeSettings *sh)
 {
@@ -2479,7 +2390,6 @@ groupShape(const std::string &group, ShapeSettings *sh)
 	return false;
 }
 
-// The shape the selection is, when it is all of one shape's group.
 static bool
 selectedShape(ShapeSettings *sh, std::string *group)
 {
@@ -2503,8 +2413,7 @@ selectedShape(ShapeSettings *sh, std::string *group)
 	return true;
 }
 
-// The group's sprites made again from the settings, where the group was in
-// the stack; they stay selected.
+// Rebuilds the group's sprites from its settings at the same stack position; they stay selected.
 static void
 replaceShape(const std::string &group, const ShapeSettings &sh)
 {
@@ -2540,7 +2449,6 @@ replaceShape(const std::string &group, const ShapeSettings &sh)
 
 // ---- Artboards ----
 
-// The boards in order: the file's, then those made but still empty.
 static void
 listBoards(std::vector<std::string> &out)
 {
@@ -2628,11 +2536,9 @@ deleteBoard(const std::string &board)
 
 // ---- The canvas ----
 
-// Dragging the selection: where it started, and each one as it was.
 static bool gDragging, gDragMoved;
 static ImVec2 gDragStart;
 static std::vector<std::pair<int, TextDraw>> gDragFrom;
-// The box drawn on empty canvas to select what it touches.
 static bool gMarquee, gMarqueeAdd;
 static ImVec2 gMarqueeStart;
 static bool gPanning;
@@ -2650,7 +2556,6 @@ startDrag(void)
 			gDragFrom.push_back(std::make_pair(i, tds[i]));
 }
 
-// The textdraws under a point, the top one first.
 static void
 textDrawsAt(const Canvas &cv, ImVec2 p, std::vector<int> &out)
 {
@@ -2669,8 +2574,8 @@ textDrawsAt(const Canvas &cv, ImVec2 p, std::vector<int> &out)
 	}
 }
 
-// Prefer the layer the user picked in the list when several hit boxes overlap.
-// Locked layers still click through when that canvas option is on.
+// Prefer the layer picked in Layers when hit boxes overlap. Locked layers click
+// through when that option is on.
 static int
 layerHit(const std::vector<int> &under)
 {
@@ -2696,8 +2601,8 @@ topCanvasHit(const std::vector<int> &under)
 	return -1;
 }
 
-// Snaps the moved selection's edges and centre to the screen's, the grid's
-// and the other textdraws'. Returns the correction; guides are drawn.
+// Snaps the selection's edges and centre to the screen, grid and other textdraws.
+// Returns the correction and draws guides.
 static float
 snapAxis(const float edges[3], const std::vector<float> &targets, float reach, float *guide)
 {
@@ -2714,10 +2619,9 @@ snapAxis(const float edges[3], const std::vector<float> &targets, float reach, f
 
 // ---- Resizing, rulers and guides ----
 
-static int gGuideDrag = -1;	// the guide being dragged, in GetTextDrawGuides()
+static int gGuideDrag = -1;	// index in GetTextDrawGuides()
 
-// Where moved and resized edges snap to: the screen's edges and centre,
-// the textdraws that aren't selected, the grid and the board's guides.
+// Snap targets: screen edges and centre, unselected textdraws, grid, board guides.
 static void
 snapTargets(std::vector<float> &xs, std::vector<float> &ys)
 {
@@ -2753,22 +2657,21 @@ drawSnapGuides(ImDrawList *dl, const Canvas &cv, float gx, float gy)
 		dl->AddLine(cv.at(0.0f, gy), cv.at(640.0f, gy), guide);
 }
 
-// The textdraw as it was in box o, fitted to box n (x0 y0 x1 y1). Sprites
-// and models mirror when the box is turned inside out; text and images don't.
+// Fits the textdraw from box o to box n (x0 y0 x1 y1). Sprites and models mirror
+// when the box flips; text and images don't.
 static TextDraw
 scaledTextDraw(const TextDraw &from, const float o4[4], const float n4[4])
 {
 	TextDraw td = from;
-	// A text's box reaches 2 units past what it holds (textDrawBounds): fit
-	// what it holds inside those edges, so the box follows the mouse down to
-	// its smallest instead of the edges shrinking with it.
+	// A text's box extends 2 units past its content (textDrawBounds): fit the content
+	// inside, so the box tracks the mouse down to its minimum.
 	float o[4] = { o4[0], o4[1], o4[2], o4[3] }, n[4] = { n4[0], n4[1], n4[2], n4[3] };
 	if(from.font < TD_FONT_SPRITE && from.useBox){
 		auto inset = [](float &lo, float &hi){
 			float d = std::min(2.0f, fabsf(hi - lo) * 0.5f);
 			if(hi >= lo){ lo += d; hi -= d; }else{ lo -= d; hi += d; }
 		};
-		// Not when it holds nothing: scaling nothing could never grow it back.
+		// Skip when empty: scaling zero could never grow back.
 		if(fabsf(o[2] - o[0]) > 4.5f){ inset(o[0], o[2]); inset(n[0], n[2]); }
 		if(fabsf(o[3] - o[1]) > 4.5f){ inset(o[1], o[3]); inset(n[1], n[3]); }
 	}
@@ -2785,8 +2688,7 @@ scaledTextDraw(const TextDraw &from, const float o4[4], const float n4[4])
 		}
 		return td;
 	}
-	// Text keeps reading the right way, in the box made the right way round;
-	// a box turned upside down grows up from its place.
+	// Text keeps reading the right way; a flipped box grows up from its place.
 	float ax = fabsf(sx), ay = fabsf(sy);
 	float nx0 = std::min(n[0], n[2]), ny0 = std::min(n[1], n[3]);
 	td.x = nx0 + (from.x - o[0]) * ax;
@@ -2794,7 +2696,7 @@ scaledTextDraw(const TextDraw &from, const float o4[4], const float n4[4])
 	if(td.alignment == 2)
 		td.sizeY = from.sizeY * ax;	// a centred one's width
 	else
-		td.sizeX = nx0 + (from.sizeX - o[0]) * ax;	// its box's other edge, or where it wraps
+		td.sizeX = nx0 + (from.sizeX - o[0]) * ax;	// the box's other edge, or the wrap
 	if(td.useBox){
 		td.y = n[1] + (from.y - o[1]) * sy;
 		td.letterY = from.letterY * sy;
@@ -2805,17 +2707,15 @@ scaledTextDraw(const TextDraw &from, const float o4[4], const float n4[4])
 	return td;
 }
 
-// The selection as it was when a resize started.
 static float gBoxFrom[4];
 static bool gScaleShape;
 static ShapeSettings gShapeFrom;
 static std::string gShapeGroup;
 static std::vector<std::pair<int, TextDraw>> gScaleFrom;
-static int gHandle = -1;	// the handle being dragged: 0 top left, clockwise to 7 left
+static int gHandle = -1;	// 0 top left, clockwise to 7 left
 static ImVec2 gHandleStart;
 
-// The box the handles go round: a shape's own, or what the unlocked
-// selected ones cover. False when nothing in it can be resized.
+// A shape's own box, or the unlocked selection's. False when nothing can be resized.
 static bool
 selectionScaleBox(float b[4])
 {
@@ -2842,7 +2742,6 @@ selectionScaleBox(float b[4])
 	return any;
 }
 
-// Takes the selection's box and what is in it, for a resize.
 static bool
 beginScale(void)
 {
@@ -2858,7 +2757,6 @@ beginScale(void)
 	return true;
 }
 
-// Fits what beginScale took to box n.
 static void
 scaleSelection(const float n[4])
 {
@@ -2895,8 +2793,7 @@ handleCursor(int h)
 	return cursors[h & 7];
 }
 
-// Dragging a handle: its edges follow the mouse and snap; Shift keeps the
-// proportions, Alt sizes from the centre, Ctrl doesn't snap.
+// Shift keeps proportions, Alt sizes from the centre, Ctrl doesn't snap.
 static void
 resizeSelection(const Canvas &cv, ImDrawList *dl)
 {
@@ -2938,7 +2835,7 @@ resizeSelection(const Canvas &cv, ImDrawList *dl)
 		bool across = left || right, down = top || bottom;
 		float s = across && down ? std::max(fabsf(sx), fabsf(sy)) : across ? fabsf(sx) : fabsf(sy);
 		float gxs = across && sx < 0.0f ? -1.0f : 1.0f, gys = down && sy < 0.0f ? -1.0f : 1.0f;
-		// From the opposite edge, or the centre (with Alt, and across a side handle).
+		// From the opposite edge, or the centre (Alt, and across for a side handle).
 		float cx = (o[0] + o[2]) * 0.5f, cy = (o[1] + o[3]) * 0.5f;
 		float ax = io.KeyAlt || !across ? cx : left ? o[2] : o[0];
 		float ay = io.KeyAlt || !down ? cy : top ? o[3] : o[1];
@@ -2972,8 +2869,7 @@ rulerTickRange(float firstPx, float lastPx, float origin, float scale, float min
 	return true;
 }
 
-// The rulers along the top and the left, in canvas units: the selection's
-// extent and the mouse are marked on them, and so are the guides.
+// In canvas units, marking the selection's extent, the mouse and the guides.
 static void
 drawRulers(ImDrawList *dl, const Canvas &cv, ImVec2 a, ImVec2 b, const float *sel)
 {
@@ -2985,11 +2881,10 @@ drawRulers(ImDrawList *dl, const Canvas &cv, ImVec2 a, ImVec2 b, const float *se
 	dl->AddRectFilled(ImVec2(a.x, a.y + rs), ImVec2(a.x + rs, b.y), bg);
 	dl->AddLine(ImVec2(a.x + rs, a.y + rs), ImVec2(b.x, a.y + rs), tick);
 	dl->AddLine(ImVec2(a.x + rs, a.y + rs), ImVec2(a.x + rs, b.y), tick);
-	// A minimized or unusually narrow viewport can leave the fitted canvas
-	// with a zero or negative scale. Ruler tick loops require positive scales.
+	// A minimized or very narrow viewport can give a zero or negative scale; tick loops need positive.
 	if(!std::isfinite(cv.sx) || cv.sx <= 0.0f || !std::isfinite(cv.sy) || cv.sy <= 0.0f)
 		return;
-	// Numbers at least 50 pixels apart, four small ticks between.
+	// Labels at least 50 pixels apart, four small ticks between.
 	static const float steps[] = { 1.0f, 2.0f, 5.0f, 10.0f, 20.0f, 25.0f, 50.0f, 100.0f, 200.0f };
 	float step = 500.0f;
 	for(float s : steps)
@@ -3055,8 +2950,7 @@ drawRulers(ImDrawList *dl, const Canvas &cv, ImVec2 a, ImVec2 b, const float *se
 	dl->AddRectFilled(a, ImVec2(a.x + rs, a.y + rs), bg);
 }
 
-// Alt held: how far the selection is from what the mouse is over, or from
-// the screen's edges.
+// Alt held: distances from the selection to the hovered textdraw or the screen edges.
 static void
 drawDistances(ImDrawList *dl, const Canvas &cv, const float A[4], const float B[4])
 {
@@ -3113,8 +3007,8 @@ drawDistances(ImDrawList *dl, const Canvas &cv, const float A[4], const float B[
 
 // ---- Arranging ----
 
-// What align, spacing, sizes and flips work on: a selected group as one
-// (a shape by its own box), or a textdraw on its own.
+// Unit for align, spacing, sizes and flips: a selected group as one (a shape by
+// its own box), or a single textdraw.
 struct ArrangeUnit {
 	std::string group;
 	std::vector<int> members;
@@ -3192,9 +3086,8 @@ unitLocked(const ArrangeUnit &u)
 	return false;
 }
 
-// Puts the unit in box n: a shape is made again, the rest are scaled.
-// Shapes can change how many sprites they have, so this goes from the
-// last unit to the first and the selection is made again after.
+// Shapes are rebuilt, the rest scaled. A rebuild can change the sprite count, so
+// callers go last unit first and reselect after.
 static void
 fitUnit(const ArrangeUnit &u, const float n[4], int flip)
 {
@@ -3230,7 +3123,6 @@ reselectUnits(const std::vector<ArrangeUnit> &units, const std::vector<int> &pla
 		gSelected = key;
 }
 
-// Each unit to its new box, last first; what was selected stays so.
 static void
 fitUnits(std::vector<ArrangeUnit> &units, const std::vector<std::vector<float>> &boxes, int flip)
 {
@@ -3265,8 +3157,7 @@ enum { ALIGN_LEFT, ALIGN_HCENTRE, ALIGN_RIGHT, ALIGN_TOP, ALIGN_VCENTRE, ALIGN_B
 enum { ALIGN_TO_SELECTION, ALIGN_TO_KEY, ALIGN_TO_SCREEN };
 static int gAlignTo = ALIGN_TO_SELECTION;
 
-// To the selection's box, to the key one (the one last clicked, which
-// stays) or to the screen. One alone goes to the screen.
+// To the selection's box, the key one (last clicked) or the screen. A single one aligns to the screen.
 static void
 alignSelected(int how)
 {
@@ -3303,8 +3194,7 @@ alignSelected(int how)
 	TextDrawsChanged();
 }
 
-// Three or more with equal gaps, the outer ones staying; or, with a gap
-// given, two or more that far apart from the first.
+// Three or more with equal gaps, outer ones fixed; or, with a gap given, two or more that far apart from the first.
 static void
 distributeSelected(bool across, float gap)
 {
@@ -3329,7 +3219,6 @@ distributeSelected(bool across, float gap)
 	TextDrawsChanged();
 }
 
-// The key one's width or height for all, from their left or top edge.
 static void
 matchSize(bool width)
 {
@@ -3349,8 +3238,7 @@ matchSize(bool width)
 	fitUnits(units, boxes, 0);
 }
 
-// Mirrored across the selection's middle: places swap, sprites mirror,
-// shapes point the other way; text still reads the right way.
+// Across the selection's middle: places swap, sprites mirror, shapes flip; text still reads the right way.
 static void
 flipSelected(bool across)
 {
@@ -3383,7 +3271,6 @@ dragSelection(const Canvas &cv, ImDrawList *dl)
 	if(!gDragMoved && d.x * d.x + d.y * d.y < 9.0f)
 		return;
 	gDragMoved = true;
-	// Shift keeps it to the way it has moved most.
 	if(io.KeyShift){
 		if(fabsf(d.x) > fabsf(d.y)) d.y = 0.0f;
 		else d.x = 0.0f;
@@ -3432,7 +3319,6 @@ drawGrid(ImDrawList *dl, const Canvas &cv)
 	dl->AddLine(cv.at(0.0f, 224.0f), cv.at(640.0f, 224.0f), IM_COL32(255, 255, 255, 50));
 }
 
-// The screen as a player sees it: background, HUD, the map's textdraws, the board's.
 static void
 drawScreen(ImDrawList *dl, const Canvas &cv)
 {
@@ -3451,9 +3337,6 @@ drawScreen(ImDrawList *dl, const Canvas &cv)
 			drawTextDraw(dl, cv, tds[i]);
 }
 
-// Screen previews: the board at 4:3, 16:9 and 21:9 side by side (stacked
-// when narrow), to see how it stretches. A regular window: it can be moved,
-// resized or docked beside the canvas.
 static void
 drawCompare(void)
 {
@@ -3486,8 +3369,7 @@ drawCompare(void)
 	if(open != gCompare){ gCompare = open; SaveEditorSettings(); }
 }
 
-// The canvas: the still frame or a plain colour where the world was, the
-// map's read-only textdraws, then the board's, which are edited here.
+// Still frame or plain colour, the map's read-only textdraws, then the editable board.
 void
 DrawTextDrawsOverlay(void)
 {
@@ -3506,7 +3388,7 @@ DrawTextDrawsOverlay(void)
 	dl->AddRectFilled(vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y), IM_COL32(24, 26, 30, 255));
 	dl->PushClipRect(areaPos, areaEnd, true);
 	if(gPixelExact){
-		// Drawn at the player's resolution, shown next frame (see renderExactScreen).
+		// Drawn at the player's resolution, shown next frame (renderExactScreen).
 		int r = std::max(0, std::min(gHud.resolution, NUM_HUD_RESOLUTIONS - 1));
 		float w = (float)gHudResolutions[r].w, h = (float)gHudResolutions[r].h;
 		if(gExactList == nil)
@@ -3535,11 +3417,10 @@ DrawTextDrawsOverlay(void)
 				if(gd.vertical) dl->AddLine(ImVec2(cv.at(gd.at, 0).x, areaPos.y), ImVec2(cv.at(gd.at, 0).x, areaEnd.y), IM_COL32(0, 200, 255, 170));
 				else dl->AddLine(ImVec2(areaPos.x, cv.at(0, gd.at).y), ImVec2(areaEnd.x, cv.at(0, gd.at).y), IM_COL32(0, 200, 255, 170));
 			}
-	// The screen's edge, so textdraws can be placed against it.
 	dl->AddRect(cv.at(0, 0), cv.at(640, 448), IM_COL32(255, 255, 255, 60));
 
-	// Invisible windows over the textdraws take the clicks and drags; locked
-	// ones let them through to what is under them (unless that is turned off).
+	// Invisible windows over the textdraws take clicks and drags; locked ones pass
+	// them through unless that option is off.
 	ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
 		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
 		ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar;
@@ -3549,7 +3430,7 @@ DrawTextDrawsOverlay(void)
 	int hovered = -1;
 	bool consumedPickClick = false;
 	if(gPicking){
-		// The eyedropper: the top image layer under the click gives its colour.
+		// Eyedropper: the top image layer under the click gives its colour.
 		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 		ImVec2 m = io.MousePos;
 		bool inside = m.x >= areaPos.x && m.y >= areaPos.y && m.x < areaEnd.x && m.y < areaEnd.y;
@@ -3581,7 +3462,7 @@ DrawTextDrawsOverlay(void)
 		if(ImGui::IsKeyPressed(ImGuiKey_Escape))
 			gPicking = false;
 	}
-	// Before the textdraws take the click: a resize handle, a guide or a ruler.
+	// Before the textdraws take the click: resize handle, guide or ruler.
 	ImGuiContext *ctx = ImGui::GetCurrentContext();
 	ImVec2 m0 = io.MousePos;
 	float rs = rulerSize();
@@ -3629,8 +3510,7 @@ DrawTextDrawsOverlay(void)
 		}
 	}
 	if(onRuler && !grabbed && ImGui::IsMouseClicked(0)){
-		// A guide's marker takes that guide; anywhere else on a ruler makes
-		// one: across from the top ruler, down from the left one.
+		// A guide marker grabs that guide; elsewhere on a ruler makes a new one.
 		grabbed = true;
 		bool top = m0.y < areaPos.y + rs, side = m0.x < areaPos.x + rs;
 		for(int k = 0; k < (int)guides.size(); k++){
@@ -3654,7 +3534,7 @@ DrawTextDrawsOverlay(void)
 		ImVec2 p0 = cv.at(x0, y0), p1 = cv.at(x1, y1);
 		if(p1.x - p0.x < 6.0f) p1.x = p0.x + 6.0f;
 		if(p1.y - p0.y < 6.0f) p1.y = p0.y + 6.0f;
-		// Only the part inside the area, so it never covers the panels.
+		// Clip to the area so it never covers the panels.
 		p0.x = std::max(p0.x, areaPos.x + rs); p0.y = std::max(p0.y, areaPos.y + rs);
 		p1.x = std::min(p1.x, areaEnd.x); p1.y = std::min(p1.y, areaEnd.y);
 		if(p1.x - p0.x < 1.0f || p1.y - p0.y < 1.0f)
@@ -3668,9 +3548,8 @@ DrawTextDrawsOverlay(void)
 		ImGui::Begin(id, nil, flags);
 		ImGui::InvisibleButton("hit", ImVec2(p1.x - p0.x, p1.y - p0.y));
 		if(ImGui::IsItemActivated() && !grabbed){
-			// Use the canvas stack order, even if another invisible hit window
-			// happened to receive this click. A row picked in Layers wins when
-			// that selected layer is under the pointer.
+			// Use canvas stack order even if another hit window got the click. A row picked
+			// in Layers wins when it is under the pointer.
 			std::vector<int> under;
 			textDrawsAt(cv, io.MousePos, under);
 			int picked = topCanvasHit(under);
@@ -3678,7 +3557,7 @@ DrawTextDrawsOverlay(void)
 			if(preferred >= 0)
 				picked = preferred;
 			if(io.KeyAlt){
-				// Alt+click: the next one down under the cursor, for stacks.
+				// Alt+click cycles down through stacked ones.
 				std::vector<int>::iterator it = std::find(under.begin(), under.end(), gSelected);
 				picked = under.empty() ? i : it == under.end() || it + 1 == under.end() ? under.front() : *(it + 1);
 			}
@@ -3686,7 +3565,7 @@ DrawTextDrawsOverlay(void)
 				picked = i;
 			gLayerSelection = false;
 			TextDraw &target = tds[picked];
-			// The rest of its group locked: this one is what can be edited.
+			// If the rest of its group is locked, edit this one alone.
 			bool othersLocked = false;
 			if(!target.group.empty() && !target.locked){
 				othersLocked = true;
@@ -3742,7 +3621,6 @@ DrawTextDrawsOverlay(void)
 			gDragging = false;
 	}
 
-	// Outlines: what the mouse is over, the selection, the one being edited.
 	if(hovered >= 0 && !isSelected(hovered)){
 		float x0, y0, x1, y1;
 		boundsOf(tds[hovered], &x0, &y0, &x1, &y1);
@@ -3758,7 +3636,6 @@ DrawTextDrawsOverlay(void)
 		dl->AddRect(cv.at(x0, y0), cv.at(x1, y1), c, 0.0f, 0, i == gSelected ? 1.5f : 1.0f);
 	}
 
-	// Resizing: by the handles round the selection's box.
 	if(gHandle >= 0){
 		if(ImGui::IsMouseDown(0)){
 			ImGui::SetMouseCursor(handleCursor(gHandle));
@@ -3780,8 +3657,7 @@ DrawTextDrawsOverlay(void)
 			dl->AddRectFilled(ImVec2(p.x - 4, p.y - 4), ImVec2(p.x + 4, p.y + 4), IM_COL32(255, 220, 60, 255));
 			dl->AddRect(ImVec2(p.x - 4, p.y - 4), ImVec2(p.x + 4, p.y + 4), IM_COL32(20, 20, 20, 255));
 		}
-		// The bottom right one is also an item, for UI scripts to find (the
-		// click itself is taken above, by where the mouse is).
+		// The bottom-right handle is also an item for UI scripts (the click is handled above).
 		ImGui::SetNextWindowPos(ImVec2(p1.x - 6, p1.y - 6));
 		ImGui::SetNextWindowSize(ImVec2(12, 12));
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -3792,7 +3668,6 @@ DrawTextDrawsOverlay(void)
 		ImGui::PopStyleVar(2);
 	}
 
-	// Guides: dragged, or dropped on a ruler (or off the canvas) to go.
 	if(gGuideDrag >= 0 && gGuideDrag < (int)guides.size()){
 		TextDrawGuide &gd = guides[gGuideDrag];
 		ImGui::SetMouseCursor(gd.vertical ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
@@ -3818,7 +3693,6 @@ DrawTextDrawsOverlay(void)
 	}else
 		gGuideDrag = -1;
 
-	// Alt: how far the selection is from what the mouse is over, or the screen's edges.
 	if(io.KeyAlt && !gSel.empty() && gHandle < 0 && !gDragging){
 		float A[4] = { 1e9f, 1e9f, -1e9f, -1e9f }, B[4] = { 0.0f, 0.0f, 640.0f, 448.0f };
 		for(int i : gSel){
@@ -3832,8 +3706,7 @@ DrawTextDrawsOverlay(void)
 		drawDistances(dl, cv, A, B);
 	}
 
-	// On empty canvas: drag a box to select, click to clear; the wheel zooms
-	// round the cursor, the middle button pans.
+	// Empty canvas: drag to marquee, click to clear; wheel zooms round the cursor, middle button pans.
 	ImVec2 m = io.MousePos;
 	bool inArea = m.x >= areaPos.x && m.y >= areaPos.y && m.x < areaEnd.x && m.y < areaEnd.y;
 	if(inArea && !io.WantCaptureMouse && ImGui::IsMouseClicked(0) && !gPicking && !consumedPickClick && !grabbed){
@@ -3843,8 +3716,7 @@ DrawTextDrawsOverlay(void)
 		gLayerSelection = false;
 		gIsolatedGroup.clear();
 	}
-	// Over the textdraws too, which take the mouse for clicks and drags;
-	// not over the panels.
+	// Also over the textdraws' hit windows, but not over the panels.
 	if(inArea && (ctx->HoveredWindow == nil || strncmp(ctx->HoveredWindow->Name, "##td", 4) == 0)){
 		if(io.MouseWheel != 0.0f && !io.KeyCtrl){
 			float cxU = (m.x - cv.x) / cv.sx, cyU = (m.y - cv.y) / cv.sy;
@@ -3890,7 +3762,6 @@ DrawTextDrawsOverlay(void)
 		}
 	}
 
-	// Arrow keys nudge the selection while no field has the keyboard.
 	ImGuiContext *g = ImGui::GetCurrentContext();
 	bool canvasHasKeys = !io.WantTextInput && !ImGui::IsAnyItemActive() &&
 		(g->NavWindow == nil || strncmp(g->NavWindow->Name, "##td", 4) == 0);
@@ -3902,7 +3773,6 @@ DrawTextDrawsOverlay(void)
 		if(ImGui::IsKeyPressed(ImGuiKey_UpArrow)) dy -= step;
 		if(ImGui::IsKeyPressed(ImGuiKey_DownArrow)) dy += step;
 		if((dx != 0.0f || dy != 0.0f) && io.KeyAlt){
-			// Alt: wider or taller instead, by the right and bottom edges.
 			if(beginScale()){
 				float n[4] = { gBoxFrom[0], gBoxFrom[1], gBoxFrom[2] + dx, gBoxFrom[3] + dy };
 				if(n[2] - n[0] >= 1.0f && n[3] - n[1] >= 1.0f)
@@ -3940,9 +3810,8 @@ DrawTextDrawsOverlay(void)
 
 // ---- Window ----
 
-// A colour typed the ways scripts write them: 0xRRGGBBAA, #RRGGBB[AA],
-// {RRGGBB}, rgb(r, g, b), rgba(r, g, b, a), "r g b [a]" or "r, g, b[, a]",
-// or a decimal like -1. A missing alpha is opaque.
+// Accepts 0xRRGGBBAA, #RRGGBB[AA], {RRGGBB}, rgb(), rgba(), "r g b [a]",
+// "r, g, b[, a]" or a decimal like -1. Missing alpha is opaque.
 static bool
 parseColourText(const char *text, unsigned int *out)
 {
@@ -3970,7 +3839,6 @@ parseColourText(const char *text, unsigned int *out)
 		return hex(low.substr(1));
 	if(low[0] == '{' && low.back() == '}')
 		return hex(low.substr(1, low.size() - 2));
-	// Numbers: rgb(...), rgba(...), or three or four of them.
 	std::string nums = low;
 	if(nums.compare(0, 5, "rgba(") == 0) nums = nums.substr(5);
 	else if(nums.compare(0, 4, "rgb(") == 0) nums = nums.substr(4);
@@ -3989,7 +3857,7 @@ parseColourText(const char *text, unsigned int *out)
 	while(*p == ' ') p++;
 	if(*p != '\0')
 		return hex(low);
-	if(v.size() == 1){	// a decimal colour, as Pawn prints them (-1 is white)
+	if(v.size() == 1){	// decimal, as Pawn prints them (-1 is white)
 		*out = (unsigned int)v[0];
 		return true;
 	}
@@ -4010,7 +3878,6 @@ colourEdit(const char *label, unsigned int *rgba)
 	float c[4] = { (*rgba >> 24 & 0xFF) / 255.0f, (*rgba >> 16 & 0xFF) / 255.0f,
 		(*rgba >> 8 & 0xFF) / 255.0f, (*rgba & 0xFF) / 255.0f };
 	{
-		// Its name beside it, as the other properties.
 		const char *end = ImGui::FindRenderedTextEnd(label);
 		float avail = ImGui::GetContentRegionAvail().x, fs = ImGui::GetFontSize();
 		float column = std::min(fs * 9.4f, avail * 0.42f);
@@ -4024,7 +3891,7 @@ colourEdit(const char *label, unsigned int *rgba)
 	ImGui::PushID(label);
 	ImGuiID id = ImGui::GetID("##edit");
 	if(gPicked && gPickFor == id){
-		*rgba = gPickedColour | (*rgba & 0xFF);	// the image's colour, this field's alpha
+		*rgba = gPickedColour | (*rgba & 0xFF);	// image colour, this field's alpha
 		gPicked = false;
 		gPicking = false;
 		changed = true;
@@ -4128,7 +3995,6 @@ addTextDraw(int font)
 		td.previewModel = 411;
 		td.backgroundColour = 0x00000080;
 	}else if(font < 0){
-		// A box: an empty text with a background.
 		td.font = TD_FONT_AHARONI;
 		td.text = "_";
 		td.useBox = true;
@@ -4143,8 +4009,7 @@ addTextDraw(int font)
 	TextDrawsChanged();
 }
 
-// An image layer's file: read again, and fitted in its box keeping the
-// picture's shape, centred where the box was.
+// Rereads the file and fits it in its box keeping aspect, centred.
 static void
 setImageFile(TextDraw &td, const char *path)
 {
@@ -4162,7 +4027,6 @@ setImageFile(TextDraw &td, const char *path)
 	td.x = cx - w * 0.5f; td.y = cy - h * 0.5f;
 }
 
-// A picture dropped on the window in TextDraw mode: a new image layer.
 bool
 AddTextDrawImageLayer(const char *path)
 {
@@ -4174,8 +4038,7 @@ AddTextDrawImageLayer(const char *path)
 	return true;
 }
 
-// A grid's width with room for its scrollbar whether it shows or not, so
-// the scrollbar coming and going doesn't change the columns every frame.
+// Always reserves scrollbar room so its appearing doesn't reflow the columns.
 static float
 gridWidth(void)
 {
@@ -4207,8 +4070,8 @@ toggleFavSprite(const std::string &sprite)
 	SaveEditorSettings();
 }
 
-// A favourite may refer to a dynamically registered server model. Reuse the
-// document's TXD binding so choosing it does not lose the preview source.
+// A favourite may be a dynamically registered server model: reuse the document's
+// TXD binding so the preview source isn't lost.
 static std::string
 favouriteServerTxd(const std::string &sprite)
 {
@@ -4221,7 +4084,6 @@ favouriteServerTxd(const std::string &sprite)
 	return ServerTexturePathForModel(-atoi(dictionary.c_str()+4));
 }
 
-// TXDs from the server's configured artwork folder and the installed game.
 static void
 spritePicker(TextDraw &td)
 {
@@ -4273,7 +4135,7 @@ spritePicker(TextDraw &td)
 			}
 		}
 		if(!root.empty() && serverFiles.empty()) ImGui::TextDisabled(_("No server TXDs found."));
-		// Keep the ID entries too, for projects already using mdl-ID references.
+		// Keep ID entries too, for projects already using mdl-ID references.
 		std::vector<int> customs;
 		ListCustomSimpleModels(customs);
 		if(!customs.empty()) panelSection(_("Custom models"), "##custom_txds");
@@ -4372,8 +4234,6 @@ spritePicker(TextDraw &td)
 	lastText = td.text; lastFile = td.serverTxd; lastVariable = td.name;
 }
 
-// Models for a model preview: objects, vehicles or skins by name or ID,
-// with thumbnails as the asset browser draws them.
 static bool
 modelBrowser(int *model)
 {
@@ -4386,7 +4246,6 @@ modelBrowser(int *model)
 		static int kind;	// all, vehicles, skins, objects
 		static int page;
 		const char *kinds[] = { _("All"), _("Vehicles"), _("Skins"), _("Objects") };
-		// The search filling the row, what to search at its right end.
 		float kindWidth = ImGui::GetFontSize() * 7.0f;
 		ImGui::SetNextItemWidth(-(kindWidth + ImGui::GetStyle().ItemSpacing.x));
 		if(ImGui::IsWindowAppearing())
@@ -4437,7 +4296,6 @@ modelBrowser(int *model)
 		if(ids.empty())
 			ImGui::TextDisabled("%s", _("No models match."));
 		ImGui::EndChild();
-		// The pages: back at the left, on at the right, where they are between.
 		ImGui::BeginDisabled(page == 0);
 		if(ImGui::ArrowButton("##prev_page", ImGuiDir_Left)) page--;
 		ImGui::EndDisabled();
@@ -4459,9 +4317,7 @@ modelBrowser(int *model)
 	return picked;
 }
 
-// A property's name on the left and its field on the right, as a properties
-// panel lays them out; above the field when the dock is too narrow for both,
-// or the name too long for its column.
+// Label left, field right; label above the field when the dock is too narrow or the label too long.
 static const char *propertyLabel(const char *label)
 {
 	const char *end = ImGui::FindRenderedTextEnd(label);
@@ -4489,10 +4345,8 @@ flowNext(float width, float gap = -1.0f)
 		ImGui::NewLine();
 }
 
-// Properties: change what is selected. What it shows (text, font, colour)
-// comes first, then where it sits (position, size); its style and its Pawn
-// details are folded. With several, a change goes to all of them: the
-// edited one's value is shown, positions move by the same step.
+// With several selected, a change goes to all: the edited one's value shows,
+// positions move by the same step.
 static void
 properties(void)
 {
@@ -4500,12 +4354,10 @@ properties(void)
 	TextDraw &td = tds[gSelected];
 	const bool many = gSel.size() > 1;
 	bool changed = false;
-	// Locked ones keep still while others are selected with them.
 	bool anyUnlocked = false;
 	for(int i : gSel)
 		anyUnlocked |= !tds[i].locked;
 	auto editable = [&](int i){ return !anyUnlocked || !tds[i].locked; };
-	// Sets the field on every selected textdraw (image layers only move).
 	auto all = [&](const std::function<void(TextDraw &)> &set){
 		for(int i : gSel)
 			if(tds[i].font != TD_FONT_REFERENCE && editable(i))
@@ -4514,7 +4366,6 @@ properties(void)
 	};
 	bool isText = td.font < TD_FONT_SPRITE;
 	if(td.font == TD_FONT_REFERENCE && !many){
-		// Not a textdraw: its file, its place and how much of it shows.
 		char path[1024];
 		snprintf(path, sizeof(path), "%s", td.text.c_str());
 		const char *fileId = propertyLabel(L("Image file"));
@@ -4576,7 +4427,6 @@ properties(void)
 		fontNames[i] = _(fonts[i]);
 	int font = td.font;
 
-	// What it shows: the text and its font, the sprite or the model; its colour.
 	if(UiSection(L("Content"), ImGuiTreeNodeFlags_DefaultOpen)){
 		if(td.font == TD_FONT_SPRITE && !many){
 			char buf[256];
@@ -4630,7 +4480,6 @@ properties(void)
 			all([&](TextDraw &t){ t.colour = colour; });
 	}
 
-	// Where it sits on the 640x448 canvas, and how its text is set.
 	if(UiSection(L("Layout"), ImGuiTreeNodeFlags_DefaultOpen)){
 		float pos[2] = { td.x, td.y };
 		if(ImGui::DragFloat2(propertyLabel(L("Position")), pos, 0.5f, -100.0f, 740.0f, "%.2f")){
@@ -4666,7 +4515,6 @@ properties(void)
 		}
 	}
 
-	// Shadow, outline and box: folded, most textdraws keep the defaults.
 	if(UiSection(L("Style"))){
 		if(isText){
 			int shadow = td.shadow, outline = td.outline;
@@ -4690,7 +4538,6 @@ properties(void)
 		}
 	}
 
-	// How the Pawn makes it.
 	if(UiSection(L("Code settings"))){
 		if(!many){
 			ImGui::InputText(propertyLabel(L("Variable")), td.name, sizeof(td.name));
@@ -4751,8 +4598,7 @@ openFile(const char *path)
 	afterFileChange(_("Opened %s"));
 }
 
-// The first time the mode opens, on nothing yet: the last textdraw file, so
-// what was made before the editor was closed is there again. Not in a
+// First open with nothing loaded: reopen the last textdraw file. Not in a
 // session, whose textdraws are everyone's.
 static void
 reopenLastFile(void)
@@ -4760,8 +4606,8 @@ reopenLastFile(void)
 	if(gReopenTried)
 		return;
 	gReopenTried = true;
-	// Not while the map has textdraws of its own: moving them out must not
-	// put them into an unrelated file.
+	// Not while the map has textdraws of its own: moving them out must not put them
+	// into an unrelated file.
 	if(GetTextDrawFilePath()[0] || !GetTextDraws().empty() || TextDrawFileHasUnsavedChanges() ||
 	   GetMultiplayerState() != MP_OFF || gRecent.empty() || !GetMapTextDraws().empty())
 		return;
@@ -4790,7 +4636,7 @@ saveFile(const char *path)
 	std::string error;
 	if(!SaveTextDrawFile(path, &error)){
 		ToastFor(TOAST_SAVE, 5.0f, _("Could not save the textdraws: %s"), error.c_str());
-		gAfterClose = nil;	// what waited for the save doesn't happen later
+		gAfterClose = nil;	// don't run later
 		return false;
 	}
 	afterFileChange(_("Saved %s"));
@@ -4802,7 +4648,6 @@ saveFile(const char *path)
 	return true;
 }
 
-// The file's folder, else the map's, else the workspace's gamemodes.
 static std::string
 suggestedPath(void)
 {
@@ -4897,7 +4742,7 @@ drawPopups(void)
 		popAccentButton();
 		if(save){
 			ImGui::CloseCurrentPopup();
-			saveOrAsk();	// continues once the file is written
+			saveOrAsk();	// continues once written
 		}
 		ImGui::SameLine();
 		if(ImGui::Button(L("Don't Save"), button)){
@@ -4932,7 +4777,6 @@ drawPopups(void)
 			UiInputText(L("File"), gMovePath, sizeof(gMovePath));
 		}
 		ImGui::Spacing();
-		// Equal widths, wide enough for the longer label.
 		const char *moveLabel = L("Move textdraws to a separate file"), *keepLabel = L("Keep them read-only");
 		float half = std::max(equalWidth(2), ImGui::GetStyle().FramePadding.x * 2.0f +
 			std::max(ImGui::CalcTextSize(moveLabel, ImGui::FindRenderedTextEnd(moveLabel)).x,
@@ -4952,8 +4796,7 @@ drawPopups(void)
 	}
 
 	if(gShowFileDialog){
-		// Open or save the textdraw file: its path, then the one action at the
-		// foot. ###tdfile: one window for both, with the ID it has always had.
+		// ###tdfile: one window for open and save, keeping its old ID.
 		char title[128];
 		snprintf(title, sizeof(title), "%s###tdfile", gFileDialogSave ? _("Save TextDraws As") : _("Open TextDraws"));
 		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -4985,7 +4828,6 @@ drawPopups(void)
 				open = false;
 		}
 		ImGui::End();
-		// Closing it (its X or Esc) cancels, as its Cancel button did.
 		if(!open){
 			gShowFileDialog = false;
 			gAfterClose = nil;
@@ -4996,8 +4838,7 @@ drawPopups(void)
 
 // ---- Shapes ----
 
-// The shape's settings, for a new one or the selected one. Returns true
-// when one changed.
+// For a new shape or the selected one. True when one changed.
 static bool
 shapeFields(ShapeSettings &sh, bool placed)
 {
@@ -5128,7 +4969,7 @@ addShape(int kind)
 	TextDrawsChanged();
 }
 
-// The ribbon's add commands: 0 text, 1 box, 2 sprite, 3 model, 4 image.
+// 0 text, 1 box, 2 sprite, 3 model, 4 image.
 void
 TextDrawsAdd(int which)
 {
@@ -5137,8 +4978,6 @@ TextDrawsAdd(int which)
 		addTextDraw(kinds[which]);
 }
 
-// The ribbon's Shape list: a click adds that shape, selected, with its
-// settings in the TextDraws panel to change it there.
 void
 TextDrawsShapeMenu(void)
 {
@@ -5150,7 +4989,6 @@ TextDrawsShapeMenu(void)
 	}
 }
 
-// With a whole shape selected: its settings, changed in place.
 static bool
 shapePanel(void)
 {
@@ -5175,7 +5013,6 @@ shapePanel(void)
 
 // ---- Mode ----
 
-// An icon button with a tooltip; label is "ICON###English id".
 static bool
 iconButton(const char *label, const char *tooltip, bool active = false)
 {
@@ -5188,8 +5025,7 @@ iconButton(const char *label, const char *tooltip, bool active = false)
 	return pressed;
 }
 
-// Places to take the still frame at, Textdraw Studio's: a player's spot and
-// facing angle; the camera stands behind and above them.
+// Textdraw Studio's still-frame spots: a player's position and facing; the camera stands behind and above.
 static const struct { const char *name; float x, y, z, angle; } gStillPlaces[] = {
 	{ N_("Airport"), 1923.5066f, -2547.8245f, 14.0469f, 90.0f },
 	{ N_("Road"), 1714.6931f, -1340.4772f, 13.3828f, 180.1136f },
@@ -5205,16 +5041,15 @@ takeStillAt(int place, int hour)
 	if(place >= 0){
 		const auto &p = gStillPlaces[place];
 		float a = p.angle * 3.14159265f / 180.0f;
-		rw::V3d forward = { -sinf(a), cosf(a), 0.0f };	// SA-MP's facing angle, 0 is north
-		// Set as Namaka's camera poses are (setTarget would pan the position too).
+		rw::V3d forward = { -sinf(a), cosf(a), 0.0f };	// SA-MP facing angle, 0 is north
+		// Like Namaka's camera poses (setTarget would pan the position too).
 		rw::V3d up = { 0.0f, 0.0f, 1.0f };
 		TheCamera.m_position = { p.x - forward.x * 4.0f, p.y - forward.y * 4.0f, p.z + 1.4f };
 		TheCamera.m_target = { p.x + forward.x * 6.0f, p.y + forward.y * 6.0f, p.z + 0.6f };
 		TheCamera.m_at = rw::normalize(rw::sub(TheCamera.m_target, TheCamera.m_position));
 		TheCamera.m_up = up;
 		TheCamera.m_localup = up;
-		// The places are all outside: in an interior there would be nothing
-		// round the camera (it looked like being under the ground).
+		// All spots are outdoors: in an interior there's nothing around the camera.
 		currentArea = 0;
 	}
 	if(hour >= 0){
@@ -5223,7 +5058,7 @@ takeStillAt(int place, int hour)
 	}
 	gBackground = TD_BACKGROUND_STILL;
 	releaseStillFrame();
-	gStillWait = 90;	// a second and a half of streaming
+	gStillWait = 90;	// 1.5 s of streaming
 }
 
 static void
@@ -5256,7 +5091,6 @@ stillFramePlaces(void)
 	}
 }
 
-// Above the canvas: the mode and file, the artboards, then how the canvas shows.
 // ---- Guides ----
 
 static void
@@ -5279,8 +5113,8 @@ clearGuides(void)
 			guides.erase(guides.begin() + k);
 }
 
-// Photoshop's New Guide Layout: columns and rows (a width or height of 0
-// shares the room out), each with a gutter, inside margins.
+// Photoshop's New Guide Layout: columns and rows (0 width/height shares the
+// room), each with a gutter, inside margins.
 struct GuideLayout {
 	bool columns, rows, margins, clear;
 	int numColumns, numRows;
@@ -5289,7 +5123,6 @@ struct GuideLayout {
 };
 static GuideLayout gLayout = { true, false, false, true, 4, 3, 0.0f, 10.0f, 0.0f, 10.0f, 20.0f, 20.0f, 20.0f, 20.0f };
 
-// Edges along one side: from a to b, n cells of size (0: fill) apart by gutter.
 static void
 layoutGuides(bool vertical, float a, float b, int n, float size, float gutter)
 {
@@ -5431,7 +5264,6 @@ guidesButton(void)
 		popAccentButton();
 	}
 
-	// This board's guides, to type exact places.
 	int count = 0;
 	for(const TextDrawGuide &g : guides)
 		count += g.board == gBoard;
@@ -5479,8 +5311,7 @@ guidesButton(void)
 	ImGui::EndPopup();
 }
 
-// Shares the workspace bar so the canvas gets all the remaining height.
-// The ribbon's zoom commands: 1 in, -1 out, 0 fit; and the zoom, in percent.
+// 1 in, -1 out, 0 fit; and the zoom, in percent.
 void
 TextDrawsZoom(int dir)
 {
@@ -5495,7 +5326,7 @@ TextDrawsZoomPercent(void)
 	return gZoom * 100.0f;
 }
 
-// The canvas switches on the ribbon: 0 grid, 1 snap, 2 rulers.
+// 0 grid, 1 snap, 2 rulers.
 bool
 TextDrawsCanvasOption(int which)
 {
@@ -5510,15 +5341,13 @@ TextDrawsToggleCanvasOption(int which)
 	SaveEditorSettings();
 }
 
-// The board being edited, by name, for the ribbon's Board tile.
 const char *
 TextDrawsBoardName(void)
 {
 	return boardLabel(gBoard);
 }
 
-// The ribbon's Board list: click one to edit it, right-click to rename,
-// duplicate or delete it; New artboard at the end.
+// Click to edit, right-click to rename, duplicate or delete; New artboard at the end.
 void
 TextDrawsBoardMenu(void)
 {
@@ -5580,8 +5409,6 @@ TextDrawsBoardMenu(void)
 	}
 }
 
-// The ribbon's Canvas popup: the screen, previews, background, HUD, grid,
-// guides and nudging.
 void
 TextDrawsCanvasSettings(void)
 {
@@ -5598,7 +5425,7 @@ TextDrawsCanvasSettings(void)
 	if(UiCombo(L("Background"), &background, backgrounds, IM_ARRAYSIZE(backgrounds))){
 		gBackground = background;
 		if(gBackground == TD_BACKGROUND_STILL && gStillFrame == nil)
-			gStillPending = true;	// taken from the world on the next frame
+			gStillPending = true;	// taken from the world next frame
 		SaveEditorSettings();
 	}
 	ImGui::SetItemTooltip("%s", _("Still frame: the world as the camera saw it when TextDraw mode started."));
@@ -5648,8 +5475,7 @@ TextDrawsCanvasSettings(void)
 	ImGui::SetItemTooltip("%s", _("Rulers along the canvas, in canvas units. Drag from one to make a guide,\n"
 		"and drag a guide back onto a ruler to remove it. Guides are saved with the file."));
 	if(gRulers){
-		// A row of its own: after the Rulers switch (a full row) it ran off
-		// the popup's edge.
+		// Own row: after the full-width Rulers switch it ran off the popup's edge.
 		int count = 0;
 		for(const TextDrawGuide &g : GetTextDrawGuides())
 			count += g.board == gBoard;
@@ -5749,7 +5575,6 @@ TextDrawModeShortcut(int action)
 				td.hidden = false;
 		TextDrawsChanged();
 		return true;
-	// The rest works as usual: testing, windows, the interface size.
 	case SC_TEST_IN_GAME:
 	case SC_UI_SCALE_UP: case SC_UI_SCALE_DOWN: case SC_UI_SCALE_RESET:
 	case SC_SCROLL_UP: case SC_SCROLL_DOWN:
@@ -5758,7 +5583,7 @@ TextDrawModeShortcut(int action)
 	return action < SC_WINDOW_BROWSER;	// map editing is off
 }
 
-// The ribbon's file commands: 0 new, 1 open, 2 save, 3 save as, 4 undo, 5 redo.
+// 0 new, 1 open, 2 save, 3 save as, 4 undo, 5 redo.
 void
 TextDrawsFileCommand(int which)
 {
@@ -5772,7 +5597,6 @@ TextDrawsFileCommand(int which)
 	}
 }
 
-// The ribbon's File options popup: recent files and the code target.
 void
 TextDrawsFileOptionsItems(void)
 {
@@ -5803,8 +5627,6 @@ TextDrawsFileOptionsItems(void)
 	ImGui::SetItemTooltip("%s", _("Generated Pawn code targets only the selected server."));
 }
 
-// The file's name, and the board being edited at the right end. Its
-// commands are on the ribbon (TextDrawsFileCommand).
 static void
 fileBar(void)
 {
@@ -5823,7 +5645,6 @@ fileBar(void)
 	ImGui::TextDisabled("%s", board);
 }
 
-// What a row in the layers shows: its kind and a bit of its text.
 static std::string
 layerLabel(const TextDraw &td)
 {
@@ -5839,7 +5660,6 @@ layerLabel(const TextDraw &td)
 	return std::string(td.perPlayer ? ICON_FA_USER " " : "") + kind + "  " + preview;
 }
 
-// A Lucide icon drawn in the box of the last item, centred.
 static void
 panelIcon(const char *icon, float size, ImU32 col)
 {
@@ -5850,7 +5670,6 @@ panelIcon(const char *icon, float size, ImU32 col)
 		col, icon);
 }
 
-// A flat icon button, the panel's tools: a faint wash on hover.
 static bool
 luButton(const char *id, const char *icon, const char *tip, bool enabled)
 {
@@ -5868,8 +5687,6 @@ luButton(const char *id, const char *icon, const char *tip, bool enabled)
 	return pressed;
 }
 
-// A section's title: small capitals in the label grey, as a properties panel
-// heads its groups. Collapsible ones fold with a chevron; the state is kept.
 static bool
 panelSection(const char *label, const char *id, bool collapsible, bool defaultOpen)
 {
@@ -5906,7 +5723,6 @@ panelSection(const char *label, const char *id, bool collapsible, bool defaultOp
 	return open;
 }
 
-// A row's name in the label column; the value follows on the same line.
 static void
 panelRowLabel(const char *label)
 {
@@ -5917,8 +5733,7 @@ panelRowLabel(const char *label)
 	ImGui::SameLine(column);
 }
 
-// A layer row's eye or lock: faint while it is the usual (shown, unlocked),
-// plain while it isn't, so a hidden or locked layer stands out.
+// Faint in the usual state (shown, unlocked), plain otherwise, so hidden or locked layers stand out.
 static bool
 rowToggle(const char *icon, bool loud, const char *id, const char *tooltip)
 {
@@ -5971,9 +5786,8 @@ rowMenu(int i)
 	}
 }
 
-static char gLayerFilter[64];	// the Layers search: rows with these words
+static char gLayerFilter[64];	// search words
 
-// A row the search keeps: every word in its label, its text or its group.
 static bool
 layerMatches(const TextDraw &td)
 {
@@ -5990,16 +5804,14 @@ layerMatches(const TextDraw &td)
 	return true;
 }
 
-// The board's textdraws, the top one first: groups fold, the eye hides one
-// in the editor, the lock keeps it in place; drag a row to restack; the
-// rest on right-click. The search keeps the rows that match, groups open.
+// Top one first. Groups fold, eye hides in the editor, lock pins; drag to
+// restack, right-click for the rest. Searching opens matching groups.
 static void
 layers(void)
 {
 	std::vector<TextDraw> &tds = GetTextDraws();
 	ImGuiIO &io = ImGui::GetIO();
-	// Groups whose folding was toggled: a shape starts folded (it is one
-	// thing on the canvas), any other group open.
+	// Groups whose folding was toggled: shapes start folded, other groups open.
 	static std::vector<std::string> folded;
 	auto isGroupFolded = [&](const TextDraw &member){
 		bool toggled = std::find(folded.begin(), folded.end(), member.group) != folded.end();
@@ -6007,7 +5819,7 @@ layers(void)
 	};
 	bool filtering = gLayerFilter[0] != '\0';
 	ImGui::BeginChild("list", UiFillRest(UiListMinHeight()), ImGuiChildFlags_None);
-	std::string openGroup;	// the group the rows above belong to
+	std::string openGroup;	// group the rows above belong to
 	bool any = false;
 	int dropAt = -1;
 	for(int i = (int)tds.size() - 1; i >= 0; i--){
@@ -6017,7 +5829,6 @@ layers(void)
 		any = true;
 		ImGui::PushID(i);
 		if(!td.group.empty() && td.group != openGroup){
-			// A group's header: its toggles act on every member.
 			openGroup = td.group;
 			bool isFolded = !filtering && isGroupFolded(td);
 			bool allHidden = true, allLocked = true;
@@ -6110,8 +5921,7 @@ layers(void)
 		std::string label = layerLabel(td) + "##td" + std::to_string(i);
 		if(ImGui::Selectable(label.c_str(), isSelected(i), ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick,
 			ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 0.5f), 0))){
-			// A member's row picks that member: Layers lists them one by one
-			// (the group's own row, and the canvas, take the whole group).
+			// A member's row picks only that member (the group row and canvas take the whole group).
 			if(!td.group.empty() && td.group != gIsolatedGroup){
 				gIsolatedGroup = td.group;
 				selectOnly(i);
@@ -6165,7 +5975,7 @@ layers(void)
 		}
 		if(ImGui::BeginDragDropTarget()){
 			if(ImGui::AcceptDragDropPayload("HAUMEA_TD_ROW"))
-				dropAt = i + 1;	// above this row: after it in the file
+				dropAt = i + 1;	// above this row = after it in the file
 			ImGui::EndDragDropTarget();
 		}
 		if(!td.group.empty())
@@ -6187,8 +5997,6 @@ layers(void)
 }
 
 
-// The Layers toolbar: the search filling the row, then add, and what to
-// do with the selection: order, group, delete (duplicate is on right-click).
 static void
 layersToolbar(void)
 {
@@ -6216,7 +6024,6 @@ layersToolbar(void)
 	snprintf(tip, sizeof(tip), "%s (%s)", _("Delete"), ShortcutLabel(SC_DELETE));
 	if(luButton("###Delete", LU_TRASH_2, tip, any)) deleteSelected();
 	ImGui::PopStyleVar();
-	// The same kinds as the ribbon's Insert tiles.
 	if(ImGui::BeginPopup("##add_layer_menu")){
 		static const char *names[] = { N_("Text"), N_("Box"), N_("Sprite"), N_("Model"), N_("Image") };
 		for(int i = 0; i < IM_ARRAYSIZE(names); i++)
@@ -6230,9 +6037,9 @@ layersToolbar(void)
 	}
 }
 
-// The ribbon's Arrange commands: 0-5 align (left, centres across, right,
-// top, middles, bottom), 6 space across, 7 space down, 8 same width,
-// 9 same height, 10 flip across, 11 flip down.
+// Arrange commands: 0-5 align (left, centres across, right, top, middles,
+// bottom), 6 space across, 7 space down, 8 same width, 9 same height,
+// 10 flip across, 11 flip down.
 static bool gFixedGap;
 static float gGap = 8.0f;
 
@@ -6261,7 +6068,7 @@ TextDrawsArrange(int command)
 	else flipSelected(command == 10);
 }
 
-// What aligning lines them up with: 0 the selection, 1 the key one, 2 the screen.
+// 0 the selection, 1 the key one, 2 the screen.
 int
 TextDrawsAlignTo(void)
 {
@@ -6274,7 +6081,6 @@ TextDrawsSetAlignTo(int to)
 	gAlignTo = to;
 }
 
-// Spacing: a fixed gap, or the gaps between made equal.
 bool *
 TextDrawsFixedGap(void)
 {
@@ -6287,8 +6093,7 @@ TextDrawsGap(void)
 	return &gGap;
 }
 
-// Layers: find, add, pick, order, group, hide and lock the board's
-// textdraws. Properties (under it): change what is picked.
+// Layers lists the board's textdraws; Properties (below) edits the pick.
 void
 DrawTextDrawsWindow(void)
 {
@@ -6298,7 +6103,7 @@ DrawTextDrawsWindow(void)
 	UpdateTextDrawsUndo();
 	validateSelection();
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 24.0f, ImGui::GetFontSize() * 38.0f), ImGuiCond_FirstUseEver);
-	// ###textdraws, not LI(): the ID the window has always had, so saved layouts stay.
+	// ###textdraws, not LI(): keep the old window ID so saved layouts still apply.
 	char title[64];
 	snprintf(title, sizeof(title), ICON_FA_LAYER_GROUP " %s###textdraws", _("Layers"));
 	if(!ImGui::Begin(title, nil)){
@@ -6323,8 +6128,6 @@ DrawTextDrawsWindow(void)
 	layers();
 	ImGui::End();
 
-	// The selection's layout and style in a window of its own, under the
-	// layers, as a properties panel sits under an explorer.
 	char propsTitle[64];
 	snprintf(propsTitle, sizeof(propsTitle), ICON_FA_SLIDERS " %s###td_properties", _("Properties"));
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 24.0f, ImGui::GetFontSize() * 30.0f), ImGuiCond_FirstUseEver);
@@ -6344,9 +6147,9 @@ DrawTextDrawsWindow(void)
 }
 
 // ---- Namaka ----
-// The TextDraws window's commands without the window (agentbridge.cpp): one
-// operation with its fields as key=value text, answered as JSON members.
-// Changes go through TextDrawsChanged and an undo step, like the window's.
+// TextDraws commands for agentbridge.cpp: one operation, fields as key=value
+// text, answered as JSON members. Changes go through TextDrawsChanged and an
+// undo step, like the window's.
 
 static std::string
 agentJsonText(const std::string &text)
@@ -6408,7 +6211,6 @@ TextDrawsAgent(const std::string &op, const std::map<std::string, std::string> &
 		TextDrawsChanged();
 		UpdateTextDrawsUndo();
 	};
-	// "Main" is the board without a name.
 	std::string board = get("board") == "Main" ? std::string() : get("board");
 
 	if(op == "boards"){
@@ -6475,7 +6277,6 @@ TextDrawsAgent(const std::string &op, const std::map<std::string, std::string> &
 		*json += "]";
 		return true;
 	}
-	// The rest act on a board: the one named, or the one shown.
 	if(has("board")){
 		if(!boardExists(board))
 			return fail("board: no such board");
@@ -6524,7 +6325,6 @@ TextDrawsAgent(const std::string &op, const std::map<std::string, std::string> &
 		TextDrawGuidesChanged();
 		return TextDrawsAgent("guides", {}, json, error);
 	}
-	// The textdraws to work on, by index (they must be on that board).
 	if(has("ids")){
 		std::string ids = get("ids");
 		std::vector<int> picked;
@@ -6659,7 +6459,7 @@ TextDrawsAgent(const std::string &op, const std::map<std::string, std::string> &
 		return true;
 	}
 	if(op == "image"){
-		// A picture under the textdraws to trace (font 6: never written to Pawn).
+		// A tracing picture (font 6: never written to Pawn).
 		std::string path = get("path");
 		FILE *probe = path.empty() ? nil : fopen(path.c_str(), "rb");
 		if(probe == nil)
@@ -6672,7 +6472,6 @@ TextDrawsAgent(const std::string &op, const std::map<std::string, std::string> &
 		return true;
 	}
 	if(op == "import"){
-		// Pawn source with textdraws, added to this board.
 		std::vector<TextDraw> found;
 		std::vector<TextDrawGuide> guides;
 		int n = ImportTextDrawsFromSource(get("source"), found, &guides);

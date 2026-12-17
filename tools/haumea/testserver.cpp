@@ -32,20 +32,18 @@
 #ifdef __linux__
 #include <sys/prctl.h>
 #endif
-// POSIX doesn't declare it in any header (glibc's unistd.h does, macOS's not).
+// POSIX declares it in no header (glibc's unistd.h does, macOS's doesn't).
 extern char **environ;
 #endif
 
-// The test server lives in <config>/testserver/server. Its files come from a
-// source server: the package set in Preferences (a server folder, or a Linux
-// .tar.gz / Windows .zip extracted once to <config>/testserver/package), the
-// workspace server, or else the latest open.mp release, which Test in game
-// downloads to <config>/testserver/download the first time it needs it (and
-// the streamer plugin there too, for a map that uses it and has none). Only
-// open.mp's own components are copied, plus the streamer plugin, recordings,
-// node files and custom models when the map needs them.
+// The test server lives in <config>/testserver/server, copied from a source:
+// the package in Preferences (folder, or .tar.gz/.zip extracted once to
+// <config>/testserver/package), the workspace server, or the latest open.mp
+// release downloaded to <config>/testserver/download (plus the streamer if the
+// map needs it). Only open.mp's components are copied, plus the streamer,
+// recordings, node files and custom models when the map needs them.
 
-// ---- paths ----------------------------------------------------------------
+// ---- paths ----
 
 static std::string
 tsConfigDir(void)
@@ -100,7 +98,6 @@ tsEndsWith(const std::string &s, const char *suffix)
 	return true;
 }
 
-// Names in a folder (files and folders), without "." and "..".
 static std::vector<std::string>
 tsListDir(const std::string &dir)
 {
@@ -128,8 +125,7 @@ tsListDir(const std::string &dir)
 	return names;
 }
 
-// A name in a folder, ignoring case (Windows packages and the GTA folder
-// mix cases); "" when it is not there.
+// Case-insensitive lookup (Windows packages and GTA folders mix cases); "" if absent.
 static std::string
 tsFindName(const std::string &dir, const char *name)
 {
@@ -146,7 +142,7 @@ tsMakeDirs(const std::string &dir)
 	return EnsureParentDirectoriesForPath(tsJoin(dir, "x").c_str());
 }
 
-// Copies a file unless the copy already has the same size and is newer.
+// Skips the copy if the target has the same size and is newer.
 static bool
 tsCopyFile(const std::string &from, const std::string &to)
 {
@@ -222,17 +218,16 @@ tsReadText(const std::string &path)
 	return text;
 }
 
-// ---- settings -------------------------------------------------------------
+// ---- settings ----
 
-// What Launch game starts: open.mp's launcher when there is one, or samp.exe.
 enum { TS_CLIENT_AUTO, TS_CLIENT_OPENMP, TS_CLIENT_SAMP, NUM_TS_CLIENTS };
 
 static struct {
-	char package[1024];	// server folder, .tar.gz or .zip; empty: the workspace server
+	char package[1024];	// folder, .tar.gz or .zip; empty: the workspace server
 	char nickname[24];
 	char winePrefix[1024];	// empty: the one the game folder is in
-	char launcher[1024];	// omp-launcher.exe; empty: looked for
-	int client;	// TS_CLIENT_*
+	char launcher[1024];	// empty: search for it
+	int client;
 	int port;
 	bool loaded;
 } gTsSettings;
@@ -291,7 +286,7 @@ tsSaveSettings(void)
 		"\nclient=" + std::to_string(gTsSettings.client) + "\n");
 }
 
-// The wine prefix the GTA folder is in (…/drive_c/…), unless one is set.
+// The prefix the GTA folder is in (…/drive_c/…), unless one is set.
 static std::string
 tsWinePrefix(void)
 {
@@ -302,7 +297,7 @@ tsWinePrefix(void)
 	return at == std::string::npos ? "" : game.substr(0, at);
 }
 
-// ---- log ------------------------------------------------------------------
+// ---- log ----
 
 struct TsCompileMessage {
 	std::string file;
@@ -319,7 +314,6 @@ static std::string gTsStatus = N_("Not running");
 static void
 tsLogLine(const std::string &line)
 {
-	// Drop terminal colour codes.
 	std::string clean;
 	for(size_t i = 0; i < line.size(); i++){
 		if(line[i] == '\x1b' && i + 1 < line.size() && line[i+1] == '['){
@@ -349,7 +343,7 @@ tsLogf(const char *fmt, ...)
 	log("TestServer: %s\n", buf);
 }
 
-// ---- processes (childprocess.cpp) ---------------------------------------------
+// ---- processes (childprocess.cpp) ----
 
 typedef Process TsProcess;
 #ifndef _WIN32
@@ -365,7 +359,7 @@ template <typename F> static bool tsPoll(TsProcess *p, F onLine) { return Proces
 static void tsWriteInput(TsProcess *p, const char *text) { ProcessWriteInput(p, text); }
 static void tsKill(TsProcess *p) { ProcessKill(p, [](const std::string &line){ tsLogLine(line); }); }
 
-// ---- the server -----------------------------------------------------------
+// ---- the server ----
 
 struct TsSource {
 	std::string dir;	// has omp-server or omp-server.exe
@@ -378,11 +372,10 @@ enum TsState { TS_IDLE, TS_COMPILING, TS_RUNNING };
 static TsState gTsState = TS_IDLE;
 static TsProcess gTsCompiler, gTsServer;
 static TsSource gTsSource;
-static bool gTsReloadAfterCompile;	// the server is up: gmx instead of a start
-// GTA buildings the game has removed since the server started. A reload (gmx)
-// keeps the player connected, and SA-MP never brings a removed building back
-// to a connected player: one the map no longer removes stays gone until they
-// reconnect. Said, rather than looking like the editor's mistake.
+static bool gTsReloadAfterCompile;	// server is up: gmx instead of a start
+// Buildings removed since the server started. gmx keeps the player connected
+// and SA-MP never restores a removed building to a connected player, so we
+// say so rather than look like the editor's bug.
 static std::set<std::string> gTsRemovedInGame;
 static int gTsStaleRemovals;	// at the last reload: removed in game, not by the map
 
@@ -400,7 +393,7 @@ tsMapRemovals(std::set<std::string> &out)
 	}
 }
 static bool gTsWantsRestart;
-static std::string gTsNeeds;	// what the last setup copied, to see when to restart
+static std::string gTsNeeds;	// to detect when a restart is needed
 static std::string gTsCameraText;
 
 static std::string
@@ -409,15 +402,14 @@ tsServerDir(void)
 	return tsJoin(tsJoin(tsConfigDir(), "testserver"), "server");
 }
 
-// Where Test in game downloads open.mp and the streamer when nothing has them.
 static std::string
 tsDownloadDir(void)
 {
 	return tsJoin(tsJoin(tsConfigDir(), "testserver"), "download");
 }
 
-static int gTsDownloadFormat = -1;	// the Pawn format to run once the download is in
-static int gTsDownloaded;	// SERVER_DOWNLOAD_* already fetched this session: not again
+static int gTsDownloadFormat = -1;	// Pawn format to run once the download is in
+static int gTsDownloaded;	// SERVER_DOWNLOAD_* already fetched this session
 
 static bool
 tsHasServer(const std::string &dir, bool *windows)
@@ -435,7 +427,7 @@ tsHasServer(const std::string &dir, bool *windows)
 #endif
 }
 
-// The server folder inside an extracted package (it is usually "Server").
+// The server folder inside an extracted package (usually "Server").
 static bool
 tsFindServerIn(const std::string &dir, int depth, TsSource *out)
 {
@@ -457,7 +449,7 @@ tsFindServerIn(const std::string &dir, int depth, TsSource *out)
 static bool
 tsExtractPackage(const std::string &package, const std::string &dest, std::string *error)
 {
-	// Extract once per package file: the stamp names the file and its size.
+	// Extract once per package: the stamp names the file and its size.
 	struct stat st;
 	stat(package.c_str(), &st);
 	char stamp[1200];
@@ -472,7 +464,7 @@ tsExtractPackage(const std::string &package, const std::string &dest, std::strin
 	bool zip = tsEndsWith(package, ".zip");
 	std::string command;
 #ifdef _WIN32
-	// Windows 10's tar (bsdtar) reads both zip and tar.gz.
+	// Windows 10's tar (bsdtar) reads zip too.
 	command = "tar -xf " + tsQuote(package) + " -C " + tsQuote(dest);
 #else
 	command = zip ? "unzip -q -o " + tsQuote(package) + " -d " + tsQuote(dest)
@@ -524,7 +516,7 @@ tsFindSource(TsSource *source, std::string *error)
 	return false;
 }
 
-// Where the streamer's plugin and include can come from, first found first.
+// Where the streamer plugin and include can come from, in order.
 static std::vector<std::string>
 tsStreamerPluginDirs(const TsSource &source)
 {
@@ -552,15 +544,14 @@ tsHasFirst(const std::vector<std::string> &dirs, const char *name)
 	return false;
 }
 
-// What the map uses, from its exported code.
 struct TsNeeds {
 	bool npcs, streamer, customModels;
-	bool registersModels;	// the map's own AddSimpleModel/AddCharModel calls
+	bool registersModels;	// the map's own AddSimpleModel/AddCharModel
 	std::string prefix;
 	bool removeWorldObjects, showForPlayer;
-	bool textDraws, soundTick, soundArea, gates;	// helpers the gamemode has to call
-	bool races;	// playable races: haumea_races.inc beside the gamemode, and /race
-	std::string textDrawFile;	// the textdraw file's prefix, when it has textdraws
+	bool textDraws, soundTick, soundArea, gates;	// helpers the gamemode must call
+	bool races;	// haumea_races.inc beside the gamemode, and /race
+	std::string textDrawFile;	// prefix, when there are textdraws
 };
 
 static TsNeeds
@@ -569,7 +560,7 @@ tsScanMap(const std::string &code)
 	TsNeeds needs = {};
 	needs.npcs = code.find("NPC_") != std::string::npos;
 	needs.streamer = code.find("#include <streamer>") != std::string::npos;
-	// "stock <prefix>_CreateObjects()" (the header comments name it too).
+	// "stock <prefix>_CreateObjects()".
 	size_t at = code.find("_CreateObjects()\n{");
 	if(at != std::string::npos){
 		size_t begin = code.rfind("stock ", at);
@@ -588,7 +579,6 @@ tsScanMap(const std::string &code)
 	return needs;
 }
 
-// Copies a file found in the first of the folders that has it.
 static bool
 tsCopyFirst(const std::vector<std::string> &dirs, const char *name, const std::string &to)
 {
@@ -625,7 +615,6 @@ tsSetup(const TsSource &source, TsNeeds *needs, std::string *error)
 		if(source.windows && tsEndsWith(names[i], ".dll"))
 			tsCopyFile(tsJoin(source.dir, names[i]), tsJoin(server, names[i]));
 
-	// Components: open.mp's own, then the ones the map needs.
 	std::vector<std::string> components(tsBaseComponents,
 		tsBaseComponents + sizeof(tsBaseComponents)/sizeof(tsBaseComponents[0]));
 	std::string customModels = workspace.empty() ? "" : ServerArtworkDirectory(workspace);
@@ -648,7 +637,6 @@ tsSetup(const TsSource &source, TsNeeds *needs, std::string *error)
 			tsLogf("The server package has no %s", name.c_str());
 	}
 
-	// The compiler and its includes.
 	if(!tsCopyTree(tsJoin(source.dir, "qawno"), tsJoin(server, "qawno"))){
 		*error = N_("the server package has no qawno folder (pawncc and includes)");
 		return false;
@@ -669,8 +657,8 @@ tsSetup(const TsSource &source, TsNeeds *needs, std::string *error)
 	}
 
 	if(needs->npcs){
-		// Recordings and node files: the package's, the workspace's, then the
-		// game's own path nodes (the NPC component reads the same files).
+		// Recordings and nodes: package, workspace, then the game's own path nodes
+		// (the NPC component reads the same files).
 		std::string recordings = tsJoin(tsJoin(server, "npcmodes"), "recordings");
 		tsCopyTree(tsJoin(tsJoin(source.dir, "npcmodes"), "recordings"), recordings);
 		if(!workspace.empty())
@@ -692,7 +680,7 @@ tsSetup(const TsSource &source, TsNeeds *needs, std::string *error)
 	if(needs->customModels)
 		tsCopyTree(customModels, tsJoin(server, "models"));
 
-	// config.json: our gamemode, our port, nothing announced.
+	// config.json: our gamemode and port, nothing announced.
 	std::string pluginList;
 	for(size_t i = 0; i < plugins.size(); i++)
 		pluginList += (i ? ", \"" : "\"") + plugins[i] + "\"";
@@ -721,7 +709,6 @@ tsSetup(const TsSource &source, TsNeeds *needs, std::string *error)
 	return true;
 }
 
-// The camera, ground under it and facing, for the spawn and /tp.
 struct TsSpawn {
 	float x, y, z, angle;
 	int interior;
@@ -803,8 +790,8 @@ tsGamemode(const TsNeeds &needs)
 			"\t\t\t" + p + "_SoundTick(i);\n"
 			"}\n"
 			"\n";
-	// Untagged areaid matches the streamer's forward with tags off, whichever
-	// way the include spells STREAMER_TAG_AREA.
+	// Untagged areaid matches the streamer's forward with tags off, however the
+	// include spells STREAMER_TAG_AREA.
 	if(needs.soundArea)
 		code +=
 			"public OnPlayerEnterDynamicArea(playerid, areaid)\n"
@@ -977,7 +964,6 @@ tsGamemode(const TsNeeds &needs)
 	return code;
 }
 
-// pawncc's "file(line) : error 017: ..." lines.
 static void
 tsParseCompilerLine(const std::string &line)
 {
@@ -1001,7 +987,7 @@ tsParseCompilerLine(const std::string &line)
 	gTsCompileMessages.push_back(m);
 }
 
-// What a Windows exit code (an NTSTATUS) says about a compiler that printed nothing.
+// Explain a Windows exit code (NTSTATUS) from a compiler that printed nothing.
 static const char*
 tsCompilerExitHint(unsigned code)
 {
@@ -1014,7 +1000,6 @@ tsCompilerExitHint(unsigned code)
 	}
 }
 
-// pawncc or wine pawncc.exe, and omp-server likewise.
 static std::vector<std::string>
 tsCommand(const std::string &program)
 {
@@ -1080,12 +1065,11 @@ tsFail(const std::string &message)
 	ToastFor(TOAST_SAVE, 6.0f, _("Test in game: %s"), _(message.c_str()));
 }
 
-// Fetches what Test in game is missing, then runs the map again.
 static bool
 tsDownload(int what, int pawnFormat)
 {
 	if(gTsDownloaded & what)
-		return false;	// fetched once already, and still missing: say what is
+		return false;	// already fetched and still missing: report it
 	if(ServerDownloadStatus(nil, nil, nil) == SERVER_DOWNLOAD_RUNNING){
 		tsFail(N_("a server download is running; try again when it finishes"));
 		return true;
@@ -1110,8 +1094,7 @@ TestServerRunMap(int pawnFormat)
 	std::string error;
 	TsSource source;
 	if(!tsFindSource(&source, &error)){
-		// Nothing set and no workspace server: the latest open.mp, and the
-		// streamer with it, since most maps use it.
+		// Nothing set, no workspace server: latest open.mp, plus the streamer (most maps use it).
 		if(gTsSettings.package[0] == '\0' &&
 		   tsDownload(SERVER_DOWNLOAD_OPENMP | SERVER_DOWNLOAD_STREAMER, pawnFormat))
 			return;
@@ -1126,7 +1109,7 @@ TestServerRunMap(int pawnFormat)
 		return;
 	}
 
-	// The map as it is now, saved only into the test server.
+	// Saved only into the test server, not over the user's file.
 	std::string mapPath = tsJoin(gamemodes, "haumea_map.pwn");
 	std::string code;
 	int skipped = 0;
@@ -1140,7 +1123,6 @@ TestServerRunMap(int pawnFormat)
 		tsFail(N_("the exported map has no _CreateObjects function"));
 		return;
 	}
-	// The textdraw file as it is now, beside the map.
 	if(!GetTextDraws().empty()){
 		std::string tdPath = tsJoin(gamemodes, "haumea_textdraws.pwn");
 		if(!tsWriteText(tdPath, EncodePawnFileText(BuildTextDrawFileCode(tdPath.c_str(), TEXTDRAW_CODE_OPENMP), GetPawnTextEncoding()))){
@@ -1170,15 +1152,14 @@ TestServerRunMap(int pawnFormat)
 	}
 	TestServerUpdate();	// the camera file for /tp
 
-	// A change in components or plugins needs a fresh server; a map change
-	// only a gamemode reload.
+	// Component/plugin changes need a fresh server; map changes only a gmx.
 	std::string needKey = std::string(needs.npcs ? "n" : "") + (needs.streamer ? "s" : "") +
 		(needs.customModels ? "c" : "") + source.dir;
 	gTsReloadAfterCompile = tsRunning(&gTsServer) && needKey == gTsNeeds;
 	std::set<std::string> removals;
 	tsMapRemovals(removals);
 	if(!gTsReloadAfterCompile)
-		gTsRemovedInGame.clear();	// a fresh server: the player connects again
+		gTsRemovedInGame.clear();	// fresh server: the player reconnects
 	gTsStaleRemovals = 0;
 	for(const std::string &key : gTsRemovedInGame)
 		gTsStaleRemovals += removals.count(key) == 0;
@@ -1191,7 +1172,7 @@ TestServerRunMap(int pawnFormat)
 
 	gTsCompileMessages.clear();
 	if(source.windows && !tsIsFile(tsJoin(tsJoin(server, "qawno"), "pawnc.dll"))){
-		// pawncc.exe is only the front: without the DLL it dies silently.
+		// pawncc.exe dies silently without pawnc.dll.
 		tsFail(N_("qawno has pawncc.exe but no pawnc.dll; an antivirus may have removed it. Restore it "
 			"(or allow it) and try again"));
 		return;
@@ -1246,8 +1227,7 @@ TestServerIsRunning(void)
 }
 
 #ifndef _WIN32
-// A path as Windows programs under wine see it: C:\\... inside the prefix's
-// drive_c, Z:\\... (the whole file system) elsewhere.
+// Wine path: C:\\... inside the prefix's drive_c, Z:\\... elsewhere.
 static std::string
 tsWindowsPath(const std::string &path, const std::string &prefix)
 {
@@ -1260,8 +1240,7 @@ tsWindowsPath(const std::string &path, const std::string &prefix)
 }
 #endif
 
-// open.mp's launcher: the one set in the preferences, a portable one in the
-// game folder, or where its installer puts it.
+// open.mp launcher: from preferences, portable in the game folder, or installed.
 static std::string
 tsFindLauncher(void)
 {
@@ -1311,7 +1290,7 @@ TestServerLaunchGame(void)
 #ifdef _WIN32
 	std::string commandLine;
 	if(!launcher.empty()){
-		// open.mp's launcher joins straight away with all four given.
+		// The launcher joins at once with all four given.
 		commandLine = tsQuote(client) + " -h 127.0.0.1 -p " + port + " -n " + tsQuote(nick) + " -g " + tsQuote(game);
 	}else{
 		// samp.exe takes the address; the nickname comes from its registry key.
@@ -1340,8 +1319,7 @@ TestServerLaunchGame(void)
 		tsFail(N_("the game folder is not in a wine prefix; set one in Preferences > Test server"));
 		return;
 	}
-	// Arguments go to wine as they are, never through a shell: SA-MP names
-	// may contain $.
+	// Arguments go to wine directly, never through a shell: SA-MP names may contain $.
 	std::vector<std::string> env = { "WINEPREFIX=" + prefix, "WINEDEBUG=-all" };
 	TsExecArgs reg, play;
 	tsMakeExecArgs(&reg, { "wine", "reg", "add", "HKCU\\Software\\SAMP", "/v", "PlayerName",
@@ -1384,7 +1362,6 @@ TestServerLaunchGame(void)
 void
 TestServerUpdate(void)
 {
-	// Test in game's download is in: run the map, or say why not.
 	if(gTsDownloadFormat >= 0 && ServerDownloadOwner() == SERVER_DOWNLOAD_FOR_TEST_SERVER){
 		std::string message;
 		int state = ServerDownloadStatus(nil, &message, nil);
@@ -1416,8 +1393,7 @@ TestServerUpdate(void)
 			if(compilerExit == 127 && errors == 0 && warnings == 0)
 				snprintf(message, sizeof(message), "%s", N_("the compiler could not start (see the log)"));
 			else if(silent)
-				// pawncc always prints its banner: with nothing at all, it never
-				// really ran. Windows says why in the exit code.
+				// pawncc always prints a banner: silence means it never ran. Windows says why in the exit code.
 				snprintf(message, sizeof(message), "pawncc exited with code %d (0x%08X) without printing anything%s",
 					compilerExit, (unsigned)compilerExit, tsCompilerExitHint((unsigned)compilerExit));
 			else
@@ -1451,7 +1427,7 @@ TestServerUpdate(void)
 		gTsStatus = N_("Exited");
 	}
 
-	// The camera for /tp, written when it moves while the server runs.
+	// Rewrite the /tp camera file when it moves while the server runs.
 	if(tsRunning(&gTsServer) || gTsState == TS_COMPILING){
 		TsSpawn s = tsCameraSpawn();
 		char text[160];
@@ -1493,11 +1469,8 @@ TestServerShutdown(void)
 	tsKill(&gTsServer);
 }
 
-// ---- UI -------------------------------------------------------------------
+// ---- UI ----
 
-// Run the open map on a private open.mp server and watch it: start or reload
-// it (the foot), stop, restart or join it, read the compiler and the server's
-// log; the server's settings are the second view.
 void
 TestServerWindow(bool *open, int pawnFormat)
 {
@@ -1509,7 +1482,7 @@ TestServerWindow(bool *open, int pawnFormat)
 	}
 	UiFitItemsToPanel();
 	tsLoadSettings();
-	// The status stays English for the agent; it is translated here.
+	// Status stays English for the agent; translated here.
 	char status[256];
 	int port;
 	if(gTsStatus.compare(0, 8, "Failed: ") == 0)
@@ -1530,7 +1503,6 @@ TestServerWindow(bool *open, int pawnFormat)
 	if(!gTsSource.label.empty())
 		UiInfoRow(_("Source"), gTsSource.label.c_str());
 
-	// The server's other actions, side by side at equal widths.
 	ImGuiStyle &style = ImGui::GetStyle();
 	{
 		float avail = ImGui::GetContentRegionAvail().x;
@@ -1549,7 +1521,6 @@ TestServerWindow(bool *open, int pawnFormat)
 			TestServerLaunchGame();
 	}
 
-	// What it said, or its settings; Clear at the right end for the log.
 	static int view = 0;	// 0 log, 1 settings
 	const char *views[] = { L("Server log"), L("Preferences") };
 	ImGui::Spacing();
@@ -1581,7 +1552,6 @@ TestServerWindow(bool *open, int pawnFormat)
 				ImGui::TextWrapped("%s", m.text.c_str());
 			}
 		}
-		// The log fills the window down to the foot's button.
 		float footer = ImGui::GetFrameHeight() + style.ItemSpacing.y;
 		float listHeight = std::max(ImGui::GetContentRegionAvail().y - footer, UiListMinHeight());
 		ImGui::BeginChild("##testserverlog", ImVec2(0, listHeight), ImGuiChildFlags_Borders,

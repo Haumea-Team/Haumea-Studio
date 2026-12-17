@@ -22,8 +22,7 @@
 #include <unistd.h>
 #endif
 
-// The settings that say where everything is live in the config folder, so
-// they can be read before anything else.
+// Lives in the config folder so it can be read before anything else.
 static const char *WORKSPACE_SETTINGS = "workspace.cfg";
 static const char *MIGRATED_MARKER = "migrated-from-game-folder";
 static const int MAX_RECENT_WORKSPACES = 8;
@@ -31,12 +30,11 @@ static const int MAX_RECENT_WORKSPACES = 8;
 static std::string gGameDir;
 static std::string gSuggestedGameDir;
 static std::string gWorkspaceDir;
-// What workspace.cfg holds; --game and --workspace only last for the run.
+// Saved values; --game and --workspace only last for the run.
 static std::string gSavedGameDir, gSavedWorkspaceDir;
 static std::string gConfigDir;
 static std::vector<std::string> gRecentWorkspaces;
-// When each was last opened and whether it is pinned: "recent_info" lines,
-// which older builds skip.
+// "recent_info" lines, which older builds skip.
 struct RecentInfo { long long lastOpened; bool pinned; };
 static std::map<std::string, RecentInfo> gRecentInfo;
 static bool gOpenLastWorkspace;	// skip the start screen
@@ -107,7 +105,7 @@ joinPath(const std::string &dir, const std::string &name)
 	return isSeparator(dir.back()) ? dir + name : dir + SEP + name;
 }
 
-// Absolute, with native separators and no trailing separator.
+// Absolute, native separators, no trailing separator.
 static std::string
 normalizeDir(const char *dir)
 {
@@ -126,7 +124,7 @@ normalizeDir(const char *dir)
 	for(char &c : path)
 		if(isSeparator(c))
 			c = SEP;
-	// Drop "." parts: /games/gta/. is /games/gta.
+	// Drop "." parts.
 	std::string dot = std::string(1, SEP) + ".";
 	for(size_t at; (at = path.find(dot + SEP)) != std::string::npos; )
 		path.erase(at, 2);
@@ -137,12 +135,12 @@ normalizeDir(const char *dir)
 	return path;
 }
 
-// The entry of dir whose name matches name ignoring case, or name itself.
+// Case-insensitive match of name in dir, or name itself.
 static std::string
 matchCase(const std::string &dir, const std::string &name)
 {
 #ifdef _WIN32
-	return name;	// the file system ignores case already
+	return name;	// case-insensitive FS
 #else
 	struct stat st;
 	std::string exact = joinPath(dir, name);
@@ -162,7 +160,7 @@ matchCase(const std::string &dir, const std::string &name)
 #endif
 }
 
-// base/<relative>, each part matched against what exists ignoring case.
+// base/<relative>, each part matched case-insensitively.
 static std::string
 resolveUnder(const std::string &base, const char *relative)
 {
@@ -205,7 +203,7 @@ GetConfigDir(void)
 {
 	if(gConfigDir.empty()){
 		std::string dir;
-		// Tests and Wine runs: Wine sets APPDATA itself, so it can't be pointed elsewhere.
+		// Tests and Wine (Wine sets APPDATA itself, so it can't be redirected).
 		const char *custom = getenv("HAUMEA_CONFIG_DIR");
 		if(custom && custom[0])
 			dir = custom;
@@ -227,7 +225,7 @@ GetConfigDir(void)
 		else if(home && home[0])
 			dir = joinPath(home, ".config/haumea");
 #endif
-		// No home: keep everything next to the binary.
+		// No home: next to the binary.
 		if(dir.empty())
 			dir = joinPath(dirOfExecutable(), "haumea_data");
 		gConfigDir = normalizeDir(dir.c_str());
@@ -334,7 +332,7 @@ loadSettings(std::string *game, std::string *workspace)
 	fclose(f);
 }
 
-// Copies files that are not in dst yet; returns how many were copied.
+// Copies files not already in dst; returns the count.
 static int
 copyMissing(const std::string &src, const std::string &dst)
 {
@@ -383,17 +381,16 @@ copyMissing(const std::string &src, const std::string &dst)
 	return copied;
 }
 
-// Editor data used to live in <GTA>/haumea_data (and imgui.ini beside the
-// binary). Copy it once; the old folder is left alone.
+// Old builds kept data in <GTA>/haumea_data (imgui.ini beside the binary).
+// Copied once; the old folder is left alone.
 static void
 migrateOldData(void)
 {
 	std::string marker = joinPath(GetConfigDir(), MIGRATED_MARKER);
 	if(isFile(marker) || SettingsAreReadOnly())
 		return;
-	// Only the user's own config folder takes over the old data: a private
-	// one (tests, HAUMEA_NO_MIGRATE) starts empty instead of inheriting
-	// someone's recent maps.
+	// Only the user's real config folder migrates; private ones (tests,
+	// HAUMEA_NO_MIGRATE) start empty rather than inherit someone's recent maps.
 	const char *noMigrate = getenv("HAUMEA_NO_MIGRATE");
 	if(noMigrate && noMigrate[0] && strcmp(noMigrate, "0") != 0)
 		return;
@@ -450,9 +447,9 @@ CheckGameDir(const char *dir, std::string *problem)
 	else if(!isDirectory(base))
 		why = _("This folder does not exist.");
 	else{
-		// An executable alone is not enough: loading uses these files before
-		// a scene exists. Keep missing installs on the folder chooser instead
-		// of reaching FindVersion's fatal exit or null texture consumers.
+		// An executable alone isn't enough: loading needs these before a scene
+		// exists. Stay on the folder chooser rather than hit FindVersion's fatal
+		// exit or null textures.
 		static const char *required[] = {
 			"data/gta.dat", "data/default.dat", "models/gta3.img",
 			"models/gta_int.img", "models/particle.txd", "data/timecyc.dat",
@@ -575,8 +572,7 @@ WorkspaceDefaultDir(const char *relative)
 	return isDirectory(gWorkspaceDir) ? gWorkspaceDir : "";
 }
 
-// The path with symlinks and ".." resolved, as far as it exists: a link to
-// the game folder or "x/../GTA" is still the game folder.
+// Resolves symlinks and ".." as far as the path exists.
 static std::string
 resolvedPath(const std::string &path)
 {
@@ -585,8 +581,7 @@ resolvedPath(const std::string &path)
 	DWORD n = GetFullPathNameA(path.c_str(), sizeof(full), full, nil);
 	return n > 0 && n < sizeof(full) ? normalizeDir(full) : path;
 #else
-	// realpath() needs an existing path: resolve the deepest existing parent
-	// and keep the rest.
+	// realpath() needs an existing path: resolve the deepest existing parent, keep the rest.
 	std::string head = path, tail;
 	while(!head.empty()){
 		char *real = realpath(head.c_str(), nil);
@@ -641,8 +636,8 @@ SetWorkspaceDir(const char *dir)
 			gWorkspaceDir), gRecentWorkspaces.end());
 		gRecentWorkspaces.insert(gRecentWorkspaces.begin(), gWorkspaceDir);
 		gRecentInfo[gWorkspaceDir].lastOpened = (long long)time(nil);
-		// Too many: the oldest unpinned one goes, so pinned ones stay, up to
-		// twice as many (what is read back); past that the oldest pinned one.
+		// Over the limit: drop the oldest unpinned, so pinned ones survive up to
+		// twice the limit (what is read back); past that the oldest pinned.
 		while((int)gRecentWorkspaces.size() > MAX_RECENT_WORKSPACES){
 			int drop = -1;
 			for(int i = (int)gRecentWorkspaces.size() - 1; i > 0 && drop < 0; i--)
@@ -673,7 +668,7 @@ GetRecentWorkspaceList(void)
 		const RecentInfo &info = gRecentInfo[path];
 		list.push_back({ path, info.lastOpened, info.pinned });
 	}
-	// Pinned first; otherwise the order they were last opened in.
+	// Pinned first, then by last opened.
 	std::stable_sort(list.begin(), list.end(), [](const RecentWorkspace &a, const RecentWorkspace &b){
 		return a.pinned && !b.pinned;
 	});
@@ -730,16 +725,15 @@ InitWorkspace(void)
 	gSavedGameDir = normalizeDir(savedGame.c_str());
 	gSavedWorkspaceDir = normalizeDir(savedWorkspace.c_str());
 
-	// The game folder: --game, the saved one, $HAUMEA_GAME_DIR, then the old
-	// drop-in layout (started from, or installed in, the game folder).
+	// --game, saved, $HAUMEA_GAME_DIR, then the old drop-in layout (started
+	// from or installed in the game folder).
 	std::vector<std::string> candidates;
 	if(const char *arg = argumentValue("--game"))
 		candidates.push_back(arg);
 	candidates.push_back(savedGame);
 	if(const char *env = getenv("HAUMEA_GAME_DIR"))
 		candidates.push_back(env);
-	// Keep the explicitly chosen/saved path visible when it is incomplete.
-	// The user can repair it in place or browse to another installation.
+	// Keep a chosen path even when incomplete, so the user can repair it.
 	for(const std::string &candidate : candidates)
 		if(!candidate.empty()){ gSuggestedGameDir = normalizeDir(candidate.c_str()); break; }
 	candidates.push_back(currentDir());
@@ -756,8 +750,8 @@ InitWorkspace(void)
 
 	if(!gGameDir.empty()){
 		migrateOldData();
-		// Remember a game folder found from the command line or the old
-		// layout, so Haumea also starts from anywhere next time.
+		// Save a game folder found from the command line or old layout, so
+		// Haumea starts from anywhere next time.
 		if(gSavedGameDir.empty() && argumentValue("--game") == nil){
 			gSavedGameDir = gGameDir;
 			saveSettings();
@@ -776,7 +770,7 @@ FileDialogAvailable(void)
 #if defined(_WIN32) || defined(__APPLE__)
 	return true;
 #else
-	// Checked again until found, so installing zenity needs no restart.
+	// Rechecked until found, so installing zenity needs no restart.
 	static bool found = false;
 	if(!found)
 		found = system("command -v zenity >/dev/null 2>&1 || command -v kdialog >/dev/null 2>&1") == 0;
@@ -921,7 +915,6 @@ PickFileDialog(char *dst, size_t size, const char *title, const char *kind, cons
 static void
 folderField(const char *label, const char *id, char *buffer, size_t size, const char *dialogTitle)
 {
-	// Its name on the left (above when long), the path, a browse button at the end.
 	ImGui::PushID(id);
 	char unusedId[256];
 	UiFieldLabel(label, unusedId, sizeof(unusedId));
@@ -929,7 +922,7 @@ folderField(const char *label, const char *id, char *buffer, size_t size, const 
 	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - browse - ImGui::GetStyle().ItemSpacing.x);
 	ImGui::InputText("##path", buffer, size);
 	ImGui::SameLine();
-	// The first-run window draws no toasts, so say it here too.
+	// The first-run window draws no toasts, so show it inline too.
 	ImGuiStorage *storage = ImGui::GetStateStorage();
 	ImGuiID noDialog = ImGui::GetID("no dialog");
 	bool pressed = ImGui::Button(ICON_FA_FOLDER_OPEN "##browse", ImVec2(browse, 0));
@@ -964,8 +957,7 @@ WorkspaceSetupNeeded(void)
 	return gSetupNeeded || !CheckGameDir(gGameDir.c_str(), nil);
 }
 
-// The first-run choice from the start screen: the game folder (checked
-// by the caller) and the workspace, then loading can start.
+// First-run choice from the start screen: game folder (checked by the caller) and workspace.
 void
 FinishWorkspaceSetup(const char *game, const char *workspace)
 {
@@ -1021,7 +1013,7 @@ uiWorkspaceSettings(void)
 	if(!serverOk || workspace[0])
 		statusLine(serverOk, serverOk ? _("Server folder found.") : warning, true);
 	bool edited = normalizeDir(workspace) != gWorkspaceDir;
-	// Use and No workspace: an even pair, or one full-width button.
+	// Use / No workspace: a pair, or one full-width button.
 	int buttons = (edited ? 1 : 0) + (!gWorkspaceDir.empty() ? 1 : 0);
 	float width = buttons == 2 ? floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f) : -FLT_MIN;
 	if(edited && ImGui::Button(_("Use this workspace"), ImVec2(width, 0)))
@@ -1038,9 +1030,8 @@ uiWorkspaceSettings(void)
 	return changedGame;
 }
 
-// The user's Documents folder (wherever Windows keeps it, OneDrive included;
-// XDG_DOCUMENTS_DIR or ~/Documents elsewhere), with a "Haumea Studio" folder
-// in it for the exports, so they are easy to find afterwards.
+// Documents (wherever Windows keeps it, OneDrive included; XDG_DOCUMENTS_DIR or
+// ~/Documents elsewhere) plus a "Haumea Studio" folder for exports.
 bool
 GetUserDocumentsPath(char *dst, size_t size, const char *name)
 {

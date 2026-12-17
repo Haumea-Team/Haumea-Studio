@@ -13,11 +13,10 @@ void Render(float dt);
 bool HasParticleEffect(const ObjectInst *inst);
 void Restart(const ObjectInst *inst);
 const Stats &GetStats();
-// Current emitter, live particle or drawn sprite count for one Pawn model ID.
+// Emitter, live particle or drawn sprite count for one Pawn model ID.
 int CountForModel(int model, int kind);
-// A model's particle effects in a preview: runs effects' particle systems
-// for a moment at the model's origin (where they reach: centre and radius),
-// then draws them for a camera at eye looking at target, after the model.
+// Preview: runs the effects briefly at the model origin (reach in centre/radius),
+// then draws them after the model for a camera at eye looking at target.
 bool PreviewModelParticles(int objectId, const std::vector<Effect> &effects, rw::V3d *centre, float *radius);
 void RenderModelParticles(int objectId, rw::V3d eye, rw::V3d target, rw::V3d up);
 } // namespace ParticlePreview

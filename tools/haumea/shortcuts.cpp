@@ -22,8 +22,7 @@ struct ShortcutDef
 	ShortcutChord defaults[SHORTCUT_CHORDS];
 };
 
-// In the order of ShortcutAction. Sections and names are N_(): draw them
-// with _(info->section) and _(info->name).
+// In ShortcutAction order. Sections and names are N_(): draw with _().
 const ShortcutDef defs[SC_NUM_ACTIONS] = {
 	{ { "new_map", N_("File"), N_("New map"), SHORTCUT_EDITOR, false }, { { ImGuiKey_N, CTRL } } },
 	{ { "open_map", N_("File"), N_("Open a Pawn map"), SHORTCUT_EDITOR, false }, { { ImGuiKey_O, CTRL } } },
@@ -134,7 +133,6 @@ updateLabels(void)
 		updateLabel(i);
 }
 
-// Shorter than ImGui's names for the punctuation keys.
 const struct { int key; const char *name; } keyNames[] = {
 	{ ImGuiKey_Equal, "=" }, { ImGuiKey_Minus, "-" }, { ImGuiKey_Comma, "," },
 	{ ImGuiKey_Period, "." }, { ImGuiKey_Slash, "/" }, { ImGuiKey_Semicolon, ";" },

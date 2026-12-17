@@ -32,7 +32,7 @@
 #include <signal.h>
 #include <sys/utsname.h>
 #ifdef __APPLE__
-#include <sys/ucontext.h>	// <ucontext.h> wants _XOPEN_SOURCE there; only the type is used
+#include <sys/ucontext.h>	// <ucontext.h> needs _XOPEN_SOURCE; only the type is used
 #else
 #include <ucontext.h>
 #endif
@@ -46,7 +46,7 @@
 #endif
 #endif
 
-// See crashreports.h. Files, in <config>/reports:
+// See crashreports.h. Files in <config>/reports:
 //   running-<pid>.raw    opened at start, written only by the crash handler
 //   pending/<id>.json    reports waiting to be sent (exactly what is sent)
 //   settings.txt         "send ask|always|never"
@@ -61,9 +61,9 @@ static std::string gReportsDir;
 static std::string gRawPath;
 static bool gInstalled;
 
-// ---- What the handler writes, prepared beforehand ----
+// ---- Prepared beforehand for the signal handler ----
 
-static char gHeader[2048];	// "key\tvalue\n" lines: version, commit, ... build_id
+static char gHeader[2048];	// "key\tvalue\n": version, commit, ... build_id
 static size_t gHeaderLen;
 static char gBuildId[80];
 static char gGlRenderer[200] = "", gGlVersion[200] = "";
@@ -133,8 +133,8 @@ osVersion(void)
 #endif
 }
 
-// The build's id, for its symbols: GNU build-id (Linux), the PDB's GUID and
-// age (Windows, as symbol servers name it), the Mach-O UUID (macOS).
+// Symbol lookup id: GNU build-id (Linux), PDB GUID+age (Windows, symbol-server
+// naming), Mach-O UUID (macOS).
 static void
 findBuildId(void)
 {
@@ -228,13 +228,13 @@ buildHeader(void)
 	appendHeader("build_id", gBuildId);
 }
 
-// ---- Modules: where each stack address belongs ----
+// ---- Modules owning each stack address ----
 
 struct Module
 {
 	char name[64];
-	uintptr_t lo, hi;	// where it is loaded
-	uintptr_t bias;	// offsets count from here: the ELF addresses the symbols use
+	uintptr_t lo, hi;	// load range
+	uintptr_t bias;	// offsets count from here (ELF symbol addresses)
 };
 static Module gModules[160];
 static int gNumModules;
@@ -252,7 +252,7 @@ static void
 scanModules(void)
 {
 #if defined(_WIN32) || defined(__APPLE__)
-	gNumModules = 0;	// looked up when needed (GetModuleHandleEx, dladdr)
+	gNumModules = 0;	// looked up lazily (GetModuleHandleEx, dladdr)
 #else
 	gNumModules = 0;
 	dl_iterate_phdr([](struct dl_phdr_info *info, size_t, void*) -> int {
@@ -279,7 +279,7 @@ scanModules(void)
 #endif
 }
 
-// The module and offset of a code address; async-signal-safe on Linux.
+// Async-signal-safe on Linux.
 static bool
 moduleOf(uintptr_t pc, const char **name, uintptr_t *offset)
 {
@@ -295,7 +295,7 @@ moduleOf(uintptr_t pc, const char **name, uintptr_t *offset)
 		return false;
 	snprintf(found, sizeof(found), "%s", baseName(path));
 	for(char *c = found; *c; c++)
-		if(*c >= 'A' && *c <= 'Z') *c += 'a' - 'A';	// haumea.exe however it was named
+		if(*c >= 'A' && *c <= 'Z') *c += 'a' - 'A';	// match haumea.exe whatever it was renamed to
 	*name = found;
 	*offset = pc - (uintptr_t)module;
 	return true;
@@ -378,7 +378,7 @@ rawDecimal(uint64_t v)
 	rawText(buf + i);
 }
 
-// One line of text without tabs or newlines.
+// One line, tabs and newlines removed.
 static void
 rawField(const char *key, const char *value)
 {
@@ -408,7 +408,7 @@ rawFrame(uintptr_t pc)
 	rawText("\n");
 }
 
-// Everything but the stack and the reason.
+// Everything except the stack and the reason.
 static void
 rawCommon(void)
 {
@@ -469,8 +469,8 @@ onSignal(int sig, siginfo_t *info, void *context)
 	rawText("address\t");
 	rawHex((uint64_t)(uintptr_t)(info ? info->si_addr : nil));
 	rawText("\n");
-	// backtrace() from here starts with this handler and the kernel's return
-	// trampoline; the stack proper starts at the faulting address.
+	// backtrace() starts with this handler and the kernel's return trampoline;
+	// the real stack starts at the faulting address.
 	void *pcs[MAX_FRAMES];
 	int n = backtrace(pcs, MAX_FRAMES);
 	uintptr_t pc = faultPc(context);
@@ -513,7 +513,7 @@ onException(EXCEPTION_POINTERS *ep)
 		DWORD64 imageBase = 0;
 		PRUNTIME_FUNCTION fn = RtlLookupFunctionEntry(ctx.Rip, &imageBase, nil);
 		if(fn == nil){
-			// A leaf function: the return address is on top of the stack.
+			// Leaf function: the return address is on top of the stack.
 			ctx.Rip = *(DWORD64*)ctx.Rsp;
 			ctx.Rsp += 8;
 		}else{
@@ -710,7 +710,7 @@ sha1Hex(const std::string &message)
 	return out;
 }
 
-// ---- Scrubbing: nothing that names the user, their folders or their maps ----
+// ---- Scrubbing: remove user names, folders and map names ----
 
 static void
 replaceAll(std::string &s, const std::string &from, const std::string &to)
@@ -755,7 +755,7 @@ scrub(std::string s)
 	});
 	for(auto &swap : swaps)
 		replaceAll(s, swap.first, swap.second);
-	// Map files by name: <MAP>.pwn and the like.
+	// Map file names: <MAP>.pwn and the like.
 	static const char *extensions[] = { ".pwn", ".inc", ".map", ".ipl", ".amx" };
 	for(const char *ext : extensions){
 		size_t len = strlen(ext);
@@ -851,18 +851,18 @@ static bool
 savePending(const std::string &json, const std::string &id)
 {
 	if(json.size() > MAX_REPORT - 1024)
-		return false;	// never happens with 200 lines of 300 characters
+		return false;	// can't happen with 200 lines of 300 chars
 	makeDir(pendingDir());
 	return writeFile(joinDir(pendingDir(), (id + ".json").c_str()), json);
 }
 
-// A crash file from a run that ended (not one still running) into a report.
+// Converts a finished run's crash file (not a running one's) into a report.
 static void
 convertRaw(const std::string &path)
 {
 	std::string text;
 	if(!readFile(path, &text) || text.find("\nend\n") == std::string::npos){
-		remove(path.c_str());	// a clean exit, or killed before it could write
+		remove(path.c_str());	// clean exit, or killed before writing
 		return;
 	}
 	ReportFields r;
@@ -994,7 +994,7 @@ hasArgument(const char *name)
 	return false;
 }
 
-// Why nothing may be asked or sent from this run, or nil.
+// Why this run may not ask or send, or nil.
 static const char*
 blockedBecause(void)
 {
@@ -1098,7 +1098,7 @@ CrashReportsInstall(void)
 #ifndef _WIN32
 	{
 		void *warm[2];
-		backtrace(warm, 2);	// loads what backtrace needs now, not in the handler
+		backtrace(warm, 2);	// preload backtrace's dependencies outside the handler
 	}
 #endif
 	if(SettingsAreReadOnly() && !getenv("HAUMEA_CRASH_TEST"))
@@ -1115,7 +1115,7 @@ CrashReportsInstall(void)
 	gRawFd = open(gRawPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
 	if(gRawFd < 0)
 		return;
-	// Its own stack, so a stack overflow can still be reported.
+	// Alternate stack, so stack overflows can still be reported.
 	static char altStack[64 * 1024];
 	stack_t ss = {};
 	ss.ss_sp = altStack;
@@ -1142,7 +1142,7 @@ CrashReportsNoteGraphics(void)
 #elif defined(RW_D3D9)
 	snprintf(gGlRenderer, sizeof(gGlRenderer), "Direct3D 9");
 #endif
-	scanModules();	// the graphics driver's libraries came in since
+	scanModules();	// the graphics driver's libraries loaded since
 	buildHeader();
 }
 
@@ -1169,7 +1169,7 @@ CrashReportsStartup(void)
 {
 	if(!gInstalled)
 		return;
-	// Last runs' crashes, from processes that have ended.
+	// Crashes from earlier runs whose processes have ended.
 	for(const std::string &name : listDir(gReportsDir, ".raw")){
 		long pid = atol(name.c_str() + strlen("running-"));
 		if(pid == currentPid() || (pid > 0 && processAlive(pid)))
@@ -1177,7 +1177,7 @@ CrashReportsStartup(void)
 		convertRaw(joinDir(gReportsDir, name.c_str()));
 	}
 	refreshPending();
-	// None kept past 30 days.
+	// Delete reports older than 30 days.
 	time_t now = time(nil);
 	for(const std::string &name : gPending){
 		struct stat st;
@@ -1193,14 +1193,14 @@ CrashReportsStartup(void)
 	}else if(gSendMode == SEND_ALWAYS)
 		sendPending();
 
-	// --crash-test[=abort|error], for the tests: only with HAUMEA_CRASH_TEST=1.
+	// --crash-test[=abort|error], for tests: only with HAUMEA_CRASH_TEST=1.
 	const char *test = getenv("HAUMEA_CRASH_TEST");
 	if(test && strcmp(test, "1") == 0)
 		for(int i = 1; i < sk::args.argc; i++){
 			const char *arg = sk::args.argv[i];
 			if(strcmp(arg, "--crash-test=error") == 0){
-				// One place twice: one report, counted. volatile: an unrolled loop
-				// would be two places (two signatures) in a Release build.
+				// Same place twice: one report, counted. volatile: an unrolled loop would be
+				// two places (two signatures) in Release.
 				for(volatile int k = 0; k < 2; k++)
 					CrashReportsError("crash test", "a deliberate error from %s", GetGameDir());
 			}else if(strcmp(arg, "--crash-test=abort") == 0){
@@ -1217,7 +1217,7 @@ CrashReportsStartup(void)
 void
 CrashReportsLog(const char *text)
 {
-	// Several lines in one call become several lines here.
+	// Multi-line calls become several lines.
 	while(gLogBusy.test_and_set(std::memory_order_acquire))
 		;
 	const char *p = text;
@@ -1305,7 +1305,7 @@ CrashReportsError(const char *where, const char *fmt, ...)
 	}
 	std::string id;
 	if(it != seen.end()){
-		// The same error again: its report counts it.
+		// Repeated error: bump its report's count.
 		r.count = ++it->second.second;
 		if(r.count > 1000)
 			return;
@@ -1325,7 +1325,6 @@ CrashReportsError(const char *where, const char *fmt, ...)
 	}
 }
 
-// A button in the theme's accent with white text: a row's main action.
 static bool
 accentButton(const char *label)
 {
@@ -1345,7 +1344,7 @@ buttonWidth(const char *label)
 	return ImGui::CalcTextSize(label, nil, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 }
 
-// The report viewer: every waiting report, searchable, filling the window.
+// Report viewer: every waiting report, searchable.
 static void
 reportViewer(void)
 {
@@ -1369,7 +1368,7 @@ reportViewer(void)
 					ImGui::TextWrapped("%s", body.c_str());
 				continue;
 			}
-			// While searching: each report's lines that match, under its name.
+			// While searching: matching lines under each report's name.
 			std::string lowered = body, needle = search;
 			for(char &c : lowered) c = (char)tolower((unsigned char)c);
 			for(char &c : needle) c = (char)tolower((unsigned char)c);
@@ -1394,9 +1393,7 @@ reportViewer(void)
 	ImGui::End();
 }
 
-// After a crash or an error: send the waiting reports or not. What happened
-// and what is left out, then View report at the left and the answers at the
-// right, Send in the accent.
+// After a crash or error: send the waiting reports or not.
 void
 CrashReportsDrawBanner(void)
 {
@@ -1414,7 +1411,6 @@ CrashReportsDrawBanner(void)
 		ImGui::Spacing();
 		if(ImGui::Button(_("View report")))
 			gShowViewer = true;
-		// The answers at the row's right end: Don't send, Always send, Send.
 		float spacing = ImGui::GetStyle().ItemSpacing.x;
 		float answers = buttonWidth(_("Don't send")) + buttonWidth(_("Always send")) + buttonWidth(_("Send")) + spacing * 2.0f;
 		float right = ImGui::GetWindowContentRegionMax().x;

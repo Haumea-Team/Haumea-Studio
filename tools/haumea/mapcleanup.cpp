@@ -24,7 +24,7 @@ int protectedCount;
 bool sameSettings(const ObjectInst *a, const ObjectInst *b)
 {
 	ObjectPawnProperties pa = *GetObjectPawnProperties(a), pb = *GetObjectPawnProperties(b);
-	// Keep distinct named variables: other gamemode code can refer to both.
+	// Keep distinctly named variables: gamemode code may refer to both.
 	if (pa.name[0] && pb.name[0] && strcmp(pa.name, pb.name) != 0)
 		return false;
 	memset(pa.name, 0, sizeof(pa.name));
@@ -153,7 +153,7 @@ int MapCleanupDuplicates(float tol, bool selectedOnly, bool strictSettings, bool
 	tolerance = std::isfinite(tol) ? std::clamp(tol, 0.001f, 1.0f) : 0.01f;
 	onlySelected = selectedOnly;
 	strict = strictSettings;
-	// scan() reads the selection, so it runs before selectCopies replaces it.
+	// scan() reads the selection, so run it before selectCopies replaces it.
 	scan();
 	int count = MapCleanupDuplicateCount();
 	if (groupCount)
@@ -167,7 +167,6 @@ int MapCleanupDuplicates(float tol, bool selectedOnly, bool strictSettings, bool
 	}
 	return count;
 }
-// Equal-width buttons sharing one row: the width of each of n.
 static float rowButtonWidth(int n)
 {
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
@@ -226,7 +225,7 @@ void MapCleanupPanel()
 		ImGui::Spacing();
 		float pw = std::max(ImGui::GetFontSize() * 6.0f, rowButtonWidth(2));
 		if (ImGui::Button(L("Remove##confirm_duplicates"), ImVec2(pw, 0))) {
-			// Refresh the comparison immediately before a mutation; never trust stale IDs.
+			// Rescan right before mutating; never trust stale IDs.
 			scan();
 			selectCopies();
 			DeleteSelected();

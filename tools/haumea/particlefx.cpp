@@ -187,7 +187,7 @@ bool Project::load(std::istream &input, std::string *error)
 			prim->matrix = {{m[0], m[1], m[2]}, {m[3], m[4], m[5]}, {m[6], m[7], m[8]}, {m[9], m[10], m[11]}};
 			continue;
 		}
-		// Labels such as SPEED: precede interpolation blocks; no value is attached.
+		// Labels like SPEED: precede interpolation blocks and carry no value.
 		if (value.empty())
 			continue;
 		char *end = nullptr;
@@ -239,7 +239,7 @@ bool Project::load(std::istream &input, std::string *error)
 				for (Curve &c : in.curves) {
 					std::stable_sort(c.keys.begin(), c.keys.end(),
 									 [](const Key &a, const Key &b) { return a.time < b.time; });
-					// The last value at a repeated time wins, avoiding a zero interpolation span.
+					// Last value at a repeated time wins, avoiding a zero-length span.
 					std::vector<Key> keys;
 					for (Key k : c.keys) {
 						if (!keys.empty() && keys.back().time == k.time)
@@ -308,8 +308,8 @@ void Instance::step(float dt, const Matrix &transform, Vec wind, size_t limit)
 	particles.erase(
 		std::remove_if(particles.begin(), particles.end(), [](const Particle &p) { return p.age >= p.life; }),
 		particles.end());
-	// Non-looping bursts play once per placed object. Continuous effects use the
-	// project's play mode and time curves, without weather changing stream range.
+	// Non-looping bursts play once per placed object. Continuous effects follow the
+	// project's play mode and time curves; weather doesn't change stream range.
 	bool emitting = t < system->length && (system->playMode != 0 || clock < system->length);
 	if (emitting)
 		for (unsigned index = 0; index < system->primitives.size(); index++) {

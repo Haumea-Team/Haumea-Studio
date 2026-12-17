@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #ifdef _WIN32
-#define _CRT_RAND_S	// rand_s: Namaka's per-start token
+#define _CRT_RAND_S	// rand_s for the per-start token
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #endif
@@ -9,8 +9,8 @@
 #include "trains.h"
 #include "agentbridge.h"
 #include "multiplayer.h"
-bool GetEditorExecutablePath(char *path, size_t size);	// main.cpp
-bool GetHaumeaDataDirectory(char *path, size_t size);	// main.cpp
+bool GetEditorExecutablePath(char *path, size_t size);
+bool GetHaumeaDataDirectory(char *path, size_t size);
 #include <thread>
 #include "sapaths.h"
 #include "areas.h"
@@ -60,16 +60,14 @@ bool GetHaumeaDataDirectory(char *path, size_t size);	// main.cpp
 #endif
 
 static const int AGENT_PROTOCOL_VERSION = 1;
-// Framed streams support normal bulk receipts while retaining a hard bound.
+// Framed streams allow bulk replies; this is the hard bound.
 static const size_t AGENT_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 
 static const char*
 agentBuildId(void)
 {
-	// Hash the executable itself rather than one translation unit's timestamp.
-	// Incremental builds can relink changes from objectinst.cpp without compiling
-	// this file, so __DATE__/__TIME__ alone can falsely identify two binaries as
-	// the same build — exactly the stale-deployment failure this field prevents.
+	// Hash the executable, not __DATE__/__TIME__: incremental builds can relink
+	// other objects without recompiling this file, hiding a stale deployment.
 	static char buildId[96];
 	if(buildId[0])
 		return buildId;
@@ -95,7 +93,7 @@ agentBuildId(void)
 static bool gAgentBridgeInitialized;
 static bool gAgentBridgeEnabled;
 static bool gAgentCapturePending;
-// capture_screen: the frame with the editor's panels, taken after they are drawn.
+// capture_screen: the frame including panels, taken after they are drawn.
 static bool gAgentCaptureScreen;
 static char gAgentBridgeDirectory[1024];
 static char gAgentSocketPath[1024];
@@ -121,7 +119,7 @@ static bool gAgentCaptureRestore;
 static uint32 gAgentCaptureCameraRevision;
 static std::string gAgentCaptureLabel;
 
-// camera_move flies the user's live camera; camera_back undoes the last moves.
+// camera_back undoes the last camera_move flights.
 static const float AGENT_CAMERA_FLY_SECONDS = 0.3f;
 static const int AGENT_CAMERA_BACK_POSES = 10;
 static std::vector<AgentCameraPose> gAgentCameraBack;
@@ -142,7 +140,7 @@ static AgentSocket gAgentReplySocket = INVALID_AGENT_SOCKET;
 static std::string gAgentToken;
 static bool gAgentTcp;
 static bool gAgentUnixBound;
-static bool gAgentSocketBusy;	// another process answers on the socket: left to it
+static bool gAgentSocketBusy;	// another process answers on the socket
 static int gAgentTcpPort;
 
 static void closeAgentSocket(AgentSocket &socket)
@@ -185,7 +183,7 @@ struct AgentSceneSnapshot
 	rw::V3d position;
 	rw::Quat rotation;
 	bool deleted;
-	// Everything else an agent edit can change, restored on rollback.
+	// Other agent-editable state, restored on rollback.
 	bool hasState;
 	ObjectPawnProperties properties;
 	std::vector<std::pair<int, ObjectMaterialOverride>> materials;
@@ -199,18 +197,15 @@ struct AgentSceneSnapshot
 static bool gAgentSessionActive;
 static std::string gAgentSessionId;
 static std::vector<AgentSceneSnapshot> gAgentSessionSnapshot;
-static std::vector<TextDraw> gAgentTextDrawSnapshot;	// rollback restores the textdraws too
-static unsigned int gAgentTextDrawSeq;	// their change count then: untouched, rollback leaves them be
-// Native map instances temporarily suppressed inside a leased scratch session.
-// They are tracked separately so rollback never treats unrelated world objects
-// as agent-created scene content.
+static std::vector<TextDraw> gAgentTextDrawSnapshot;
+static unsigned int gAgentTextDrawSeq;	// change count at snapshot: unchanged means rollback leaves them
+// Native instances suppressed inside a leased scratch session, tracked
+// apart so rollback never treats world objects as agent content.
 static std::vector<AgentSceneSnapshot> gAgentScopedWorldSnapshot;
 
-// Several agents in one editor: a request names its agent after an '@' in
-// its request id (older editors just echo it back), and each agent has its
-// own scratch session, swapped into the globals above while its requests
-// run. What an agent's requests change is noted as its, so rolling back or
-// undoing leaves what another agent changed since alone.
+// Multiple agents: the request id names the agent after '@'. Each agent's
+// session is swapped into the globals above while its requests run; edits are
+// attributed so rollback/undo leaves other agents' later changes alone.
 namespace {
 struct AgentSession
 {
@@ -222,9 +217,9 @@ struct AgentSession
 };
 }
 static std::map<std::string, AgentSession> gOtherAgentSessions;	// by agent, all but the loaded one
-static std::string gLoadedAgent;	// whose session the globals hold
-static std::unordered_map<int32, std::string> gLastAgentEdit;	// instance -> the agent that changed it last
-static std::string gLastTextDrawAgent;	// the agent that changed the textdraw file last
+static std::string gLoadedAgent;
+static std::unordered_map<int32, std::string> gLastAgentEdit;	// instance -> last agent to change it
+static std::string gLastTextDrawAgent;
 
 bool
 AgentBridgeSessionActive(void)
@@ -260,7 +255,7 @@ loadAgentSession(const std::string &agent)
 	gLoadedAgent = agent;
 }
 
-// Another agent changed it after this one: it stays as they left it.
+// Another agent changed it later: leave it as they left it.
 static bool
 changedByAnotherAgent(const ObjectInst *inst)
 {
@@ -418,7 +413,7 @@ getAgentInstUnderSegment(const rw::V3d &start, const rw::V3d &end,
 	return best;
 }
 
-static bool gRequestFailed;	// the request being handled answered with an error
+static bool gRequestFailed;
 
 static void
 writeResponse(const std::string &requestId, bool ok, const std::string &body)
@@ -430,8 +425,7 @@ writeResponse(const std::string &requestId, bool ok, const std::string &body)
 		std::to_string(gAgentSceneRevision) + ",\"request_id\":\"" +
 		jsonEscape(requestId.c_str()) + "\",\"ok\":" + (ok ? "true" : "false") +
 		"," + body + "}\n";
-	// The framed stream transport removes the tiny AF_UNIX datagram ceiling, but
-	// a hard application limit still prevents accidental unbounded replies.
+	// Hard cap on reply size even though framed streams allow large ones.
 	if(response.size() > AGENT_MAX_RESPONSE_BYTES){
 		response = std::string("{\"protocol_version\":") +
 			std::to_string(AGENT_PROTOCOL_VERSION) + ",\"scene_revision\":" +
@@ -499,7 +493,7 @@ static bool initializeAgentTcp(const char *portText)
 	return listenAgentTcp(port, token);
 }
 
-// Loopback only; port 0 lets the system pick one (gAgentTcpPort says which).
+// Loopback only; port 0 lets the system pick (stored in gAgentTcpPort).
 static bool listenAgentTcp(long port, const char *token)
 {
 #ifdef _WIN32
@@ -556,9 +550,8 @@ initializeAgentSocket(void)
 	sockaddr_un address = {};
 	address.sun_family = AF_UNIX;
 	strncpy(address.sun_path, gAgentSocketPath, sizeof(address.sun_path) - 1);
-	// Another Haumea's socket is never taken over: only one nobody answers on
-	// (refused, or no file) is stale and replaced. The probe doesn't block, so
-	// a stuck peer can't hold up the start; anything unclear counts as busy.
+	// Never take over a live Haumea's socket: only refused/missing is stale.
+	// The probe is non-blocking so a stuck peer can't stall startup; unclear = busy.
 	int probe = socket(AF_UNIX, SOCK_STREAM, 0);
 	if(probe >= 0){
 		fcntl(probe, F_SETFL, fcntl(probe, F_GETFL, 0) | O_NONBLOCK);
@@ -603,8 +596,7 @@ namakaConnectionPath(void)
 	return std::string(GetConfigDir()) + "/namaka/connection.json";
 }
 
-// At exit: only while the file is still ours. Had this Haumea hung, another
-// may have found it stale and written its own, which must stay.
+// Remove only if still ours: if we hung, another Haumea may have replaced it.
 static void
 removeNamakaConnection(void)
 {
@@ -624,8 +616,7 @@ removeNamakaConnection(void)
 		DeleteFileA(namakaConnectionPath().c_str());
 }
 
-// Whether another Haumea answers on the port and token the file names: an
-// authenticated ping with a short timeout. Anything else means it's stale.
+// Authenticated ping with a short timeout; anything else means stale.
 static bool
 namakaConnectionAnswers(int port, const std::string &token)
 {
@@ -646,7 +637,7 @@ namakaConnectionAnswers(int port, const std::string &token)
 		char reply[512];
 		if(send(probe, (const char*)&size, 4, 0) == 4 &&
 		   send(probe, request.data(), (int)request.size(), 0) == (int)request.size()){
-			// A framed reply: its size, then the JSON.
+			// Framed reply: size, then JSON.
 			uint32 replySize = 0;
 			if(recv(probe, (char*)&replySize, 4, MSG_WAITALL) == 4){
 				replySize = ntohl(replySize);
@@ -670,7 +661,7 @@ startNamakaTcp(void)
 	if(WSAStartup(MAKEWORD(2, 2), &data) != 0)
 		return false;
 	std::string path = namakaConnectionPath();
-	// Another Haumea's file is left alone; a stale one is replaced.
+	// Leave a live Haumea's file alone; replace a stale one.
 	std::string old;
 	if(FILE *f = fopen(path.c_str(), "rb")){
 		char buffer[1024];
@@ -680,7 +671,7 @@ startNamakaTcp(void)
 	}
 	int oldPort = 0;
 	char oldToken[300] = "";
-	// {"port": N, "token": "..."}, as written below (spaces allowed).
+	// {"port": N, "token": "..."} (spaces allowed).
 	const char *portAt = strstr(old.c_str(), "\"port\":");
 	const char *tokenAt = strstr(old.c_str(), "\"token\":");
 	if(portAt && tokenAt && sscanf(portAt + 7, "%d", &oldPort) == 1 &&
@@ -701,7 +692,7 @@ startNamakaTcp(void)
 	}
 	if(!listenAgentTcp(0, token.c_str()))
 		return false;
-	// Written beside it and moved over it, so a reader never sees half a file.
+	// Write beside and rename, so readers never see half a file.
 	EnsureParentDirectoriesForPath(path.c_str());
 	std::string temp = path + ".tmp";
 	FILE *f = fopen(temp.c_str(), "wb");
@@ -737,11 +728,11 @@ initializeBridge(void)
 		gAgentBridgeEnabled = initializeAgentTcp(tcpPort);
 		log(gAgentBridgeEnabled ? "Agent authenticated loopback TCP enabled\n" :
 			"Agent TCP initialization failed\n");
-		return; // Explicit TCP configuration must never fall back to an unauthenticated bridge.
+		return;	// explicit TCP config never falls back to an unauthenticated bridge
 	}
 #ifdef _WIN32
-	// Windows has no Unix sockets here: a plain start listens for Namaka on
-	// loopback TCP with a fresh token, written where haumea_ipc reads it.
+	// No Unix sockets on Windows: listen on loopback TCP with a fresh token,
+	// written where haumea_ipc reads it.
 	if(!gAgentSocketPath[0] && !gAgentBridgeDirectory[0] && NamakaShouldListen()){
 		gAgentBridgeEnabled = startNamakaTcp();
 		if(gAgentBridgeEnabled)
@@ -750,7 +741,6 @@ initializeBridge(void)
 	}
 #endif
 #ifndef _WIN32
-	// A plain start listens for Namaka when it is installed (and allowed).
 	if(!gAgentSocketPath[0] && !gAgentBridgeDirectory[0] && NamakaShouldListen()){
 		std::string path = NamakaDefaultSocketPath();
 		if(path.size() >= sizeof(sockaddr_un::sun_path))
@@ -935,7 +925,7 @@ parseUint32Field(const std::string &text, uint32 *value)
 static ObjectDef*
 resolveObject(const std::string &text, int *objectId)
 {
-	// The agent speaks Pawn model IDs: custom models are negative there.
+	// Pawn model IDs: custom models are negative.
 	int parsedId;
 	if(parseInt(text, &parsedId)){
 		parsedId = EditorModelId(parsedId);
@@ -957,9 +947,8 @@ lowercase(const char *text)
 	return lowered;
 }
 
-// Without a scratch IPL scene the agent edits the open Pawn map: every
-// scripted object, vehicle and element in it. World objects stay reference
-// geometry; deleting one becomes a RemoveBuildingForPlayer in the export.
+// No scratch IPL scene: the agent edits the open Pawn map. World objects stay
+// reference geometry; deleting one exports RemoveBuildingForPlayer.
 static bool
 agentMapMode(void)
 {
@@ -991,8 +980,7 @@ getAgentGroundPlacementSurface(rw::V3d position, rw::V3d *ground, rw::V3d *norma
 		if(!isAgentSceneInstance(inst) || inst->m_isDeleted)
 			continue;
 		states.push_back({ inst, inst->m_selected });
-		// Ground placement should use GTA's terrain and existing world as its
-		// support, never a roof or prop produced by an earlier agent command.
+		// Ground placement supports on GTA terrain/world, never earlier agent props.
 		inst->m_selected = true;
 	}
 	bool found = GetGroundPlacementSurface(position, ground, normal, true, forStanding);
@@ -1106,8 +1094,8 @@ analyzeAgentPlacement(int objectId, const rw::V3d &position, const rw::Quat &rot
 	ObjectDef *object = GetObjectDef(objectId);
 	if(object == nil || object->m_colModel == nil)
 		return false;
-	// Corners, edge midpoints, and center capture the rigid footprint while
-	// avoiding pathological detailed COL queries on dense intermediate points.
+	// Corners, edge midpoints and centre cover the footprint without dense
+	// COL queries.
 	gridSize = std::max(2, std::min(gridSize, 3));
 	analysis->samples.clear();
 	analysis->missingSamples = 0;
@@ -1307,7 +1295,7 @@ beginAgentSession(const std::string &sessionId)
 	gAgentScopedWorldSnapshot.clear();
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
-		// Deleted instances (a closed map's, say) stay deleted on rollback anyway.
+		// Deleted instances (e.g. a closed map's) stay deleted on rollback.
 		if(!isAgentSceneInstance(inst) || inst->m_isDeleted)
 			continue;
 		gAgentSessionSnapshot.push_back(captureAgentSnapshot(inst));
@@ -1345,8 +1333,7 @@ rollbackAgentSession(void)
 	for(size_t i = 0; i < gAgentSessionSnapshot.size(); i++)
 		snapshots[gAgentSessionSnapshot[i].id] = gAgentSessionSnapshot[i];
 
-	// In a multiplayer session, what someone else changed last stays theirs:
-	// only this editor's own edits are rolled back.
+	// Multiplayer: only roll back this editor's own edits, not others' latest.
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
 		if(!isAgentSceneInstance(inst) || MultiplayerChangedByOthers(inst) || changedByAnotherAgent(inst))
@@ -1373,8 +1360,7 @@ rollbackAgentSession(void)
 		if(inst == nil || MultiplayerChangedByOthers(inst) || changedByAnotherAgent(inst))
 			continue;
 		if(agentMapMode()){
-			// Removed (or put back) through the Pawn map's normal delete, or
-			// kept as a map object: its settings come back too.
+			// Deleted/undeleted through the Pawn map's normal delete; settings restored too.
 			if(inst->m_isDeleted != snapshot.deleted){
 				if(snapshot.deleted)
 					inst->Delete();
@@ -1385,14 +1371,13 @@ rollbackAgentSession(void)
 				restoreAgentState(inst, snapshot);
 			continue;
 		}
-		// Native instances intentionally remain outside the editable IPL document,
-		// so normal Delete/Undelete guards must not mark their source archive dirty.
+		// Native instances are outside the IPL document; bypass Delete/Undelete so
+		// their source archive isn't marked dirty.
 		inst->m_isDeleted = snapshot.deleted;
 		if(snapshot.deleted)
 			inst->Deselect();
 	}
-	// Edited or saved during the session: back to the snapshot, which then
-	// differs from what is on disk.
+	// Changed during the session: restore the snapshot (now differs from disk).
 	if(TextDrawsChangeSeq() != gAgentTextDrawSeq && (gLastTextDrawAgent.empty() || gLastTextDrawAgent == gLoadedAgent)){
 		GetTextDraws() = gAgentTextDrawSnapshot;
 		TextDrawsChanged();
@@ -1417,9 +1402,8 @@ countAgentInstances(bool includeLods)
 	return count;
 }
 
-// Material text and names travel as one IPC line, so the companion escapes
-// them: \\, \n, \r, \t and \xHH for bytes outside ASCII (SA-MP draws the
-// text as Windows-1252 bytes).
+// The companion escapes material text/names for one IPC line:
+// \\, \n, \r, \t, \xHH for non-ASCII (SA-MP draws Windows-1252 bytes).
 static std::string
 decodeAgentText(const std::string &text)
 {
@@ -1449,14 +1433,12 @@ decodeAgentText(const std::string &text)
 	return out;
 }
 
-// JSON for strings: the editor's text is UTF-8, which JSON carries as it is;
-// control characters, quotes and backslashes are escaped.
+// UTF-8 goes through as is; control chars, quotes and backslashes escaped.
 static std::string
 jsonEscapeBytes(const char *text)
 {
 	std::string escaped;
-	// Bytes that aren't UTF-8 (which the editor's text never should be) go
-	// out as \u00XX, so the reply stays valid JSON.
+	// Non-UTF-8 bytes go out as \u00XX so the reply stays valid JSON.
 	bool utf8 = text && IsValidUtf8(text);
 	for(const unsigned char *p = (const unsigned char*)text; p && *p; p++){
 		if(*p < 0x20 || *p == '"' || *p == '\\' || (*p >= 0x80 && !utf8)){
@@ -1547,8 +1529,7 @@ agentMaterialTarget(const std::string &requestId, const std::vector<std::string>
 
 // ---- SA-MP / open.mp elements ----
 
-// Agent names for SampElementKind, plus "vehicle", which is an object in the
-// enum but a separate kind to the agent.
+// Agent names for SampElementKind; "vehicle" is a separate kind to the agent.
 static const char *const agentKindNames[NUM_SAMP_ELEMENT_KINDS] = {
 	"object", "pickup", "label", "actor", "class", "gangzone", "mapicon", "npc", "pathpoint", "sound",
 	"checkpoint", "area"
@@ -1618,7 +1599,6 @@ jsonColor(uint32 rgba)
 	return text;
 }
 
-// The properties that matter for the instance's kind, keyed like `properties`.
 static std::string
 agentPropertiesJson(ObjectInst *inst)
 {
@@ -1865,7 +1845,7 @@ parseIntList(const std::string &text, int *out, int count)
 	return true;
 }
 
-// "parts that fit: Spoiler 1000, 1001; Exhaust ...", for error messages.
+// For error messages: "parts that fit: Spoiler 1000, 1001; Exhaust ...".
 static std::string
 agentFittingComponents(int vehicleModel)
 {
@@ -1906,7 +1886,7 @@ struct AgentInstanceEdit
 	bool setAttachColor1;
 	bool setAttachColor2;
 	bool setAttachSkin;
-	bool syncRace;	// race_mode/laps/playable: copied to the race's other checkpoints
+	bool syncRace;	// copy race_mode/laps/playable to the race's other checkpoints
 	bool setPaintjob;
 	int paintjob;
 	bool setPlate;
@@ -1915,7 +1895,6 @@ struct AgentInstanceEdit
 	uint16 mods[VEHICLE_MOD_SLOTS];
 };
 
-// Applies one key=value to the properties of an instance of `kind`.
 static bool
 applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentInstanceEdit &edit,
 	const std::string &key, const std::string &rawValue, std::string *error)
@@ -2017,7 +1996,7 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 		if(!parseFloat(value, &f) || f <= 0.0f || f > 1000.0f) return fail("expects metres a second, above 0");
 		p.moveEnabled = true; p.moveSpeed = f; return true;
 	}
-	// A gate: the move starts on a key or the horn and goes back after a while.
+	// Gate: moves on a key or the horn, returns after a delay.
 	if(key == "move_trigger"){
 		if(!only({ SAMP_ELEMENT_OBJECT })) return false;
 		std::string v = lowercase(value.c_str());
@@ -2092,7 +2071,7 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 		edit.setRespawn = true; edit.respawnDelay = i; return true;
 	}
 	if(key == "static"){
-		// AddStaticVehicleEx instead of CreateVehicle, like Object Info's checkbox.
+		// AddStaticVehicleEx instead of CreateVehicle.
 		if(!only({ AGENT_KIND_VEHICLE })) return false;
 		bool on;
 		if(!parseBoolField(value, &on)) return fail("expects true or false");
@@ -2217,7 +2196,7 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 	}
 	if(key == "points"){
 		if(!only({ SAMP_ELEMENT_AREA })) return false;
-		// x,y pairs in world coordinates, comma-separated; kept relative to the area's position.
+		// World x,y pairs, comma-separated; stored relative to the area's position.
 		std::string list = value;
 		for(char &ch : list)
 			if(ch == '[' || ch == ']' || ch == ';') ch = ',';
@@ -2286,8 +2265,8 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 		p.cpRaceType = i; return true;
 	}
 	if(key == "race_mode" || key == "race_laps" || key == "race_playable"){
-		// The whole race's settings: set here, then copied to its other
-		// checkpoints after the edit (agentSyncRaceSettings).
+		// Race-wide settings: copied to the other checkpoints afterwards
+		// (agentSyncRaceSettings).
 		if(!only({ SAMP_ELEMENT_CHECKPOINT })) return false;
 		if(key == "race_mode"){
 			std::string mode = lowercase(value.c_str());
@@ -2452,7 +2431,7 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 	return false;
 }
 
-// Applies key=value lines from lines[first...] to inst. Nothing changes on error.
+// Applies key=value lines from lines[first...]; nothing changes on error.
 static bool
 applyAgentProperties(ObjectInst *inst, const std::vector<std::string> &lines, size_t first,
 	std::string *error)
@@ -2473,7 +2452,7 @@ applyAgentProperties(ObjectInst *inst, const std::vector<std::string> &lines, si
 			return false;
 	}
 	ObjectPawnProperties requested = p;
-	// A new animation plays at SA-MP's usual speed unless one was given.
+	// New animations play at SA-MP's usual speed unless one was given.
 	if((kind == SAMP_ELEMENT_ACTOR || kind == SAMP_ELEMENT_NPC) && p.animName[0] && p.animDelta <= 0.0f)
 		p.animDelta = 4.1f;
 	ObjectInst *parent = nil;
@@ -2578,8 +2557,8 @@ applyAgentProperties(ObjectInst *inst, const std::vector<std::string> &lines, si
 	return true;
 }
 
-// A train as the client makes it: the engine and its carriages on the
-// track, how far the engine moved to get there, and its vehicle ids.
+// A train as the client builds it: engine and carriages on the track, how far
+// the engine moved, and the vehicle ids.
 static std::string
 agentTrainJson(ObjectInst *inst)
 {
@@ -2641,7 +2620,6 @@ agentInstanceInZone(ObjectInst *inst, bool useZone, float centerX, float centerY
 	return dx * dx + dy * dy <= radiusSquared;
 }
 
-// What the last open or merge brought in, and what it left out.
 static std::string
 agentImportReportJson(void)
 {
@@ -2652,14 +2630,14 @@ agentImportReportJson(void)
 		",\"unknown_model_objects\":" + std::to_string(report.unknownModelObjects) +
 		",\"unmatched_removals\":" + std::to_string(report.unmatchedRemovals) +
 		",\"unresolved_links\":" + std::to_string(report.unresolvedLinks) + ",\"left_out\":[";
-	// What another tool's map had that SA-MP can't show.
+	// Features from another tool's map that SA-MP can't show.
 	for(size_t i = 0; i < report.notes.size(); i++)
 		json += std::string(i ? "," : "") + "\"" + jsonEscape(report.notes[i].c_str()) + "\"";
 	return json + "]}";
 }
 
-// RemoveBuildingForPlayer(playerid, -1, ...) lines of the open map: every world
-// building inside each sphere is removed in game.
+// RemoveBuildingForPlayer(playerid, -1, ...) lines: removes every world
+// building inside each sphere.
 static std::string
 agentAreaRemovalsJson(void)
 {
@@ -2686,7 +2664,6 @@ agentMapStatusJson(void)
 		",\"area_removals\":" + agentAreaRemovalsJson() + "}";
 }
 
-// Back to editing the Pawn map after a scratch IPL scene.
 static void
 leaveAgentScene(void)
 {
@@ -2736,7 +2713,6 @@ agentTextDrawJson(size_t index, const TextDraw &td)
 		jsonEscapeBytes(td.board.empty() ? "Main" : td.board.c_str()) + "\"}";
 }
 
-// key=value lines, as "properties" takes them.
 static bool
 applyTextDrawFields(TextDraw &td, const std::vector<std::string> &lines, size_t first, std::string *error)
 {
@@ -2777,7 +2753,7 @@ applyTextDrawFields(TextDraw &td, const std::vector<std::string> &lines, size_t 
 		else if(key == "locked") { ok = parseBoolField(value, &b); td.locked = b; }
 		else if(key == "hidden") { ok = parseBoolField(value, &b); td.hidden = b; }
 		else if(key == "group") td.group = value;
-		else if(key == "board") td.board = value == "Main" ? std::string() : value;	// the artboard; "Main" is the first
+		else if(key == "board") td.board = value == "Main" ? std::string() : value;	// "Main" is the first artboard
 		else if(key == "preview_model") { ok = parseInt(value, &n); td.previewModel = n; }
 		else if(key == "preview_zoom") { ok = parseFloat(value, &f); td.previewZoom = f; }
 		else if(key == "preview_rot"){
@@ -2812,17 +2788,15 @@ parseAgentVector(const std::string &text, rw::V3d *out)
 	return true;
 }
 
-// maptool <op>, then key=value lines: the transform tools of Tools on the
-// objects in ids (which become the selection), one undo step each.
-// maptool radar_art: Tools > Radar art from objects. The objects are ids,
-// a group, or all; apply=0 only counts the zones.
+// maptool <op> + key=value lines: Tools transforms on ids (which become the
+// selection), one undo step each. radar_art: ids, a group or all; apply=0 only
+// counts the zones.
 static void
 handleRadarArt(const std::string &requestId, std::map<std::string, std::string> &f)
 {
 	RadarArtParams params;
 	RadarArtDefaults(&params);
-	// Every key is checked: a typo or a value that doesn't parse is an
-	// error, not a default the agent didn't ask for.
+	// Every key is checked: typos and unparsable values are errors, not defaults.
 	static const char *keys[] = { "ids", "group", "cell", "shape", "above_water", "fit", "colours", "colour", "num_colours", "alpha",
 		"outline", "outline_colour", "height_shading", "height_levels", "zone_mode", "out_group", "replace", "apply" };
 	std::string error;
@@ -2987,9 +2961,8 @@ handleMapTool(const std::string &requestId, const std::vector<std::string> &line
 		return;
 	}
 	if(op == "duplicates"){
-		// Tools > Clean up: copies of an object at the same place and turn.
-		// ids narrow it to those objects; remove deletes the copies (the
-		// first of each set stays). Returns the copies' ids before removal.
+		// Duplicates at the same place and rotation; ids narrow the search. remove
+		// deletes copies (first of each set stays). Returns ids before removal.
 		std::vector<ObjectInst*> objs;
 		std::string error;
 		if(f.count("ids") && !agentIdList(f["ids"], true, objs, &error)){
@@ -3021,7 +2994,7 @@ handleMapTool(const std::string &requestId, const std::vector<std::string> &line
 		return;
 	}
 	if(op != "lay_along"){
-		// The objects, in the order given (the first is the reference).
+		// Order given; the first is the reference.
 		std::vector<ObjectInst*> objs;
 		std::string ids = f.count("ids") ? f["ids"] : "";
 		for(size_t at = 0; at < ids.size();){
@@ -3063,7 +3036,7 @@ handleMapTool(const std::string &requestId, const std::vector<std::string> &line
 		p.rowOffset = vec("row_offset", { 5.0f, 0.0f, 0.0f });
 		result = MapToolsArray(p, &error);
 	}else if(op == "duplicate"){
-		// Like Ctrl+D with the Tools window's duplicate offset, set here for this one.
+		// Ctrl+D with the given offset for this call only.
 		MapCloneOffset saved = MapToolsCloneOffset();
 		MapCloneOffset &o = MapToolsCloneOffset();
 		rw::V3d move = vec("offset", { 0.0f, 0.0f, 0.0f }), turn = vec("rotate", { 0.0f, 0.0f, 0.0f });
@@ -3076,7 +3049,7 @@ handleMapTool(const std::string &requestId, const std::vector<std::string> &line
 		o = saved;
 	}else if(op == "mirror"){
 		int axis = axisOf("axis", 0);
-		// around: selection (its centre), origin, or the mirror's coordinate.
+		// around: selection (centre), origin, or the mirror coordinate.
 		std::string around = f.count("around") ? lowercase(f["around"].c_str()) : "selection";
 		float at = 0.0f;
 		bool atValue = around == "origin" || parseFloat(around, &at);
@@ -3098,13 +3071,13 @@ handleMapTool(const std::string &requestId, const std::vector<std::string> &line
 	}else if(op == "snap_rotations")
 		result = MapToolsSnapRotations(num("step", 90.0f), &error);
 	else if(op == "drop")
-		// align: also tilt each to the slope under it (Object Info's Drop and align).
+		// align: also tilt to the slope beneath.
 		result = flag("align", false) ? SnapSelectedToGround(true) : MapToolsDropToGround(&error);
 	else if(op == "center_parent")
 		result = MapToolsCenterParent(&error);
 	else if(op == "align_to_guide"){
-		// The coordinate pin's alignment: to a point (start), or along the
-		// line to end; distribute spreads them between its ends.
+		// Coordinate pin alignment: to a point (start) or along the line to end;
+		// distribute spreads between the ends.
 		std::string anchor = f.count("anchor") ? lowercase(f["anchor"].c_str()) : "centre";
 		int a = anchor == "min" ? 0 : anchor == "centre" || anchor == "center" ? 1 : anchor == "max" ? 2 :
 			anchor == "origin" ? 3 : -1;
@@ -3163,8 +3136,7 @@ handleMapTool(const std::string &requestId, const std::vector<std::string> &line
 		return;
 	}
 	gAgentSceneRevision++;
-	// The objects afterwards (with copies or laid objects); the selection is
-	// cleared like after place, so captures don't show them tinted.
+	// Selection is cleared like after place, so captures don't show it tinted.
 	std::string body = "\"result\":\"" + op + "\",\"changed\":" + std::to_string(result) + ",\"ids\":[";
 	int count = 0;
 	for(CPtrNode *p = selection.first; p; p = p->next){
@@ -3178,12 +3150,10 @@ handleMapTool(const std::string &requestId, const std::vector<std::string> &line
 }
 
 // ---- The rest of the editor ----
-// Everything a person can do in the editor's windows that the commands above
-// don't cover, one command per window or job, each with an operation:
+// One command per window/job, each with an operation and key=value fields:
 // world, clipboard, selection_sets, history, favourites, view, radar_layers,
 // export, custom_model, workspace, pawn_code, textdraw_tool, nodes,
-// interiors, layout_path and coordinate_pin. Their key=value fields come after
-// the operation, like maptool's.
+// interiors, layout_path and coordinate_pin.
 
 static std::map<std::string, std::string>
 agentFields(const std::vector<std::string> &lines, size_t first)
@@ -3230,7 +3200,7 @@ selectOnlyThese(const std::vector<ObjectInst*> &objs)
 			inst->Select();
 }
 
-// The selection's ids (after a paste, say), then an empty selection.
+// Returns the selection's ids, then clears the selection.
 static std::string
 takeSelectionIds(void)
 {
@@ -3246,7 +3216,7 @@ takeSelectionIds(void)
 	return ids + "]";
 }
 
-// A world building the session changes comes back as it was on rollback.
+// Restore world buildings changed in the session on rollback.
 static void
 noteAgentWorldEdit(ObjectInst *inst)
 {
@@ -3284,7 +3254,7 @@ undoTypeName(int type)
 	return type >= 0 && type < (int)(sizeof(names) / sizeof(names[0])) ? names[type] : "edit";
 }
 
-// true when the command was one of these (answered either way).
+// True when the command was one of these (answered either way).
 static bool
 handleEditorTools(const std::string &requestId, const std::string &command, const std::vector<std::string> &lines)
 {
@@ -3298,7 +3268,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 		return false;
 	std::string op = lines.size() > 2 ? lowercase(lines[2].c_str()) : "";
 	std::map<std::string, std::string> f = agentFields(lines, 3);
-	// Free text comes escaped like material text (service.py TEXT_FIELDS).
+	// Free text is escaped like material text (service.py TEXT_FIELDS).
 	for(const char *key : { "name", "text", "source", "filter", "group" })
 		if(f.count(key))
 			f[key] = decodeAgentText(f[key]);
@@ -3319,8 +3289,8 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	std::string error;
 
 	if(command == "world"){
-		// GTA's own buildings: the ones the map removes, putting them back,
-		// keeping them as map objects, and where a model stands everywhere.
+		// GTA buildings: removed ones, restoring, keeping as map objects, and where
+		// a model stands everywhere.
 		if(op == "model_instances"){
 			int model;
 			if(!parseInt(get("model"), &model) || (model = EditorModelId(model)) < 0 || !GetObjectDef(model))
@@ -3361,7 +3331,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 			if(!IsPawnWorldObject(inst) || !IsInstInIplMapDocument(inst))
 				return fail("instance " + std::to_string(inst->m_id) + " is not a GTA world building");
 		if(op == "restore"){
-			// Undelete, recorded like a paste: undo removes them again.
+			// Recorded like a paste so undo removes them again.
 			std::vector<ObjectInst*> restored;
 			for(ObjectInst *inst : objs){
 				if(!inst->m_isDeleted)
@@ -3376,8 +3346,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 			gAgentSceneRevision++;
 			return reply("\"restored\":" + std::to_string(restored.size()));
 		}
-		// Kept in place as CreateObject (or CreateDynamicObject) plus
-		// RemoveBuildingForPlayer when the map is saved.
+		// Saved as CreateObject (or CreateDynamicObject) plus RemoveBuildingForPlayer.
 		for(ObjectInst *inst : objs)
 			if(!inst->m_isDeleted)
 				noteAgentWorldEdit(inst);
@@ -3387,9 +3356,8 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "clipboard"){
-		// Ctrl+C, Ctrl+X, Ctrl+V and Paste in place. Paste puts the copies at
-		// the placement point (where the camera looks); in place keeps them where
-		// the originals were.
+		// Paste puts copies at the placement point (camera target); in place keeps
+		// the original positions.
 		if(op == "copy" || op == "cut"){
 			std::vector<ObjectInst*> objs;
 			if(op == "cut" && !requireAgentSession(requestId)) return true;
@@ -3416,7 +3384,6 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "selection_sets"){
-		// Map Objects' saved selections: kept with the map in Haumea's settings.
 		if(op == "list"){
 			std::string json = "\"sets\":[";
 			std::vector<SavedSelectionInfo> sets = GetSavedSelections();
@@ -3453,8 +3420,8 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "history"){
-		// Edit > History: the undo steps and going to one; changes is the
-		// Changes for Pawn Export window: what the map changes about GTA's world.
+		// Edit > History; "changes" is the Changes for Pawn Export window (what the
+		// map changes about GTA's world).
 		if(op == "list"){
 			std::vector<UndoHistoryStep> steps;
 			int done = GetUndoHistory(steps);
@@ -3507,7 +3474,6 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "favourites"){
-		// The Asset Browser's stars.
 		std::vector<ObjectInst*> unused;
 		std::string list = get("models"), json = "\"favourites\":[";
 		bool set = op == "set", on = flag("on", true);
@@ -3532,7 +3498,6 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "view"){
-		// View menu switches that change what the view and captures show.
 		if(op == "set"){
 			gNoTimeCull = flag("all_hours", gNoTimeCull);
 			gNoAreaCull = flag("all_interiors", gNoAreaCull);
@@ -3553,7 +3518,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "radar_layers"){
-		// Radar art layers: the gang zones map_tool radar_art made, one layer per group.
+		// Gang zones made by map_tool radar_art, one layer per group.
 		const std::vector<RadarArtLayer> &layers = GetRadarArtLayers();
 		if(op == "delete"){
 			if(!requireAgentSession(requestId)) return true;
@@ -3580,7 +3545,6 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 
 	if(command == "export"){
 		if(op == "dff" || op == "txd"){
-			// Object Info's Export DFF / Export TXD: the models' files, for a mod or a custom model.
 			std::vector<ObjectInst*> objs;
 			if(!agentIdList(get("ids"), false, objs, &error) || objs.empty())
 				return fail(error.empty() ? "ids: instances whose models to export" : error);
@@ -3601,7 +3565,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 				",\"directory\":\"" + jsonEscape(dir) + "\"");
 		}
 		if(op == "races"){
-			// haumea_races.inc, which StartMapRace needs, into the workspace's include folder.
+			// haumea_races.inc (needed by StartMapRace) into the include folder.
 			std::string path = has("path") ? get("path") : WorkspaceRacesIncludePath();
 			if(path.empty())
 				return fail("the workspace has no qawno/include or pawno/include: pass path");
@@ -3610,7 +3574,6 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 			return reply("\"path\":\"" + jsonEscapeBytes(path.c_str()) + "\"");
 		}
 		if(op == "pawn"){
-			// File > Export as Pawn: some or all of the map as a Pawn file, apart from the map.
 			std::string path = get("path");
 			if(path.empty()){
 				char dir[1024], full[1100];
@@ -3655,7 +3618,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 		if(op == "suggest_id")
 			return reply("\"import_id\":" + std::to_string(SuggestCustomImportId()));
 		if(op == "reload"){
-			// Rebuilt DFF/TXD files under the same IDs, and models registered since.
+			// Rebuilt DFF/TXD under the same IDs, plus newly registered models.
 			int reread = ReloadCustomModels();
 			return reply("\"reloaded\":" + std::to_string(reread));
 		}
@@ -3667,7 +3630,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 			return id ? reply("\"model\":" + std::to_string(id)) : fail(err);
 		}
 		if(op == "migrate"){
-			// Old modloader imports a map uses, moved into the server's models.
+			// Legacy modloader imports used by the map, moved into the server's models.
 			std::vector<int> legacy;
 			if(has("models")){
 				std::string list = get("models");
@@ -3694,7 +3657,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 			return reply(json + "],\"note\":\"open the map again to use the new ids\"");
 		}
 		if(op == "import"){
-			// File > Import custom model: a game object id (modloader/Haumea), placed once.
+			// Game object id (modloader/Haumea), placed once.
 			float drawDist = 0.0f;
 			if(has("draw_distance") && !parseFloat(get("draw_distance"), &drawDist))
 				return fail("draw_distance: metres");
@@ -3749,7 +3712,6 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "pawn_code"){
-		// The Pawn code editor (the IDE): its script, from the map or a file.
 		auto state = [&](void){
 			return std::string("\"file\":\"") + jsonEscapeBytes(PawnEditorAgentFile().c_str()) + "\",\"follows_map\":" +
 				(PawnEditorAgentFollowsMap() ? "true" : "false") + ",\"unsaved_changes\":" +
@@ -3833,8 +3795,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "coordinate_pin"){
-		// The Tools window's coordinate pin and ruler: placing one (with a
-		// ruler to end), clearing the active one or all, or what is set.
+		// Coordinate pin and ruler: set (with end for a ruler), clear, or query.
 		if(op == "set"){
 			rw::V3d position, rulerEnd;
 			if(!parseAgentVector(get("position"), &position))
@@ -3858,7 +3819,6 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "interiors"){
-		// The Interiors window: the game's interiors (enex), going to one, its Pawn.
 		if(op == "list"){
 			std::vector<GameInteriorInfo> found = FindGameInteriors(get("filter").c_str());
 			int limit = std::max(1, std::min(integer("limit", 50), 256));
@@ -3886,8 +3846,8 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	}
 
 	if(command == "nodes"){
-		// The Nodes tool: open.mp's NPC road network (NODES<area>.DAT), a
-		// node by area and point. Adding or deleting renumbers later points.
+		// open.mp NPC road network (NODES<area>.DAT), nodes by area and point.
+		// Adding or deleting renumbers later points.
 		SAPaths::EnsureLoaded();
 		if(!SAPaths::NodesLoaded())
 			return fail("the node files aren't loaded");
@@ -4341,8 +4301,8 @@ handleRequest(const std::vector<std::string> &lines)
 		}
 		radius = std::max(0.0f, std::min(radius, 100.0f));
 		step = std::max(1.0f, std::min(step, 10.0f));
-		// Callers may demand a flatter result, but may not loosen the validator's
-		// shared support contract and manufacture an applied-but-invalid fit.
+		// Callers may demand flatter, but not loosen the shared support contract
+		// (which would apply an invalid fit).
 		maxRelief = std::max(0.05f, std::min(maxRelief, contract.maxSupportRelief));
 
 		rw::V3d originalPosition = inst->m_translation;
@@ -4400,8 +4360,7 @@ handleRequest(const std::vector<std::string> &lines)
 			writeResponse(requestId, true, body);
 			return;
 		}
-		// Pick the middle of the exact Z interval accepted by the shared contract.
-		// This leaves numerical margin on both the floating and penetration bounds.
+		// Middle of the Z interval the contract accepts: margin on both bounds.
 		float minimumValidZ = bestAnalysis.maxRequiredZ - contract.maxPenetration;
 		float maximumValidZ = bestAnalysis.minRequiredZ + contract.maxFloatingClearance;
 		if(minimumValidZ > maximumValidZ){
@@ -4472,8 +4431,7 @@ handleRequest(const std::vector<std::string> &lines)
 			return;
 		}
 		UndoRecordPaste(created.data(), (int)created.size());
-		// Agent reviews need an unbiased viewport; editor selection tint would
-		// otherwise make every newly placed asset appear bright red in captures.
+		// Selection tint would make new assets look red in review captures.
 		ClearSelection();
 		gAgentSceneRevision++;
 		char body[256];
@@ -4587,12 +4545,12 @@ handleRequest(const std::vector<std::string> &lines)
 			writeError(requestId, "Haumea has no model to draw this element with");
 			return;
 		}
-		// A path point's path comes from its properties; NPC names stay unique.
+		// NPC names stay unique; a path point's path comes from its properties.
 		char pathName[PAWN_OBJECT_NAME_LEN] = "", raceName[PAWN_OBJECT_NAME_LEN] = "";
 		for(size_t i = 9; i < lines.size(); i++){
 			if(lines[i].compare(0, 5, "path=") == 0)
 				snprintf(pathName, sizeof(pathName), "%s", decodeAgentText(lines[i].substr(5)).c_str());
-			// A race checkpoint goes on the end of its race, like a path point.
+			// Race checkpoints append to their race, like path points.
 			if(lines[i].compare(0, 5, "race=") == 0)
 				snprintf(raceName, sizeof(raceName), "%s", decodeAgentText(lines[i].substr(5)).c_str());
 		}
@@ -4681,8 +4639,7 @@ handleRequest(const std::vector<std::string> &lines)
 		else{
 			std::vector<PrefabListing> prefabs;
 			ListPrefabs(prefabs);
-			// The name, or any end of "folder/name": "Road works", "Street/Road works",
-			// "Starter/Street/Road works".
+			// Matches the name or any suffix of "folder/name" ("Street/Road works").
 			std::string lower = lowercase(want.c_str());
 			for(const PrefabListing &p : prefabs){
 				std::string full = lowercase((p.folder + "/" + p.name).c_str());
@@ -4760,9 +4717,9 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "model_filter" || command == "model_meta"){
-		// model_filter <filters> [limit] [name]: models passing the Object
-		// Browser's filters (objfilters.h for the keys), in their sort order.
-		// model_meta <id,id,...>: the same facts for these models.
+		// model_filter <filters> [limit] [name]: models passing the Object Browser's
+		// filters (keys in objfilters.h), in sort order. model_meta <id,id,...>: same
+		// facts for these models.
 		std::vector<int> ids;
 		int total = 0, limit = 200;
 		if(command == "model_filter"){
@@ -4823,8 +4780,8 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "texture_search"){
-		// texture_search <query> [limit]: textures by name or TXD, with the
-		// model whose TXD it is (the pair SA-MP resolves).
+		// texture_search <query> [limit]: by name or TXD, with the owning model (the
+		// pair SA-MP resolves).
 		int limit = 50;
 		if(lines.size() > 3)
 			parseInt(lines[3], &limit);
@@ -4858,7 +4815,7 @@ handleRequest(const std::vector<std::string> &lines)
 	}
 	if(command == "textdraw_new" || command == "textdraw_open" || command == "textdraw_save" ||
 	   command == "textdraw_move_from_map"){
-		// The textdraw file, apart from the map: textdraw_new [discard];
+		// Textdraw file, separate from the map: textdraw_new [discard];
 		// textdraw_open <path> [discard]; textdraw_save [path];
 		// textdraw_move_from_map [path] (an old map's read-only textdraws).
 		// Saving keeps the session; the others replace what rollback would restore.
@@ -4953,9 +4910,8 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "test_in_game"){
-		// test_in_game run|status|stop|restart [log lines]: the File > Test in game
-		// server. run exports the map as it is now; compiling and starting take a
-		// few seconds, so poll status.
+		// test_in_game run|status|stop|restart [log lines]. run exports the map as
+		// is; compiling and starting take seconds, so poll status.
 		std::string action = lines.size() > 2 ? lowercase(lines[2].c_str()) : "status";
 		int logLines = 40;
 		if(lines.size() > 3 && (!parseInt(lines[3], &logLines) || logLines < 0 || logLines > 2000)){
@@ -4969,7 +4925,6 @@ handleRequest(const std::vector<std::string> &lines)
 		else if(action == "restart")
 			TestServerRestart();
 		else if(action == "launch"){
-			// The game client, connecting to the test server (run it first).
 			if(!TestServerIsRunning()){
 				writeError(requestId, "the test server isn't running: run first");
 				return;
@@ -4994,7 +4949,6 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "maptool"){
-		// Finding duplicates only reads; removing them is an edit.
 		bool readOnly = lines.size() > 2 && lowercase(lines[2].c_str()) == "duplicates" &&
 			std::find(lines.begin(), lines.end(), "mode=remove") == lines.end();
 		if(!readOnly && !requireAgentSession(requestId)) return;
@@ -5170,8 +5124,7 @@ handleRequest(const std::vector<std::string> &lines)
 		}
 		SetObjectMaterialOverride(inst, slot, material);
 		gAgentSceneRevision++;
-		// A texture SA-MP won't find is applied anyway, with a warning, as in
-		// the Materials panel.
+		// Textures SA-MP won't find are applied anyway, with a warning.
 		std::string warning;
 		if(material.active && !material.textEnabled){
 			char why[512];
@@ -5196,7 +5149,7 @@ handleRequest(const std::vector<std::string> &lines)
 			return;
 		}
 		if(world){
-			// A world building: exported as RemoveBuildingForPlayer.
+			// World building: exported as RemoveBuildingForPlayer.
 			bool captured = false;
 			for(size_t i = 0; i < gAgentScopedWorldSnapshot.size(); i++)
 				captured |= gAgentScopedWorldSnapshot[i].id == inst->m_id;
@@ -5269,9 +5222,8 @@ handleRequest(const std::vector<std::string> &lines)
 				inst->m_id, PawnModelId(inst->m_objectId), inst->m_translation.x,
 				inst->m_translation.y, inst->m_translation.z);
 			suppressed += item;
-			// This is a runtime-only visibility override. ObjectInst::Delete refuses
-			// native instances outside the active document and would also imply a
-			// persistent IPL edit, neither of which is wanted for a scratch proposal.
+			// Runtime-only hide: ObjectInst::Delete refuses native instances outside the
+			// document and would imply a persistent IPL edit.
 			inst->m_isDeleted = true;
 			inst->Deselect();
 		}
@@ -5298,8 +5250,7 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "select"){
-		// select <id> [<id> ...]: replaces the editor selection, e.g. to show the
-		// user which objects the agent means. No ids clears it.
+		// select <id> [<id> ...]: replaces the selection; no ids clears it.
 		ClearSelection();
 		int count = 0;
 		for(size_t i = 2; i < lines.size(); i++){
@@ -5704,7 +5655,7 @@ handleRequest(const std::vector<std::string> &lines)
 		std::vector<ObjectInst*> matches;
 		for(CPtrNode *p = instances.first; p; p = p->next){
 			ObjectInst *inst = (ObjectInst*)p->item;
-			// Only objects sit on terrain; peds stand above it and elements float.
+			// Only objects sit on terrain; peds stand above it, elements float.
 			if(!isAgentSceneInstance(inst) || inst->m_isDeleted || inst->m_numChildren > 0 ||
 			   agentKindOf(inst) != SAMP_ELEMENT_OBJECT ||
 			   !agentInstanceInZone(inst, true, centerX, centerY, radius * radius))
@@ -5750,7 +5701,6 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "map_check"){
-		// The editor's Map Check: what breaks or looks wrong in game, for the map's save format.
 		MapCheckResult check;
 		RunMapCheck(GetPawnMapFormat(), &check);
 		static const char *severities[] = { "error", "warning", "note" };
@@ -5891,7 +5841,7 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "camera_move" || command == "camera_back"){
-		// Never while the user is steering: they would fight over the camera.
+		// Refused while the user steers, so the two don't fight over the camera.
 		const char *busy = gGizmoUsing ? "dragging the gizmo" : gCameraLooking ? "looking around (right mouse button)" :
 			gPlaceMode || gPrefabPlaceMode ? "placing" : gBrushMode ? "painting with the brush" : nil;
 		if(busy){
@@ -6036,8 +5986,8 @@ handleRequest(const std::vector<std::string> &lines)
 		AgentCameraPose pose;
 		pose.position = position;
 		pose.target = target;
-		// Process() applies zero-input orbit updates every frame. Reset both up
-		// vectors so a previously invalid camera cannot poison the requested view.
+		// Process() orbits every frame; reset both up vectors so a previously invalid
+		// camera cannot poison the requested view.
 		pose.up = fabsf(rw::normalize(direction).z) > 0.995f ?
 			rw::V3d{ 0.0f, 1.0f, 0.0f } : rw::V3d{ 0.0f, 0.0f, 1.0f };
 		pose.fov = values[6];
@@ -6115,8 +6065,7 @@ handleRequest(const std::vector<std::string> &lines)
 		writeResponse(requestId, true, agentMapStatusJson());
 		return;
 	}
-	// Multiplayer editing: host [port [name [upnp]]], join address port code
-	// [name], leave, status.
+	// host [port [name [upnp]]], join address port code [name], leave, status.
 	if(command == "multiplayer_host" || command == "multiplayer_join"){
 		bool host = command == "multiplayer_host";
 		int port = MP_DEFAULT_PORT;
@@ -6169,8 +6118,7 @@ handleRequest(const std::vector<std::string> &lines)
 		writeResponse(requestId, true, MultiplayerStatusJson());
 		return;
 	}
-	// The Nodes tool (open.mp NPC nodes): nodes_add x y z [vehicle], and
-	// nodes_status: a fingerprint of every area, and the edited ones.
+// nodes_add x y z [vehicle]; nodes_status: per-area fingerprint and edited areas.
 	if(command == "nodes_add"){
 		rw::V3d pos;
 		int vehicle = 1;
@@ -6181,8 +6129,7 @@ handleRequest(const std::vector<std::string> &lines)
 		}
 		SAPaths::EnsureLoaded();
 		const char *reason = nil;
-		// [link area] [link point]: linked to that node as it is added, as the
-		// Nodes tool's chain does with the one selected.
+		// [link area] [link point]: linked to that node on add.
 		SAPaths::Node *linkTo = nil;
 		int linkArea, linkPoint;
 		if(lines.size() > 7 && parseInt(lines[6], &linkArea) && parseInt(lines[7], &linkPoint) &&
@@ -6216,7 +6163,7 @@ handleRequest(const std::vector<std::string> &lines)
 		writeResponse(requestId, true, body);
 		return;
 	}
-	// What starting a background worker needs: this editor's program and game.
+// Program and game paths needed to start a background worker.
 	if(command == "editor_info"){
 		char executable[1024] = "";
 		GetEditorExecutablePath(executable, sizeof(executable));
@@ -6227,13 +6174,13 @@ handleRequest(const std::vector<std::string> &lines)
 #ifdef LIBRW_GLFW
 			",\"can_hide_window\":true";
 #else
-			",\"can_hide_window\":false";	// the Direct3D 9 build's window always shows
+			",\"can_hide_window\":false";	// the D3D9 window always shows
 #endif
 		writeResponse(requestId, true, body);
 		return;
 	}
-	// The session's chat: multiplayer_chat <text> says it; multiplayer_chat_read
-	// [since] lists the messages after that one (and "last", to read on from).
+// multiplayer_chat <text> sends; multiplayer_chat_read [since] lists messages
+// after that one (plus "last", to continue from).
 	if(command == "multiplayer_chat"){
 		std::string text;
 		for(size_t i = 2; i < lines.size(); i++)
@@ -6246,8 +6193,8 @@ handleRequest(const std::vector<std::string> &lines)
 		writeResponse(requestId, true, "\"said\":true");
 		return;
 	}
-	// Tests only (no Namaka tool: an agent mustn't swap everyone's map):
-	// multiplayer_load_for_everyone <path> [admin password].
+// Tests only, no Namaka tool (an agent mustn't swap everyone's map):
+// multiplayer_load_for_everyone <path> [admin password].
 	if(command == "multiplayer_load_for_everyone"){
 		std::string error;
 		// "" for an empty map.
@@ -6258,9 +6205,8 @@ handleRequest(const std::vector<std::string> &lines)
 		writeResponse(requestId, true, MultiplayerStatusJson());
 		return;
 	}
-	// multiplayer_enter <room> [room password]: from the lobby.
 	if(command == "multiplayer_enter"){
-		// multiplayer_enter <room> [room password] [empty]: "" for the lobby; "empty": a new room starts empty.
+		// multiplayer_enter <room> [room password] [empty]: "" for the lobby; "empty" starts a new room empty.
 		if(lines.size() < 3 || !MultiplayerEnterRoom(lines[2].c_str(), lines.size() > 3 ? lines[3].c_str() : "",
 			lines.size() > 4 && lines[4] == "empty")){
 			writeError(requestId, "not on a server with rooms, or already there");
@@ -6269,7 +6215,7 @@ handleRequest(const std::vector<std::string> &lines)
 		writeResponse(requestId, true, MultiplayerStatusJson());
 		return;
 	}
-	// multiplayer_admin <op number> [a] [b] [c]: the reply shows in multiplayer_status's admin_reply.
+// multiplayer_admin <op number> [a] [b] [c]: reply in multiplayer_status's admin_reply.
 	if(command == "multiplayer_admin"){
 		int op = 0;
 		if(lines.size() < 3 || !parseInt(lines[2], &op) ||
@@ -6281,7 +6227,7 @@ handleRequest(const std::vector<std::string> &lines)
 		writeResponse(requestId, true, "\"sent\":true");
 		return;
 	}
-	// A token our agents join with ("" while it's being asked for: ask again).
+// Join token for our agents ("" while being requested: ask again).
 	if(command == "multiplayer_join_info"){
 		writeResponse(requestId, true, MultiplayerJoinInfoJson());
 		return;
@@ -6327,8 +6273,7 @@ handleRequest(const std::vector<std::string> &lines)
 			writeError(requestId, "the open map has unsaved changes: save it first, or pass discard");
 			return;
 		}
-		// Discarding is the agent's call, but the user's work is theirs: it
-		// goes to an autosave first, which File > Recover Autosave reopens.
+		// The user's work goes to an autosave first (File > Recover Autosave).
 		std::string kept = discard ? AutosaveBeforeDiscard() : std::string();
 		if(discard && PawnMapHasUnsavedChanges() && kept.empty()){
 			writeError(requestId, "the open map's unsaved changes couldn't be kept in an autosave, so they weren't "
@@ -6353,8 +6298,7 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "map_merge"){
-		// map_merge <path>: adds a map's contents to the open map, like File >
-		// Merge, inside the edit session (rollback takes them out again).
+		// map_merge <path>: like File > Merge, inside the edit session (rollback removes it).
 		if(!requireAgentSession(requestId)) return;
 		if(lines.size() < 3 || lines[2].empty()){
 			writeError(requestId, "map_merge requires a .pwn, .inc, Texture Studio .db, MTA:SA .map or .ipl path");
@@ -6388,8 +6332,8 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "save"){
-		// save [path] [native|streamer] [windows-1252|utf-8]: saves the open map
-		// like Ctrl+S; a path works like Save As and becomes the map's path.
+		// save [path] [native|streamer] [windows-1252|utf-8]: like Ctrl+S; a path
+		// acts as Save As.
 		if(gAgentSessionActive){
 			writeError(requestId, "commit or roll back the edit session before saving");
 			return;
@@ -6438,10 +6382,10 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "undo" || command == "redo"){
-		// undo [steps]: the editor's own undo history, so the user's edits count too.
+		// undo [steps]: the editor's shared undo history, so user edits count too.
 		if(!requireAgentSession(requestId)) return;
 		if(otherAgentEditing()){
-			// One history for everyone: its last step may be another agent's.
+			// One shared history: the last step may be another agent's.
 			writeError(requestId, "another agent is editing this map too: finish_edit_session(commit=False) "
 				"takes back only your edits");
 			return;
@@ -6464,8 +6408,8 @@ handleRequest(const std::vector<std::string> &lines)
 	writeError(requestId, "unknown command");
 }
 
-// One frame of a camera_move fly-to, answered when it lands. The user taking
-// the camera (RMB look or the gizmo) ends it where it is.
+// One frame of a camera_move fly-to, answered on landing. User camera input
+// (RMB look or gizmo) stops it where it is.
 static void
 updateCameraFly(void)
 {
@@ -6498,11 +6442,10 @@ updateCameraFly(void)
 	gAgentCameraFlyRequestId.clear();
 }
 
-// ---- What Namaka is doing, for the keycast overlay ----
-// One short line per command that changes something; a burst of the same
-// kind adds up in one line (keycast replaces a line with the same key).
-// Reads show as "looking at the scene", at most every 2 s. Only the overlay
-// is translated; the protocol stays English.
+// ---- Keycast overlay of Namaka's activity ----
+// One line per changing command; bursts of one kind merge (keycast replaces by
+// key). Reads show as "looking at the scene", at most every 2 s. Only the
+// overlay is translated; the protocol stays English.
 
 static double
 agentcastNow(void)
@@ -6517,7 +6460,7 @@ agentcastNote(const std::vector<std::string> &lines)
 	static int total;
 	static double lastTime = -100.0, lastLook = -100.0;
 	const std::string &c = lines[1];
-	// The key, and the line: a format with %d for a count, or plain text.
+	// key, and a format with %d for a count, or plain text.
 	const char *key = nil, *format = nil;
 	int count = 1;
 	if(c == "place" || c == "batch"){
@@ -6592,7 +6535,6 @@ agentcastNote(const std::vector<std::string> &lines)
 		(lines[2] == "cut" || lines[2] == "paste" || lines[2] == "paste_in_place" || lines[2] == "restore" ||
 		 lines[2] == "convert" || lines[2] == "delete" || lines[2] == "new" || lines[2] == "set" ||
 		 lines[2] == "generate" || lines[2] == "detach" || lines[2].find("_point") != std::string::npos)){
-		// The editor's other edits, in the overlay's existing words.
 		key = "properties";
 		format = _("changing elements: %d");
 	}else if(c.compare(0, 9, "textdraw_") == 0){
@@ -6608,9 +6550,8 @@ agentcastNote(const std::vector<std::string> &lines)
 		key = "check";
 		format = _("checking the map");
 	}else if(c == "ping" || c == "capabilities" || c == "session_begin" || c == "session_status"){
-		return;	// the connection itself, not something to watch
+		return;	// the connection itself
 	}else{
-		// Everything else only reads.
 		double now = agentcastNow();
 		if(now - lastLook < 2.0)
 			return;
@@ -6630,10 +6571,8 @@ agentcastNote(const std::vector<std::string> &lines)
 	KeycastAgentAction(text, key);
 }
 
-// A background worker (--background): a hidden editor that an agent drives.
-// No one sees it, so it renders slowly and goes away by itself: when the
-// session it joined ends, or when no agent has asked anything for a while
-// (its MCP server died without stopping it).
+// --background worker: a hidden editor an agent drives. Renders slowly and
+// quits when its session ends or after idling (its MCP server died).
 static const double WORKER_IDLE_QUIT = 60 * 60.0;
 static const double WORKER_BUSY_TIME = 2.0;
 static double gWorkerLastRequest;
@@ -6698,14 +6637,13 @@ AgentBridgeUpdate(void)
 				ObjectInst *inst = (ObjectInst*)p->item;
 				if(inst->m_changeSeq > before){
 					gLastAgentEdit[inst->m_id] = agent;
-					// The map's own elements: a GTA building with any
-					// property set would be written as a replacement.
+					// The map's own elements: a GTA building with any property set would be
+					// written as a replacement.
 					if(!inst->m_isDeleted && !IsPawnWorldObject(inst) && !GetObjectPawnProperties(inst)->namaka){
 						ObjectPawnProperties marked = *GetObjectPawnProperties(inst);
 						marked.namaka = true;
 						SetObjectPawnProperties(inst, marked, false);
 					}
-					// Its marker goes to what it just changed, looking down at it.
 					if(IsBackgroundWorker() && !inst->m_isDeleted)
 						MultiplayerSetPresencePose(rw::add(inst->m_translation, rw::V3d{ -8.0f, -8.0f, 6.0f }), inst->m_translation);
 				}
@@ -6732,10 +6670,10 @@ AgentBridgeCaptureAfterWorldRender(void)
 	if(!gAgentCapturePending || Scene.camera == nil || Scene.camera->frameBuffer == nil)
 		return;
 	if(gAgentCaptureScreen)
-		return;	// wait for the panels
+		return;
 #ifdef RW_GL3
-	// librw reads the framebuffer into width*3-byte rows; with the default pack
-	// alignment of 4, a width that is not a multiple of 4 overruns the buffer.
+	// librw reads width*3-byte rows; the default pack alignment of 4 overruns
+	// the buffer when width isn't a multiple of 4.
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 #endif
 	rw::Image *image = Scene.camera->frameBuffer->toImage();
@@ -6746,9 +6684,8 @@ AgentBridgeCaptureAfterWorldRender(void)
 	}
 	bool restored = false;
 	if(gAgentCaptureRestore){
-		// Input is processed before the bridge each frame, and capture completes in
-		// the same frame. A different revision here nevertheless fails closed if a
-		// future renderer makes capture asynchronous.
+		// Input runs before the bridge and capture completes the same frame; a
+		// differing revision fails closed should capture become asynchronous.
 		if(gAgentCameraRevision == gAgentCaptureCameraRevision){
 			applyCameraPose(gAgentCaptureRestorePose);
 			gAgentCameraRevision++;

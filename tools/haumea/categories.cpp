@@ -6,13 +6,10 @@
 #include <ctype.h>
 #include <string>
 
-// The Asset Browser's categories: Haumea's own. Each model is filed at load
-// from what the game's own files say about it: its name and TXD, the IDE
-// file and folder it comes from, its flags (trees, night-time objects), its
-// collision size, the vehicle type and class in vehicles.ide, and whether it
-// is a skin or one of SA-MP's models. Rules below run in order and the first
-// that matches wins; overrides at the end fix the few models the rules get
-// wrong. Names are plain English, to be translated later.
+// Asset Browser categories, assigned at load from the game files: name, TXD,
+// IDE file and folder, flags (trees, night objects), collision size,
+// vehicles.ide type and class, skin or SA-MP model. Rules run in order and
+// the first match wins; overrides fix the few the rules get wrong.
 
 const ObjCategory objCategories[] = {
 #define CAT(id, name, parent) { name, parent },
@@ -25,10 +22,10 @@ namespace {
 
 struct KeywordRule {
 	int category;
-	const char *words[32];	// matched anywhere in the lower-case model name (and TXD name if 4+ letters)
+	const char *words[32];	// in the lower-case model name (and TXD name if 4+ letters)
 };
 
-// Our own keyword lists. Order matters: specific things before general ones.
+// Order matters: specific before general.
 const KeywordRule rules[] = {
 	{ CAT_TREES, { "tree", "palm", "pine", "oak", "cedar", "birch", "elm", "cypress", "sequoia", "trunk" } },
 	{ CAT_PLANTS, { "bush", "shrub", "hedge", "plant", "cactus", "fern", "flower", "weed", "reed", "leaf",
@@ -80,7 +77,7 @@ const KeywordRule rules[] = {
 	                              "farm" } },
 };
 
-// SA-MP's own objects: things only SA-MP has, before the rules above.
+// SA-MP-only objects, checked before the rules above.
 const KeywordRule sampRules[] = {
 	{ CAT_FURNITURE, { "fireplace", "firewood" } },
 	{ CAT_SAMP_PROPS, { "fireext", "extinguisher" } },
@@ -98,7 +95,7 @@ const KeywordRule sampRules[] = {
 	{ CAT_SAMP_LIGHTS, { "light", "lamp", "neon", "spot", "glow" } },
 };
 
-// Corrections for models the rules can't place, by exact name.
+// By exact name, for models the rules misplace.
 struct Override { const char *name; int category; };
 const Override overrides[] = {
 	{ "playroom", CAT_OTHER_INTERIOR },
@@ -154,7 +151,7 @@ int vehicleCategory(const ObjectDef *obj)
 	return CAT_CARS;
 }
 
-// The folder and file an IDE came from, lower case: "la", "lan.ide".
+// Lower case: "la", "lan.ide".
 void ideOf(const ObjectDef *obj, std::string &folder, std::string &file)
 {
 	std::string path = lower(obj->m_file && obj->m_file->name ? obj->m_file->name : "");
@@ -168,7 +165,7 @@ void ideOf(const ObjectDef *obj, std::string &folder, std::string &file)
 	}
 }
 
-// How big its collision is: the longest side and the height, in metres (0 without).
+// Longest side and height of the collision box, metres (0 without).
 void sizeOf(const ObjectDef *obj, float *longest, float *height)
 {
 	*longest = *height = 0.0f;
@@ -180,7 +177,6 @@ void sizeOf(const ObjectDef *obj, float *longest, float *height)
 	*height = box.max.z - box.min.z;
 }
 
-// SA-MP's objects get their own branch, filed by what kind of thing they are.
 int sampBranch(int category)
 {
 	if(category < 0) return CAT_SAMP_OTHER;
@@ -217,7 +213,7 @@ ClassifyObjectCategory(int id, bool samp)
 			return o.category;
 	int byName = matchRules(rules, (int)(sizeof(rules)/sizeof(rules[0])), name, txd);
 	if(samp){
-		// SA-MP's own kinds by model name only: its TXDs are shared too widely.
+		// SA-MP kinds by model name only: its TXDs are too widely shared.
 		int own = matchRules(sampRules, (int)(sizeof(sampRules)/sizeof(sampRules[0])), name, txd, false);
 		if(own == CAT_FURNITURE) return CAT_SAMP_INTERIORS;
 		return own >= 0 ? own : sampBranch(byName);
@@ -244,7 +240,7 @@ ClassifyObjectCategory(int id, bool samp)
 	int city = folder == "la" ? CAT_IN_LS : folder == "sf" ? CAT_IN_SF : folder == "vegas" ? CAT_IN_LV :
 		folder == "country" ? CAT_IN_COUNTRY : -1;
 	if(city >= 0)
-		// Big pieces of a city are its buildings and land; small ones are props.
+		// Big city pieces are buildings and land; small ones are props.
 		return longest >= 15.0f || height >= 8.0f ? city : CAT_OTHER_PROPS;
 	if(file == "dynamic.ide" || file == "dynamic2.ide" || file == "multiobj.ide" || file == "barriers.ide")
 		return CAT_OTHER_PROPS;

@@ -136,12 +136,10 @@ public:
 		while(n--)
 			freeHead.Insert(&links[n]);
 	}
-	// Shutdown
 	void Clear(void){
 		while(head.next != &tail)
 			Remove(head.next);
 	}
-	// Insert
 	CLink<T> *InsertSorted(T const &item){
 		CLink<T> *sort;
 		for(sort = head.next; sort != &tail; sort = sort->next)
@@ -151,13 +149,13 @@ public:
 		if(node == &freeTail)
 			return nil;
 		node->item = item;
-		node->Remove();		// remove from free list
+		node->Remove();		// off the free list
 		sort->prev->Insert(node);
 		return node;
 	}
 	void Remove(CLink<T> *link){
-		link->Remove();		// remove from list
-		freeHead.Insert(link);	// insert into free list
+		link->Remove();
+		freeHead.Insert(link);
 	}
 	int Count(void){
 		int n = 0;

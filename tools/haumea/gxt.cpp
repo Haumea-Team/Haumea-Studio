@@ -5,10 +5,9 @@
 #include <string>
 #include <unordered_map>
 
-// SA's format: a version (4) and character size (8), then TABL, the tables
-// by name and offset. MAIN's TKEY lists (string offset, key hash) pairs and
-// its TDAT holds the strings. The hash is CRC-32 of the upper-case key
-// without the final inversion.
+// SA format: version (4), char size (8), then TABL (tables by name and
+// offset). MAIN's TKEY holds (string offset, key hash) pairs and TDAT the
+// strings. Hash: CRC-32 of the upper-case key, without the final inversion.
 
 namespace {
 
@@ -53,7 +52,7 @@ readGxt(void)
 	fclose(f);
 	if(d.size() < 20 || memcmp(&d[4], "TABL", 4) != 0 || (d[2] | d[3] << 8) != 8)
 		return;	// not SA's 8-bit format
-	// MAIN is the first table; it has no name before its TKEY.
+	// MAIN is first and has no name before its TKEY.
 	size_t keys = read32(d, 20);
 	if(keys + 8 > d.size() || memcmp(&d[keys], "TKEY", 4) != 0)
 		return;

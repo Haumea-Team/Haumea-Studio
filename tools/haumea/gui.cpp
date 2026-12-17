@@ -81,15 +81,14 @@
 #include <dirent.h>
 #endif
 
-// SA-MP and open.mp take one weather ID (SetWeather); 0-20 are the
-// game's own, higher IDs only give glitched colours.
+// SetWeather takes one ID; 0-20 are the game's, higher ones glitch colours.
 static const int SAMP_NUM_WEATHERS = 21;
 
 static bool showEditorWindow;
 static bool showInstanceWindow = true;
 static bool showLogWindow;
 static bool showHelpWindow;
-static bool gCameraHintDone;	// the camera hint over the 3D view, until the camera has been moved once
+static bool gCameraHintDone;	// until the camera first moves
 static bool showShortcutsWindow;
 
 static bool showTimeWeatherWindow;
@@ -118,7 +117,6 @@ static bool gSaNodeJustSelected;
 static bool gBrowserIdeListDirty = true;
 static char gEditorCameraName[256] = "default";
 
-// Autosave of the open map, separate from the map file itself.
 static bool gAutosaveEnabled = true;
 static int gAutosaveIntervalSeconds = 180;
 static int gAutosaveKeepCount = 10;
@@ -144,43 +142,39 @@ static ImGuiTextFilter gBrowserFavFilter;
 static ImGuiTextFilter gMaterialTextureFilter;
 static ImGuiTextFilter gMaterialTxdFilter;
 static ImGuiTextFilter gBrowserPrefabFilter;
-// Edits in the Object Info panel go to the whole selection.
+// Object Info edits apply to the whole selection.
 static bool gBatchEditSelection = true;
-// Labels, tags and gang zone outlines in the viewport.
+// Labels, tags and gang zone outlines.
 static bool gRenderSampElements = true;
 static void uiSelectedInstances(std::vector<ObjectInst*> &out);
 static void uiBatchEditHeader(ObjectInst *inst);
 
 enum { BROWSER_CATEGORY_RECENT = -2, BROWSER_CATEGORY_ALL = -1 };
 static int gBrowserSelectedCategory = BROWSER_CATEGORY_RECENT;
-// What the Objects shelf lists: map objects, skins or vehicles, never mixed.
 enum { BROWSER_KIND_OBJECTS, BROWSER_KIND_SKINS, BROWSER_KIND_VEHICLES, BROWSER_KIND_PARTICLES, BROWSER_NUM_KINDS };
 static int gBrowserKind = BROWSER_KIND_OBJECTS;
 static char gBrowserSelectedIde[256];
 static bool gBrowserThumbnailView = true;
-static float gBrowserTileSize = 7.0f;	// minimum tile width in font heights
+static float gBrowserTileSize = 7.0f;	// in font heights
 static bool gBrowserTabRestorePending;
 static bool gBrowserPrefabListDirty = true;
-static int gBrowserSelectedPrefab = -1;	// in gBrowserPrefabs
-// The prefab library (see refreshBrowserPrefabList).
+static int gBrowserSelectedPrefab = -1;	// index into gBrowserPrefabs
 static std::vector<PrefabListing> gBrowserPrefabs;
-static std::string gBrowserPrefabFolder;	// shown folder and its subfolders; "" all
+static std::string gBrowserPrefabFolder;	// shown folder and below; "" = all
 static void refreshBrowserPrefabList(void);
 static int gDiffFilter;
 static int gRenderMode;
-static char gPawnSavePath[1024];	// the open map; empty while untitled
+static char gPawnSavePath[1024];	// empty while untitled
 enum { MAX_RECENT_MAPS = 10 };
 static char gRecentMaps[MAX_RECENT_MAPS][1024];
 static int gNumRecentMaps;
 static bool gReopenLastMap = true;
 static bool gShowStartGuide = true;
-static bool gOpenCommandSearch;	// Ctrl+K, the menu bar's search, Help
-// Getting started, in the 3D view's corner: the first steps done (bits of
-// GS_*), GS_CLOSED once hidden. New users see it; for those who already had
-// the camera hint done it starts closed (see the settings).
+static bool gOpenCommandSearch;
+// Bits of GS_*; GS_CLOSED once hidden.
 enum { GS_LOOK = 1, GS_PLACE = 2, GS_MOVE = 4, GS_SAVE = 8, GS_SEARCH = 16, GS_ALL = 31, GS_CLOSED = 128 };
 static int gGettingStarted;
-static bool gGettingStartedRead;	// the setting was there (test runs start it closed otherwise)
+static bool gGettingStartedRead;	// setting existed (test runs default to closed)
 static bool gShowTextDrawsHint = true;
 static bool gShowCodeHint = true;
 static ImVec2 gTextDrawsHintAnchor, gCodeHintAnchor;
@@ -238,10 +232,9 @@ static int gSavedWindowHeight = 800;
 static bool gSavedWindowMaximized;
 static float gSettingsAutosaveSeconds;
 static bool gPersistentSettingsLoaded;
-// Off: Reload Game Files asks only when there are unsaved changes.
 static bool gConfirmReloadGame = false;
 static const int SAVE_SETTINGS_VERSION = 13;
-static std::string gWindowTitle;	// the window's title, also shown in our own title bar
+static std::string gWindowTitle;
 
 static void loadSaveSettings(void);
 static void saveSaveSettings(void);
@@ -257,7 +250,6 @@ static bool splitSettingLine(const char *line, char *key, size_t keySize, const 
 static bool parseBoolSetting(const char *value, bool *out);
 static bool parseIntSetting(const char *value, int *out);
 static bool savePawnMap(void);
-// Saved selections (defined with the map's open and save, below).
 struct SavedSelection
 {
 	std::string name;
@@ -275,11 +267,10 @@ static bool gBrowserDiscoveryFocusPending;
 static void uiWorkspaceNavigation(void);
 static void uiWorkspaceNewHints(void);
 static int uiSelectionCount(void);
-// --profile: frame times are measured for a while after the map opens.
+// --profile: frame times for a while after the map opens.
 static FILE *gProfileReport;
 static int gProfileFrames = -1;
 static void uiMapCheckBefore(const char *action);
-// A shortcut's keys for hint text, from the shortcut table.
 static const char*
 uiKey(int action)
 {
@@ -302,8 +293,7 @@ cameraMouseButtonName(int button)
 static int
 cameraBrushLookButton(void)
 {
-	// Brush painting owns LMB, so an LMB camera preference uses RMB while
-	// brushing. This mirrors the camera input path in camera.cpp.
+	// Brush painting owns LMB, so an LMB look button moves to RMB (mirrors camera.cpp).
 	return gCameraLookButton == 1 ? 3 : gCameraLookButton;
 }
 
@@ -397,13 +387,13 @@ parseRendererSetting(const char *key, const char *value)
 				if(strcmp(name, rendererNames[i]) == 0)
 					gRendererChoice = i;
 	}else if(strcmp(key, "renderer_gl_failed") == 0){
-		// Only ever set here: a start told it OpenGL failed keeps that.
+		// Never cleared: once OpenGL failed, it stays failed.
 		if(parseBoolSetting(value, &boolValue) && boolValue)
 			gRendererGlFailed = true;
 	}
 }
 
-// Before any window: main.cpp picks the exe from these.
+// Read before any window: main.cpp picks the exe from these.
 void
 LoadInitialRendererSettings(void)
 {
@@ -621,8 +611,7 @@ void
 OnEditorWindowResized(int width, int height)
 {
 #ifdef LIBRW_GLFW
-	// UpdateEditorWindowState keeps the normal (unmaximized) size instead;
-	// saving every resize would store a maximized window's size as normal.
+	// UpdateEditorWindowState saves the normal size; saving here would store a maximized one.
 	(void)width;
 	(void)height;
 #else
@@ -638,8 +627,7 @@ getEditorGlfwWindow(void)
 	return engineOpenParams.window ? *engineOpenParams.window : nil;
 }
 
-// Wayland does not let applications read or set window positions; the
-// compositor places windows.
+// Wayland: the compositor places windows.
 static bool
 glfwCanPositionWindows(void)
 {
@@ -650,8 +638,7 @@ glfwCanPositionWindows(void)
 #endif
 }
 
-// Work area of the monitor whose work area contains the point, or of the
-// primary monitor.
+// Work area of the monitor containing the point, else the primary's.
 static void
 glfwWorkAreaAt(int x, int y, bool usePoint, int *ax, int *ay, int *aw, int *ah)
 {
@@ -674,8 +661,7 @@ glfwWorkAreaAt(int x, int y, bool usePoint, int *ax, int *ay, int *aw, int *ah)
 				break;
 			}
 		}
-	// Wayland gives the monitor in pixels and windows in scaled units: with
-	// display scaling the window would open bigger than the screen.
+	// Wayland: monitors in pixels, windows in scaled units.
 	if(!glfwCanPositionWindows()){
 		float sx = 1.0f, sy = 1.0f;
 		glfwGetMonitorContentScale(chosen, &sx, &sy);
@@ -684,9 +670,7 @@ glfwWorkAreaAt(int x, int y, bool usePoint, int *ax, int *ay, int *aw, int *ah)
 	}
 }
 
-// The title bar and borders round the window: GLFW sizes and places its
-// inside, so they have to fit on the monitor as well. Before the window has
-// a frame (the borderless splash, or not shown yet) a usual one.
+// Window frame size, which must fit too; a typical one before there is a frame.
 static void
 glfwFrameExtents(GLFWwindow *window, int *l, int *t, int *r, int *b)
 {
@@ -699,10 +683,8 @@ glfwFrameExtents(GLFWwindow *window, int *l, int *t, int *r, int *b)
 	}
 }
 
-// Where the editor window opens on the monitor, its frame included: the
-// saved size if it fits, else the work area less the frame; the saved place
-// kept on the monitor, else centred. Logged, for reports of windows that
-// open too big or off the screen.
+// Saved size if it fits, else the work area less the frame; saved place kept
+// on the monitor, else centred. Logged for off-screen window reports.
 static void
 fitEditorWindow(GLFWwindow *window, bool usePosition, int *x, int *y, int *width, int *height)
 {
@@ -748,9 +730,7 @@ ApplyInitialEditorWindowState(void)
 	gSavedWindowPlacementApplied = true;
 
 #if defined(LIBRW_GLFW)
-	// The window was created at the saved size. Fit it to the monitor it
-	// opens on (the size may come from a bigger screen or another scale),
-	// put it back where it was or centre it, and restore maximized.
+	// The saved size may come from another screen or scale: refit, re-place, re-maximize.
 	GLFWwindow *window = getEditorGlfwWindow();
 	if(window == nil)
 		return;
@@ -777,8 +757,7 @@ ApplyInitialEditorWindowState(void)
 #endif
 }
 
-// The splash is a small borderless window in the middle of the screen; once
-// the game is loaded it grows into the editor window (ExpandSplashWindow).
+// Small borderless splash; ExpandSplashWindow grows it into the editor.
 bool
 BeginSplashWindow(int width, int height)
 {
@@ -803,8 +782,7 @@ BeginSplashWindow(int width, int height)
 #endif
 }
 
-// Where the editor window opens: the saved size and place, fitted to the
-// monitor (as ApplyInitialEditorWindowState does). False without GLFW.
+// As ApplyInitialEditorWindowState computes it. False without GLFW.
 bool
 GetInitialEditorWindowRect(int *x, int *y, int *width, int *height, bool *canPosition)
 {
@@ -816,7 +794,7 @@ GetInitialEditorWindowRect(int *x, int *y, int *width, int *height, bool *canPos
 	bool usePosition = *canPosition && gSavedWindowPlacementValid;
 	fitEditorWindow(window, usePosition, x, y, width, height);
 	if(gSavedWindowMaximized){
-		// Grow to the whole work area, less the frame; maximizing afterwards is then seamless.
+		// Work area less the frame, so maximizing later is seamless.
 		int ax, ay, aw, ah, l, t, r, b;
 		glfwWorkAreaAt(gSavedWindowX + 40, gSavedWindowY + 40, usePosition, &ax, &ay, &aw, &ah);
 		glfwFrameExtents(window, &l, &t, &r, &b);
@@ -869,7 +847,7 @@ HideEditorWindow(void)
 #endif
 }
 
-// The window is created hidden; the splash shows it once it has a frame.
+// Created hidden; the splash shows it once it has a frame.
 void
 ShowEditorWindow(void)
 {
@@ -883,7 +861,6 @@ ShowEditorWindow(void)
 void
 SetEditorWindowDecorated(bool decorated)
 {
-	// Our own title bar stands in for the system's (titlebar.cpp).
 	if(decorated && TitleBarOwned())
 		return;
 #if defined(LIBRW_GLFW)
@@ -899,8 +876,7 @@ static void
 sampleEditorWindowState(void)
 {
 #if defined(LIBRW_GLFW)
-	// Remember the normal size and position, and whether it is maximized;
-	// a maximized or minimized window keeps the last normal size.
+	// Maximized/minimized windows keep the last normal size.
 	GLFWwindow *window = getEditorGlfwWindow();
 	if(window == nil || !gSavedWindowPlacementApplied)
 		return;
@@ -946,10 +922,8 @@ sampleEditorWindowState(void)
 #endif
 }
 
-// Called every frame. Besides sampling where the window is, it writes the
-// settings file a moment after the window stopped moving or resizing, so the
-// next start opens it in the same place and size even if nothing else in the
-// settings ever changed (and after a crash or a kill).
+// Saves settings shortly after a move/resize settles, so the next start (even
+// after a crash) reopens it there.
 void
 UpdateEditorWindowState(void)
 {
@@ -964,7 +938,6 @@ UpdateEditorWindowState(void)
 		lastW == gSavedWindowWidth && lastH == gSavedWindowHeight &&
 		lastMax == gSavedWindowMaximized && lastValid == gSavedWindowPlacementValid;
 	if(!haveLast){
-		// The first sample is what was just loaded: nothing to write yet.
 		haveLast = true;
 		same = false;
 		pending = false;
@@ -1029,8 +1002,7 @@ normalizePersistentSettings(void)
 		gGizmoSpace = GIZMO_WORLD;
 	gBrowserActiveTab = clamp(gBrowserActiveTab, (int)BROWSER_TAB_CATEGORIES, (int)BROWSER_TAB_ELEMENTS);
 	gBrowserElementFeature = clamp(gBrowserElementFeature, (int)BROWSER_CHARACTERS, (int)BROWSER_ZONES);
-	// The Search and In-this-map tabs were folded into Objects and the Map
-	// Objects window; carry an old search over to the one search box.
+	// Migrate the old Search and In-this-map tabs.
 	if(gBrowserActiveTab == BROWSER_TAB_SEARCH || gBrowserActiveTab == BROWSER_TAB_MAP){
 		if(gBrowserActiveTab == BROWSER_TAB_SEARCH && gBrowserSearchFilter.IsActive())
 			setTextFilterValue(gBrowserCategoryFilter, gBrowserSearchFilter.InputBuf);
@@ -1080,9 +1052,7 @@ normalizePersistentSettings(void)
 	}else
 		gBuildingPipeSwitch = PLATFORM_PS2;
 
-	// SA-MP and open.mp run the PC game: one weather at a time (SetWeather),
-	// the PC building pipe and no PS2 radiosity. Overlays from the other
-	// games' viewers are not offered any more, so old settings drop them.
+	// SA-MP: one weather (SetWeather), PC building pipe, no PS2 radiosity; drop other games' overlays.
 	if(params.timecycle == GAME_SA){
 		Weather::oldWeather = clamp(Weather::oldWeather, 0, SAMP_NUM_WEATHERS-1);
 		Weather::newWeather = Weather::oldWeather;
@@ -1123,7 +1093,7 @@ getAutosaveDirectory(char *dst, size_t size)
 	return GetHaumeaDataPath(dst, size, "autosave");
 }
 
-// Autosaves of every map, newest first.
+// All maps' autosaves, newest first.
 static void
 listAutosaves(std::vector<std::string> &files)
 {
@@ -1200,7 +1170,6 @@ autosaveTick(void)
 	}else
 		gAutosaveSecondsSinceLastChange += timeStep;
 	gAutosaveSecondsSinceLastRun += timeStep;
-	// Only unsaved, not-yet-autosaved work, and only once editing pauses.
 	if(!gAutosaveEnabled || !isSA() || !mapHasUnsavedChanges() || seq == gAutosaveLastSavedSeq ||
 	   gAutosaveSecondsSinceLastRun < gAutosaveIntervalSeconds ||
 	   gAutosaveSecondsSinceLastChange < 3.0f)
@@ -1301,7 +1270,7 @@ isProcessRunningByName(const char *exeName)
 }
 #endif
 
-// Toast notification system
+// ---- Toasts ----
 #define TOAST_MAX 5
 #define TOAST_DURATION 2.0f
 #define TOAST_FADE_IN 0.15f
@@ -1309,8 +1278,8 @@ isProcessRunningByName(const char *exeName)
 
 struct ToastEntry {
 	char text[256];
-	float timer;		// time remaining (counts down)
-	float totalTime;	// total lifetime
+	float timer;		// seconds left
+	float totalTime;
 	ToastCategory category;
 };
 
@@ -1331,7 +1300,6 @@ addToast(ToastCategory cat, float duration, const char *fmt, va_list args)
 	if(!toastEnabled || !toastCategoryEnabled[cat])
 		return;
 
-	// Shift existing toasts down if full
 	if(numToasts >= TOAST_MAX){
 		memmove(&toasts[0], &toasts[1], (TOAST_MAX-1)*sizeof(ToastEntry));
 		numToasts = TOAST_MAX - 1;
@@ -1372,7 +1340,6 @@ uiToasts(void)
 	float screenW = ImGui::GetIO().DisplaySize.x;
 	float screenH = ImGui::GetIO().DisplaySize.y;
 
-	// Update timers and remove expired
 	for(int i = 0; i < numToasts; ){
 		toasts[i].timer -= dt;
 		if(toasts[i].timer <= 0.0f){
@@ -1383,7 +1350,6 @@ uiToasts(void)
 		}
 	}
 
-	// Render from bottom up, centered horizontally
 	float yBase = screenH - 60.0f;
 	float spacing = 32.0f;
 
@@ -1391,7 +1357,6 @@ uiToasts(void)
 		ToastEntry *t = &toasts[i];
 		float elapsed = t->totalTime - t->timer;
 
-		// Compute alpha: fade in -> hold -> fade out
 		float alpha;
 		if(elapsed < TOAST_FADE_IN)
 			alpha = elapsed / TOAST_FADE_IN;
@@ -1400,7 +1365,6 @@ uiToasts(void)
 		else
 			alpha = 1.0f;
 
-		// Slide up slightly on appear
 		float slideOffset = 0.0f;
 		if(elapsed < TOAST_FADE_IN)
 			slideOffset = (1.0f - elapsed / TOAST_FADE_IN) * 10.0f;
@@ -1409,7 +1373,7 @@ uiToasts(void)
 		float padX = 16.0f, padY = 8.0f;
 		float boxW = textSize.x + padX * 2;
 		float boxH = textSize.y + padY * 2;
-		// Centred under the world view, not the window: never behind a panel.
+		// Centred under the 3D view, never behind a panel.
 		float left = 0.0f, width = screenW;
 		if(ImGuiDockNode *central = ImGui::DockBuilderGetCentralNode(ImHashStr("HaumeaDockSpace")))
 			if(central->IsVisible && central->Size.x > 0.0f){
@@ -1434,7 +1398,6 @@ uiToasts(void)
 
 		ImDrawList *dl = ImGui::GetWindowDrawList();
 
-		// Rounded rect background
 		ImU32 bgCol = IM_COL32(20, 20, 20, (int)(200 * alpha));
 		ImU32 borderCol = IM_COL32(80, 80, 80, (int)(150 * alpha));
 		ImVec2 p0 = EditorUiPoint(x, y);
@@ -1442,7 +1405,6 @@ uiToasts(void)
 		dl->AddRectFilled(p0, p1, bgCol, 6.0f);
 		dl->AddRect(p0, p1, borderCol, 6.0f);
 
-		// Text
 		ImU32 textCol = IM_COL32(240, 240, 240, (int)(255 * alpha));
 		dl->AddText(EditorUiPoint(x + padX, y + padY), textCol, t->text);
 
@@ -1462,11 +1424,8 @@ uiNotificationSettings(void)
 	}
 }
 
-// From the demo, slightly changed
-// The Log window: everything log() prints, from any thread, with when it
-// happened. Lines that read as errors or warnings stand out and are counted
-// in the status bar. The same lines go to haumea.log in the config folder
-// (the last run's to haumea.previous.log), so a user can send it.
+// Based on the ImGui demo. Everything log() prints, from any thread; also
+// written to haumea.log in the config folder (last run: haumea.previous.log).
 struct LogLine {
 	char time[12];
 	int level;
@@ -1490,10 +1449,9 @@ logLevel(const std::string &text)
 		c = (char)tolower((unsigned char)c);
 	static const char *errors[] = { "error", "failed", "fail to", "could not", "couldn't", "can't", "cannot",
 		"unable to", "permission denied", "not found",
-		// The pt-BR interface's toasts.
+		// pt-BR toasts.
 		"erro", "falh", "não foi possível", "não pôde", "não é possível", "não dá" };
-	// At the start of a word only: "erro" is in fosterroads_sfse, a texture
-	// dictionary that loads fine.
+	// Word starts only: "erro" is in fosterroads_sfse.
 	auto has = [&low](const char *word){
 		for(size_t at = low.find(word); at != std::string::npos; at = low.find(word, at + 1))
 			if(at == 0 || !(isalnum((unsigned char)low[at-1]) || low[at-1] == '_'))
@@ -1516,7 +1474,7 @@ logTag(const LogLine &l)
 		return "";
 	const char *tag = l.level == LOG_ERROR ? "error" : "warning";
 	for(size_t i = 0; tag[i]; i++)
-		if(tolower((unsigned char)l.text[i]) != tag[i])	// text ends in '\0', which stops it
+		if(tolower((unsigned char)l.text[i]) != tag[i])	// '\0' stops it
 			return l.level == LOG_ERROR ? "error: " : "warning: ";
 	return "";
 }
@@ -1562,9 +1520,8 @@ addToLogWindow(const char *fmt, va_list args)
 	}
 }
 
-// The log file opens at start, as soon as the settings folder is known, so a
-// start that fails before the first frame still leaves one; what was logged
-// before goes in first. Command-line runs keep none.
+// Opened once the settings folder is known, so a failed early start still
+// leaves a log; earlier lines go in first. None for command-line runs.
 void
 OpenLogFile(bool append)
 {
@@ -1589,8 +1546,7 @@ OpenLogFile(bool append)
 	for(const LogLine &l : gLogLines)
 		writeLogLine(l);
 #ifdef _WIN32
-	// Started without a console, stderr goes nowhere, and librw prints its
-	// errors (a renderer that won't start, say) there: into haumea.stderr.log.
+	// Without a console stderr goes nowhere, and librw prints errors there.
 	HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
 	char errPath[1024];
 	if((err == nil || err == INVALID_HANDLE_VALUE) &&
@@ -1603,7 +1559,7 @@ OpenLogFile(bool append)
 static void
 drawLogWindow(bool *open)
 {
-	// ###Log: the ID the window always had, so saved layouts stay.
+	// "###Log" keeps saved layouts.
 	char title[64];
 	snprintf(title, sizeof(title), ICON_FA_LIST " %s###Log", _("Log"));
 	ImGuiWindowFlags flags = UiPlaceToolWindow(title, 56.0f, false);
@@ -1620,8 +1576,6 @@ drawLogWindow(bool *open)
 		warnings = gLogWarnings;
 		gLogSeenErrors = errors;
 	}
-	// One row: which lines (everything, warnings and up, errors), the
-	// filter filling the row, Copy and Clear at its end.
 	{
 		static char levelLabels[3][64];
 		snprintf(levelLabels[0], sizeof(levelLabels[0]), "%s###all", _("All"));
@@ -1653,7 +1607,7 @@ drawLogWindow(bool *open)
 		gLogErrors = gLogWarnings = gLogSeenErrors = 0;
 	}
 
-	// The lines to show, copied out of the lock.
+	// Copied out of the lock.
 	std::vector<LogLine> shown;
 	{
 		std::lock_guard<std::mutex> lock(gLogMutex);
@@ -1692,7 +1646,6 @@ drawLogWindow(bool *open)
 	if(follow && ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - ImGui::GetFontSize() * 4.0f)
 		ImGui::SetScrollHereY(1.0f);
 	ImGui::EndChild();
-	// Along the foot: this run's log file, and Follow at the end.
 	ImGui::AlignTextToFramePadding();
 	if(!gLogFilePath.empty()){
 		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
@@ -1727,7 +1680,7 @@ static bool gShowImportPawn = false;
 static bool gShowReloadGame = false;
 static int gPawnExportFormat = PAWN_CODE_NATIVE;
 static bool gPawnExportSelectionOnly = true;
-static bool gPawnExportCentered;	// coordinates relative to the export's centre
+static bool gPawnExportCentered;	// relative to the export's centre
 static void uiExportPrefabPopup(void);
 static void uiImportPrefabPopup(void);
 static void uiExportPawnPopup(void);
@@ -1744,8 +1697,8 @@ static int findSuggestedCustomImportId(void);
 static void uiNextPanelSizeConstraints(ImVec2 minSize = ImVec2(0.0f, 0.0f));
 static void uiObjectResults(int *filtered, int numFiltered, int selId);
 
-// Widgets stretch with the panel and keep a column on the right for their
-// labels, instead of ImGui's fixed 65% of the window. Call after Begin.
+// Fields stretch, leaving a right-hand label column, instead of ImGui's fixed
+// 65%. Call after Begin.
 static void
 uiFitItemsToPanel(void)
 {
@@ -1753,10 +1706,8 @@ uiFitItemsToPanel(void)
 	float font = ImGui::GetFontSize();
 	float avail = ImGui::GetContentRegionAvail().x;
 	float label = clamp(avail * 0.4f, font * 5.0f, font * 11.0f);
-	// Labels sit to the right of their fields. When last frame's content ran
-	// past the panel's edge (a long label, a narrow panel), give the labels
-	// that much more room by narrowing the fields. Kept until the panel's
-	// width changes, so it settles instead of flickering.
+	// If labels overflowed last frame, narrow the fields by that much; kept until
+	// the width changes, to avoid flicker.
 	struct Fit { float width, extra; };
 	static std::map<ImGuiID, Fit> fits;
 	Fit &fit = fits[window->ID];
@@ -1769,7 +1720,6 @@ uiFitItemsToPanel(void)
 		fit.extra = min(fit.extra + overflow, avail * 0.6f - label);
 	label = clamp(label + max(fit.extra, 0.0f), label, avail * 0.6f);
 	window->DC.ItemWidth = -label;
-	// Plain text wraps at the panel's edge instead of running out of it.
 	window->DC.TextWrapPos = 0.0f;
 }
 
@@ -1779,8 +1729,7 @@ UiFitItemsToPanel(void)
 	uiFitItemsToPanel();
 }
 
-// A small pill for what only some servers have, e.g. "open.mp only" or
-// "0.3.DL". The same look everywhere; hover it for the reason.
+// Pill for server-specific features ("open.mp only", "0.3.DL"); hover for why.
 void
 UiBadge(const char *text, const char *tooltip)
 {
@@ -2037,9 +1986,7 @@ pickFileDialog(char *dst, size_t size, const char *expectedExt)
 	ofn.nMaxFile = sizeof(filename);
 	ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
 	BOOL picked = GetOpenFileNameA(&ofn);
-	// Keep the process environment stable even on dialog implementations that
-	// ignore OFN_NOCHANGEDIR. Rooted exports no longer depend on cwd, but other
-	// legacy relative-path callers still do.
+	// Some dialogs ignore OFN_NOCHANGEDIR; relative-path callers still need cwd.
 	if(restoreDirectory)
 		SetCurrentDirectoryA(previousDirectory);
 	if(!picked)
@@ -2134,8 +2081,7 @@ buildCustomImportColLogicalPath(char *dst, size_t size, const char *name)
 static bool
 copyFileExact(const char *src, const char *dst)
 {
-	// Avoid truncating the source when a user selects a file that is already
-	// at Haumea's export path.
+	// Copying a file onto itself would truncate it.
 	if(pathsEqualCiNormalized(src, dst))
 		return doesFileExist(src);
 
@@ -2890,8 +2836,6 @@ HandleCustomImportDrop(const char *path)
 {
 	if(path == nil)
 		return;
-	// The old import wrote into the game's modloader/ folder, which SA-MP
-	// players don't have.
 	if(InTextDrawMode() && (pathHasExtensionCi(path, ".png") || pathHasExtensionCi(path, ".bmp") ||
 	   pathHasExtensionCi(path, ".tga"))){
 		AddTextDrawImageLayer(path);
@@ -2927,8 +2871,7 @@ uiRedo(void)
 	Toast(TOAST_UNDO_REDO, _("Redo"));
 }
 
-// Flat icon button for the bars; a tool or option that is on is filled
-// with the accent, like the tools of a creative suite.
+// Flat icon button; on = accent fill.
 static bool
 uiToolbarButton(const char *label, bool active, const char *tooltip, bool enabled = true, ImVec2 size = ImVec2(0, 0))
 {
@@ -2949,14 +2892,12 @@ uiToolbarButton(const char *label, bool active, const char *tooltip, bool enable
 	return pressed;
 }
 
-// A thin upright line between groups on a horizontal bar.
 static void
 uiBarDivider(void)
 {
 	ImGui::SameLine();
 	ImVec2 p = ImGui::GetCursorScreenPos();
 	float h = ImGui::GetFrameHeight();
-	// A clear but quiet line between the groups, with room on both sides.
 	ImVec4 c = ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
 	c.w *= 0.35f;
 	ImGui::GetWindowDrawList()->AddLine(ImVec2(p.x + 6.0f, p.y + h*0.2f), ImVec2(p.x + 6.0f, p.y + h*0.8f),
@@ -2965,7 +2906,7 @@ uiBarDivider(void)
 	ImGui::SameLine();
 }
 
-// Two or more buttons that work as one choice, in a sunken track.
+// Segmented control in a sunken track.
 static bool
 uiSegment(const char *label, bool selected)
 {
@@ -3000,7 +2941,6 @@ uiToolbarSnapSteps(void)
 	}
 }
 
-// A small drop-down of fixed steps, for the options bar.
 static void
 uiStepCombo(const char *id, float *value, const float *steps, int numSteps, const char *unit, const char *tooltip)
 {
@@ -3021,15 +2961,9 @@ uiStepCombo(const char *id, float *value, const float *steps, int numSteps, cons
 
 static ImRect uiPanelWorkArea(void);
 
-// ---- The ribbon and the 3D view's pills ----
-//
-// The bar under the menus is a ribbon of grouped commands: a tile (an icon
-// over its name, the ribbon's full height) for the commands worth aiming at,
-// a stack (three rows of icon beside name) for those that belong to the tile
-// beside it or are really a readout, like the snap steps, and the tools in
-// one card. Groups are split by a hairline. Measures are in 14px-font units.
-// The tool in use's settings, and what is selected, float over the 3D view
-// in rounded pills.
+// ---- Ribbon and 3D view pills ----
+// Tiles (icon over name) for main commands, stacks (three icon+name rows) for
+// secondary ones. Sizes in 14px-font units.
 
 static float
 uiRibbonUnit(void)
@@ -3037,13 +2971,10 @@ uiRibbonUnit(void)
 	return ImGui::GetFontSize() / 14.0f;
 }
 
-// When the window is too narrow for the whole ribbon, whole groups leave it,
-// never its sizes or names; each is in a menu too. Picked from the measured
-// width (uiCommandBar). Map: 2 no clipboard; 3 undo, redo and history as
-// icons only; 4 no To ground and
-// Focus; 5 no Open (1 is as 0: the panels are always one tile). TextDraws: 1 no guides
-// stack; 2 no zoom; 3 no gap and sizes; 4 no align-to and spacing; 5 no undo.
-// Past that it scrolls.
+// Narrow windows drop whole groups (each is in a menu too), by measured width.
+// Map: 2 no clipboard; 3 undo/redo/history icon-only; 4 no To ground, Focus; 5 no Open.
+// TextDraws: 1 no guides; 2 no zoom; 3 no gap/sizes; 4 no align-to/spacing; 5 no undo.
+// Beyond that it scrolls.
 static int gRibbonDensity;
 enum { RIBBON_DENSITY_MAX = 5 };
 
@@ -3053,14 +2984,13 @@ uiMainToolbarHeight(void)
 	return floorf(80.0f * uiRibbonUnit());
 }
 
-// The ribbon's contents: its height less the padding.
 static float
 uiRibbonInner(void)
 {
 	return uiMainToolbarHeight() - 10.0f*uiRibbonUnit();
 }
 
-// White over a dark theme, black over a light one, at this opacity.
+// White on dark themes, black on light.
 static ImU32
 uiRibbonWash(float alpha)
 {
@@ -3073,18 +3003,17 @@ uiRibbonAccent(void)
 	return ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
 }
 
-// The background a ribbon button wears for its state.
 static ImU32
 uiRibbonStateFill(bool open, bool hovered, bool held)
 {
-	// On shows on the icon (the accent), not as a fill: only the pointer washes.
+	// On shows as an accent icon, not a fill; only hover fills.
 	(void)open;
 	if(held) return uiRibbonWash(0.12f);
 	if(hovered) return uiRibbonWash(0.06f);
 	return 0;
 }
 
-// A ribbon icon: Lucide's thin outlines (LU_*).
+// Lucide outline icons (LU_*).
 static void
 uiRibbonIcon(ImDrawList *dl, const char *icon, float size, ImVec2 centre, ImU32 col)
 {
@@ -3093,8 +3022,7 @@ uiRibbonIcon(ImDrawList *dl, const char *icon, float size, ImVec2 centre, ImU32 
 	dl->AddText(font, size, ImVec2(floorf(centre.x - s.x*0.5f), floorf(centre.y - s.y*0.5f)), col, icon);
 }
 
-// A tile's width: its name's, with room either side, never under 56 (nor
-// under gRibbonTileMinWidth, which keeps the editor's tile one width).
+// Min 56; gRibbonTileMinWidth keeps the editor's tiles one width.
 static float gRibbonTileMinWidth;
 static float
 uiRibbonTileWidth(const char *label)
@@ -3104,12 +3032,8 @@ uiRibbonTileWidth(const char *label)
 	return floorf(std::max(std::max(56.0f*u, ls.x + 12.0f*u), gRibbonTileMinWidth));
 }
 
-// A tile: an icon over a short name. open: its panel is showing (or its mode
-// is on); accent: the call to action (Test in game); dot: an amber mark
-// (unsaved changes).
-// tool: a tool's own colour; while it is the tool in use the tile wears it as
-// a 12% wash, a 1.5px border and the icon's and name's colour. Any other tile
-// that is on (its panel showing) gets a faint wash and the accent on its icon.
+// open: panel showing/mode on; accent: call to action; dot: amber mark (unsaved).
+// tool: its colour, worn while active as a 12% wash, 1.5px border and icon colour.
 static bool
 uiRibbonTile(const char *id, const char *icon, const char *label, const char *tip,
 	bool enabled = true, bool open = false, bool accent = false, bool dot = false, ImU32 tool = 0)
@@ -3122,7 +3046,7 @@ uiRibbonTile(const char *id, const char *icon, const char *label, const char *ti
 	float h = uiRibbonInner();
 	ImGui::BeginDisabled(!enabled);
 	ImVec2 p = ImGui::GetCursorScreenPos();
-	// Its name is the button's label, for UI scripts; the id keeps it unique.
+	// Label = name, for UI scripts; the id keeps it unique.
 	char button[160];
 	snprintf(button, sizeof(button), "%s###%s", label, id);
 	bool pressed = ImGui::InvisibleButton(button, ImVec2(w, h));
@@ -3147,7 +3071,6 @@ uiRibbonTile(const char *id, const char *icon, const char *label, const char *ti
 		if(open && enabled)
 			iconCol = ImGui::GetColorU32(ImGuiCol_CheckMark);
 	}
-	// Icon over name, the pair centred in the tile, 6 apart.
 	float top = p.y + (h - iconSize - 6.0f*u - ls.y)*0.5f;
 	ImVec2 iconCentre(p.x + w*0.5f, top + iconSize*0.5f);
 	uiRibbonIcon(dl, icon, iconSize, iconCentre, iconCol);
@@ -3160,7 +3083,6 @@ uiRibbonTile(const char *id, const char *icon, const char *label, const char *ti
 	return pressed;
 }
 
-// One row of a stack: an icon beside a name, at (x, y), w by h.
 static bool
 uiRibbonRow(const char *id, const char *icon, const char *label, const char *tip, ImVec2 at, float w, float h,
 	bool enabled = true, bool open = false)
@@ -3170,8 +3092,7 @@ uiRibbonRow(const char *id, const char *icon, const char *label, const char *tip
 	float size = 11.5f*u, iconSize = 15.0f*u;
 	ImGui::SetCursorScreenPos(at);
 	ImGui::BeginDisabled(!enabled);
-	// Its name and id are the button's label, for UI scripts: they find it by
-	// either, in English or translated.
+	// Label holds name and id: UI scripts find it by either, in any language.
 	char button[192];
 	snprintf(button, sizeof(button), "%s###%s", label, id);
 	bool pressed = ImGui::InvisibleButton(button, ImVec2(w, h));
@@ -3180,7 +3101,6 @@ uiRibbonRow(const char *id, const char *icon, const char *label, const char *tip
 	if(ImU32 bg = uiRibbonStateFill(open, hovered, held))
 		dl->AddRectFilled(at, ImVec2(at.x + w, at.y + h), bg, 5.0f*u);
 	ImU32 col = enabled ? ImGui::GetColorU32(ImGuiCol_Text, 0.88f) : ImGui::GetColorU32(ImGuiCol_TextDisabled, 0.6f);
-	// On (its panel showing, its option set): the accent on the icon.
 	ImU32 iconCol = open && enabled ? ImGui::GetColorU32(ImGuiCol_CheckMark) : col;
 	uiRibbonIcon(dl, icon, iconSize, ImVec2(at.x + 6.0f*u + iconSize*0.5f, at.y + h*0.5f), iconCol);
 	ImVec2 ls = font->CalcTextSizeA(size, FLT_MAX, 0.0f, label);
@@ -3194,7 +3114,6 @@ uiRibbonRow(const char *id, const char *icon, const char *label, const char *tip
 	return pressed;
 }
 
-// A stack's geometry: its column, and the size of each of its three rows.
 struct RibbonStack
 {
 	ImVec2 at;
@@ -3220,7 +3139,6 @@ uiEndRibbonStack(const RibbonStack &s)
 	ImGui::Dummy(ImVec2(s.w, uiRibbonInner()));
 }
 
-// The space between two things in a group, and the hairline between groups.
 static void
 uiRibbonGap(void)
 {
@@ -3240,9 +3158,7 @@ uiRibbonSeparator(void)
 	ImGui::SameLine(0.0f, floorf(10.0f*u));
 }
 
-// A snap step as a readout pill (RbxNative's snap_readout): the axis's icon
-// and the step on the field grey, dim while snapping is off. A click opens
-// the steps to pick from, with the switch for snapping at the top.
+// Snap step readout pill (RbxNative's snap_readout); dim while snapping is off.
 static void
 uiRibbonSnapRow(const char *id, const char *icon, float *value, const float *steps, int n, const char *unit,
 	const char *stepTip, const char *snapTip, const RibbonStack &s, int row)
@@ -3290,8 +3206,7 @@ uiRibbonSnapRow(const char *id, const char *icon, float *value, const float *ste
 	}
 }
 
-// Square icon buttons in a grid, rows of the ribbon's height: commands
-// whose pictures say what they do, their names in the tooltips.
+// Icon-only buttons; names in the tooltips.
 struct RibbonIconCell { const char *id, *icon, *tip; bool enabled; bool open = false; };
 static int
 uiRibbonIconGrid(const RibbonIconCell *cells, int columns, int rows)
@@ -3328,7 +3243,6 @@ uiRibbonIconGrid(const RibbonIconCell *cells, int columns, int rows)
 	return clicked;
 }
 
-// Brush mode with the Asset Browser's object, or a hint to pick one.
 static void
 uiStartBrush(void)
 {
@@ -3347,9 +3261,7 @@ uiMainToolbar(void)
 	char tip[320];
 	bool selected = selection.first != nil;
 
-	// File and history. Undo and redo never leave: when the window is
-	// narrow they keep only their icons.
-	// Open leaves last of all (File > Open Map and its shortcut stay).
+	// Undo/redo never leave, just go icon-only; Open leaves last (File menu has it).
 	if(gRibbonDensity < 5){
 		snprintf(tip, sizeof(tip), "%s (%s)", _("Open Map..."), ShortcutLabel(SC_OPEN_MAP));
 		if(uiRibbonTile("open", LU_FOLDER_OPEN, _("Open"), tip, isSA()))
@@ -3383,7 +3295,6 @@ uiMainToolbar(void)
 		}
 	}
 
-	// The clipboard.
 	if(gRibbonDensity < 2){
 		uiRibbonSeparator();
 		snprintf(tip, sizeof(tip), "%s (%s)", _(GetShortcutInfo(SC_COPY)->name), ShortcutLabel(SC_COPY));
@@ -3404,7 +3315,6 @@ uiMainToolbar(void)
 		uiEndRibbonStack(s);
 	}
 
-	// The tools, and the steps a Shift+drag snaps to.
 	uiRibbonSeparator();
 	{
 		char selectTip[160], moveTip[160], rotateTip[160], brushTip[200];
@@ -3413,7 +3323,7 @@ uiMainToolbar(void)
 		snprintf(rotateTip, sizeof(rotateTip), _("Rotate (%s)\nDrag the rings on the selected object."), ShortcutLabel(SC_GIZMO_ROTATE));
 		snprintf(brushTip, sizeof(brushTip), "%s",
 			_("Brush\nPaint copies of the Asset Browser's object onto the world. Its settings are over the 3D view."));
-		// Each tool's own pastel (RbxNative's tool accents), on its tile while in use.
+		// RbxNative's tool accents.
 		struct ToolTile { const char *id, *icon, *label, *tip; bool active; ImU32 colour; };
 		const ToolTile tools[] = {
 			{ "select", LU_MOUSE_POINTER_2, N_("Select"), selectTip, !gBrushMode && !gGizmoEnabled, IM_COL32(0x8F, 0xB8, 0xFF, 255) },
@@ -3428,8 +3338,7 @@ uiMainToolbar(void)
 			   UiThemeIsLight() ? ImGui::GetColorU32(ImGuiCol_CheckMark) : tools[i].colour))
 				pick = i;
 		}
-		// Beside the brush: which virtual world and interior the view shows,
-		// as the box at the top right of the 3D view has them.
+		// Same as the 3D view's top-right world/interior box.
 		if(isSA()){
 			uiRibbonGap();
 			bool elsewhere = gPlayerViewWorld != 0 || currentArea != 0;
@@ -3469,7 +3378,6 @@ uiMainToolbar(void)
 	}
 	uiRibbonSeparator();
 	{
-		// The steps a Shift+drag snaps to, each with the switch for snapping.
 		RibbonStack s = uiBeginRibbonStack();
 		s.w = floorf(100.0f*uiRibbonUnit());
 		s.h = floorf(28.0f*uiRibbonUnit());
@@ -3489,7 +3397,6 @@ uiMainToolbar(void)
 		uiEndRibbonStack(s);
 	}
 
-	// What to do with the selection, and how the view draws.
 	uiRibbonSeparator();
 	if(gRibbonDensity < 4){
 		snprintf(tip, sizeof(tip), "%s (%s)", _(GetShortcutInfo(SC_SNAP_TO_GROUND)->name), ShortcutLabel(SC_SNAP_TO_GROUND));
@@ -3516,7 +3423,6 @@ uiMainToolbar(void)
 		uiEndRibbonStack(s);
 	}
 
-	// The panels, lit while they show.
 	uiRibbonSeparator();
 	struct PanelTile { const char *id, *icon, *label; int action; bool *open; };
 	const PanelTile panels[] = {
@@ -3531,8 +3437,6 @@ uiMainToolbar(void)
 			uiRunShortcut(t.action);
 	}
 
-	// The smaller panels, in three groups: the selection's, the world's and
-	// the view's, then the checks and logs.
 	struct PanelRow { const char *id, *icon, *label; int action; bool *open; };
 	const PanelRow details[] = {
 		{ "map_objects", LU_LAYERS, N_("Map Objects"), SC_WINDOW_MAP_OBJECTS, &showMapObjectsWindow },
@@ -3549,7 +3453,6 @@ uiMainToolbar(void)
 		{ "changes", LU_FILE_DIFF, N_("Changes"), SC_WINDOW_CHANGES, &showDiffWindow },
 		{ "log", LU_SCROLL_TEXT, N_("Log"), SC_WINDOW_LOG, &showLogWindow },
 	};
-	// One Panels tile lists them all: the stacks of small rows were cramped.
 	uiRibbonGap();
 	ImVec2 at = ImGui::GetCursorScreenPos();
 	char label[64];
@@ -3576,13 +3479,11 @@ uiMainToolbar(void)
 	}
 }
 
-// The ribbon's right end, outside its scrolling: the session (multiplayer)
-// and the call to action, Test in game. Its width, then the tiles.
+// Outside the scroll: session and Test in game.
 static float
 uiRibbonRightEndWidth(void)
 {
-	// The same in every editor, so the right end never comes and goes;
-	// TextDraws adds its Canvas in front.
+	// Same in every editor so it never jumps; TextDraws adds Canvas in front.
 	float u = uiRibbonUnit();
 	float canvas = InTextDrawMode() ? uiRibbonTileWidth(_("Canvas")) + floorf(4.0f*u) : 0.0f;
 	if(!isSA())
@@ -3590,20 +3491,17 @@ uiRibbonRightEndWidth(void)
 	return canvas + uiRibbonTileWidth(_("Multiplayer")) + floorf(4.0f*u) + uiRibbonTileWidth(_("Test in game")) + floorf(10.0f*u);
 }
 
-// TextDraws' canvas settings: the screen, previews, background, HUD, guides.
 static void
 uiTextDrawsCanvasTile(void)
 {
 	ImVec2 at = ImGui::GetCursorScreenPos();
 	if(uiRibbonTile("canvas", LU_MONITOR, _("Canvas"), _("The screen, previews, background, HUD, guides and nudging."))){
-		// Under the tile, kept inside the window near its right edge.
 		float popupW = ImGui::GetFontSize() * 24.0f;
 		float x = std::min(at.x, ImGui::GetMainViewport()->Pos.x + ImGui::GetMainViewport()->Size.x - popupW - 8.0f);
 		ImGui::SetNextWindowPos(ImVec2(x, at.y + uiRibbonInner() + 2.0f));
 		ImGui::OpenPopup("##canvas_settings");
 	}
-	// A fixed width: its rows fill the popup, and an auto-sized popup grows
-	// with them past the window's edge.
+	// Fixed width: an auto-sized popup grows past the window edge.
 	ImGui::SetNextWindowSizeConstraints(ImVec2(ImGui::GetFontSize() * 24.0f, 0),
 		ImVec2(ImGui::GetFontSize() * 24.0f, FLT_MAX));
 	if(ImGui::BeginPopup("##canvas_settings")){
@@ -3631,7 +3529,6 @@ uiRibbonRightEnd(void)
 		uiRunShortcut(SC_TEST_IN_GAME);
 }
 
-// A rounded, see-through pill over the 3D view.
 static bool
 uiBeginOverlayPill(const char *id, ImVec2 pos, ImVec2 pivot)
 {
@@ -3657,8 +3554,7 @@ uiEndOverlayPill(void)
 	ImGui::PopStyleVar(5);
 }
 
-// How much of the 3D view's bottom the selection pill takes, for the key
-// display to stand above it rather than under it (last frame's).
+// Height of the selection pill (last frame), so the key display sits above it.
 static float gViewportBottomInset;
 
 float
@@ -3667,15 +3563,13 @@ ViewportBottomOverlayInset(void)
 	return gViewportBottomInset;
 }
 
-// The Getting started checklist: each step ticks itself off when done, and
-// the next one says how. Closed with its X, back from Help. Whether it shows.
+// Getting started checklist; returns whether it shows.
 static bool
 uiGettingStarted(const ImRect &view, float margin)
 {
 	bool closed = (gGettingStarted & GS_CLOSED) || (!gGettingStartedRead && IsAutomatedRun());
 	if(closed || !isSA() || StartScreenOpen() || BuildReplayActive())
 		return false;
-	// What has been done, from what the editor sees.
 	int before = gGettingStarted;
 	if(gCameraHintDone)
 		gGettingStarted |= GS_LOOK;
@@ -3683,7 +3577,6 @@ uiGettingStarted(const ImRect &view, float margin)
 	countMapContents(&objects, &removed);
 	if(objects > 0)
 		gGettingStarted |= GS_PLACE;
-	// The selected object moved or turned, out of placing.
 	static ObjectInst *watched;
 	static rw::V3d watchedAt;
 	static rw::Quat watchedTurn;
@@ -3734,7 +3627,6 @@ uiGettingStarted(const ImRect &view, float margin)
 				ImGui::Text("   %s", _(st.name));
 				continue;
 			}
-			// The first step not done: how to do it.
 			next = false;
 			ImGui::Text(ICON_FA_ARROW_POINTER " %s", _(st.name));
 			ImGui::Indent();
@@ -3800,7 +3692,6 @@ uiViewportOverlay(void)
 	float margin = ImGui::GetFontSize()*0.6f;
 	char tip[320];
 
-	// Left: the settings of the tool in use (the ribbon picks the tool).
 	if(uiBeginOverlayPill("##overlay_transform", ImVec2(view.Min.x + margin, view.Min.y + margin), ImVec2(0, 0))){
 		const char *toolName = gBrushMode ? TI(ICON_FA_PAINTBRUSH, "Brush") : !gGizmoEnabled ? TI(ICON_FA_ARROW_POINTER, "Select") :
 			gGizmoMode == GIZMO_ROTATE ? TI(ICON_FA_ROTATE, "Rotate") : TI(ICON_FA_ARROWS_UP_DOWN_LEFT_RIGHT, "Move");
@@ -3813,7 +3704,7 @@ uiViewportOverlay(void)
 		}
 
 		if(gBrushMode){
-			// The brush's settings; the rest are in the Tools panel.
+			// The rest are in the Tools panel.
 			float field = ImGui::GetFontSize() * 3.6f;
 			uiBarDivider();
 			ImGui::AlignTextToFramePadding();
@@ -3861,7 +3752,6 @@ uiViewportOverlay(void)
 			if(uiSegment(TI(ICON_FA_CUBE, "Local"), !world)) gGizmoSpace = GIZMO_LOCAL;
 			ImGui::SetItemTooltip("%s", tip);
 			if(gGizmoSnap){
-				// The step a Shift+drag rounds to (set on the ribbon).
 				uiBarDivider();
 				ImGui::AlignTextToFramePadding();
 				if(gGizmoMode == GIZMO_ROTATE)
@@ -3886,7 +3776,6 @@ uiViewportOverlay(void)
 	}
 	uiEndOverlayPill();
 
-	// Bottom left: what is selected, and where.
 	if(selection.first && !gBrushMode){
 		int count = 0;
 		ObjectInst *one = nil;
@@ -3918,20 +3807,16 @@ uiViewportOverlay(void)
 			uiEndOverlayPill();
 	}
 
-	// Bottom right: the first steps, ticked off as they're done.
 	bool checklist = uiGettingStarted(view, margin);
 
-	// Bottom, in the middle, until the camera has been moved once: how to
-	// (the checklist says it while it's there).
 	if(!gCameraHintDone && !BuildReplayActive()){
 		static int lookedFrames;
 		if(gCameraLooking && ++lookedFrames > 30){
 			gCameraHintDone = true;
 			saveSaveSettings();
 		}
-		// Wrapped to the 3D view's width, so it never covers the panels beside it.
 		float hintW = std::min(view.GetWidth() - margin*4.0f, ImGui::GetFontSize()*26.0f);
-		// Too narrow a view has none: no pill begun, none to end.
+		// Too narrow: no pill begun, none to end.
 		bool fits = !checklist && hintW > ImGui::GetFontSize()*10.0f;
 		if(fits &&
 		   uiBeginOverlayPill("##overlay_camera_hint", ImVec2((view.Min.x + view.Max.x)*0.5f, view.Max.y - margin - gViewportBottomInset), ImVec2(0.5f, 1))){
@@ -3954,14 +3839,12 @@ uiViewportOverlay(void)
 			uiEndOverlayPill();
 	}
 
-	// Bottom, in the middle: the build replay's playback.
 	if(BuildReplayActive()){
 		if(uiBeginOverlayPill("##overlay_replay", ImVec2((view.Min.x + view.Max.x)*0.5f, view.Max.y - margin), ImVec2(0.5f, 1)))
 			BuildReplayControls();
 		uiEndOverlayPill();
 	}
 
-	// Right: which world and interior the view shows.
 	if(!isSA())
 		return;
 	if(uiBeginOverlayPill("##overlay_world", ImVec2(view.Max.x - margin, view.Min.y + margin), ImVec2(1, 0))){
@@ -3988,7 +3871,6 @@ uiViewportOverlay(void)
 
 static bool gShowWorkspaceWindow;
 
-// File > Workspace: the server being mapped, and recent ones.
 static void
 uiWorkspaceMenu(void)
 {
@@ -4028,8 +3910,7 @@ uiWorkspaceWindow(void)
 static void uiMaterialTexturePopup(void);
 static void uiViewportObjectMenu(void);
 
-// History: every step Undo can take, oldest first. Click one to go back
-// (or forward) to it, like a creative suite's History panel.
+// Undo history, oldest first; click a step to jump to it.
 static const char*
 uiUndoStepName(int type)
 {
@@ -4062,7 +3943,6 @@ uiHistoryWindow(void)
 	uiFitItemsToPanel();
 	std::vector<UndoHistoryStep> steps;
 	int done = GetUndoHistory(steps);
-	// Undo and Redo as an even pair, then the steps.
 	float half = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
 	ImGui::BeginDisabled(done == 0);
 	char label[96];
@@ -4080,7 +3960,7 @@ uiHistoryWindow(void)
 	ImGui::BeginChild("##history_steps", UiFillRest(UiListMinHeight()));
 	static int lastDone = -1;
 	for(int i = 0; i <= (int)steps.size(); i++){
-		// Row 0 is the map as it was before the first step.
+		// Row 0 is the map before the first step.
 		char label[128];
 		if(i == 0)
 			snprintf(label, sizeof(label), "%s##step0", _("Original"));
@@ -4103,9 +3983,7 @@ uiHistoryWindow(void)
 	ImGui::End();
 }
 
-// The menus open from the ribbon, one at a time: gRibbonMenu is the one
-// being drawn (0 File, 1 Edit, 2 Windows, 3 Help), its items straight in
-// the ribbon's popup.
+// The menu being drawn (0 File, 1 Edit, 2 Windows, 3 Help).
 static int gRibbonMenu = -1, gRibbonMenuCounter;
 
 static bool
@@ -4124,7 +4002,6 @@ uiEndTopMenu(void)
 		ImGui::EndMenu();
 }
 
-// The menus' items.
 static void
 uiMainMenuItems(void)
 {
@@ -4419,14 +4296,12 @@ uiMainMenuItems(void)
 	}
 }
 
-// The menus' popups and windows; the menus themselves are on the ribbon.
 static void
 uiMainmenu(void)
 {
 	uiExportPrefabPopup();
 	uiImportPrefabPopup();
 	uiSavePawnAsPopup();
-	// Object Info's "Browse textures", whichever panels are open.
 	uiMaterialTexturePopup();
 	uiViewportObjectMenu();
 	uiExportPawnPopup();
@@ -4438,11 +4313,8 @@ uiMainmenu(void)
 	uiReloadGamePopup();
 }
 
-// The options bar under the menus: the settings of the tool in use (map)
-// or the TextDraw tools. The Code editor has its own.
 static void uiWorkspaceNavigation(void);
 
-// A stack row with a checkbox: a switch with its name.
 static bool
 uiRibbonCheckRow(const char *id, const char *label, bool on, const char *tip, ImVec2 at, float w, float h)
 {
@@ -4473,15 +4345,12 @@ uiRibbonCheckRow(const char *id, const char *label, bool on, const char *tip, Im
 	return pressed;
 }
 
-// The TextDraw editor's commands, in its working order: the file, what to
-// add, the board it goes on, arranging it, and how the canvas shows.
 static void
 uiTextDrawsRibbon(void)
 {
 	char tip[160];
 	float u = uiRibbonUnit();
 
-	// File.
 	if(uiRibbonTile("td_new", LU_FILE_PLUS, _("New"), _("New textdraw file")))
 		TextDrawsFileCommand(0);
 	uiRibbonGap();
@@ -4505,7 +4374,6 @@ uiTextDrawsRibbon(void)
 		}
 		uiEndRibbonStack(s);
 	}
-	// Narrowest: undo and redo leave (Ctrl+Z, the Edit menu).
 	if(gRibbonDensity < 5){
 		uiRibbonGap();
 		RibbonStack s = uiBeginRibbonStack();
@@ -4519,7 +4387,6 @@ uiTextDrawsRibbon(void)
 		uiEndRibbonStack(s);
 	}
 
-	// Insert.
 	uiRibbonSeparator();
 	static const char *names[] = { N_("Text"), N_("Box"), N_("Sprite"), N_("Model"), N_("Image") };
 	static const char *icons[] = { LU_TYPE, LU_SQUARE, LU_SQUARE_DASHED, LU_BOX, LU_IMAGE };
@@ -4545,7 +4412,6 @@ uiTextDrawsRibbon(void)
 		ImGui::EndPopup();
 	}
 
-	// The board the new ones go on.
 	uiRibbonSeparator();
 	char label[96];
 	snprintf(label, sizeof(label), "%s " ICON_FA_CARET_DOWN, TextDrawsBoardName());
@@ -4561,8 +4427,6 @@ uiTextDrawsRibbon(void)
 		ImGui::EndPopup();
 	}
 
-	// Arrange: the edges and the flips as pictures, then what they line up
-	// with, spacing and sizes.
 	uiRibbonSeparator();
 	{
 		const RibbonIconCell cells[] = {
@@ -4582,7 +4446,6 @@ uiTextDrawsRibbon(void)
 	}
 	uiRibbonGap();
 	uiRibbonGap();
-	// Narrow: these leave the ribbon, last group first (gRibbonDensity).
 	if(gRibbonDensity < 4){
 		RibbonStack s = uiBeginRibbonStack();
 		s.w = floorf(132.0f*u);
@@ -4613,7 +4476,6 @@ uiTextDrawsRibbon(void)
 	if(gRibbonDensity < 3){
 		RibbonStack s = uiBeginRibbonStack();
 		s.w = floorf(112.0f*u);
-		// The gap: a checkbox, and its distance in a field beside it.
 		bool *fixed = TextDrawsFixedGap();
 		float field = floorf(48.0f*u);
 		if(uiRibbonCheckRow("td_gap", _("Gap"), *fixed, _("Off: the outer ones stay and the gaps between come out equal.\n"
@@ -4636,8 +4498,6 @@ uiTextDrawsRibbon(void)
 		uiEndRibbonStack(s);
 	}
 
-	// View: zoom, the canvas's guides, its settings. Narrow: the zoom (the
-	// wheel zooms) and the guides (also in Canvas) leave first.
 	uiRibbonSeparator();
 	if(gRibbonDensity < 2){
 		RibbonStack s = uiBeginRibbonStack();
@@ -4663,11 +4523,9 @@ uiTextDrawsRibbon(void)
 		uiEndRibbonStack(s);
 		uiRibbonGap();
 	}
-	// Canvas is at the bar's right end (uiRibbonRightEnd), so it never
-	// scrolls away.
+	// Canvas lives in uiRibbonRightEnd so it never scrolls away.
 }
 
-// The Code editor's commands: the document, finding, the code's format.
 static void
 uiCodeRibbon(void)
 {
@@ -4701,7 +4559,7 @@ uiCodeRibbon(void)
 			PawnEditorSetFormat(PAWN_CODE_NATIVE);
 		if(uiRibbonRow("Streamer", LU_LAYERS, _("Streamer"), nil, s.row(1), s.w, s.h, true, format == PAWN_CODE_STREAMER))
 			PawnEditorSetFormat(PAWN_CODE_STREAMER);
-		// The text's encoding (PAWN_TEXT_CP1252, PAWN_TEXT_UTF8).
+		// PAWN_TEXT_CP1252, PAWN_TEXT_UTF8 order.
 		static const char *encodings[] = { "Windows-1252", "UTF-8" };
 		int enc = PawnEditorEncoding() == 1 ? 1 : 0;
 		if(uiRibbonRow("##ScriptEncoding", LU_TYPE, encodings[enc], nil, s.row(2), s.w, s.h)){
@@ -4716,21 +4574,16 @@ uiCodeRibbon(void)
 		}
 		uiEndRibbonStack(s);
 	}
-	// Which document, and whether it is saved.
 	ImGui::SameLine(0.0f, floorf(10.0f*uiRibbonUnit()));
 	ImVec2 at = ImGui::GetCursorPos();
 	ImGui::SetCursorPos(ImVec2(at.x, at.y + floorf((uiRibbonInner() - ImGui::GetTextLineHeight())*0.5f)));
 	ImGui::TextDisabled("%s", PawnEditorDocumentName().c_str());
 }
 
-// The bar at the top of every editor: the title row (logo, menus, the map's
-// name, the window's buttons), then the ribbon: which editor, and its commands.
 static void
 uiCommandBar(void)
 {
-	// The top row: the logo, the menus, the map's name in the middle and the
-	// window's buttons (our own title bar, titlebar.cpp); with the system's
-	// title bar, just the menus.
+	// Logo, menus, title, window buttons (titlebar.cpp); with the system title bar, menus only.
 	{
 		float u = uiRibbonUnit();
 		bool own = TitleBarOwned();
@@ -4760,10 +4613,9 @@ uiCommandBar(void)
 						ImVec2(x + logo, top.y + floorf((h - logo)*0.5f) + logo));
 				x += logo + floorf(6.0f*u);
 			}
-			// The menus' names on the row's middle, like the title and the buttons.
 			ImGui::SetCursorScreenPos(ImVec2(x, top.y + floorf((h - ImGui::GetTextLineHeight())*0.5f) - ImGui::GetStyle().FramePadding.y));
 			uiMainMenuItems();
-			// The search, where everyone looks first: finds any command or how-to.
+			// Search: finds any command or how-to.
 			if(!InPawnIdeMode()){
 				ImGui::SameLine(0.0f, floorf(8.0f*u));
 				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
@@ -4776,7 +4628,7 @@ uiCommandBar(void)
 			}
 			float menusEnd = ImGui::GetItemRectMax().x;
 			float buttonW = floorf(46.0f*u), buttonsStart = own ? right - 3.0f*buttonW : right;
-			// The map's name in the middle, or as near it as the menus allow.
+			// Centred, or as near as the menus allow.
 			if(!gWindowTitle.empty()){
 				ImVec2 ts = ImGui::CalcTextSize(gWindowTitle.c_str());
 				float lo = menusEnd + floorf(16.0f*u), hi = buttonsStart - floorf(16.0f*u);
@@ -4786,7 +4638,7 @@ uiCommandBar(void)
 				dl->PopClipRect();
 			}
 			if(own){
-				// Minimize, maximize or restore, close: thin strokes, Windows' sizes.
+				// Thin strokes at Windows' sizes.
 				enum { BUTTON_MIN, BUTTON_MAX, BUTTON_CLOSE };
 				static const char *ids[] = { "##window_minimize", "##window_maximize", "##window_close" };
 				const char *tips[] = { _("Minimize"), TitleBarMaximized() ? _("Restore") : _("Maximize"), _("Close") };
@@ -4844,8 +4696,7 @@ uiCommandBar(void)
 		ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking |
 		ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 	float u = uiRibbonUnit();
-	// The commands scroll sideways when the window is too narrow for them
-	// (the wheel scrolls them); the right end stays put.
+	// Commands scroll sideways (wheel) when narrow; the right end stays put.
 	float rightEnd = uiRibbonRightEndWidth();
 	float left = floorf(10.0f*u), top = floorf(5.0f*u);
 	ImGui::SetCursorPos(ImVec2(left, 0.0f));
@@ -4865,13 +4716,12 @@ uiCommandBar(void)
 		uiRibbonSeparator();
 		uiCodeRibbon();
 	}else{
-		// The big commands; the tool's settings float over the 3D view (uiViewportOverlay).
+		// The tool's settings float over the 3D view (uiViewportOverlay).
 		uiRibbonSeparator();
 		uiMainToolbar();
 	}
-	// Whole groups leave while the contents overflow (each is in a menu
-	// too); they come back once the width last measured one step looser
-	// fits. Each editor and font size keeps its own measures.
+	// Drop whole groups while overflowing; restore once the last measured looser
+	// width fits. Measures are per editor and font size.
 	{
 		ImGuiWindow *child = ImGui::GetCurrentWindow();
 		float used = child->DC.CursorMaxPos.x - (child->Pos.x - child->Scroll.x);
@@ -4898,10 +4748,9 @@ uiCommandBar(void)
 		ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth() - rightEnd + floorf(10.0f*u) - floorf(8.0f*u), top));
 		uiRibbonRightEnd();
 	}
-	// A dark line under the bar, where the work area starts.
 	ImVec2 lo = ImGui::GetWindowPos(), sz = ImGui::GetWindowSize();
-	// Docked panels can start a pixel below the bar; fill that row so the
-	// 3D view never shows through between them.
+	// Docked panels can start a pixel below the bar; fill that row so the 3D view
+	// doesn't show through.
 	ImDrawList *bar = ImGui::GetWindowDrawList();
 	bar->PushClipRect(lo, ImVec2(lo.x + sz.x, lo.y + sz.y + 1.0f), false);
 	bar->AddRectFilled(ImVec2(lo.x, lo.y + sz.y - 1.0f), ImVec2(lo.x + sz.x, lo.y + sz.y + 1.0f),
@@ -4914,7 +4763,7 @@ uiCommandBar(void)
 	ImGui::PopStyleVar(4);
 }
 
-// A dialog's buttons: at its bottom right, the main one solid accent.
+// Bottom-right dialog buttons; the main one solid accent.
 static float
 uiDialogButtonWidth(void)
 {
@@ -4950,8 +4799,6 @@ uiDialogSecondary(const char *label)
 	return ImGui::Button(label, ImVec2(uiDialogButtonWidth(), 0));
 }
 
-// Save selection as prefab: a name, where (Mine or the workspace, and a
-// subfolder), tags, and the point it is held by when placed.
 static void
 uiExportPrefabPopup(void)
 {
@@ -4959,7 +4806,7 @@ uiExportPrefabPopup(void)
 	static char folder[128] = "";
 	static char tags[160] = "";
 	static int origin = PREFAB_ORIGIN_LOWEST;
-	static int where = 0;	// 0 Mine, 1 the workspace
+	static int where = 0;	// 0 Mine, 1 workspace
 
 	if(gOpenExportPrefab){
 		gShowExportPrefab = true;
@@ -4983,7 +4830,6 @@ uiExportPrefabPopup(void)
 	ImGui::EndDisabled();
 	ImGui::SetItemTooltip(workspace ? _("The workspace's prefabs are shared with everyone who maps for that server.") :
 		_("Set a workspace (File > Workspace) to save prefabs with the server."));
-	// The subfolders already there, or a new one.
 	const char *root = where == 1 ? "Workspace" : "Mine";
 	char folderId[64];
 	UiFieldLabel(_("Folder"), folderId, sizeof(folderId));
@@ -5186,20 +5032,17 @@ pawnPathWithExtension(const char *path, char *out, size_t size)
 	return true;
 }
 
-/*
- * Map document: the Pawn file is the map.
- */
+// ---- Map document (the Pawn file is the map) ----
 
 static int gPendingMapAction = MAP_ACTION_NONE;
 static char gPendingMapPath[1024];
 static bool gOpenUnsavedMapPrompt;
-// The open map's file as Haumea last read or wrote it, to notice a script or
-// another editor rewriting it while it is open.
+// Last read/written stamp, to notice another program rewriting the file.
 struct MapDiskStamp { std::string path; long long size = -1, time = -1; };
 static MapDiskStamp gMapDiskStamp;
 static bool gOpenMapChangedOnDiskPrompt;
 static bool gMapChangedOnDiskWarned;
-static bool gOverwriteChangedMap;	// the user chose Overwrite: the next save goes ahead
+static bool gOverwriteChangedMap;	// user chose Overwrite: next save goes ahead
 
 static void
 noteMapOnDisk(const char *path)
@@ -5214,8 +5057,6 @@ noteMapOnDisk(const char *path)
 	gMapDiskStamp.time = (long long)st.st_mtime;
 }
 
-// The open map's file was changed (or removed) by something else since
-// Haumea opened or saved it.
 static bool
 mapChangedOnDisk(void)
 {
@@ -5223,7 +5064,7 @@ mapChangedOnDisk(void)
 		return false;
 	struct stat st;
 	if(stat(gMapDiskStamp.path.c_str(), &st) != 0)
-		return false;	// gone: saving puts it back, nothing to lose
+		return false;	// gone: saving restores it
 	return (long long)st.st_size != gMapDiskStamp.size || (long long)st.st_mtime != gMapDiskStamp.time;
 }
 static bool gTextDrawsAskedBeforeQuit;
@@ -5289,8 +5130,8 @@ shellQuote(const char *text)
 }
 #endif
 
-// Where the workspace keeps maps: scriptfiles/maps, else scriptfiles/, else
-// gamemodes/ or filterscripts/ (the workspace itself when it has none).
+// scriptfiles/maps, else scriptfiles/, else gamemodes/ or filterscripts/, else
+// the workspace itself.
 static std::string
 workspaceMapsDir(void)
 {
@@ -5303,8 +5144,7 @@ workspaceMapsDir(void)
 	return WorkspaceDefaultDir("");
 }
 
-// Native open/save dialog for Pawn files.
-// Where map dialogs start: the suggested file's folder, else the workspace's maps.
+// Start in the suggested file's folder, else the workspace's maps.
 static std::string
 mapDialogStartDir(const char *suggested)
 {
@@ -5317,7 +5157,7 @@ mapDialogStartDir(const char *suggested)
 	return workspaceMapsDir();
 }
 
-// tstudioMap: saving a Texture Studio map (.db) instead of Pawn.
+// tstudioMap: save as Texture Studio .db instead of Pawn.
 static bool
 pickMapFileDialog(char *dst, size_t size, bool save, const char *suggested, bool tstudioMap)
 {
@@ -5344,7 +5184,7 @@ pickMapFileDialog(char *dst, size_t size, bool save, const char *suggested, bool
 	ofn.lpstrFile = filename;
 	ofn.nMaxFile = sizeof(filename);
 	ofn.lpstrDefExt = db ? "db" : "pwn";
-	(void)defaultName;	// the dialog names nothing itself here
+	(void)defaultName;
 	ofn.lpstrInitialDir = startDir.empty() ? nil : startDir.c_str();
 	ofn.Flags = OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR |
 		(save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST);
@@ -5407,8 +5247,7 @@ isTextureStudioMap(const char *path)
 	return path && pathHasExtensionCi(path, ".db");
 }
 
-// A Pawn map, or a Texture Studio (.db), MTA:SA (.map) or IPL map
-// converted to Pawn calls.
+// Pawn, or Texture Studio (.db), MTA:SA (.map) or IPL converted to Pawn calls.
 static int
 importMapFile(const char *path, int *skipped)
 {
@@ -5424,10 +5263,8 @@ importMapFile(const char *path, int *skipped)
 }
 
 // ---- Saved selections ----
-//
-// A selection kept under a name, to pick the same objects again later (the
-// walls of one building, say). They are kept per map in the config folder,
-// by the objects' document ids, which the map's .pwn.xml keeps across saves.
+// Kept per map in the config folder by document id, which .pwn.xml keeps
+// stable across saves.
 
 static std::string
 uiSavedSelectionKey(const char *mapPath)
@@ -5443,7 +5280,7 @@ uiSavedSelectionKey(const char *mapPath)
 	return key;
 }
 
-// The objects of the scene, to check a kept pointer still names one.
+// To check a kept pointer still names a scene object.
 static std::unordered_set<ObjectInst*>
 uiLiveInstances(void)
 {
@@ -5453,7 +5290,7 @@ uiLiveInstances(void)
 	return live;
 }
 
-// One whole line, however long (a big set's line is), without its end.
+// One whole line of any length, without its end.
 static bool
 uiReadWholeLine(FILE *in, std::string &s)
 {
@@ -5478,7 +5315,6 @@ uiWriteSavedSelections(const char *mapPath)
 	if(mapPath == nil || mapPath[0] == '\0' || !GetHaumeaDataPath(path, sizeof(path), "saved_selections.txt"))
 		return;
 	std::string key = uiSavedSelectionKey(mapPath);
-	// Keep the other maps' selections as they are.
 	std::vector<std::string> kept;
 	if(FILE *in = fopen(path, "r")){
 		std::string s;
@@ -5625,7 +5461,7 @@ uiSavedSelectionCount(const SavedSelection &set, const std::unordered_set<Object
 	return n;
 }
 
-// add: keep what is selected and add these (Ctrl+click).
+// add: keep the current selection (Ctrl+click).
 static void
 uiSelectSavedSelection(const SavedSelection &set, bool add)
 {
@@ -5642,7 +5478,7 @@ uiSelectSavedSelection(const SavedSelection &set, bool add)
 	Toast(TOAST_SELECTION, _("Selected %d object(s) from \"%s\""), n, set.name.c_str());
 }
 
-// Saved selections for Namaka: the same sets the panel shows, saved the same way.
+// For Namaka: the same sets the panel shows.
 std::vector<SavedSelectionInfo>
 GetSavedSelections(void)
 {
@@ -5659,7 +5495,6 @@ GetSavedSelections(void)
 	return out;
 }
 
-// Saves (or saves over) a set by name.
 void
 SaveSelectionSet(const char *name, const std::vector<ObjectInst*> &objects)
 {
@@ -5726,7 +5561,7 @@ uiSaveSelectionPopup(void)
 			if(set.name == name)
 				existing = &set;
 		if(existing)
-			existing->objects = objects;	// the same name replaces it
+			existing->objects = objects;	// same name replaces it
 		else
 			gSavedSelections.push_back({ name, objects });
 		uiWriteSavedSelections(gPawnSavePath);
@@ -5740,8 +5575,6 @@ uiSaveSelectionPopup(void)
 	ImGui::EndPopup();
 }
 
-// The Saved selections panel: keep the current selection under a name, then
-// select it again, save the current selection over it, rename or delete it.
 static void
 uiSavedSelectionsPanel(void)
 {
@@ -5775,7 +5608,6 @@ uiSavedSelectionsPanel(void)
 	for(int i = 0; i < (int)gSavedSelections.size(); i++){
 		SavedSelection &set = gSavedSelections[i];
 		ImGui::PushID(i);
-		// A card per selection: its name and count, then its actions.
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
 		ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 6.0f);
 		ImGui::BeginChild("##card", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
@@ -5799,7 +5631,6 @@ uiSavedSelectionsPanel(void)
 			ImGui::SameLine();
 			ImGui::TextDisabled(_("%d object(s)"), uiSavedSelectionCount(set, live));
 		}
-		// Each button goes beside the last one when it fits, else on a new line.
 		bool firstButton = true;
 		auto place = [&](const char *label){
 			if(!firstButton){
@@ -5876,27 +5707,23 @@ openPawnMap(const char *path)
 		saveSaveSettings();
 		return false;
 	}
-	// A streamer map keeps saving as streamer code.
 	std::string head;
 	char buffer[4096];
 	size_t n;
 	while((n = fread(buffer, 1, sizeof(buffer), probe)) > 0)
 		head.append(buffer, n);
 	fclose(probe);
-	// Other tools' maps are never written to; Save writes a .pwn next to them.
+	// Never write other tools' maps; Save writes a .pwn beside them.
 	bool foreignMap = IsForeignMapFile(path);
 	bool textureStudio = isTextureStudioMap(path) || foreignMap;
-	// Texture Studio maps use the streamer, as does any CreateDynamic* call
-	// (objects, actors, pickups, labels, map icons).
 	bool streamer = isTextureStudioMap(path) ||
 		(!foreignMap && head.find("CreateDynamic") != std::string::npos);
 
 	finishTransformPanelEdit();
 	ResetPawnMap();
-	// Their objects are gone: no set may keep pointing at them, even if the
-	// new map fails to load.
+	// Their objects are gone: clear before loading, even if the load fails.
 	gSavedSelections.clear();
-	// The server's 0.3.DL / open.mp custom models, before their IDs are read.
+	// 0.3.DL / open.mp custom models, before their IDs are read.
 	LoadCustomModelsForMap(path, head);
 	int skipped = 0;
 	int imported = importMapFile(path, &skipped);
@@ -5914,20 +5741,18 @@ openPawnMap(const char *path)
 		if(xmlFormat == PAWN_CODE_NATIVE || xmlFormat == PAWN_CODE_STREAMER)
 			gPawnSaveFormat = xmlFormat;
 	}
-	// Its text keeps the encoding it came in; other tools' maps get the
-	// client's Windows-1252.
+	// Keep the source encoding; other tools' maps get the client's Windows-1252.
 	if(!foreignMap)
 		SetPawnTextEncoding(GetLastImportTextEncoding());
 	char autosaveDir[1024];
 	bool fromAutosave = getAutosaveDirectory(autosaveDir, sizeof(autosaveDir)) &&
 		strncmp(path, autosaveDir, strlen(autosaveDir)) == 0;
 	if(fromAutosave){
-		// A recovered copy is unsaved work; Save asks where to keep it.
+		// A recovered copy is unsaved work; Save asks where.
 		gPawnSavePath[0] = '\0';
 		gPawnLastSavedChangeSeq = GetLatestChangeSeq() - 1;
 	}else if(textureStudio){
-		// Never write into the .db: Save writes a .pwn next to it, or asks
-		// where when one already exists there.
+		// Never write the .db: Save writes a .pwn beside it, or asks if one exists.
 		std::string pwn = std::string(path, strrchr(path, '.') - path) + ".pwn";
 		FILE *existing = fopen(pwn.c_str(), "rb");
 		if(existing)
@@ -5943,13 +5768,12 @@ openPawnMap(const char *path)
 		addRecentMap(gPawnSavePath);
 	}
 	saveSaveSettings();
-	// Recordings are looked for in this server's npcmodes/recordings.
+	// Recordings come from this server's npcmodes/recordings.
 	RecSetServerHint(path);
 	uiLoadSavedSelections(gPawnSavePath[0] ? gPawnSavePath : path);
 	noteMapOnDisk(gPawnSavePath);
 	ToastFor(TOAST_SAVE, 4.0f, _("Opened %s"), pathFilename(path));
 	if(skipped > 0 || !GetLastPawnImportReport().notes.empty()){
-		// Say what was left out instead of failing silently.
 		strncpy(gOpenReportName, pathFilename(path), sizeof(gOpenReportName)-1);
 		gOpenReportName[sizeof(gOpenReportName)-1] = '\0';
 		gShowOpenReport = true;
@@ -5969,9 +5793,8 @@ newPawnMap(void)
 	Toast(TOAST_SAVE, _("New map"));
 }
 
-// Someone else's multiplayer session: opening or starting a map leaves it,
-// rather than replacing everyone's map with this one. Joining starts a new
-// map itself while connecting.
+// Leave someone else's session instead of replacing everyone's map. Joining
+// starts its own new map while connecting.
 static void
 leaveJoinedSession(bool connecting)
 {
@@ -5999,7 +5822,6 @@ performMapAction(int action, const char *path)
 				return;
 			path = picked;
 		}
-		// A textdraw file goes to the TextDraw editor, never into the map.
 		if(IsTextDrawFile(path)){
 			std::string file = path;	// path may be a recent-list entry
 			removeRecentMap(file.c_str());
@@ -6013,13 +5835,13 @@ performMapAction(int action, const char *path)
 		break;
 	}
 	case MAP_ACTION_QUIT:
-		saveSaveSettings();	// remembers the window's place and size
+		saveSaveSettings();	// stores window place and size
 		sk::globals.quit = 1;
 		break;
 	}
 }
 
-// Runs the action now, or after asking about unsaved changes.
+// Runs now, or after asking about unsaved changes.
 static void
 quitAfterTextDraws(void)
 {
@@ -6035,21 +5857,19 @@ requestMapAction(int action, const char *path)
   PawnEditorRequest(action == MAP_ACTION_NEW ? PAWN_EDITOR_NEW : PAWN_EDITOR_OPEN);
   return;
  }
-	// The textdraw file is asked about first, then the map.
+	// Ask about the textdraw file first, then the map.
 	if(action == MAP_ACTION_QUIT && !gTextDrawsAskedBeforeQuit && TextDrawFileHasUnsavedChanges()){
 		RequestTextDrawFileClose(quitAfterTextDraws);
 		return;
 	}
 	gTextDrawsAskedBeforeQuit = false;
-	// The file is picked before the map is asked about: a textdraw file
-	// leaves the map as it is.
+	// Pick the file before asking about the map: a textdraw file leaves the map alone.
 	char picked[1024];
 	if(action == MAP_ACTION_OPEN && (path == nil || path[0] == '\0') && mapHasUnsavedChanges()){
 		if(!pickPawnFileDialog(picked, sizeof(picked), false, gPawnSavePath))
 			return;
 		path = picked;
 	}
-	// Opening a textdraw file leaves the map as it is: nothing to ask about it.
 	if(action == MAP_ACTION_OPEN && path && path[0] && IsTextDrawFile(path)){
 		performMapAction(action, path);
 		return;
@@ -6082,10 +5902,9 @@ continuePendingMapAction(void)
 	performMapAction(action, path);
 }
 
-// The point in pasted text: "x, y, z", "x y z", with an angle after it, or a
-// Pawn call such as SetPlayerPos(playerid, x, y, z). In a call, a leading
-// whole number (a model or skin id) is skipped when more numbers follow, as in
-// CreateObject(1634, x, y, z, ...). False without three numbers.
+// Point in pasted text: "x, y, z", "x y z", optional angle, or a Pawn call like
+// SetPlayerPos(playerid, x, y, z). A leading integer (model/skin id) is skipped
+// when more numbers follow. False without three numbers.
 static bool
 ParseCoordinates(const char *text, rw::V3d *out)
 {
@@ -6103,7 +5922,7 @@ ParseCoordinates(const char *text, rw::V3d *out)
 	for(const char *p = text; *p && n < 16; ){
 		if(call && *p == ')')
 			break;
-		// Skip names, digits and all, such as playerid2.
+		// Skip identifiers like playerid2.
 		if(isalpha((unsigned char)*p) || *p == '_'){
 			while(isalnum((unsigned char)*p) || *p == '_') p++;
 			continue;
@@ -6138,8 +5957,7 @@ uiCopyCameraPosition(void)
 	Toast(TOAST_COPY_PASTE, _("Copied the camera position: %s"), text);
 }
 
-// The map's named areas (info.zon), each once: the biggest box that has the
-// name, and its middle.
+// Named areas (info.zon), once each: the biggest box with the name, and its middle.
 struct UiPlace { std::string name; rw::V3d middle; float area; };
 
 static std::vector<UiPlace>&
@@ -6184,8 +6002,6 @@ uiGoToPoint(rw::V3d point, float distance)
 	Toast(TOAST_SELECTION, _("Camera at %.2f, %.2f, %.2f"), point.x, point.y, point.z);
 }
 
-// A workspace's open.mp server download (the start screen's Create
-// workspace) has finished: say so, whatever is on screen by then.
 static void
 uiServerDownloadToast(void)
 {
@@ -6203,7 +6019,7 @@ uiServerDownloadToast(void)
 	ServerDownloadAcknowledge();
 }
 
-// A view change only: nothing goes on the undo stack.
+// View change only: no undo step.
 static void
 uiGoToCoordinatesPopup(void)
 {
@@ -6224,7 +6040,6 @@ uiGoToCoordinatesPopup(void)
 	if(bad)
 		ImGui::TextColored(UiSemanticColor(UI_COLOR_ERROR), _("That has no x, y and z in it."));
 
-	// Or a place by name.
 	std::vector<UiPlace> &places = uiPlaces();
 	static char placeFilter[64];
 	if(!places.empty()){
@@ -6288,7 +6103,7 @@ uiUnsavedMapPopup(void)
 		ImGui::CloseCurrentPopup();
 		gContinueMapActionAfterSave = true;
 		if(gPawnSavePath[0] == '\0')
-			gOpenSavePawnAs = true;	// continues once the file is written
+			gOpenSavePawnAs = true;	// continues once written
 		else if(savePawnMap())
 			;	// savePawnMap continues the pending action
 		else
@@ -6319,7 +6134,7 @@ uiMapChangedOnDiskPopup(void)
 		gContinueMapActionAfterSave = false;
 		char path[sizeof(gPawnSavePath)];
 		snprintf(path, sizeof(path), "%s", gPawnSavePath);
-		// What is here goes to an autosave first: File > Recover Autosave.
+		// Autosave first: File > Recover Autosave.
 		AutosaveBeforeDiscard();
 		openPawnMap(path);
 	}
@@ -6332,9 +6147,8 @@ uiMapChangedOnDiskPopup(void)
 	ImGui::EndPopup();
 }
 
-// Every few seconds: a map rewritten on disk by something else is opened
-// again when nothing here is unsaved (so a later save can't bring old
-// content back); otherwise the user is told once, and Save asks.
+// Every few seconds: reopen a map rewritten on disk if nothing here is unsaved
+// (so a later save can't restore old content); else tell once and Save asks.
 static void
 mapDiskWatchTick(void)
 {
@@ -6345,7 +6159,7 @@ mapDiskWatchTick(void)
 	last = now;
 	if(!mapChangedOnDisk())
 		return;
-	// In a session the map is everyone's: only say so.
+	// In a session the map is everyone's: only notify.
 	bool shared = GetMultiplayerState() != MP_OFF;
 	if(!mapHasUnsavedChanges() && !shared && !AgentBridgeSessionActive()){
 		char path[sizeof(gPawnSavePath)];
@@ -6407,7 +6221,6 @@ savePawnMap(void)
 		return false;
 	}
 	if(gPawnSavePath[0] == '\0'){
-		// Untitled: ask where to save it first.
 		gOpenSavePawnAs = true;
 		return false;
 	}
@@ -6416,8 +6229,7 @@ savePawnMap(void)
 		Toast(TOAST_SAVE, _("Invalid or too long Pawn map path"));
 		return false;
 	}
-	// Something else rewrote the file since it was opened: saving would
-	// put back what that took out (and drop what it added). Ask first.
+	// Rewritten since opened: saving would undo those changes. Ask first.
 	if(strcmp(outputPath, gPawnSavePath) == 0 && mapChangedOnDisk() && !gOverwriteChangedMap){
 		gOpenMapChangedOnDiskPrompt = true;
 		return false;
@@ -6436,8 +6248,8 @@ savePawnMap(void)
 	gGettingStarted |= GS_SAVE;
 	addRecentMap(gPawnSavePath);
 	saveSaveSettings();
-	uiWriteSavedSelections(gPawnSavePath);	// the save gave new objects their document ids
-	MultiplayerMapSaved(gPawnSavePath);	// a session's server that keeps maps gets it too
+	uiWriteSavedSelections(gPawnSavePath);	// the save assigned new document ids
+	MultiplayerMapSaved(gPawnSavePath);
 	Toast(TOAST_SAVE, skipped > 0 ? _("Saved %s: %d object operation(s) (some unsupported objects skipped)") :
 	      _("Saved %s: %d object operation(s)"), pathFilename(gPawnSavePath), saved);
 	uiMapCheckBefore("saving");
@@ -6470,7 +6282,6 @@ uiSavePawnAsPopup(void)
 	}
 
 	if(BeginEditorDialog(L("Save Pawn Map As"), &gShowSavePawnAs)){
-		// The path with a browse button at its end; what is saved in its tooltip.
 		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - std::min(ImGui::GetFontSize() * 9.4f,
 			ImGui::GetContentRegionAvail().x * 0.42f) - ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 		UiInputText(_("Path"), path, sizeof(path));
@@ -6525,16 +6336,15 @@ uiSavePawnAsPopup(void)
 		}
 		EndEditorDialog();
 	}
-	// Closing the dialog without saving also cancels a pending New/Open/Quit.
+	// Closing without saving cancels a pending New/Open/Quit.
 	if(!gShowSavePawnAs && gContinueMapActionAfterSave && mapHasUnsavedChanges()){
 		gContinueMapActionAfterSave = false;
 		gPendingMapAction = MAP_ACTION_NONE;
 	}
 }
 
-// File > Export as Pawn's write: centred moves what is exported around the
-// origin for the write (the middle, at the lowest point) and straight back,
-// with nothing marked changed. *centre says where that was.
+// Export as Pawn: centred moves the export around the origin (middle, lowest
+// point) for the write and straight back, unmarked. *centre returns that point.
 int
 ExportPawnCodeCentred(const char *path, int format, bool selectedOnly, bool centred, int *numSkipped,
 	rw::V3d *centre, bool *wasCentred)
@@ -6576,10 +6386,9 @@ ExportPawnCodeCentred(const char *path, int format, bool selectedOnly, bool cent
 static bool uiIsDirectory(const std::string &path);
 static bool finalizeCustomImport(void);
 
-// File > Import custom model without the dialog: dff and txd (a col is
-// optional; without one it is made from the model) under objectId (-1: the
-// suggested free id), with the IDE's draw distance and flags. Spawns one at the
-// placement point like the dialog. Returns the id, or -1 with *error.
+// Import custom model without the dialog. col optional (generated otherwise);
+// objectId -1 = suggested free id. Spawns one at the placement point. Returns
+// the id, or -1 with *error.
 int
 CustomImportModel(const char *dff, const char *txd, const char *col, int objectId, const char *modelName,
 	const char *txdName, float drawDist, int ideFlags, std::string *error)
@@ -6636,8 +6445,7 @@ GetAutosaveList(void)
 	return files;
 }
 
-// Where Object Info's "Save haumea_races.inc to the workspace" writes: the
-// workspace's qawno/include, or pawno/include; "" without either.
+// qawno/include, else pawno/include; "" without either.
 std::string
 WorkspaceRacesIncludePath(void)
 {
@@ -6649,7 +6457,7 @@ WorkspaceRacesIncludePath(void)
 	return include + "/haumea_races.inc";
 }
 
-// Help > Reload Game Files: Haumea starts again and reads the game from disk.
+// Restarts Haumea, which rereads the game from disk.
 bool
 ReloadGameFiles(void)
 {
@@ -6789,7 +6597,6 @@ uiExportPawnPopup(void)
 	}
 }
 
-// Explains an import result in plain words, including why anything was left out.
 static void
 uiPawnImportReport(const PawnImportReport &report)
 {
@@ -6831,8 +6638,7 @@ uiOpenReportWindow(void)
 	if(!gShowOpenReport)
 		return;
 	ImGuiIO &io = ImGui::GetIO();
-	// A note in the lower corner of the 3D view, not a box in the middle of it:
-	// the map is open and usable, this only says what was left out.
+	// A corner note, not a modal: the map is open and usable.
 	ImGuiViewport *vp = ImGui::GetMainViewport();
 	ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y - ImGui::GetFontSize()),
 		ImGuiCond_Appearing, ImVec2(0.5f, 1.0f));
@@ -6844,7 +6650,7 @@ uiOpenReportWindow(void)
 	if(ImGui::Begin(title, &gShowOpenReport, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDocking |
 		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing)){
 		uiPawnImportReport(GetLastPawnImportReport());
-		// Models from the old modloader/Haumea import can become custom models.
+		// Models from the old modloader import can become custom models.
 		std::vector<int> legacy;
 		if(FindLegacyImports(GetLastPawnImportReport().unknownModels, legacy) > 0){
 			ImGui::Spacing();
@@ -6859,7 +6665,7 @@ uiOpenReportWindow(void)
 					ToastFor(TOAST_SAVE, 6.0f, _("Couldn't move the models: %s"), err.c_str());
 				else if(!mapPath.empty()){
 					gShowOpenReport = false;
-					openPawnMap(mapPath.c_str());	// read again with the new IDs
+					openPawnMap(mapPath.c_str());	// reread with the new IDs
 				}
 			}
 		}
@@ -6930,8 +6736,7 @@ uiImportPawnPopup(void)
 	}
 }
 
-// Where a Texture Studio map goes by default: Texture Studio's SavedMaps when
-// the server has it, else next to the map, named after it.
+// Texture Studio's SavedMaps if the server has it, else beside the map.
 static std::string
 defaultTStudioExportPath(void)
 {
@@ -7081,9 +6886,8 @@ finalizeCustomImport(void)
 	int existingTxdSlot = FindTxdSlot(gCustomImport.txdName);
 	bool reuseTxd = existingTxdSlot >= 0;
 	if(reuseTxd){
-		// Sharing is safe only when the selected TXD is the one currently
-		// winning modloader resolution. Never replace an existing dictionary
-		// just because another import uses the same basename.
+		// Share only if the selected TXD is the current modloader winner; never replace
+		// a dictionary just because another import shares its basename.
 		const char *activeTxd = ModloaderFindOverride(gCustomImport.txdName, "txd");
 		if(activeTxd == nil || !filesHaveSameContents(gCustomImport.txdSource, activeTxd)){
 			snprintf(gCustomImport.error, sizeof(gCustomImport.error),
@@ -7147,8 +6951,7 @@ finalizeCustomImport(void)
 		            pathsEqualCiNormalized(winningTxd, txdTarget));
 	if(winningDff == nil || !pathsEqualCiNormalized(winningDff, dffTarget) ||
 	   !winningTxdMatches){
-		// ModloaderInit invalidates the returned pointers, so retain the paths
-		// before restoring files and rebuilding its index.
+		// ModloaderInit invalidates these pointers; copy the paths first.
 		char shownDff[512];
 		char shownTxd[512];
 		snprintf(shownDff, sizeof(shownDff), "%s", winningDff ? winningDff : _("<none>"));
@@ -7250,8 +7053,7 @@ finalizeCustomImport(void)
 	strncpy(obj->m_name, gCustomImport.modelName, MODELNAMELEN);
 	obj->m_name[MODELNAMELEN-1] = '\0';
 	obj->m_txdSlot = AddTxdSlot(gCustomImport.txdName);
-	// A failed import may remove only the slot it created. A reused slot can
-	// already belong to any number of loaded object definitions.
+	// Remove only a slot this import created; a reused slot may be in use.
 	if(existingTxdSlot < 0)
 		createdTxdSlot = obj->m_txdSlot;
 	obj->m_numAtomics = 1;
@@ -7508,7 +7310,7 @@ uiKeyboardShortcutsWindow(void)
 		const char *context;
 	};
 
-	// Mouse and fixed keys; the rebindable ones come from the shortcut table.
+	// Mouse and fixed keys; rebindable ones come from the shortcut table.
 	static const ShortcutEntry fixedShortcuts[] = {
 		{ N_("File"), N_("Alt+F4"), N_("Exit Haumea Studio"), N_("Editor") },
 
@@ -7554,8 +7356,6 @@ uiKeyboardShortcutsWindow(void)
 	ImGuiWindowFlags windowFlags = UiPlaceToolWindow(LI(ICON_FA_LIST, "Keyboard Shortcuts"), 48.0f, false);
 	ImGui::Begin(LI(ICON_FA_LIST, "Keyboard Shortcuts"), &showShortcutsWindow, windowFlags);
 
-	// The search filling the row, Change shortcuts at its end; then every
-	// shortcut, under its section's name.
 	static ImGuiTextFilter filter;
 	float changeW = ImGui::CalcTextSize(TI(ICON_FA_GEAR, "Change shortcuts..."), nil, true).x + ImGui::GetStyle().FramePadding.x*2.0f;
 	if(ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, ImGuiInputFlags_RouteFromRootWindow))
@@ -7626,14 +7426,14 @@ uiKeyboardShortcutsWindow(void)
 	ImGui::End();
 }
 
-// "How do I..." answers, for the Help window and the command search. Steps
-// may name up to two shortcuts (%s), in the user's own keys.
+// "How do I..." answers for Help and the command search. Steps may name up to
+// two shortcuts (%s), in the user's own keys.
 struct HelpStep { const char *text; int key1, key2; };
 struct HelpTopic
 {
 	const char *title;
 	const char *badge, *badgeTip;
-	const char *keywords;	// more words the search finds it by
+	const char *keywords;	// extra search words
 	HelpStep steps[6];
 };
 static const HelpTopic gHelpTopics[] = {
@@ -7700,20 +7500,17 @@ helpStepText(const HelpStep &step, char *buf, size_t size)
 	snprintf(buf, size, _(step.text), step.key1 >= 0 ? uiKey(step.key1) : "", step.key2 >= 0 ? uiKey(step.key2) : "");
 }
 
-// One "How do I..." answer: a closed section with a few short steps.
 static bool
 uiHelpTopic(const char *title)
 {
 	return UiSection(title);
 }
 
-// ---- Search commands and help (Ctrl+K) -------------------------------------
-// Every command of the shortcut list, the windows without a key, and the
-// "How do I..." answers: type what you want to do, Enter runs it.
+// ---- Command search (Ctrl+K) ----
+// Shortcut-list commands, keyless windows and "How do I..." answers.
 enum { SEARCH_COMMAND, SEARCH_WINDOW, SEARCH_HELP };
 enum { WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SERVER, WIN_MULTIPLAYER,
 	WIN_HISTORY, WIN_NAMAKA, WIN_HELP, WIN_WORKSPACE, WIN_PREFABS,
-	// Menu commands with no shortcut of their own
 	WIN_SWITCH_WORKSPACE, WIN_MERGE_PAWN, WIN_CUSTOM_MODEL, WIN_EXPORT_PAWN, WIN_EXPORT_TSTUDIO,
 	WIN_LAUNCH_GAME, WIN_RELOAD_GAME, WIN_SAVED_SELECTIONS, WIN_ATTACHMENTS, WIN_KEYCAST, WIN_RADAR,
 	WIN_BUILD_REPLAY, WIN_RESET_LAYOUT, WIN_PANELS_HOME };
@@ -7752,7 +7549,7 @@ struct SearchEntry
 {
 	int kind, id;
 	std::string label, detail;
-	std::string hay;	// lower case: English and translated words
+	std::string hay;	// lower case, English and translated
 };
 
 static std::string
@@ -7900,7 +7697,7 @@ uiCommandSearch(void)
 	if(ImGui::InputTextWithHint("##command_search_query", TI(ICON_FA_MAGNIFYING_GLASS, "What do you want to do? (prefab, texture, camera...)"),
 		query, sizeof(query)))
 		cursor = 0;
-	// Every word typed must be there; the label's own match goes first.
+	// All words must match; label matches rank first.
 	std::vector<std::string> words;
 	{
 		std::string q = searchLower(query), word;
@@ -7967,7 +7764,7 @@ uiCommandSearch(void)
 	if(ImGui::IsKeyPressed(ImGuiKey_Escape) || run >= 0)
 		ImGui::CloseCurrentPopup();
 	ImGui::EndPopup();
-	// Out of the popup: what it runs may open popups of its own.
+	// Run outside the popup: it may open popups of its own.
 	if(run >= 0)
 		searchRun(entries[run]);
 }
@@ -7979,16 +7776,14 @@ uiHelpWindow(void)
 	if(gHelpOpenTopic >= 0)
 		ImGui::SetNextWindowFocus();
 	ImGui::Begin(LI(ICON_FA_CIRCLE_QUESTION, "Help"), &showHelpWindow);
-	// About.
-	// Production says nothing; a beta release names its channel; a CI build
-	// that isn't a release says what it is.
+	// About. Production says nothing; beta names its channel; non-release CI builds say so.
 	if(strcmp(HAUMEA_CHANNEL, "beta") == 0)
 		ImGui::Text(_("Haumea Studio %s, Beta channel"), HaumeaVersionDisplay());
 	else if(strcmp(HAUMEA_CHANNEL, "production") == 0)
 		ImGui::Text(_("Haumea Studio %s"), HaumeaVersionDisplay());
 	else
 		ImGui::Text(_("Haumea Studio %s (%s)"), HaumeaVersionDisplay(), HAUMEA_CHANNEL_DISPLAY);
-	// A CI artifact (a main push or a pull request), not a release.
+	// CI artifact (main push or PR), not a release.
 	if(strcmp(HAUMEA_CHANNEL, "dev") == 0 || strcmp(HAUMEA_CHANNEL, "pr") == 0)
 		ImGui::TextDisabled(_("An unofficial build: it updates to the next official release."));
 	ImGui::TextDisabled(_("The all-in-one editor for open.mp and SA-MP, by itsneufox."));
@@ -8097,7 +7892,6 @@ uiTimeWeather(void)
 	float rowWidth = ImGui::GetContentRegionAvail().x;
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
 
-	// The time of day: drag it across the day, or a preset, then exact.
 	UiHeading(_("Time"));
 	char clock[16];
 	snprintf(clock, sizeof(clock), "%02d:%02d", currentHour, currentMinute);
@@ -8121,7 +7915,6 @@ uiTimeWeather(void)
 		currentHour = presets[preset].hour;
 		currentMinute = 0;
 	}
-	// Hour and minute side by side on one row.
 	char timeId[32];
 	UiFieldLabel(_("Time"), timeId, sizeof(timeId));
 	rowWidth = ImGui::GetContentRegionAvail().x;
@@ -8143,7 +7936,6 @@ uiTimeWeather(void)
 	Weather::interpolation = 0.0f;
 	extraColours = -1;
 
-	// The same in Pawn, to copy; the editor only previews them.
 	UiHeading(_("In game"));
 	char code[128];
 	snprintf(code, sizeof(code), "SetPlayerTime(playerid, %d, %d); SetPlayerWeather(playerid, %d);",
@@ -8151,8 +7943,7 @@ uiTimeWeather(void)
 	UiInfoRow("Pawn", code, _("The editor only previews these; they are not saved in the map."));
 }
 
-// What the 3D view shows and how it looks. Everything here only changes the
-// editor's preview; none of it is saved in the map.
+// Preview only; none of this is saved in the map.
 static void
 uiView(void)
 {
@@ -8189,8 +7980,6 @@ uiView(void)
 	snprintf(outlineLabel, sizeof(outlineLabel), _("Outline map objects (%s)##outline_map"), uiKey(SC_OUTLINE_OBJECTS));
 	UiCheckbox(outlineLabel, &gOutlineMapObjects);
 
-	// What most maps never need: debug drawing, the game's own display
-	// rules, the path nodes (also in Nodes) and the selection tint.
 	ImGui::Spacing();
 	if(UiSection(L("Advanced"))){
 		UiCheckbox(L("Object bounds"), &gRenderBounds);
@@ -8296,7 +8085,7 @@ refreshTransformPanel(ObjectInst *inst)
 		gTransformPanel.rotation[1] = 0.0f;
 		gTransformPanel.rotation[2] = 0.0f;
 	}else{
-		// Float noise reads as -0.00; show it as 0.
+		// Float noise reads as -0.00.
 		auto clean = [](float v){ return fabsf(v) < 0.0005f ? 0.0f : v; };
 		gTransformPanel.position[0] = inst->m_translation.x;
 		gTransformPanel.position[1] = inst->m_translation.y;
@@ -8363,8 +8152,7 @@ uiTransformVectorField(const char *label, float values[3], float speed,
 	float fs = ImGui::GetFontSize(), avail = ImGui::GetContentRegionAvail().x;
 	float column = std::min(fs * 9.4f, avail * 0.42f);
 	float copyWidth = ImGui::GetFrameHeight(), gap = 4.0f;
-	// One row: the name, X Y Z side by side, the copy button. Narrower, the
-	// name goes above and X Y Z keep their row; narrower still, a row each.
+	// Name, X Y Z and copy on one row; narrower, name above; narrower still, a row each.
 	bool beside = (avail - column - copyWidth - gap*3.0f) / 3.0f >= fs * 4.2f;
 	bool row = beside || (avail - copyWidth - gap*3.0f) / 3.0f >= fs * 3.6f;
 	float startX = ImGui::GetCursorPosX();
@@ -8386,10 +8174,9 @@ uiTransformVectorField(const char *label, float values[3], float speed,
 			ImGui::SameLine(fs * 2.2f);
 		}
 		ImGui::SetNextItemWidth(fieldWidth);
-		// The axis is the stripe's colour (the gizmo's), and the tooltip's.
 		if(ImGui::DragFloat("##value", &values[axis], speed, 0.0f, 0.0f, format)) changed = true;
 		{
-			// The gizmo's colour as a line along the field's underside, inside it.
+			// Gizmo-coloured underline inside the field.
 			ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
 			float inset = ImGui::GetStyle().FrameRounding;
 			ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(lo.x + inset, hi.y - 3.0f), ImVec2(hi.x - inset, hi.y - 1.0f),
@@ -8433,9 +8220,8 @@ previewTransformPanelPosition(ObjectInst *inst)
 		rejectInvalidTransformValues(gTransformPanel.position, gTransformPanel.validPosition);
 		return;
 	}
-	// A GTA building's own coordinate typed as Pawn writes it (six decimals)
-	// is its own float, not the nearest one to the text (13.648438 for the
-	// IPL's 13.6484375): putting it back is no edit at all.
+	// A GTA building's coordinate typed as Pawn writes it (six decimals) maps back
+	// to its exact float (13.648438 -> 13.6484375), so it is no edit.
 	if(!gTransformPanel.relative && IsPawnWorldObject(inst))
 		for(int i = 0; i < 3; i++){
 			float original = (&inst->m_origTranslation.x)[i];
@@ -8488,9 +8274,8 @@ applyTransformPanelValues(ObjectInst *inst, const rw::V3d &position,
 	finishTransformPanelEdit();
 }
 
-// How much rotation an instance has in SA-MP: objects turn on every axis;
-// vehicles, actors, classes and NPCs only face a heading; the other
-// elements have no rotation at all.
+// Objects rotate on every axis; vehicles, actors, classes and NPCs only have a
+// heading; the rest have no rotation.
 enum { UI_ROTATION_FULL, UI_ROTATION_HEADING, UI_ROTATION_NONE };
 
 static int
@@ -8512,7 +8297,7 @@ uiTransformPanel(ObjectInst *inst)
 {
 	gTransformPanelDrawnThisFrame = true;
 	int rotationMode = uiRotationMode(inst);
-	// Delta editing is for object layouts; a heading is typed as it is.
+	// Delta is for object layouts; a heading is typed absolute.
 	if(rotationMode != UI_ROTATION_FULL && gTransformPanel.relative){
 		finishTransformPanelEdit();
 		gTransformPanel.relative = false;
@@ -8526,7 +8311,6 @@ uiTransformPanel(ObjectInst *inst)
 
 	bool absolute = !gTransformPanel.relative;
 	if(rotationMode == UI_ROTATION_FULL){
-		// Absolute | Delta as one switch.
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1.0f, ImGui::GetStyle().ItemSpacing.y));
 		bool toAbsolute = uiSegment(_("Absolute"), absolute);
 		ImGui::SameLine();
@@ -8601,8 +8385,6 @@ uiTransformPanel(ObjectInst *inst)
 	if(rotationCopyClicked)
 		finishTransformPanelEdit();
 
-	// The transform's actions in an even grid: copy and paste, then reset
-	// and upright.
 	float half = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
 	if(ImGui::Button(TI(ICON_FA_COPY, "Copy"), ImVec2(half, 0))){
 		finishTransformPanelEdit();
@@ -8675,8 +8457,7 @@ uiGetMaterialGeometry(ObjectInst *inst)
 	return nil;
 }
 
-// The objects a material edit of inst's slot goes to: inst, and with "Edit
-// all selected" every other selected object that has that slot.
+// inst, plus with "Edit all selected" every selected object that has the slot.
 static void
 uiMaterialTargets(ObjectInst *inst, int slot, std::vector<ObjectInst*> &out)
 {
@@ -8741,9 +8522,8 @@ uiBuildMaterialTextureChoices(int txdSlot)
 		return;
 
 	int sourceModel = -1;
-	// Prefer a model that directly uses this TXD. If the user picked a parent
-	// dictionary, use a model whose TXD inherits it so Pawn export has a model
-	// ID that can resolve the texture.
+	// Prefer a model using this TXD directly, else one whose TXD inherits it, so
+	// Pawn export has a model ID that resolves the texture.
 	for(int i = 0; i < NUMOBJECTDEFS; i++){
 		ObjectDef *obj = GetObjectDef(i);
 		if(obj && obj->m_txdSlot == txdSlot){
@@ -8761,9 +8541,8 @@ uiBuildMaterialTextureChoices(int txdSlot)
 		}
 	}
 
-	// Child TXDs can inherit textures from their parents. List the full chain,
-	// but retain the selected TXD as the lookup source so the preview and Pawn
-	// export use the same dictionary name.
+	// List the whole parent chain but keep the selected TXD as the lookup source,
+	// so preview and Pawn export use the same dictionary name.
 	for(int dictionarySlot = txdSlot, depth = 0;
 	    dictionarySlot >= 0 && depth < GetNumTxdSlots(); depth++){
 		TxdDef *txd = GetTxdDef(dictionarySlot);
@@ -8812,8 +8591,7 @@ uiInitMaterialOverrideFromBase(ObjectInst *inst, int slot, rw::Geometry *geometr
 	if(geometry && slot >= 0 && slot < geometry->matList.numMaterials){
 		rw::Material *base = geometry->matList.materials[slot];
 		if(base){
-			// Leave the colour at 0 ("keep the model's colour"): any other value
-			// strips the vertex lighting in game, like SA-MP does.
+			// Keep colour 0 ("model's colour"): any other value strips vertex lighting in game.
 			if(base->texture){
 				edited->hasTexture = true;
 				strncpy(edited->textureName, base->texture->name,
@@ -8839,8 +8617,8 @@ uiOpenMaterialTexturePopup(ObjectInst *inst, int slot)
 	uiBuildMaterialTextureChoices(gMaterialTextureBrowserTxd);
 	gMaterialTextureFilter.Clear();
 	gMaterialTxdFilter.Clear();
-	// Open from uiMaterialTexturePopup after uiMaterialInfo has popped its
-	// per-slot ID scope, so OpenPopup and BeginPopupModal share the same ID.
+	// Opened after uiMaterialInfo pops its per-slot ID scope, so OpenPopup and
+	// BeginPopupModal share an ID.
 	gOpenMaterialTexturePopup = true;
 }
 
@@ -8849,8 +8627,7 @@ uiApplyMaterialTextureChoice(const MaterialTextureChoice &choice)
 {
 	if(gMaterialTextureBrowserInst == nil || gMaterialTextureBrowserSlot < 0)
 		return;
-	// The texture goes to the same slot of every selected object that has it,
-	// each keeping its own colour and other settings; one undo step.
+	// Every selected object with this slot, each keeping its other settings; one undo step.
 	std::vector<ObjectInst*> targets;
 	uiMaterialTargets(gMaterialTextureBrowserInst, gMaterialTextureBrowserSlot, targets);
 	UndoBeginGroup();
@@ -8890,15 +8667,13 @@ uiMaterialTexturePopup(void)
 	if(!ImGui::BeginPopupModal(L("Choose Material Texture"), nil, ImGuiWindowFlags_AlwaysAutoResize))
 		return;
 
-	// Typing searches every texture of every TXD by name ("white", "wood"...),
-	// with no TXD to pick first; the TXD list below is for browsing one.
+	// Searches every texture of every TXD by name; the list below browses one TXD.
 	static char globalQuery[64];
 	static std::string lastQuery;
 	static std::vector<TextureSearchResult> globalResults;
 	static bool focusSearch;	// "All TXDs" in the list below
 	const int globalLimit = 600;
-	// The textures already on the map's objects, the ones most often wanted
-	// again: one click puts one on this slot too.
+	// Textures already on the map: the ones most often wanted again.
 	static std::vector<MaterialTextureChoice> used;
 	if(ImGui::IsWindowAppearing()){
 		used.clear();
@@ -8947,9 +8722,8 @@ uiMaterialTexturePopup(void)
 			int columns = clamp((int)(availableWidth / 112.0f), 1, 5);
 			if(ImGui::BeginTable("##material_search_grid", columns,
 				ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_BordersInnerV)){
-				// Only the rows in view, and only a few TXDs read from disk a
-				// frame: a short query matches hundreds of them. One line of
-				// text a cell keeps the rows the same height for the clipper.
+				// Clip to visible rows and load only a few TXDs a frame (short queries match
+				// hundreds). One text line per cell keeps row heights equal for the clipper.
 				int rows = ((int)globalResults.size() + columns - 1) / columns;
 				int loadsLeft = 4;
 				ImGuiListClipper clipper;
@@ -9029,8 +8803,7 @@ uiMaterialTexturePopup(void)
 	}
 	ImGui::TextDisabled(_("Or browse one TXD:"));
 
-	// The previous and next TXD (those the TXD filter keeps), by the arrows
-	// beside the list or the Left and Right keys, to look through them in turn.
+	// Step through TXDs the filter keeps (arrows or Left/Right).
 	auto stepTxd = [](int dir){
 		int n = GetNumTxdSlots();
 		for(int k = 1, i = gMaterialTextureBrowserTxd; k <= n; k++){
@@ -9061,7 +8834,6 @@ uiMaterialTexturePopup(void)
 	const char *txdPreview = selectedTxd ? selectedTxd->name : _("Select TXD...");
 	if(UiBeginCombo("TXD", txdPreview)){
 		gMaterialTxdFilter.Draw(_("Filter TXDs"), 220.0f);
-		// For whoever looks for every texture here: the search above has them.
 		if(ImGui::Selectable(TI(ICON_FA_MAGNIFYING_GLASS, "All TXDs: search every texture"))){
 			focusSearch = true;
 			ImGui::CloseCurrentPopup();
@@ -9168,16 +8940,15 @@ uiMaterialMode(const ObjectMaterialOverride &material)
 	return material.active ? UI_MATERIAL_TEXTURE : UI_MATERIAL_ORIGINAL;
 }
 
-// Explains how SA-MP resolves the slot's SetObjectMaterial call. Returns
-// false when the game would not show what the user picked.
+// Explains how SA-MP resolves the slot's SetObjectMaterial. False when the game
+// wouldn't show the pick.
 static bool
 uiMaterialTextureStatus(const ObjectMaterialOverride &material, char *buf, size_t size)
 {
 	return CheckMaterialTexture(material, buf, size, true) == MATERIAL_TEXTURE_OK;
 }
 
-// A texture as a framed square, large when hovered, so a slot shows what it
-// looks like and not only its name. Returns true when it was drawn.
+// Framed thumbnail, enlarged on hover.
 static void
 uiTexturePreviewBox(const char *caption, rw::Texture *tex, const char *name, float side)
 {
@@ -9274,7 +9045,7 @@ uiMaterialFontPicker(ObjectMaterialOverride *material)
 	return changed;
 }
 
-// The user's fonts folder, made if it isn't there yet.
+// Created if missing.
 static void
 uiOpenFontsFolder(void)
 {
@@ -9295,7 +9066,6 @@ uiMaterialTextPreview(const ObjectMaterialOverride &material)
 	float maxWidth = min(ImGui::GetContentRegionAvail().x, 384.0f);
 	float scale = min(maxWidth / width, 256.0f / height);
 	ImVec2 size(width * scale, height * scale);
-	// Checkerboard behind the texture so transparent backgrounds read clearly.
 	ImVec2 origin = ImGui::GetCursorScreenPos();
 	ImDrawList *draw = ImGui::GetWindowDrawList();
 	const float cell = 8.0f;
@@ -9310,8 +9080,7 @@ uiMaterialTextPreview(const ObjectMaterialOverride &material)
 	ImGui::TextDisabled(_("%d x %d texture, as SA-MP renders it"), width, height);
 }
 
-// Copy materials / Paste materials (uiMaterialClipboardItems): every slot of
-// one object, waiting to go onto others.
+// Copy/Paste materials: every slot of one object.
 static ObjectMaterialOverride gMaterialClipboard[MAX_PAWN_MATERIALS];
 static bool gMaterialClipboardFull;
 static char gMaterialClipboardFrom[MODELNAMELEN];
@@ -9331,7 +9100,6 @@ uiMaterialInfo(ObjectInst *inst)
 	if(obj == nil)
 		return;
 	bool canEdit = IsPawnObjectEditable(inst);
-	// A GTA world object says so in the header; its tooltip tells the rest.
 	if(!canEdit)
 		ImGui::TextDisabled(_("Material controls are locked for this object."));
 	if(UiCheckbox(L("Show material indexes"), &gShowMaterialIndexes))
@@ -9345,7 +9113,6 @@ uiMaterialInfo(ObjectInst *inst)
 			ImGui::TextDisabled(_("Applies to %d selected (each slot to those that have it)."), (int)targets.size());
 	}
 	if(canEdit){
-		// The whole look of one object onto others.
 		float half = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
 		ImGui::BeginDisabled(!HasObjectMaterialOverrides(inst));
 		if(ImGui::Button(TI(ICON_FA_COPY, "Copy materials"), ImVec2(half, 0)))
@@ -9376,11 +9143,10 @@ uiMaterialInfo(ObjectInst *inst)
 		materialCount = MAX_PAWN_MATERIALS;
 	}
 
-	bool anyText = false;	// the font buttons are for text slots only
+	bool anyText = false;	// font buttons are for text slots only
 	for(int slot = 0; slot < materialCount; slot++){
-		// A color edit can replace the instance's private geometry immediately.
-		// Fetch it again after each slot instead of reading a freed geometry on
-		// the next iteration of this same ImGui frame.
+		// A colour edit can replace the instance's private geometry: refetch per slot
+		// to avoid reading freed geometry.
 		geometry = uiGetMaterialGeometry(inst);
 		if(geometry == nil || slot >= geometry->matList.numMaterials)
 			break;
@@ -9401,8 +9167,6 @@ uiMaterialInfo(ObjectInst *inst)
 		ObjectMaterialOverride edited = *material;
 		bool changed = false;
 		int mode = uiMaterialMode(edited);
-		// The slot: its number on the left, what it shows on the right; the
-		// model's own texture in the tooltip.
 		ImGui::Spacing();
 		ImGui::BeginDisabled(!canEdit);
 		const char *modes[] = { _("Original"), _("Texture / color"), _("Text") };
@@ -9420,7 +9184,7 @@ uiMaterialInfo(ObjectInst *inst)
 				if(!edited.active){
 					ObjectMaterialOverride fresh;
 					uiInitMaterialOverrideFromBase(inst, slot, geometry, &fresh);
-					// Keep any text settings so switching back restores them.
+					// Keep text settings so switching back restores them.
 					memcpy(fresh.text, edited.text, sizeof(fresh.text));
 					memcpy(fresh.font, edited.font, sizeof(fresh.font));
 					fresh.fontSize = edited.fontSize;
@@ -9441,8 +9205,6 @@ uiMaterialInfo(ObjectInst *inst)
 			changed = true;
 		}
 
-		// What the slot looks like now: the model's own texture and, when it is
-		// replaced, the chosen one.
 		{
 			float side = ImGui::GetFontSize()*3.6f;
 			uiTexturePreviewBox("##orig_tex", base ? base->texture : nil, baseName, side);
@@ -9472,8 +9234,7 @@ uiMaterialInfo(ObjectInst *inst)
 			}
 			ImGui::SetItemTooltip(_("-1 keeps the original texture, 0 is SA-MP's blank white texture.\n"
 				"Otherwise SA-MP loads this model so its TXD is available."));
-			// Whether it resolves in game: said only when it doesn't; when it
-			// does, the Texture field's tooltip says what loads it.
+			// Only said when it fails; otherwise the Texture tooltip says what loads it.
 			char status[512];
 			bool ok = uiMaterialTextureStatus(edited, status, sizeof(status));
 			if(edited.hasTexture && edited.sourceModel > 0){
@@ -9492,21 +9253,19 @@ uiMaterialInfo(ObjectInst *inst)
 				changed = true;
 			}
 			if(recolor){
-				// Its own row under the switch: the switch fills its row, so
-				// anything on the same line would sit past the panel's edge.
+				// Own row: the switch fills its row, so anything beside it overflows.
 				rw::RGBAf tint;
 				convColor(&tint, &edited.color);
 				if(UiColorEdit4(_("Colour"), &tint.red, ImGuiColorEditFlags_AlphaBar)){
 					convColor(&edited.color, &tint);
 					if(!(edited.color.red || edited.color.green || edited.color.blue || edited.color.alpha))
-						edited.color.alpha = 1;	// 0x00000000 would mean "no change"
+						edited.color.alpha = 1;	// 0x00000000 means "no change"
 					changed = true;
 				}
 				ImGui::SetItemTooltip("%s", _("As in game, a color removes the object's vertex lighting and reflections."));
 			}
 		}else if(mode == UI_MATERIAL_TEXT){
 			anyText = true;
-			// A box of several lines: its name above it.
 			ImGui::TextDisabled("%s", _("Text"));
 			if(ImGui::InputTextMultiline("##material_text", edited.text, sizeof(edited.text), ImVec2(-FLT_MIN, 70.0f)))
 				changed = true;
@@ -9539,7 +9298,7 @@ uiMaterialInfo(ObjectInst *inst)
 			uiMaterialTextPreview(edited);
 		}
 		if(changed){
-			// The same slot of every selected object that has it, one undo step.
+			// One undo step for every selected object with this slot.
 			std::vector<ObjectInst*> targets;
 			uiMaterialTargets(inst, slot, targets);
 			UndoBeginGroup();
@@ -9576,14 +9335,14 @@ vehicleColourVec(int index)
 	return ImVec4((c >> 24 & 0xFF)/255.0f, (c >> 16 & 0xFF)/255.0f, (c >> 8 & 0xFF)/255.0f, 1.0f);
 }
 
-// SA-MP's 256 vehicle colours as swatches; -1 is random.
+// SA-MP's 256 vehicle colours; -1 is random.
 static bool
 uiVehicleColourPicker(const char *label, int *colour)
 {
 	bool changed = false;
 	ImGui::PushID(label);
 	char unusedId[128];
-	UiFieldLabel(label, unusedId, sizeof(unusedId));	// its name in the left column
+	UiFieldLabel(label, unusedId, sizeof(unusedId));
 	ImVec2 swatch(ImGui::GetFrameHeight(), ImGui::GetFrameHeight());
 	if(*colour < 0){
 		if(ImGui::Button("?", swatch))
@@ -9643,7 +9402,6 @@ uiVehicleSettings(ObjectInst *inst, std::vector<ObjectInst*> &selected, bool bat
 	bool staticChanged = UiCheckbox(_("Static vehicle (AddStaticVehicleEx)"), &isStatic);
 	if(IsTrainEngineModel(inst->m_objectId)){
 		int ids = GetTrainVehicleIds(inst->m_objectId);
-		// What it is in one quiet line; how it runs in the tooltip.
 		char train[256];
 		if(ids > 1)
 			snprintf(train, sizeof(train), _("A train: the engine and 3 carriages behind it, %d vehicle ids. Only the engine is "
@@ -9665,7 +9423,7 @@ uiVehicleSettings(ObjectInst *inst, std::vector<ObjectInst*> &selected, bool bat
 	bool respawnChanged = UiInputInt(_("Respawn delay"), &respawn);
 	ImGui::SetItemTooltip(_("Seconds. -1 with a static vehicle writes AddStaticVehicle."));
 
-	// Paintjob: only models with <model>1.txd have one.
+	// Only models with <model>1.txd have paintjobs.
 	int numPaintjobs = GetVehiclePaintjobCount(inst->m_objectId);
 	int paintjob = inst->m_vehiclePaintjob;
 	bool paintjobChanged = false;
@@ -9687,7 +9445,7 @@ uiVehicleSettings(ObjectInst *inst, std::vector<ObjectInst*> &selected, bool bat
 	bool plateChanged = UiInputTextWithHint(_("Number plate"), _("default"), plate, sizeof(plate));
 	ImGui::SetItemTooltip(_("SetVehicleNumberPlate, up to 32 characters. Empty keeps the game's plate. GTA's preview displays the first 8 characters."));
 
-	// Parts: one per slot, only those that fit this model.
+	// One per slot, only parts that fit this model.
 	int changedSlot = -1, changedComponent = 0;
 	if(UiSection(L("Tuning parts"))){
 		bool any = false;
@@ -9734,7 +9492,7 @@ uiVehicleSettings(ObjectInst *inst, std::vector<ObjectInst*> &selected, bool bat
 
 	if(staticChanged || color1Changed || color2Changed || respawnChanged ||
 	   paintjobChanged || plateChanged || changedSlot >= 0){
-		// Changed fields go to every selected vehicle when batch editing.
+		// Batch editing: changed fields go to every selected vehicle.
 		UndoBeginGroup();
 		for(size_t i = 0; i < selected.size(); i++){
 			ObjectInst *target = selected[i];
@@ -9797,7 +9555,7 @@ uiInstInfo(ObjectInst *inst)
 	if(batch)
 		ImGui::SetItemTooltip(_("Sets the interior of all %d selected."), (int)selected.size());
 	ImGui::SetItemTooltip(_("Streamer objects and vehicles use it; native CreateObject objects\nshow in every interior."));
-	// The streamer tells interior 0 (only there) from -1 (every interior).
+	// The streamer distinguishes interior 0 (only there) from -1 (every interior).
 	if(interior == 0 && !inst->m_isVehicle && gPawnSaveFormat == PAWN_CODE_STREAMER){
 		bool zeroOnly = GetObjectPawnProperties(inst)->interiorZeroOnly;
 		if(UiCheckbox(_("Only interior 0"), &zeroOnly)){
@@ -9817,8 +9575,7 @@ uiInstInfo(ObjectInst *inst)
 	ImGui::EndDisabled();
 }
 
-// The model's files and its game settings, as detail rows. The ID is in the
-// header's Model ID; only what is set is listed.
+// Only what is set is listed; the ID is in the header.
 static void
 uiObjInfo(ObjectDef *obj)
 {
@@ -10018,8 +9775,8 @@ loadSaveSettings(void)
 				gGettingStartedRead = true;
 			}else if(strcmp(key, "camera_hint_done") == 0){
 				if(parseBoolSetting(value, &boolValue)) gCameraHintDone = boolValue;
-				// Settings from before the checklist: whoever moved the camera
-				// already knows their way. getting_started, written after, wins.
+				// Pre-checklist settings: whoever moved the camera knows their way.
+				// getting_started, written later, wins.
 				if(gCameraHintDone && !gGettingStartedRead)
 					gGettingStarted = GS_CLOSED;
 			}else if(strcmp(key, "show_shortcuts_window") == 0){
@@ -10080,8 +9837,7 @@ loadSaveSettings(void)
 			parseIntSetting(value, &gSelectionHighlightOpacity);
 		}
 
-		// Keep the settings dispatch in separate chains. A single very long
-		// else-if chain exceeds MSVC's nested-block limit as settings are added.
+		// Separate chains: one long else-if chain exceeds MSVC's nested-block limit.
 		if(strcmp(key, "render_collision") == 0){
 			if(parseBoolSetting(value, &boolValue)) gRenderCollision = boolValue;
 		}else if(strcmp(key, "render_bounds") == 0){
@@ -10231,7 +9987,7 @@ loadSaveSettings(void)
 		}else if(strcmp(key, "brush_align_to_surface") == 0){
 			if(parseBoolSetting(value, &boolValue)) gBrushAlignToSurface = boolValue;
 		}else if(strcmp(key, "brush_random_yaw") == 0){
-			// Legacy setting (pre-range): map to 0/360 range when enabled.
+			// Pre-range setting: on maps to 0..360.
 			if(parseBoolSetting(value, &boolValue) && boolValue){
 				gBrushYawMin = 0.0f;
 				gBrushYawMax = 360.0f;
@@ -10309,24 +10065,21 @@ loadSaveSettings(void)
 			parseIntSetting(value, &gDiffFilter);
 		}
 	}
-	// Saved newest first; each one added goes on top.
+	// Saved newest first; each add goes on top.
 	for(size_t i = recentTextDraws.size(); i-- > 0;)
 		AddRecentTextDrawFile(recentTextDraws[i].c_str());
 
-	// Version 1 changed the camera target marker to opt-in. Existing settings
-	// files stored the old enabled default, so migrate every user once.
+	// v1: camera target marker became opt-in; old files stored it on.
 	if(loadedSettingsVersion < 1)
 		gDrawTarget = false;
-	// Version 2 gives every existing user the softer selection highlight once.
-	// Later saves retain whatever opacity the user chooses.
+	// v2: softer selection highlight, once.
 	if(loadedSettingsVersion < 2)
 		gSelectionHighlightOpacity = 25;
-	// Version 3 opens the Asset Browser on recently placed objects instead
-	// of the whole catalogue, which starts with vehicles.
+	// v3: Asset Browser opens on recent objects, not the catalogue (vehicles first).
 	if(loadedSettingsVersion < 3 && gBrowserSelectedCategory == BROWSER_CATEGORY_ALL)
 		gBrowserSelectedCategory = BROWSER_CATEGORY_RECENT;
 
-	// Adopt the redesigned workspace once, then retain user docking changes.
+	// v5: adopt the redesigned workspace once.
 	if(loadedSettingsVersion < 5){
 		gResetPanelLayout = true;
 		showBrowserWindow = showInstanceWindow = true;
@@ -10338,10 +10091,8 @@ loadSaveSettings(void)
 		gBrowserTileSize = 7.0f;
 	}
 	if(loadedSettingsVersion < 8) gFogMode = FOG_LIGHT;
-	// The main toolbar, details left, map objects right and the browsers
-	// below: adopt the arrangement once.
-	// v12: the TextDraw editor's properties in a window of their own.
-	// v13: the side panels full height, the browsers under the 3D view.
+	// v12: TextDraw properties in their own window. v13: full-height side panels,
+	// browsers under the 3D view.
 	if(loadedSettingsVersion < 13)
 		gResetPanelLayout = true;
 	if(loadedSettingsVersion < 11){
@@ -10354,8 +10105,7 @@ loadSaveSettings(void)
 	}
 
 
-	// Haumea writes maps as Pawn source. Mod Loader is no longer used; the
-	// setting only keeps old code paths away from the game's own files.
+	// Maps are written as Pawn; this only keeps old code paths off the game's files.
 	gSaveDestination = SAVE_DESTINATION_MODLOADER;
 	sanitizeAutosaveSettings();
 	sanitizeCustomImportSettings();
@@ -10367,7 +10117,7 @@ loadSaveSettings(void)
 	if(savedSpawnObjectId >= 0 && savedSpawnObjectId < NUMOBJECTDEFS && GetObjectDef(savedSpawnObjectId))
 		SetSpawnObjectId(savedSpawnObjectId);
 	fclose(f);
-	// Older versions kept a single save path and no recent list.
+	// Older versions kept one save path and no recent list.
 	if(gNumRecentMaps == 0 && gPawnSavePath[0] != '\0'){
 		FILE *existing = fopen(gPawnSavePath, "rb");
 		if(existing){
@@ -10630,8 +10380,6 @@ uiEditorWindow(void)
 	ImGuiWindowFlags flags = UiPlaceToolWindow(TI(ICON_FA_VIDEO, "Camera###Camera & Debug"), 26.0f, true);
 	ImGui::Begin(TI(ICON_FA_VIDEO, "Camera###Camera & Debug"), &showEditorWindow, flags);
 	uiFitItemsToPanel();
-	// Where the camera is, the views kept to come back to, and finding
-	// objects by their model or TXD: a tab each.
 	static int tab = 0;
 	const char *tabs[] = { L("Camera###camera_now"), L("Saved views###camera_views"), L("Find objects###camera_find") };
 	UiSegmented("##camera_tabs", tabs, 3, &tab);
@@ -10639,7 +10387,6 @@ uiEditorWindow(void)
 	if(tab == 0){
 		UiInputFloat3(_("Position"), (float*)&TheCamera.m_position);
 		UiInputFloat3(_("Target"), (float*)&TheCamera.m_target);
-		// The FOV slider with its reset at the end of the row.
 		float resetWidth = ImGui::CalcTextSize(_("Reset")).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - std::min(ImGui::GetFontSize() * 9.4f,
 			ImGui::GetContentRegionAvail().x * 0.42f) - resetWidth - ImGui::GetStyle().ItemSpacing.x);
@@ -10660,8 +10407,6 @@ uiEditorWindow(void)
 			SetEditorClipboardText(setCam);
 		ImGui::SetItemTooltip("%s", setCam);
 	}else if(tab == 1){
-		// A name and Save on one row, then the views: click one to go there;
-		// Replace and Delete at its end while the pointer is on it.
 		float saveWidth = ImGui::CalcTextSize(_("Save")).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - saveWidth - ImGui::GetStyle().ItemSpacing.x);
 		ImGui::InputTextWithHint("##view_name", _("name"), gEditorCameraName, sizeof(gEditorCameraName));
@@ -10751,7 +10496,6 @@ uiEditorWindow(void)
 	}
 
 	if(tab == 2){
-		// Each filter: its name on the left, the field, Clear at the end.
 		auto filterRow = [](ImGuiTextFilter &filter, const char *label, const char *fieldId, const char *clearId){
 			char unusedId[96];
 			UiFieldLabel(label, unusedId, sizeof(unusedId));
@@ -10843,11 +10587,9 @@ uiEditorWindow(void)
 	ImGui::End();
 }
 
-// First-run placement for the main panels, so they open side by side instead
-// of stacked in a corner. Panels the user has moved keep their own layout.
+// First-run placement so panels open side by side; moved panels keep their layout.
 enum PanelSlot { PANEL_LEFT_TOP, PANEL_LEFT_BOTTOM, PANEL_RIGHT_TOP, PANEL_RIGHT_BOTTOM };
 
-// Space between panels, and between panels and the screen edges.
 static float
 uiPanelGap(void)
 {
@@ -10860,8 +10602,7 @@ uiStatusBarHeight(void)
 	return floorf(ImGui::GetFontSize() + 11.0f);
 }
 
-// The part of the main window between the menu bar and the status bar;
-// both are viewport side bars, so the work area already leaves them out.
+// Menu and status bars are viewport side bars, so the work area excludes them.
 static ImRect
 uiPanelWorkArea(void)
 {
@@ -10885,8 +10626,7 @@ uiDefaultPanelLayout(PanelSlot slot)
 	float y = upper ? top : split + gap;
 	float height = upper ? split - top : bottom - split - gap;
 #ifdef IMGUI_HAS_DOCK
-	// Reset docks the panels instead (uiDockSpace); this is only where a
-	// panel floats the first time.
+	// Only the first floating placement; Reset docks instead (uiDockSpace).
 	ImGuiCond cond = ImGuiCond_FirstUseEver;
 #else
 	ImGuiCond cond = gResetPanelLayout ? ImGuiCond_Always : ImGuiCond_FirstUseEver;
@@ -10897,11 +10637,9 @@ uiDefaultPanelLayout(PanelSlot slot)
 		ImGui::SetNextWindowCollapsed(false, ImGuiCond_Always);
 }
 
-// A small window (Time & Weather, View, Camera, Map Check...): each time
-// it opens, at the 3D view's top left beside the left panel, under the
-// view's pills, never over another panel; fit: as tall as what it holds (the
-// caller adds ImGuiWindowFlags_AlwaysAutoResize), else a list's size. Left
-// where it is while docked.
+// Small windows open at the 3D view's top left, under its pills, never over a
+// panel; fit: caller adds ImGuiWindowFlags_AlwaysAutoResize, else list size.
+// Left alone while docked.
 ImGuiWindowFlags
 UiPlaceToolWindow(const char *name, float widthEm, bool fit)
 {
@@ -10938,9 +10676,8 @@ uiResetPanelLayout(void)
 }
 
 #ifdef IMGUI_HAS_DOCK
-// Default arrangement: the selection's details on the left and the map's
-// objects on the right, both the full height; the browsers in a strip under
-// the 3D view, between them. The 3D view keeps the middle.
+// Details left, map objects right, both full height; browsers in a strip under
+// the 3D view, between them.
 static void
 uiBuildDefaultDockLayout(ImGuiID dockspace)
 {
@@ -10949,11 +10686,9 @@ uiBuildDefaultDockLayout(ImGuiID dockspace)
 	ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
 	ImGui::DockBuilderSetNodeSize(dockspace, viewport->WorkSize);
 	float w = viewport->WorkSize.x, h = viewport->WorkSize.y;
-	// Room for Object Info's fields; a wide screen gets a little more.
+	// Room for Object Info's fields.
 	float side = clamp(std::max(380.0f * GetUiScale(), w * 0.19f) / w, 0.16f, 0.32f);
 	float strip = clamp(std::max(240.0f * GetUiScale(), h * 0.28f) / h, 0.20f, 0.40f);
-	// The side columns run the full height; the browsers' strip sits only
-	// under the 3D view, between them, so it never cuts a panel short.
 	ImGuiID center = dockspace;
 	ImGuiID left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, side, nil, &center);
 	ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, side / (1.0f - side), nil, &center);
@@ -10968,17 +10703,15 @@ uiBuildDefaultDockLayout(ImGuiID dockspace)
 	ImGui::DockBuilderFinish(dockspace);
 }
 
-// Panels dock around the edges; the middle stays empty and lets the mouse
-// through to the 3D view. The layout is kept in imgui.ini.
+// The empty middle passes the mouse through to the 3D view. Layout kept in imgui.ini.
 static void
 uiDockSpace(void)
 {
 	ImGuiID map = ImHashStr("HaumeaDockSpace");
 	ImGuiID textdraws = ImHashStr("HaumeaTextDrawDockSpace");
 	bool editingTextDraws = InTextDrawMode();
-	// A panel that is closed never asks for its label, which is what moves an
-	// old layout's settings to its ### ID: ask for every docked panel's here,
-	// so one closed at the upgrade keeps its place and dock too.
+	// A closed panel never asks for its label, which is what migrates old layouts
+	// to its ### ID: ask for every docked one here.
 	LI(ICON_FA_CIRCLE_INFO, "Object Info");
 	LI(ICON_FA_WRENCH, "Tools");
 	LI(ICON_FA_LAYER_GROUP, "Map Objects");
@@ -10988,8 +10721,7 @@ uiDockSpace(void)
 	LI(ICON_FA_PAINTBRUSH, "Texture Browser");
 	if(!editingTextDraws && (gResetPanelLayout || ImGui::DockBuilderGetNode(map) == nil))
 		uiBuildDefaultDockLayout(map);
-	// Also when the TextDraws Properties window is new to this layout: it
-	// docks under the layers, not floating over them.
+	// Also when TextDraws Properties is new to this layout, so it docks under the layers.
 	if(editingTextDraws && (gResetPanelLayout || ImGui::DockBuilderGetNode(textdraws) == nil ||
 	   ImGui::FindWindowSettingsByID(ImHashStr("###td_properties")) == nil)){
 		ImGuiViewportP *viewport = (ImGuiViewportP*)ImGui::GetMainViewport();
@@ -11001,15 +10733,13 @@ uiDockSpace(void)
 		ImGuiID center = textdraws;
 		float side = clamp(350.0f * GetUiScale() / work.GetWidth(), 0.22f, 0.42f);
 		ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, side, nil, &center);
-		// The layers on top, the selection's properties under them.
 		ImGuiID properties;
 		ImGuiID layersNode = ImGui::DockBuilderSplitNode(right, ImGuiDir_Up, 0.42f, nil, &properties);
 		ImGui::DockBuilderDockWindow("###textdraws", layersNode);
 		ImGui::DockBuilderDockWindow("###td_properties", properties);
 		ImGui::DockBuilderFinish(textdraws);
 	}
-	// The Terminal's first time open: a strip along the bottom of the 3D view,
-	// split off only then, so the layout has no empty area without it.
+	// Split the Terminal strip off only on its first open, so there's no empty area without it.
 	if(!editingTextDraws && showTerminalWindow && ImGui::FindWindowSettingsByID(ImHashStr("###terminal")) == nil &&
 	   ImGui::FindWindowByName(">_ Terminal###terminal") == nil){
 		if(ImGuiDockNode *central = ImGui::DockBuilderGetCentralNode(map)){
@@ -11019,7 +10749,7 @@ uiDockSpace(void)
 			ImGui::DockBuilderFinish(map);
 		}
 	}
-	// Each tab has its own close button: no second one at the end of the strip.
+	// Each tab has its own close button.
 	ImGuiDockNodeFlags flags = ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode |
 		(ImGuiDockNodeFlags)ImGuiDockNodeFlags_NoCloseButton;
 	ImGuiID active = editingTextDraws ? textdraws : map;
@@ -11045,7 +10775,6 @@ uiDrawDockTabUnderlines(void)
 			continue;
 		ImDrawList *draw = node->HostWindow->DrawList;
 		draw->PushClipRect(tab.Min, tab.Max, false);
-		// The open tab of the focused group gets an accent line along its top.
 		bool focused = context.NavWindow && context.NavWindow->RootWindowDockTree == window->RootWindowDockTree;
 		if(focused)
 			draw->AddRectFilled(tab.Min, ImVec2(tab.Max.x, tab.Min.y + thickness), ImGui::GetColorU32(ImGuiCol_CheckMark));
@@ -11055,8 +10784,7 @@ uiDrawDockTabUnderlines(void)
 
 #endif
 
-// Panels that can be snapped to: regular editor windows, not popups,
-// tooltips, toasts or the fixed status bar.
+// Editor windows only: not popups, tooltips, toasts or the status bar.
 static bool
 uiIsSnappablePanel(ImGuiWindow *window)
 {
@@ -11072,7 +10800,6 @@ uiIsSnappablePanel(ImGuiWindow *window)
 	return true;
 }
 
-// Closest snap target found so far on one axis.
 struct PanelSnapAxis
 {
 	float best;
@@ -11099,8 +10826,7 @@ uiPanelSnapThreshold(void)
 
 enum { PANEL_EDGE_LEFT = 1, PANEL_EDGE_RIGHT = 2, PANEL_EDGE_TOP = 4, PANEL_EDGE_BOTTOM = 8 };
 
-// Snap targets for one edge of panel rect r: the work area, and the edges of
-// the other open panels beside it (just past them, or in line with them).
+// Snap targets for one edge: the work area, and nearby panels' edges (abutting or aligned).
 static void
 uiSnapPanelEdge(PanelSnapAxis *axis, ImGuiWindow *window, const ImRect &r, int edge)
 {
@@ -11134,7 +10860,6 @@ static float gPanelSnapLineX = -1.0f, gPanelSnapLineY = -1.0f;
 static ImGuiWindow *gResizeSnapWindow;
 static int gResizeSnapEdges;
 
-// Which edges of which panel the user is dragging to resize, if any.
 static void
 uiFindResizingPanel(void)
 {
@@ -11170,9 +10895,8 @@ uiFindResizingPanel(void)
 	}
 }
 
-// ImGui sizes a panel being resized from the mouse inside Begin, and runs
-// this constraint callback on the result: move the dragged edges onto a
-// snap target there, keeping the opposite edges where they are.
+// ImGui resizes inside Begin and then calls this: move dragged edges onto a
+// target, keeping the opposite edges.
 static void
 uiPanelResizeSnapCallback(ImGuiSizeCallbackData *data)
 {
@@ -11209,17 +10933,16 @@ uiPanelResizeSnapCallback(ImGuiSizeCallbackData *data)
 	data->DesiredSize = size;
 }
 
-// Before a panel's Begin, so resizing it snaps too.
+// Before a panel's Begin, so resizing snaps too.
 static void
 uiNextPanelSizeConstraints(ImVec2 minSize)
 {
 	ImGui::SetNextWindowSizeConstraints(minSize, ImVec2(FLT_MAX, FLT_MAX), uiPanelResizeSnapCallback);
 }
 
-// Magnetic panels: while a panel is dragged by its title bar, its edges stick
-// to the work area and to the edges of the other open panels; resizing snaps
-// the same way. Hold Alt to move freely. Runs before any window is
-// submitted, so the snapped position is the one drawn this frame.
+// Magnetic panels: dragged/resized edges stick to the work area and other
+// panels; Alt moves freely. Runs before any window is submitted, so the snap
+// shows this frame.
 static void
 uiSnapPanels(void)
 {
@@ -11251,7 +10974,6 @@ uiSnapPanels(void)
 	gPanelSnapLineY = y.line;
 }
 
-// A thin accent line where the dragged panel snapped.
 static void
 uiDrawPanelSnapGuides(void)
 {
@@ -11277,9 +10999,6 @@ uiToolsWindow(void)
 	}
 	uiFitItemsToPanel();
 
-	// What the tools are for, a tab each: placing (where new objects land,
-	// how dragging and snapping go, the brush, the pin and pivot), arranging
-	// what is selected, and making more of it.
 	static int tab = 0;
 	int asked = MapToolsRequestedTab();
 	if(asked >= 0) tab = asked;
@@ -11325,7 +11044,6 @@ uiToolsWindow(void)
 		int brushObjId = GetSpawnObjectId();
 		ObjectDef *brushObj = brushObjId >= 0 ? GetObjectDef(brushObjId) : nil;
 
-		// What it paints, then one button to start or stop; the keys in its tooltip.
 		UiInfoRow(_("Object"), brushObj ? brushObj->m_name : _("Select an object in the Browser first"));
 		char keys[160];
 		if(gCameraLookButton == 2)
@@ -11361,7 +11079,6 @@ uiToolsWindow(void)
 			"Negative sinks the object into the ground (useful for trees on slopes).\n"
 			"Positive lifts it off the surface."));
 
-		// Brush size + scatter
 		UiInputFloat(_("Radius (m)"), &gBrushRadius, 0.5f, 5.0f, "%.2f");
 		if(gBrushRadius < 0.0f) gBrushRadius = 0.0f;
 		if(gBrushRadius > 500.0f) gBrushRadius = 500.0f;
@@ -11376,7 +11093,6 @@ uiToolsWindow(void)
 			"Capped at 128 to keep a single click undoable as one step."));
 		ImGui::EndDisabled();
 
-		// Yaw range
 		float yaw[2] = { gBrushYawMin, gBrushYawMax };
 		if(UiInputFloat2(_("Yaw min/max (\xC2\xB0)"), yaw, "%.0f")){
 			gBrushYawMin = yaw[0];
@@ -11389,7 +11105,6 @@ uiToolsWindow(void)
 			"Both equal = fixed angle (0/0 = no rotation).\n"
 			"Different = uniform random between them (e.g. 0/360 for full random)."));
 
-		// Drag pacing
 		UiInputFloat(_("Spacing (m)"), &gBrushSpacing, 0.25f, 1.0f, "%.2f");
 		if(gBrushSpacing < 0.0f) gBrushSpacing = 0.0f;
 		ImGui::SetItemTooltip(_("Minimum world distance between drag-paint bursts.\n"
@@ -11409,12 +11124,11 @@ uiToolsWindow(void)
 	ImGui::End();
 }
 
-// Settings that are set once and rarely touched again.
 static MapCheckResult gMapCheck;
 static bool gMapCheckDone;
 static bool gMapCheckShowNotes = true;
 
-// Run before saving and testing; it never stops either, only reports.
+// Run before save and test; it only reports, never blocks.
 static void
 uiMapCheckBefore(const char *action)
 {
@@ -11437,8 +11151,6 @@ uiMapCheckWindow(void)
 		return;
 	}
 	uiFitItemsToPanel();
-	// What will break in game: the verdict, then the issues to click
-	// through, then Check again at the foot.
 	if(!gMapCheckDone){
 		RunMapCheck(gPawnSaveFormat, &gMapCheck, true);
 		gMapCheckDone = true;
@@ -11450,7 +11162,6 @@ uiMapCheckWindow(void)
 	else
 		ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), "%s %s", ICON_FA_TRIANGLE_EXCLAMATION, summary.c_str());
 	ImGui::SetItemTooltip("%s", gMapCheck.pawnFormat == PAWN_CODE_STREAMER ? _("for Streamer code") : _("for native code"));
-	// Notes (what is fine but worth knowing) at the row's end.
 	{
 		const char *notes = _("Notes");
 		float w = ImGui::CalcTextSize(notes).x + ImGui::GetFontSize() * 2.0f + ImGui::GetStyle().ItemInnerSpacing.x;
@@ -11529,12 +11240,12 @@ SetUiScale(float scale)
 void
 StepUiScale(float steps)
 {
-	// Tenths, so a few steps land back on 1.0.
+	// Tenths, so steps land back on 1.0.
 	SetUiScale(floorf(gUiScale * 10.0f + 0.5f) / 10.0f + steps * 0.1f);
 	Toast(TOAST_SELECTION, _("Interface size %.0f%%"), gUiScale * 100.0f);
 }
 
-// The chord being rebound in Preferences > Shortcuts, or -1.
+// Chord being rebound in Preferences > Shortcuts, or -1.
 static int gShortcutCaptureAction = -1;
 static int gShortcutCaptureSlot;
 
@@ -11543,7 +11254,6 @@ uiShortcutPreferences(void)
 {
 	bool changed = false;
 	if(gShortcutCaptureAction >= 0){
-		// Keys go to the rebind, not to the camera or other shortcuts.
 		ImGui::SetNextFrameWantCaptureKeyboard(true);
 		ShortcutChord chord;
 		if(ShortcutReadPressedChord(&chord)){
@@ -11760,8 +11470,7 @@ uiPerformancePreferences(void)
 	changed |= UiSliderFloat(_("Stream distance"), &gStreamDistance, 50.0f, 5000.0f, "%.0f m", ImGuiSliderFlags_AlwaysClamp);
 	ImGui::SetItemTooltip("%s\n%s", _("One distance for all objects, independent of model, weather and time of day."),
 		_("Higher distances show more objects and use more GPU and memory."));
-	// The SA-MP client's own far clip (CGame::UpdateFarClippingPlane):
-	// players never see further than this, so past it is editor-only.
+	// SA-MP client's far clip (CGame::UpdateFarClippingPlane): beyond is editor-only.
 	if(gStreamDistance > 1250.0f)
 		ImGui::TextColored(UiSemanticColor(UI_COLOR_INFO), "%s",
 			_("Players see at most 1250 m (400 m inside interiors): objects further away only show in the editor."));
@@ -11785,13 +11494,11 @@ uiPerformancePreferences(void)
 		changed = true;
 	}
 	if(limited){
-		// Under its switch: the switch row fills the width.
 		ImGui::Indent();
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		changed |= ImGui::SliderInt("##frame_limit", &gFrameLimit, 30, 360, "%d FPS", ImGuiSliderFlags_AlwaysClamp);
 		ImGui::Unindent();
 	}
-	// Renderer details most people never change: folded.
 	if(!UiSection(L("Graphics"))){
 		if(changed) saveSaveSettings();
 		return;
@@ -11824,7 +11531,7 @@ uiPerformancePreferences(void)
 	else if(activeAASamples != gRequestedAASamples)
 		ImGui::TextDisabled(_("Restart Haumea to apply the new anti-aliasing level."));
 	if(RendererChoiceAvailable()){
-		// The renderers' own names aren't translated.
+		// Renderer names aren't translated.
 		auto label = [](int i){ return i == RENDERER_AUTO ? _("Automatic") : i == RENDERER_OPENGL ? "OpenGL 3.3" : "Direct3D 9"; };
 #ifdef RW_D3D9
 		const int running = RENDERER_D3D9;
@@ -11836,7 +11543,7 @@ uiPerformancePreferences(void)
 				bool selected = gRendererChoice == i;
 				if(ImGui::Selectable(label(i), selected) && !selected){
 					gRendererChoice = i;
-					gRendererGlFailed = false;	// a choice tries OpenGL again
+					gRendererGlFailed = false;	// a choice retries OpenGL
 					SaveEditorSettingsNow();
 				}
 				if(selected)
@@ -11872,7 +11579,7 @@ uiPerformancePreferences(void)
 static void
 uiPreferencesWindow(void)
 {
-	// Leave room for translated tab names, including Privacy and Namaka.
+	// Room for translated tab names.
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 62.0f, ImGui::GetFontSize() * 32.0f), ImGuiCond_FirstUseEver);
 	uiNextPanelSizeConstraints();
 	if(!ImGui::Begin(LI(ICON_FA_GEAR, "Preferences"), &showPreferencesWindow)){
@@ -11881,8 +11588,6 @@ uiPreferencesWindow(void)
 		ShortcutsSetCapturing(false);
 		return;
 	}
-	// A list of sections on the left and the chosen one on the right, like
-	// a system settings window: every section's name is always in view.
 	enum { PREF_GENERAL, PREF_PERFORMANCE, PREF_CAMERA, PREF_WORKSPACE, PREF_TESTSERVER,
 		PREF_SHORTCUTS, PREF_UPDATES, PREF_PRIVACY, PREF_NAMAKA, PREF_COUNT };
 	static int section = PREF_GENERAL;
@@ -11917,7 +11622,6 @@ uiPreferencesWindow(void)
 
 	ImGui::BeginChild("##pref_content", ImVec2(0, 0));
 	uiFitItemsToPanel();
-	// One width for every field, with its label beside it: the page reads as a column.
 	ImGui::PushItemWidth(std::min(fs*18.0f, ImGui::GetContentRegionAvail().x*0.6f));
 	if(section != PREF_SHORTCUTS){
 		gShortcutCaptureAction = -1;
@@ -11970,7 +11674,7 @@ uiObjectLabel(const ObjectInst *inst, char *buf, size_t size)
 	int kind = GetSampElementKind(inst);
 	char what[64];
 	if(kind == SAMP_ELEMENT_LABEL){
-		// The label's first line, without colour embeds.
+		// First line, without colour embeds.
 		size_t n = 0;
 		for(const char *p = properties->labelText; *p && *p != '\n' && n + 1 < 28; p++){
 			if(p[0] == '{' && strlen(p) >= 8 && p[7] == '}'){ p += 7; continue; }
@@ -11994,7 +11698,6 @@ uiObjectLabel(const ObjectInst *inst, char *buf, size_t size)
 	return buf;
 }
 
-// Distinct groups used by live objects, sorted.
 static void
 uiCollectObjectGroups(std::vector<std::string> &groups)
 {
@@ -12017,7 +11720,6 @@ uiGroupPicker(const char *label, char *group, size_t size)
 	bool changed = false;
 	float buttonWidth = ImGui::GetFrameHeight();
 	ImGui::PushID(label);
-	// Its name in the left column, then the field and the list of groups.
 	char unusedId[128];
 	UiFieldLabel(label, unusedId, sizeof(unusedId));
 	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - buttonWidth - ImGui::GetStyle().ItemInnerSpacing.x);
@@ -12047,7 +11749,7 @@ uiGroupPicker(const char *label, char *group, size_t size)
 
 struct UiNamedValue { int value; const char *name; };
 
-// The search text of the open ID combo; one popup is open at a time.
+// Search text of the open ID combo; only one is open at a time.
 static char uiIdComboFilter[48];
 
 static const UiNamedValue uiPickupModels[] = {
@@ -12101,11 +11803,8 @@ static const char *uiMapIconStyles[] = {
 	N_("Local checkpoint (MAPICON_LOCAL_CHECKPOINT)"), N_("Global checkpoint (MAPICON_GLOBAL_CHECKPOINT)"),
 };
 
-// Pawn colours are 0xRRGGBBAA.
-// A numbered thing (skin, pickup model, sound) as one combo showing
-// "id  name". Its popup takes any ID typed in and searches the named ones;
-// draw the items with uiIdComboItem between this and ImGui::EndCombo().
-// "id  name", unless the name already starts with its number.
+// "id  name" combo; the popup accepts any typed ID and searches named ones.
+// Draw items with uiIdComboItem before ImGui::EndCombo().
 static void
 uiIdComboText(char *out, size_t size, int id, const char *name)
 {
@@ -12169,7 +11868,7 @@ uiNamedValueCombo(const char *label, int *value, const UiNamedValue *values, int
 	return changed;
 }
 
-// "The Truth (truth)": the wiki's name for a game skin, then its model.
+// "The Truth (truth)": wiki name, then model.
 static void
 uiSkinName(int skin, const char *model, char *out, size_t size)
 {
@@ -12178,7 +11877,7 @@ uiSkinName(int skin, const char *model, char *out, size_t size)
 		if(w.id == skin){
 			wiki = w.name;
 			if(model)
-				model = w.model;	// written the same way for every skin
+				model = w.model;
 			break;
 		}
 	if(wiki && model)
@@ -12192,11 +11891,11 @@ uiSkinPicker(const char *label, int *skin)
 {
 	ObjectDef *obj = GetObjectDef(*skin);
 	bool changed = false;
-	// Skin 0 (CJ) has no model file and is drawn as skin 7.
+	// Skin 0 (CJ) has no model file; drawn as skin 7.
 	char name[128];
 	uiSkinName(*skin, *skin == 0 ? "cj" : obj && obj->m_isPed ? obj->m_name : nil, name, sizeof(name));
 	if(uiIdComboBegin(label, skin, name, &changed)){
-		// Game skins, then the server's AddCharModel skins (20001-30000).
+		// Game skins, then AddCharModel skins (20001-30000).
 		for(int i = 0; i < 30001; i = i == 399 ? 20001 : i + 1){
 			ObjectDef *ped = GetObjectDef(i);
 			if(ped && ped->m_isPed){
@@ -12209,10 +11908,8 @@ uiSkinPicker(const char *label, int *skin)
 	return changed;
 }
 
-// Settings of a pickup, label, actor, class, gang zone or map icon.
 static void uiStartSampPlacement(int kind, int model);
 
-// An NPC path by name: the map's paths, or a new name typed in.
 // Pawn colours are 0xRRGGBBAA.
 static bool
 uiPawnColorEdit(const char *label, uint32 *color)
@@ -12308,7 +12005,6 @@ uiSelectNpcPath(const char *pathName)
 		points[i]->Select();
 }
 
-// CreateDynamicRaceCP / SetPlayerRaceCheckpoint types.
 static bool uiIsDirectory(const std::string &path);
 
 static const char *uiRaceCheckpointTypes[] = {
@@ -12330,8 +12026,7 @@ uiSelectRace(const char *raceName)
 		race[i]->Select();
 }
 
-// Common PlayerPlaySound IDs, from the open.mp wiki's Sound IDs page. Any
-// AudioEvents.txt ID works; these are the ones worth finding by name.
+// Common PlayerPlaySound IDs from the open.mp wiki; any AudioEvents.txt ID works.
 static const UiNamedValue uiSoundIds[] = {
 	{ 1002, N_("Weak hit") }, { 1009, N_("Crash") }, { 1020, N_("Constant machinery noise") },
 	{ 1021, N_("Machinery") }, { 1022, N_("Motor, stopping") }, { 1027, N_("Weaker hit") },
@@ -12396,7 +12091,6 @@ uiSoundIdPicker(const char *label, int *value)
 	if(uiIdComboBegin(label, value, name ? name : _("other sound"), &changed)){
 		for(size_t i = 0; i < IM_ARRAYSIZE(uiSoundIds); i++)
 			uiIdComboItem(uiSoundIds[i].value, _(uiSoundIds[i].name), value, &changed);
-		// The rest of the open.mp wiki's list, in its own words.
 		ImGui::Separator();
 		for(const WikiSound &w : wikiSounds)
 			if(!uiIsCommonSoundId(w.id))
@@ -12406,7 +12100,7 @@ uiSoundIdPicker(const char *label, int *value)
 	return changed;
 }
 
-// The vehicle list for an NPC: "infernus #50774", and who already sits in a seat.
+// "infernus #50774", and who already sits in each seat.
 static void
 uiVehicleLabel(const ObjectInst *vehicle, char *out, size_t size)
 {
@@ -12420,7 +12114,7 @@ uiVehicleLabel(const ObjectInst *vehicle, char *out, size_t size)
 
 static const char *uiNpcSeats[] = { N_("Driver"), N_("Front passenger"), N_("Back left"), N_("Back right") };
 
-// A menu of the map's vehicles; true and *picked when one is chosen.
+// True and *picked when one is chosen.
 static bool
 uiVehicleMenuItems(const ObjectInst *current, ObjectInst **picked)
 {
@@ -12444,8 +12138,7 @@ uiVehicleMenuItems(const ObjectInst *current, ObjectInst **picked)
 	return chosen;
 }
 
-// NPC_PutInVehicle: the vehicle and seat, picked from a list or from the
-// selection (select the NPC and a vehicle).
+// NPC_PutInVehicle: vehicle and seat, from a list or the selection (NPC + vehicle).
 static bool
 uiNpcVehicle(ObjectInst *inst, ObjectPawnProperties &edited)
 {
@@ -12472,7 +12165,6 @@ uiNpcVehicle(ObjectInst *inst, ObjectPawnProperties &edited)
 	}
 	ImGui::SetItemTooltip(_("NPC_PutInVehicle, written once the NPC and the vehicle exist.\n"
 		"Select the NPC and a vehicle together to pick it from the world."));
-	// The other half of a two-instance selection, when it is a vehicle.
 	ObjectInst *other = nil;
 	int numSelected = 0;
 	for(CPtrNode *p = selection.first; p; p = p->next){
@@ -12513,8 +12205,6 @@ uiNpcVehicle(ObjectInst *inst, ObjectPawnProperties &edited)
 
 static const char *uiNpcMoveTypes[] = { N_("None"), N_("Walk"), N_("Jog"), N_("Sprint"), N_("Drive"), N_("Auto") };
 
-// ApplyActorAnimation / NPC_ApplyAnimation: a library, then one of its
-// animations from a searchable list. Picking one plays it in the viewport.
 // What an animation shows, from the open.mp wiki, or nil.
 static const char*
 uiAnimationText(const char *library, const char *name)
@@ -12576,7 +12266,7 @@ uiAnimationPicker(ObjectInst *inst, ObjectPawnProperties &edited)
 				snprintf(item, sizeof(item), "%s  (%.1f s)  %s", name, AnimDuration(shownLib, i), about);
 			else
 				snprintf(item, sizeof(item), "%s  (%.1f s)", name, AnimDuration(shownLib, i));
-			// Shown dim: a skin can't play it, or it twists the skin.
+			// Dim: the skin can't play it, or it twists the skin.
 			int problem = AnimPedProblem(AnimLibraryName(shownLib), name);
 			if(problem != ANIM_PED_OK)
 				ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
@@ -12617,7 +12307,6 @@ uiAnimationPicker(ObjectInst *inst, ObjectPawnProperties &edited)
 				_("Moves only an object's parts: a skin stands still.") : _("Twists the skin out of shape."));
 		if(UiInputFloat(_("Delta"), &edited.animDelta, 0.1f, 1.0f, "%.2f")) changed = true;
 		ImGui::SetItemTooltip(_("Playback speed in game (4.1 is normal). The editor plays at normal speed."));
-		// Switch rows: side by side they ran past a narrow panel's edge.
 		if(UiCheckbox(_("Loop"), &edited.animLoop)) changed = true;
 		if(UiCheckbox(_("Lock X"), &edited.animLockX)) changed = true;
 		if(UiCheckbox(_("Lock Y"), &edited.animLockY)) changed = true;
@@ -12634,8 +12323,7 @@ uiAnimationPicker(ObjectInst *inst, ObjectPawnProperties &edited)
 	return changed;
 }
 
-// An action in a panel: a full-width button on its own line, its own
-// width when it follows something on the same line.
+// Full width on its own line; own width after SameLine.
 static bool
 uiPanelButton(const char *label)
 {
@@ -12684,7 +12372,6 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 			changed = true;
 		}
 		if(hasTeam){
-			// Under its switch (the switch row fills the width), indented to it.
 			ImGui::Indent();
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if(ImGui::InputInt("##team", &edited.classTeam)){
@@ -12698,7 +12385,6 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 			ImGui::PushID(w);
 			char label[32];
 			snprintf(label, sizeof(label), _("Weapon %d"), w + 1);
-			// The name on the left, the weapon and its ammo filling the row.
 			char unusedId[48];
 			UiFieldLabel(label, unusedId, sizeof(unusedId));
 			float rest = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x;
@@ -12719,7 +12405,7 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 		UiBadge(_("open.mp only"));
 		ImGui::SetItemTooltip(_("Saved as NPC_Create and NPC_Spawn. SA-MP 0.3.7 servers have no\n"
 			"NPC natives; there NPCs are separate npcmodes scripts."));
-		// The name buffer is per NPC so an invalid name can be typed out.
+		// Per-NPC buffer, so an invalid name can be typed out.
 		static int npcNameInstance = -1;
 		static bool npcNameEditing;
 		static char npcNameBuffer[PAWN_NPC_NAME_LEN];
@@ -12765,8 +12451,7 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 		   edited.npcVehicle >= 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0))
 			if(uiNpcVehicle(inst, edited)) changed = true;
 
-		// One thing at a time: open.mp stops a path when a node or a
-		// recording starts, so the choice is explicit.
+		// open.mp stops a path when a node or recording starts, so the choice is exclusive.
 		enum { NPC_STANDS, NPC_FOLLOWS_PATH, NPC_PLAYS_NODE, NPC_PLAYS_RECORDING };
 		static const char *npcModes[] = { N_("Stand still"), N_("Follow a path"), N_("Walk the nodes"),
 			N_("Play a recording") };
@@ -12777,7 +12462,7 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 		if(showMovement){
 			static int pendingModeInstance = -1, pendingMode;
 			if(pendingModeInstance == inst->m_id && mode == NPC_STANDS)
-				mode = pendingMode;	// chosen, but nothing picked for it yet
+				mode = pendingMode;	// chosen, nothing picked yet
 			else
 				pendingModeInstance = -1;
 			if(UiCombo(_("Does"), &mode, npcModes, IM_ARRAYSIZE(npcModes))){
@@ -12971,7 +12656,7 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 			char race[PAWN_OBJECT_NAME_LEN];
 			snprintf(race, sizeof(race), "%s", edited.cpRace);
 			if(UiInputText(_("Race"), race, sizeof(race)) && IsValidPawnObjectName(race)){
-				// Joining another race puts it on that race's end.
+				// Joining another race appends to its end.
 				std::vector<ObjectInst*> joined;
 				GetRaceCheckpoints(race, joined);
 				edited.cpOrder = 0;
@@ -12998,7 +12683,7 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 			   edited.cpRaceType < SAMP_RACE_CP_AUTO_GROUND && edited.cpRaceMode != SAMP_RACE_CIRCUIT)
 				ImGui::TextDisabled(_("The last checkpoint: Finish (or Air finish) shows a flag."));
 
-			// The whole race's settings, on every one of its checkpoints.
+			// Race-wide settings, on every checkpoint of it.
 			bool raceChanged = false;
 			static const char *raceModes[] = { N_("Point to point"), N_("Circuit") };
 			if(UiCombo(_("Route"), &edited.cpRaceMode, raceModes, IM_ARRAYSIZE(raceModes))){
@@ -13036,7 +12721,6 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 				ImGui::SetItemTooltip(_("Into the workspace's qawno/include (or pawno/include), where pawncc finds it."));
 			}
 
-			// Driving it in the editor.
 			bool previewing = RacePreviewActive() && strcmp(RacePreviewRace(), edited.cpRace) == 0;
 			auto frameTarget = [&](){
 				std::vector<ObjectInst*> race;
@@ -13093,7 +12777,7 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 		static const char *shapes[] = { N_("Circle"), N_("Cylinder"), N_("Sphere"), N_("Rectangle"), N_("Cuboid"), N_("Cube"), N_("Polygon") };
 		if(UiCombo(_("Shape"), &edited.areaShape, shapes, IM_ARRAYSIZE(shapes))){
 			if(edited.areaShape == SAMP_AREA_POLYGON && edited.areaPointCount == 0){
-				// A square to start from, the size of the box or circle it was.
+				// Square the size of the former box or circle.
 				float h = edited.areaSize.x > 0.0f ? edited.areaSize.x * 0.5f : max(edited.areaRadius, 5.0f);
 				float square[4][2] = { { -h, -h }, { h, -h }, { h, h }, { -h, h } };
 				memcpy(edited.areaPoints, square, sizeof(square));
@@ -13233,8 +12917,8 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 	return changed;
 }
 
-// Batch editing: a field changed on the primary selection is copied to the
-// other selected instances that have it, leaving their other fields alone.
+// Batch editing: fields changed on the primary are copied to other selected
+// instances that have them; their other fields stay.
 
 struct UiBatchField { size_t offset, size; bool elementOnly; };
 #define UI_BATCH_FIELD(field, elementOnly) \
@@ -13276,7 +12960,7 @@ static const UiBatchField uiBatchFields[] = {
 	UI_BATCH_FIELD(cpRace, true),
 	UI_BATCH_FIELD(areaShape, true), UI_BATCH_FIELD(areaRadius, true), UI_BATCH_FIELD(areaSize, true),
 	UI_BATCH_FIELD(areaHeight, true),
-	// Any item kind that takes an area: select the canal's objects, pick the area.
+	// Any kind that takes an area (e.g. a canal's objects).
 	UI_BATCH_FIELD(areaName, false),
 };
 #undef UI_BATCH_FIELD
@@ -13313,7 +12997,7 @@ uiReplayParticlesAction(ObjectInst *inst, bool menu)
 	}
 }
 
-// Explicitly include an original GTA object, or the current selection, in Pawn.
+// Include an original GTA object, or the selection, in Pawn.
 static void
 uiConvertWorldObjectAction(ObjectInst *inst, bool menu)
 {
@@ -13336,15 +13020,15 @@ uiConvertWorldObjectAction(ObjectInst *inst, bool menu)
 	}
 }
 
-// Same kind of thing: objects with objects, labels with labels, and so on.
+// Same kind: objects with objects, labels with labels, etc.
 static bool
 uiSameElementKind(const ObjectInst *a, const ObjectInst *b)
 {
 	return a->m_isVehicle == b->m_isVehicle && GetSampElementKind(a) == GetSampElementKind(b);
 }
 
-// Applies edited (changed from before) to source and, when batch editing,
-// the changed fields to the rest of the selection. One undo step.
+// Applies edited to source and, when batch editing, the changed fields to the
+// rest of the selection. One undo step.
 static void
 uiCommitProperties(ObjectInst *source, const ObjectPawnProperties &before,
 	const ObjectPawnProperties &edited)
@@ -13378,8 +13062,7 @@ uiCommitProperties(ObjectInst *source, const ObjectPawnProperties &before,
 	UndoEndGroup();
 }
 
-// How many selected instances a batch edit reaches, for the panel heading.
-// "Select all" for elements and vehicles, next to Delete.
+// Batch edit reach for the heading; "Select all" beside Delete.
 static void
 uiSelectAllOfKindButton(ObjectInst *inst)
 {
@@ -13422,20 +13105,15 @@ uiBatchEditHeader(ObjectInst *inst)
 		ImGui::TextDisabled(_("only this one"));
 }
 
-// Object Info shows an instance's Pawn settings in parts, in this order:
-// the variable, the element's own settings, world and streaming, the group
-// and note, and (objects only) the attachment.
 enum { UI_PROPS_VARIABLE, UI_PROPS_ELEMENT, UI_PROPS_WORLD, UI_PROPS_NOTES, UI_PROPS_ATTACH, UI_PROPS_MOVE };
 
-// Whether an element kind has anything under World & streaming.
 static bool
 uiHasWorldSettings(int kind)
 {
 	return kind != SAMP_ELEMENT_CLASS && kind != SAMP_ELEMENT_GANGZONE && kind != SAMP_ELEMENT_PATHPOINT;
 }
 
-// "Only inside area": the dynamic area a streamer item is limited to (its
-// areaid), from the map's areas. Streamer only.
+// "Only inside area": the streamer item's areaid. Streamer only.
 static bool
 uiAreaPicker(ObjectPawnProperties &edited)
 {
@@ -13520,7 +13198,7 @@ uiAttachmentFields(ObjectPawnProperties &edited, bool playerTarget, bool showSlo
 static void
 uiObjectProperties(ObjectInst *inst, int part)
 {
-	// Vehicles have their own section; their variable and group are shared.
+	// Vehicles have their own section; variable and group are shared.
 	if(inst == nil || (inst->m_isVehicle && part != UI_PROPS_VARIABLE && part != UI_PROPS_NOTES))
 		return;
 	bool canEdit = IsPawnObjectEditable(inst);
@@ -13531,7 +13209,7 @@ uiObjectProperties(ObjectInst *inst, int part)
 	char label[128];
 	ImGui::BeginDisabled(!canEdit);
 	if(part == UI_PROPS_VARIABLE){
-	// The name buffer is per object so an invalid name can be typed out.
+	// Per-object buffer, so an invalid name can be typed out.
 	static int nameInstance = -1;
 	static bool nameEditing;
 	static char nameBuffer[PAWN_OBJECT_NAME_LEN];
@@ -13540,7 +13218,7 @@ uiObjectProperties(ObjectInst *inst, int part)
 		nameInstance = inst->m_id;
 	}
 	char nameId[64];
-	UiFieldLabel(_("Name"), nameId, sizeof(nameId));	// its name on the left, as the other fields
+	UiFieldLabel(_("Name"), nameId, sizeof(nameId));
 	ImGui::InputTextWithHint("##pawn_variable", _("automatic"), nameBuffer, sizeof(nameBuffer));
 	nameEditing = ImGui::IsItemActive();
 	ImGui::SetItemTooltip(_("Pawn variable for this object, e.g. bank_door. Leave empty and Haumea\n"
@@ -13618,7 +13296,7 @@ uiObjectProperties(ObjectInst *inst, int part)
 			int trigger = edited.moveTrigger;
 			if(UiCombo(_("Starts"), &trigger, starts, IM_ARRAYSIZE(starts))){
 				if(edited.moveTrigger == MOVE_ON_LOAD && trigger != MOVE_ON_LOAD){
-					// A gate: these are reset while it isn't one.
+					// Reset while it isn't a gate.
 					edited.gateKey = GATE_DEFAULT_KEY;
 					edited.gateRange = 10.0f;
 					edited.gateCloseDelay = 5000;
@@ -13632,7 +13310,7 @@ uiObjectProperties(ObjectInst *inst, int part)
 					"<map>_Gates(playerid, newkeys, oldkeys) called from OnPlayerKeyStateChange;\n"
 					"Test in game does that."));
 				if(edited.moveTrigger == MOVE_ON_KEY){
-					// KEY_CROUCH is left out: in a car it is the horn.
+					// No KEY_CROUCH: in a car it is the horn.
 					static const struct { int value; const char *name; } keys[] = {
 						{ 65536, "Y  KEY_YES" }, { 131072, "N  KEY_NO" }, { 262144, "H  KEY_CTRL_BACK" },
 						{ 16, "F / Enter  KEY_SECONDARY_ATTACK" }, { 1, "Tab  KEY_ACTION" }, { 8, "Space  KEY_SPRINT" },
@@ -13707,7 +13385,6 @@ uiObjectProperties(ObjectInst *inst, int part)
 			other = selected;
 	}
 	if(parent || (IsPlayerAttachedObject(inst) && edited.attachParent == PAWN_ATTACH_PLAYER)){
-		// What it hangs on, then what to do: select that, or let go.
 		char target[160];
 		if(edited.attachParent == PAWN_ATTACH_PLAYER)
 			snprintf(target, sizeof(target), _("Player preview (skin %d)"), edited.attachSkin);
@@ -13769,8 +13446,6 @@ uiObjectProperties(ObjectInst *inst, int part)
 		uiCommitProperties(inst, before, edited);
 
 	if(numSelected > 1){
-		// The whole selection: a group for all of it, and this one's streaming
-		// copied to the rest.
 		ImGui::Spacing();
 		static char batchGroup[PAWN_OBJECT_GROUP_LEN];
 		uiGroupPicker(_("Group"), batchGroup, sizeof(batchGroup));
@@ -13811,7 +13486,6 @@ uiObjectProperties(ObjectInst *inst, int part)
 	ImGui::EndDisabled();
 }
 
-// Spacing and quiet surfaces group inspector controls without extra outlines.
 static bool
 uiInspectorSection(const char *label, ImGuiTreeNodeFlags flags = 0)
 {
@@ -13831,10 +13505,8 @@ uiAttachmentWorkspaceWindow(void)
 	bool open = true;
 	ImRect workArea = uiPanelWorkArea();
 #ifdef IMGUI_HAS_DOCK
-	// Over the 3D view, at its top-right corner: the target sits in the
-	// middle of the view, and the left edge is where the tool windows open.
-	// (Not before the dock space is laid out: a central node of no size would
-	// put it at the screen's left edge, and that first place is kept.)
+	// Top-right of the 3D view. Not before the dock space is laid out: a zero-size
+	// central node would put it at the screen's left edge, and that place sticks.
 	ImGuiDockNode *central = ImGui::DockBuilderGetCentralNode(ImHashStr("HaumeaDockSpace"));
 	if(central && central->Size.x > ImGui::GetFontSize() * 32.0f)
 		workArea = ImRect(central->Pos, ImVec2(central->Pos.x + central->Size.x, central->Pos.y + central->Size.y));
@@ -13842,10 +13514,8 @@ uiAttachmentWorkspaceWindow(void)
 	ImGui::SetNextWindowPos(ImVec2(workArea.Max.x - uiPanelGap(), workArea.Min.y + uiPanelGap()),
 		ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 30.0f, 0.0f), ImGuiCond_FirstUseEver);
-	// A fixed width: its rows fill the window, so auto-resizing them to their
-	// content would grow it a little every frame, to the screen's width.
-	// With the Asset Browser docked along the bottom, it stops above it and
-	// scrolls, so the browser's sources and search stay reachable.
+	// Fixed width: auto-resize to full-width rows grows it every frame. Stop above
+	// a bottom-docked Asset Browser so its search stays reachable.
 	float maxHeight = ImGui::GetIO().DisplaySize.y - 48.0f;
 	ImGuiWindow *browserWindow = ImGui::FindWindowByName(LI(ICON_FA_MAGNIFYING_GLASS, "Asset Browser"));
 	bool browserAlongBottom = browserWindow && browserWindow->WasActive &&
@@ -13874,8 +13544,6 @@ uiAttachmentWorkspaceWindow(void)
 
 		ImGui::BeginDisabled(target == nil);
 		bool voidView = AttachmentWorkspaceHidesWorld();
-		// The view: isolate and focus as an even pair, then the five sides as
-		// one even row.
 		float spacing = ImGui::GetStyle().ItemSpacing.x;
 		float half = floorf((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
 		if(ImGui::Button(voidView ? _("Return to map") : _("Isolate view"), ImVec2(half, 0)))
@@ -13935,8 +13603,8 @@ uiAttachmentWorkspaceWindow(void)
 				break;
 			}
 		}
-		// Clicking the host keeps editing a real attachment. A selected loose
-		// object instead exposes only the choices for attaching that object.
+		// Clicking the host edits a real attachment; a loose selected object only
+		// offers attaching itself.
 		if(child == nil && candidates.empty() && !attachments.empty()){
 			child = attachments.front();
 			for(ObjectInst *attached : attachments)
@@ -13979,14 +13647,12 @@ uiAttachmentWorkspaceWindow(void)
 		}
 
 		ImGui::Spacing();
-		// Browse and add the model picked there: an even pair on one row.
 		float pairW = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
 		if(ImGui::Button(_("Browse models"), ImVec2(pairW, 0))){
 			showBrowserWindow = true;
 			gBrowserDiscoveryFocusPending = true;
-			// Docked browser panels stay below floating windows. Move this
-			// window out of the browser's way before handing input to it.
-			// A browser not open yet will dock in the right-hand column.
+			// Docked browsers stay below floating windows: move this out of the way
+			// first. An unopened browser will dock in the right column.
 			ImGuiWindow *browser = ImGui::FindWindowByName(LI(ICON_FA_MAGNIFYING_GLASS, "Asset Browser"));
 			bool browserShown = browser && browser->WasActive;
 			ImRect area = uiPanelWorkArea();
@@ -13994,7 +13660,6 @@ uiAttachmentWorkspaceWindow(void)
 			float browserRight = browserShown ? browser->Pos.x + browser->Size.x : area.Max.x;
 			ImVec2 pos = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
 			if(browserAlongBottom){
-				// Along the bottom: up to the top, where its height stops above it.
 				pos.y = workArea.Min.y + uiPanelGap();
 				ImGui::SetWindowPos(pos);
 			}else if(pos.x < browserRight && pos.x + size.x > browserLeft){
@@ -14131,8 +13796,6 @@ uiInstWindow(void)
 		int kind = GetSampElementKind(inst);
 		bool isObject = !inst->m_isVehicle && kind == SAMP_ELEMENT_OBJECT;
 		const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
-		// The header: its name, with the actions at the right end; what it
-		// is under it, in grey.
 		ImGui::SetWindowFontScale(1.12f);
 		if(!isObject && !inst->m_isVehicle)
 			ImGui::TextUnformatted(_(GetSampElementKindName(kind)));
@@ -14210,7 +13873,6 @@ uiInstWindow(void)
 			}
 			modelIdWasActive = ImGui::IsItemActive() || ImGui::IsItemFocused();
 			if(!canChangeModel){
-				// A lock beside the field says why it is read-only, without a paragraph.
 				ImGui::SameLine();
 				ImGui::TextDisabled(ICON_FA_LOCK);
 				ImGui::SetItemTooltip("%s", _("Model IDs can't be changed for objects linked to an LOD or outside the active map."));
@@ -14228,8 +13890,7 @@ uiInstWindow(void)
 			ImGui::TextDisabled(_("%d selected world object(s) will be replaced in the map."), numWorldChanged);
 		ImGui::Spacing();
 
-		// The same order for every kind: what it is called, what it is,
-		// where it is, then the rarely used parts, closed unless in use.
+		// Same order for every kind: name, what, where, then rarely used parts (closed unless in use).
 		ImGui::BeginDisabled(!canEdit);
 		uiBatchEditHeader(inst);
 		ImGui::EndDisabled();
@@ -14241,7 +13902,7 @@ uiInstWindow(void)
 				uiVehicleSettings(inst, selected, gBatchEditSelection && selected.size() > 1, canEdit);
 			}
 		}else if(!isObject){
-			// Its own ID: a field may have the kind's name (a sound's Sound).
+			// Own ID: a field may share the kind's name (a sound's Sound).
 			char header[64];
 			snprintf(header, sizeof(header), "%s###element", _(GetSampElementKindName(kind)));
 			if(uiInspectorSection(header, ImGuiTreeNodeFlags_DefaultOpen))
@@ -14254,7 +13915,7 @@ uiInstWindow(void)
 		   uiInspectorSection(kind == SAMP_ELEMENT_NPC || kind == SAMP_ELEMENT_SOUND ? _("World###world") :
 		   _("World & streaming###world")))
 			uiObjectProperties(inst, UI_PROPS_WORLD);
-		// Open only for an object that is attached (or carried by a player).
+		// Open only when attached (or carried by a player).
 		if(isObject && uiInspectorSection(L("Attachment"), properties->attachParent != -1 || IsPlayerAttachedObject(inst) ?
 		   ImGuiTreeNodeFlags_DefaultOpen : 0))
 			uiObjectProperties(inst, UI_PROPS_ATTACH);
@@ -14300,8 +13961,6 @@ uiInstWindow(void)
 			ImGui::SetItemTooltip(_("Copies the selected models' files to %s"), exportDir);
 		}
 	}else{
-		// Nothing selected: say how to select, offer the next steps, and
-		// use the space for the objects placed most recently.
 		ImGui::TextUnformatted(_("Nothing selected"));
 		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 		ImGui::TextWrapped(_("Click an object in the world to edit it. Shift+drag selects several."));
@@ -14323,11 +13982,10 @@ uiInstWindow(void)
 		ImGui::End();
 }
 
-// Helper: check if category index is or is a child of parent
 static bool isCategoryOrChild(int cat, int parent);
 
-// Which shelf a model belongs on: skins, vehicles and particles each have
-// their own. Particles are still objects in the map (CreateObject).
+// Skins, vehicles and particles have their own shelves; particles are still
+// CreateObject objects.
 static int
 browserKindOf(const ObjectDef *obj)
 {
@@ -14337,7 +13995,6 @@ browserKindOf(const ObjectDef *obj)
 	return BROWSER_KIND_OBJECTS;
 }
 
-// The categories a shelf offers in its drop-down.
 static bool
 browserKindHasCategory(int kind, int cat)
 {
@@ -14351,17 +14008,15 @@ static bool
 isCategoryOrChild(int cat, int parent)
 {
 	if(cat == parent) return true;
-	// Check if cat's parent chain leads to parent
 	if(cat >= 0 && cat < NUM_OBJ_CATEGORIES){
 		int p = objCategories[cat].parent;
 		if(p == parent) return true;
-		// Only 2 levels deep max
+		// Max two levels deep.
 		if(p >= 0 && objCategories[p].parent == parent) return true;
 	}
 	return false;
 }
 
-// Helper: build indented category name for dropdown
 static void
 buildCategoryLabel(int idx, char *buf, int bufsize)
 {
@@ -14448,7 +14103,7 @@ UiElidedText(const char *text, float maxWidth)
 	ImGui::SetItemTooltip("%s", text);
 }
 
-// Shared object list renderer with clipper
+// Shared clipped object list.
 static void
 uiObjectList(int *filtered, int numFiltered, int selId)
 {
@@ -14504,8 +14159,7 @@ uiObjectList(int *filtered, int numFiltered, int selId)
 	ImGui::EndChild();
 }
 
-// Tile grids size from the UI font so they follow the UI scale, and stretch
-// to fill the panel width.
+// Sized from the UI font, so they follow UI scale; stretched to the panel.
 struct TileGridLayout
 {
 	int columns;
@@ -14519,9 +14173,8 @@ uiTileGridLayout(void)
 	TileGridLayout layout;
 	float font = ImGui::GetFontSize();
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
-	// Room for the scrollbar whether it shows or not: sizing the tiles to the
-	// width without it made a full grid overflow, the scrollbar come, the tiles
-	// shrink, the scrollbar go, and so on every frame (the browser flickered).
+	// Always reserve the scrollbar: otherwise it appears, tiles shrink, it goes,
+	// and the grid flickers every frame.
 	float availW = ImGui::GetContentRegionAvail().x;
 	if(!ImGui::GetCurrentWindow()->ScrollbarY)
 		availW -= ImGui::GetStyle().ScrollbarSize;
@@ -14535,8 +14188,7 @@ uiTileGridLayout(void)
 	return layout;
 }
 
-// One clickable tile: a thumbnail with an optional corner badge and a
-// single-line title that ends in "..." when it does not fit.
+// Thumbnail, optional corner badge, single-line title ending in "..." if too long.
 static bool
 uiAssetTile(const TileGridLayout &layout, rw::Texture *thumb, const char *badge,
 	const char *title, bool selected)
@@ -14616,7 +14268,6 @@ uiObjectGrid(int *filtered, int numFiltered, int selId)
 				if(uiAssetTile(layout, GetObjectThumbnailTexture(i), badge, obj->m_name, i == selId))
 					selectBrowserObject(i);
 				if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)){
-					// Double-click starts placing it.
 					if(gBrushMode) ExitBrushMode();
 					if(gPrefabPlaceMode) ExitPrefabPlaceMode();
 					gPlaceMode = true;
@@ -14667,10 +14318,9 @@ uiCenteredSquarePreview(rw::Texture *texture, float maxFontHeights)
 		ImVec2(0, 1), ImVec2(1, 0));
 }
 
-// ---- The prefab library ----
-// Prefabs from Haumea's config folder (Mine), the workspace server's
-// prefabs/ (Workspace), the starter set shipped with the editor (Starter) and
-// the old game-folder location, with their subfolders.
+// ---- Prefab library ----
+// Mine (config folder), Workspace (server's prefabs/), Starter (shipped) and the
+// old game-folder location, with subfolders.
 
 
 static bool
@@ -14718,8 +14368,7 @@ uiScanPrefabFolder(const std::string &dir, const std::string &folder, int depth)
 	}
 }
 
-// The starter prefabs: next to the editor in a release, in the source tree
-// (tools/haumea/prefabs) when it runs from bin/<platform>/Release.
+// Beside the exe in a release; tools/haumea/prefabs when run from bin/<platform>/Release.
 static std::string
 uiStarterPrefabDir(void)
 {
@@ -14747,11 +14396,11 @@ refreshBrowserPrefabList(void)
 	std::string starter = uiStarterPrefabDir();
 	if(!starter.empty())
 		uiScanPrefabFolder(starter, "Starter", 0);
-	// Reviewed ones from other people, as last fetched (Get community prefabs).
+	// Reviewed community prefabs, as last fetched.
 	std::string community = CommunityPrefabsDir();
 	if(!community.empty() && uiIsDirectory(community + "/files"))
 		uiScanPrefabFolder(community + "/files", "Community", 0);
-	// Where prefabs used to live, before the config folder.
+	// Legacy location, before the config folder.
 	if(GetGameDir()[0] && uiIsDirectory(GamePath("prefabs")))
 		uiScanPrefabFolder(GamePath("prefabs"), "Game folder", 0);
 	gBrowserSelectedPrefab = -1;
@@ -14810,8 +14459,7 @@ static void
 uiPrefabList(int *filtered, int numFiltered)
 {
 	ImGui::BeginChild("##PrefabList", UiFillRest(UiListMinHeight()), true);
-	// Wide (docked along the bottom): the names flow into columns, so a
-	// short panel still shows most of them.
+	// Wide (bottom-docked): names flow into columns.
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
 	int columns = std::max(1, (int)((ImGui::GetContentRegionAvail().x + spacing) / (ImGui::GetFontSize() * 18.0f)));
 	float colW = floorf((ImGui::GetContentRegionAvail().x - spacing * (columns - 1)) / columns);
@@ -14887,11 +14535,10 @@ uiPrefabResults(int *filtered, int numFiltered)
 		uiPrefabList(filtered, numFiltered);
 }
 
-// The folders as a small tree, each with how many prefabs it holds.
 static void
 uiPrefabFolders(void)
 {
-	std::map<std::string, int> counts;	// a folder counts its subfolders' prefabs too
+	std::map<std::string, int> counts;	// includes subfolders
 	for(const PrefabListing &prefab : gBrowserPrefabs){
 		std::string folder = prefab.folder;
 		while(true){
@@ -14934,7 +14581,6 @@ uiBrowserPrefabsTab(void)
 		refreshBrowserPrefabList();
 	ImGui::SetItemTooltip(_("Read the prefab folders again."));
 
-	// Other people's prefabs, reviewed before they are published.
 	{
 		if(CommunityPrefabsTakeChanged())
 			refreshBrowserPrefabList();
@@ -14959,15 +14605,11 @@ uiBrowserPrefabsTab(void)
 	if(UiSection(foldersHeader))
 		uiPrefabFolders();
 
-	// The picked prefab: a small picture with its name and what it holds,
-	// then Place and how to place.
 	auto details = [&](){
 		if(!(gBrowserSelectedPrefab >= 0 && gBrowserSelectedPrefab < (int)gBrowserPrefabs.size()))
 			return;
 		{
 			const PrefabListing &prefab = gBrowserPrefabs[gBrowserSelectedPrefab];
-			// A small picture with its name and what it holds beside it; then
-			// Place and how to place.
 			rw::Texture *thumb = GetPrefabThumbnailTexture(prefab.path.c_str());
 			float side = ImGui::GetFontSize() * 4.5f;
 			if(thumb && thumb->raster)
@@ -15030,7 +14672,6 @@ uiBrowserPrefabsTab(void)
 		}
 	};
 	bool hasPick = gBrowserSelectedPrefab >= 0 && gBrowserSelectedPrefab < (int)gBrowserPrefabs.size();
-	// Wide (docked along the bottom): the list, with the pick beside it.
 	bool side = hasPick && ImGui::GetContentRegionAvail().x > ImGui::GetFontSize() * 44.0f;
 	float detailW = floorf(ImGui::GetFontSize() * 20.0f);
 	if(side)
@@ -15073,8 +14714,7 @@ uiOpenObjectDiscovery(int model, bool similar, const char *ids)
 	else BrowserFindInstances(model);
 }
 
-// The picked model, along the panel's foot: its name and ID, the favourite
-// star and more actions, then Keep placing and Place, the main action.
+// Picked model along the panel foot: name, ID, favourite, actions, Keep placing, Place.
 static float
 uiBrowserFooterHeight(int selId)
 {
@@ -15094,7 +14734,6 @@ uiBrowserSelectedObject(int selId)
 	if(sel == nil)
 		return;
 
-	// A hairline over it, the width of the panel.
 	{
 		ImVec2 p = ImGui::GetCursorScreenPos();
 		ImGuiWindow *w = ImGui::GetCurrentWindow();
@@ -15107,7 +14746,6 @@ uiBrowserSelectedObject(int selId)
 	float placeW = floorf(fs * 9.0f), keepW = floorf(fs * 9.5f);
 	float right = twoRows ? icon*2.0f + spacing : icon*2.0f + spacing*3.0f + keepW + placeW;
 
-	// The name in the bold face, the ID dim beside it.
 	ImGui::AlignTextToFramePadding();
 	char idText[32];
 	snprintf(idText, sizeof(idText), _("ID %d"), PawnModelId(sel->m_id));
@@ -15153,7 +14791,6 @@ uiBrowserSelectedObject(int selId)
 			snprintf(id, sizeof(id), "%d", sel->m_id);
 			SetEditorClipboardText(id);
 		}
-		// The model's files, read-only.
 		ImGui::Separator();
 		TxdDef *txd = GetTxdDef(sel->m_txdSlot);
 		ImGui::TextDisabled("TXD  %s", txd ? txd->name : "-");
@@ -15164,14 +14801,13 @@ uiBrowserSelectedObject(int selId)
 		ImGui::EndPopup();
 	}
 
-	// Keep placing, then Place (Place and Brush are mutually exclusive):
-	// beside the name, or on a row of their own at the right end.
+	// Place and Brush are mutually exclusive.
 	if(twoRows){
 		ImGui::Dummy(ImVec2(0.0f, ImGui::GetFrameHeight()));
 		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - keepW - placeW - spacing);
 	}else
 		ImGui::SameLine();
-	UiCheckbox(_("Keep placing"), &gPlaceRepeat);	// after SameLine: the switch and its name
+	UiCheckbox(_("Keep placing"), &gPlaceRepeat);	// after SameLine: switch and name
 	ImGui::SetItemTooltip(_("Stay in placement after each click, as Shift+click does."));
 	ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - placeW);
 	if(gPlaceMode){
@@ -15196,8 +14832,7 @@ uiBrowserSelectedObject(int selId)
 	ImGui::SetItemTooltip(_("Choose Place, then click the world. Double-click a tile also works."));
 }
 
-// Shown in place of the recent list until something has been placed:
-// shortcuts into the categories mappers use most.
+// Until something is placed: shortcuts to the most used categories.
 static void
 uiBrowserStartSuggestions(void)
 {
@@ -15209,9 +14844,8 @@ uiBrowserStartSuggestions(void)
 	ImGui::Spacing();
 	ImGui::TextDisabled(_("Start with a category."));
 	ImGui::Spacing();
-	// Cards like a content browser's folders, each showing one of its models.
-	// The first model of each category, looked up again now and then: the
-	// definitions change as the game loads, reloads or gains custom models.
+	// First model of each category, refreshed now and then: definitions change
+	// as the game loads, reloads or gains custom models.
 	static std::vector<int> examples;
 	static double examplesTime = -1.0;
 	if((int)examples.size() != NUM_OBJ_CATEGORIES || ImGui::GetTime() - examplesTime > 2.0){
@@ -15250,8 +14884,7 @@ uiBrowserStartSuggestions(void)
 	ImGui::EndChild();
 }
 
-// Compact list / tile switch. Keep its sizing and context options in one place
-// so it can sit beside search instead of occupying a separate toolbar row.
+// List/tile switch; sits beside the search instead of its own row.
 static void
 uiBrowserViewToggle(void)
 {
@@ -15272,8 +14905,7 @@ uiBrowserViewToggle(void)
 	}
 }
 
-// Full-width search field. Ctrl+F focuses it. On model tabs, the view switch
-// shares this row so it does not push the browser content down by itself.
+// Ctrl+F focuses it. On model tabs the view switch shares the row.
 static void
 uiBrowserSearchBox(ImGuiTextFilter &filter, const char *id, const char *hint, bool showViewToggle = false, float reserve = 0.0f,
 	int count = -1, const char *countFormat = nil)
@@ -15281,16 +14913,14 @@ uiBrowserSearchBox(ImGuiTextFilter &filter, const char *id, const char *hint, bo
 	if(ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, ImGuiInputFlags_RouteFromRootWindow))
 		ImGui::SetKeyboardFocusHere();
 	float toggleWidth = showViewToggle ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x : 0.0f;
-	// While it narrows the list, the field is tinted and has a clear button,
-	// so it is plain why objects are missing.
+	// Tinted with a clear button while filtering, so it's plain why objects are missing.
 	bool active = filter.InputBuf[0] != '\0';
 	float clearWidth = active ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x : 0.0f;
 	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - toggleWidth - clearWidth - reserve);
 	if(active) ImGui::PushStyleColor(ImGuiCol_Border, UiSemanticColor(UI_COLOR_WARNING));
 	if(ImGui::InputTextWithHint(id, hint, filter.InputBuf, IM_ARRAYSIZE(filter.InputBuf)))
 		filter.Build();
-	// How many it shows, dim at the field's right end, instead of a line of
-	// its own (one result needs no count: its tile says it).
+	// Count, dim at the field's right end; none for a single result.
 	if(countFormat && count >= 0 && count != 1){
 		char text[64];
 		snprintf(text, sizeof(text), countFormat, count);
@@ -15324,7 +14954,7 @@ uiBrowserIsIdQuery(ImGuiTextFilter &filter)
 	return ParseModelIdQuery(filter.InputBuf, nil);
 }
 
-// Name search; numbers, lists and ranges of numbers find models by ID.
+// Name search; numbers, lists and ranges find models by ID.
 static bool
 uiBrowserMatches(ImGuiTextFilter &filter, ObjectDef *obj)
 {
@@ -15355,7 +14985,6 @@ uiStartSampPlacement(int kind, int model)
 	gPlaceMode = true;
 }
 
-// Placement tools are grouped by what they add to the map.
 static int
 uiElementFeature(int kind)
 {
@@ -15372,7 +15001,7 @@ static void
 uiBrowserElementsTab(void)
 {
 	static int pickupModel = 1239;
-	static int skins[] = { 7, 7, 7 }; // Independent choices for actor, class and NPC.
+	static int skins[] = { 7, 7, 7 }; // actor, class, NPC
 	struct Row { int kind; const char *icon; const char *help; const char *badge; };
 	static const Row rows[] = {
 		{ SAMP_ELEMENT_ACTOR, ICON_FA_USER, N_("Place a character with a skin and animation."), nil },
@@ -15396,11 +15025,9 @@ uiBrowserElementsTab(void)
 	}
 	if(selected == nil) return;
 	gBrowserElementKind = selected->kind;
-	// Wide (docked along the bottom): the kinds a column on the left, the
-	// chosen one's settings beside it, so both stay in the short panel.
+	// Wide (bottom-docked): kinds in a left column, settings beside.
 	bool side = choices > 1 && ImGui::GetContentRegionAvail().x > ImGui::GetFontSize() * 40.0f;
-	// In a padded child either way: a selectable row reaches half a spacing
-	// past its column, past the edge of a panel with no padding.
+	// Padded child either way: a selectable row overhangs its column by half a spacing.
 	if(choices > 1)
 		ImGui::BeginChild("##element_kinds", ImVec2(side ? floorf(ImGui::GetFontSize() * 15.0f) : 0.0f, 0),
 			ImGuiChildFlags_AlwaysUseWindowPadding | (side ? 0 : ImGuiChildFlags_AutoResizeY));
@@ -15447,8 +15074,7 @@ uiBrowserElementsTab(void)
 	int skinIndex = kind == SAMP_ELEMENT_ACTOR ? 0 : kind == SAMP_ELEMENT_CLASS ? 1 : 2;
 	int model = character ? GetSampElementDisplayModel(kind, skins[skinIndex]) :
 		kind == SAMP_ELEMENT_PICKUP ? pickupModel : GetSampElementProxyModel(kind);
-	// Wide: the settings scroll in their column, Keep placing and Place stay
-	// along its foot.
+	// Wide: settings scroll; Keep placing and Place stay at the foot.
 	float footRow = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y;
 	if(side) ImGui::BeginGroup();
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
@@ -15497,10 +15123,9 @@ uiBrowserElementsTab(void)
 	if(side){
 		ImGui::EndChild();
 		ImGui::PopStyleColor();
-		// One row: the switch with its name, Place at the right end.
 		ImGui::Dummy(ImVec2(0.0f, ImGui::GetFrameHeight()));
 		ImGui::SameLine(0.0f, 0.0f);
-		footRow = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;	// the row's right edge
+		footRow = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;	// row's right edge
 	}else
 		ImGui::Spacing();
 	UiCheckbox(_("Keep placing"), &gPlaceRepeat);
@@ -15559,10 +15184,8 @@ uiBrowserWindow(void)
 		return;
 	}
 
-	// RbxNative's Toolbox: the sources as chips, the search filling its row,
-	// a count, the results filling the panel; the picked model along the foot.
-	// group: the element feature for Elements, the shelf (objects, skins,
-	// vehicles) for Categories.
+	// Layout from RbxNative's Toolbox. group: element feature for Elements, shelf
+	// (objects, skins, vehicles) for Categories.
 	struct Feature { int tab, group; const char *name; };
 	static const Feature features[] = {
 		{ BROWSER_TAB_CATEGORIES, BROWSER_KIND_OBJECTS, N_("Objects") },
@@ -15587,18 +15210,16 @@ uiBrowserWindow(void)
 		if(gPlaceMode) SpawnExitPlaceMode();
 		gBrowserActiveTab = feature.tab;
 		if(feature.tab == BROWSER_TAB_CATEGORIES && feature.group != gBrowserKind){
-			// Objects open on what was placed recently; skins and
-			// vehicles, a short catalogue, on all of them.
+			// Objects open on recent placements; skins and vehicles on everything.
 			gBrowserKind = feature.group;
 			gBrowserSelectedCategory = gBrowserKind == BROWSER_KIND_OBJECTS ? BROWSER_CATEGORY_RECENT : BROWSER_CATEGORY_ALL;
 		}else if(feature.group >= 0)
 			gBrowserElementFeature = feature.group;
 	};
 	float u = ImGui::GetFontSize() / 16.0f;
-	// Docked wide and short (along the bottom): the sources, the search, the
-	// category and Filters share one toolbar row so the results keep the height.
+	// Wide and short (bottom-docked): sources, search, category and Filters share one row.
 	bool wide = ImGui::GetContentRegionAvail().x > ImGui::GetFontSize() * 52.0f;
-	static int lastCount = -1;	// last frame's result count, shown in the search field
+	static int lastCount = -1;	// last frame's result count
 	auto countFormat = [](){
 		return gBrowserActiveTab == BROWSER_TAB_FAVOURITES ? _("%d favourites") :
 			gBrowserKind == BROWSER_KIND_SKINS ? _("%d skins") :
@@ -15606,8 +15227,7 @@ uiBrowserWindow(void)
 			gBrowserKind == BROWSER_KIND_PARTICLES ? _("%d particles") : _("%d objects");
 	};
 
-	// A row of chips in a segmented well (field grey, 2px inset): the one
-	// showing wears the accent's wash. Returns the chip clicked, or -1.
+	// Chips in a segmented well; the active one gets the accent wash. Returns the clicked chip or -1.
 	auto chips = [&](const char *const *labels, const bool *on, int n, const char *trailingId) -> int {
 		float pad = floorf(2.0f*u), chipH = floorf(26.0f*u), gap = floorf(2.0f*u);
 		float avail = ImGui::GetContentRegionAvail().x;
@@ -15616,7 +15236,6 @@ uiBrowserWindow(void)
 		for(int i = 0; i < n; i++)
 			natural += ImGui::CalcTextSize(labels[i]).x + floorf(20.0f*u);
 		float room = avail - pad*2.0f - gap*(n - 1) - trail;
-		// As wide as its chips; squeezed only when the panel is narrower.
 		float wellW = std::min(avail, natural + pad*2.0f + gap*(n - 1) + trail);
 		ImVec2 at = ImGui::GetCursorScreenPos();
 		ImDrawList *dl = ImGui::GetWindowDrawList();
@@ -15660,7 +15279,6 @@ uiBrowserWindow(void)
 		return clicked;
 	};
 
-	// The shelves.
 	{
 		static const int shelves[] = { 0, 2, 1, 3, 4, 9, 10 };	// Objects, Vehicles, Skins, Particles, Elements, Prefabs, Favourites
 		const char *labels[IM_ARRAYSIZE(shelves)];
@@ -15684,14 +15302,12 @@ uiBrowserWindow(void)
 				bool active = featureActive(feature);
 				if(ImGui::Selectable(_(feature.name), active) && !active)
 					openFeature(feature);
-				// Objects, skins, vehicles and particles first, then the map's other elements.
 				if(feature.tab == BROWSER_TAB_CATEGORIES && feature.group == BROWSER_KIND_PARTICLES)
 					ImGui::Separator();
 			}
 			ImGui::EndPopup();
 		}
 	}
-	// Elements: what kind of element, a second row of chips.
 	if(gBrowserActiveTab == BROWSER_TAB_ELEMENTS){
 		const char *labels[5];
 		bool on[5];
@@ -15706,18 +15322,17 @@ uiBrowserWindow(void)
 			openFeature(features[first + pick]);
 	}
 
-	// The search, filling its row, with the shelf's category and Filters at
-	// its right end (on a row of their own when the panel is narrow).
+	// Category and Filters at the search's right end (own row when narrow).
 	float comboW = floorf(ImGui::GetFontSize() * 13.0f);
 	float spacingX = ImGui::GetStyle().ItemSpacing.x;
 	bool comboBeside = ImGui::GetContentRegionAvail().x > ImGui::GetFontSize() * 30.0f;
-	// Beside the chips only with room for a real search field after them.
+	// Beside the chips only if a usable search field still fits.
 	bool searchBeside = wide && gBrowserActiveTab != BROWSER_TAB_ELEMENTS && gBrowserActiveTab != BROWSER_TAB_PREFABS &&
 		ImGui::GetWindowContentRegionMax().x - (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x) >
 			ImGui::GetFontSize() * 40.0f;
 	if(searchBeside){
 		ImGui::SameLine();
-		// The frame-high search centred on the chips' taller well.
+		// Centre the search on the chips' taller well.
 		float well = floorf(30.0f*u);
 		ImGui::SetCursorPosY(ImGui::GetCursorPosY() + floorf((well - ImGui::GetFrameHeight())*0.5f));
 	}
@@ -15727,7 +15342,6 @@ uiBrowserWindow(void)
 		float filtersW = floorf(ObjectFiltersButtonWidth());
 		uiBrowserSearchBox(gBrowserCategoryFilter, "##search_objects", TI(ICON_FA_MAGNIFYING_GLASS, "Search"), true,
 			comboBeside ? comboW + filtersW + spacingX*2.0f : 0.0f, lastCount, countFormat());
-		// Category dropdown: the shelf's own categories only.
 		const char *allLabel = gBrowserKind == BROWSER_KIND_SKINS ? _("People (skins)") :
 			gBrowserKind == BROWSER_KIND_VEHICLES ? _("Vehicles") :
 			gBrowserKind == BROWSER_KIND_PARTICLES ? _("Particles") : _("All objects");
@@ -15764,14 +15378,13 @@ uiBrowserWindow(void)
 		}
 		ImGui::SameLine();
 		uiObjectFiltersButton(filtersW);
-		// Wide: the open filters are a column beside the results (below).
+		// Wide: open filters are a column beside the results.
 		if(!(wide && ObjectFiltersOpen()))
 			uiObjectFiltersPanel();
 	}else if(gBrowserActiveTab == BROWSER_TAB_FAVOURITES)
 		uiBrowserSearchBox(gBrowserFavFilter, "##search_fav", TI(ICON_FA_MAGNIFYING_GLASS, "Search"), true,
 			0.0f, lastCount, countFormat());
 	else if(gBrowserActiveTab == BROWSER_TAB_IDE){
-		// Collect unique IDE file names
 		static const char *ideFiles[512];
 		static int numIdeFiles = 0;
 		if(gBrowserIdeListDirty){
@@ -15809,7 +15422,6 @@ uiBrowserWindow(void)
 		}
 	}
 
-	// The results fill what is left, above the picked model's bar.
 	bool modelTab = gBrowserActiveTab == BROWSER_TAB_CATEGORIES || gBrowserActiveTab == BROWSER_TAB_FAVOURITES ||
 		gBrowserActiveTab == BROWSER_TAB_IDE;
 	float footer = modelTab ? uiBrowserFooterHeight(selId) : 0.0f;
@@ -15827,7 +15439,7 @@ uiBrowserWindow(void)
 			// Searching from the recent list searches everything.
 			bool showRecent = gBrowserSelectedCategory == BROWSER_CATEGORY_RECENT &&
 				!gBrowserCategoryFilter.IsActive();
-			// An ID search finds the model on whichever shelf it is.
+			// An ID search finds the model on any shelf.
 			bool idQuery = uiBrowserIsIdQuery(gBrowserCategoryFilter);
 			numFiltered = 0;
 			if(showRecent){
@@ -15838,7 +15450,7 @@ uiBrowserWindow(void)
 					if(obj && browserKindOf(obj) == gBrowserKind && ObjectPassesFilters(recent[i]))
 						filtered[numFiltered++] = recent[i];
 				}
-				// Skins and vehicles have no starter cards: show them all.
+				// Skins and vehicles have no starter cards.
 				if(numFiltered == 0 && gBrowserKind != BROWSER_KIND_OBJECTS)
 					showRecent = false;
 			}
@@ -15857,8 +15469,7 @@ uiBrowserWindow(void)
 			}
 			if(!showRecent)
 				SortObjectResults(filtered, numFiltered);
-			// A useful first shelf, followed by the full catalogue. Explicit
-			// categories and searches retain their normal result ordering.
+			// Useful first shelf, then the full catalogue; explicit categories and searches keep normal order.
 			if(gBrowserKind == BROWSER_KIND_OBJECTS && gBrowserSelectedCategory == BROWSER_CATEGORY_ALL && !gBrowserCategoryFilter.IsActive()){
 				const int starters[] = { 3555, 728, 1280, 1226, 1337, 1211, 1271, 2232, 3594, 1411, 1238 };
 				int insertAt = 0;
@@ -15874,7 +15485,7 @@ uiBrowserWindow(void)
 				uiBrowserStartSuggestions();
 			else
 				uiObjectResults(filtered, numFiltered, selId);
-			// The starter suggestions are not results: no count over them.
+			// Starter suggestions aren't results: no count.
 			lastCount = showRecent && numFiltered == 0 && !ObjectFiltersActive() ? -1 : numFiltered;
 		}
 
@@ -15922,7 +15533,6 @@ uiBrowserWindow(void)
 	ImGui::End();
 }
 
-// Marks an object in the 3D view, e.g. while its list row is hovered.
 // ---- SA-MP element overlays ----
 
 static ImU32
@@ -15941,8 +15551,7 @@ uiWorldOverlayDrawList(void)
 #endif
 }
 
-// SA-MP draws 3D labels centred on their position with a black outline, and
-// {RRGGBB} switches the colour (alpha stays the label's).
+// SA-MP centres 3D labels with a black outline; {RRGGBB} changes colour, alpha stays.
 static void
 uiDrawPawnLabelText(ImDrawList *drawList, ImVec2 center, const char *text, uint32 color)
 {
@@ -16010,7 +15619,6 @@ uiWorldToScreen(rw::V3d pos, ImVec2 *out)
 	return true;
 }
 
-// Labels, tags and gang zone outlines for the SA-MP elements in view.
 static void
 uiDrawSampElementOverlays(void)
 {
@@ -16019,7 +15627,7 @@ uiDrawSampElementOverlays(void)
 	ImDrawList *drawList = uiWorldOverlayDrawList();
 	rw::V3d cam = TheCamera.m_position;
 	int classIndex = 0;
-	// Classes are numbered in creation order, as AddPlayerClass returns them.
+	// Numbered in creation order, as AddPlayerClass returns them.
 	static std::vector<ObjectInst*> elements;
 	elements.clear();
 	for(ObjectInst *inst : GetSampElementInsts())
@@ -16043,7 +15651,7 @@ uiDrawSampElementOverlays(void)
 		ImU32 tagColor = selected ? IM_COL32(255, 220, 90, 255) : IM_COL32(220, 220, 220, 230);
 		char tag[160];
 		ImVec2 screen;
-		// Text and tags go just above an editor icon, not over it.
+		// Just above an editor icon, not over it.
 		auto toScreen = [&](rw::V3d p, ImVec2 *out){
 			if(!uiWorldToScreen(p, out))
 				return false;
@@ -16054,7 +15662,7 @@ uiDrawSampElementOverlays(void)
 		switch(kind){
 		case SAMP_ELEMENT_LABEL: {
 			float drawDistance = gStreamDistance;
-			// As in game, unless it is selected.
+			// Game draw distance, unless selected.
 			if((dist > drawDistance && !selected) || !toScreen(inst->m_translation, &screen))
 				break;
 			uiDrawPawnLabelText(drawList, screen, properties->labelText, properties->labelColor);
@@ -16075,7 +15683,6 @@ uiDrawSampElementOverlays(void)
 			RenderLine({ maxX, minY, z }, { maxX, maxY, z }, line, line);
 			RenderLine({ maxX, maxY, z }, { minX, maxY, z }, line, line);
 			RenderLine({ minX, maxY, z }, { minX, minY, z }, line, line);
-			// Hatching in the zone colour so the area reads at a glance.
 			rw::RGBA hatch = { line.red, line.green, line.blue, (uint8)max(60, (int)(c & 0xFF)) };
 			float span = (maxX - minX) + (maxY - minY);
 			float step = max(4.0f, span / 24.0f);
@@ -16101,7 +15708,7 @@ uiDrawSampElementOverlays(void)
 			break;
 		}
 		case SAMP_ELEMENT_CHECKPOINT: {
-			// The marker itself is a mesh (checkpoints.cpp); this is its tag.
+			// The marker is a mesh (checkpoints.cpp); this is its tag.
 			if(dist > gStreamDistance && !selected)
 				break;
 			bool race = properties->cpKind == SAMP_CHECKPOINT_RACE;
@@ -16118,7 +15725,7 @@ uiDrawSampElementOverlays(void)
 				for(size_t j = 0; j < points.size(); j++)
 					if(points[j] == inst)
 						position = (int)j + 1;
-				// The type without its leading number ("1  Finish").
+				// Without its leading number ("1  Finish").
 				const char *type = _(uiRaceCheckpointTypes[GetRaceCheckpointShownType(inst)]);
 				type += strspn(type, "0123456789 ");
 				snprintf(tag, sizeof(tag), "%s %d/%d  %s", properties->cpRace, position, (int)points.size(), type);
@@ -16128,7 +15735,7 @@ uiDrawSampElementOverlays(void)
 			break;
 		}
 		case SAMP_ELEMENT_SOUND: {
-			// The distance it is heard at; a stream without a position has none.
+			// Hearing distance; a position-less stream has none.
 			bool stream = properties->soundKind == SAMP_SOUND_STREAM;
 			if(dist > gStreamDistance && !selected)
 				break;
@@ -16183,7 +15790,7 @@ uiDrawSampElementOverlays(void)
 				break;
 			}
 			case SAMP_ELEMENT_NPC:
-				// Drawn like the name tag over a player's head.
+				// Like the name tag over a player's head.
 				snprintf(tag, sizeof(tag), _("NPC %s  skin %d"), properties->npcName,
 					properties->elementModel);
 				break;
@@ -16214,8 +15821,7 @@ uiDrawSampElementOverlays(void)
 	}
 }
 
-// NPC paths as lines from point to point, and a line from each NPC that
-// follows a path to the point it starts at.
+// NPC paths as polylines, plus a line from each following NPC to its start.
 static void
 uiDrawNpcPaths(void)
 {
@@ -16235,7 +15841,7 @@ uiDrawNpcPaths(void)
 			a.z += 0.2f;
 			b.z += 0.2f;
 			RenderLine(a, b, color, color);
-			// An arrowhead halfway, pointing the way NPCs walk.
+			// Mid-segment arrowhead in walking direction.
 			rw::V3d d = sub(b, a);
 			float len = length(d);
 			if(len < 0.5f)
@@ -16269,7 +15875,7 @@ uiMarkObjectInWorld(ObjectInst *inst)
 	float sw, sh;
 	if(inst == nil || !Sprite::CalcScreenCoors(inst->m_translation, &screen, &sw, &sh, false))
 		return;
-	// Behind the panels, so a marker under a window does not cover its text.
+	// Behind the panels, so markers don't cover window text.
 #ifdef IMGUI_HAS_VIEWPORT
 	ImDrawList *drawList = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
 #else
@@ -16285,27 +15891,25 @@ uiMarkObjectInWorld(ObjectInst *inst)
 	drawList->AddLine(ImVec2(center.x, center.y + radius * 0.6f), ImVec2(center.x, center.y + radius * 1.6f), color, 2.0f);
 }
 
-// Everything that ends up in the Pawn map, organised by group: click selects,
-// the crosshair button flies the camera there, hovering marks it in the world.
 // ---- Map Objects: an outliner ----
-// Rows are rebuilt only when the map, the search, the filters or what is
-// open change, and drawn through a clipper, so 20000 objects stay smooth.
+// Rows rebuild only when the map, search, filters or open state change, and draw
+// through a clipper, so 20000 objects stay smooth.
 
 struct UiOutlinerRow
 {
 	enum { HEADER, OBJECT, NOTE, TEXTDRAW } type;
 	int depth;
 	ObjectInst *inst;	// OBJECT; NOTE: the NPC it describes
-	std::string key;	// HEADER: what keeps it open or closed
+	std::string key;	// HEADER: open/closed key
 	std::string label;
-	int count;	// HEADER
+	int count;
 	bool dropTarget;	// HEADER of a group in the group view
-	std::string group;	// ... and its group
+	std::string group;
 	std::vector<ObjectInst*> members;	// HEADER: everything under it, open or not
-	std::vector<ObjectInst*> refs;	// NOTE: what clicking it selects
-	int textDraw;	// TEXTDRAW
-	bool mapTextDraw;	// an old map's read-only one: textDraw indexes GetMapTextDraws()
-	const char *problem;	// OBJECT: the first Map check problem, or nil
+	std::vector<ObjectInst*> refs;	// NOTE: what clicking selects
+	int textDraw;
+	bool mapTextDraw;	// old map's read-only one: indexes GetMapTextDraws()
+	const char *problem;	// OBJECT: first Map check problem, or nil
 };
 
 enum { UI_OUTLINER_BY_GROUP, UI_OUTLINER_BY_KIND };
@@ -16321,18 +15925,17 @@ static struct {
 	int closedVersion;
 	std::vector<UiOutlinerRow> rows;
 	int removedWorld, numObjects;
-	// What the rows were built from.
 	uint32 builtSeq = 0xFFFFFFFF;
 	double builtTime;
 	std::string builtKey;
-	int anchor = -1;	// row of the last plain click, for Shift ranges
-	int32 renaming = -1;	// instance whose variable is being typed
+	int anchor = -1;	// last plain click, for Shift ranges
+	int32 renaming = -1;
 	char renameBuffer[PAWN_OBJECT_NAME_LEN];
 	bool renameFocus;
-	uint64 selectionSeen;	// to scroll to a selection made in the viewport
+	uint64 selectionSeen;	// to scroll to a viewport selection
 	bool selectionFromHere;
 	bool openGroupPopup;
-	bool hovered;	// the mouse is over the list, for the rename shortcut
+	bool hovered;	// for the rename shortcut
 	bool scrollToRenaming;
 } gOutliner;
 
@@ -16341,7 +15944,7 @@ static void uiRequestGroupSelection(void) { showMapObjectsWindow = true; gOutlin
 static void
 uiOutlinerStartRename(ObjectInst *inst)
 {
-	showMapObjectsWindow = true;	// from the 3D view's menu it may be closed
+	showMapObjectsWindow = true;	// may be closed when opened from the 3D view's menu
 	gOutliner.renaming = inst->m_id;
 	snprintf(gOutliner.renameBuffer, sizeof(gOutliner.renameBuffer), "%s", GetObjectPawnProperties(inst)->name);
 	gOutliner.renameFocus = true;
@@ -16393,7 +15996,6 @@ uiOutlinerMatches(ObjectInst *inst, const std::vector<std::pair<int,int>> &idRan
 		(obj && ImStristr(obj->m_name, nil, search, nil));
 }
 
-// A header and, when it is open, its rows.
 static void
 uiOutlinerAddHeader(const std::string &key, const std::string &label, int depth,
 	const std::vector<ObjectInst*> &members, bool dropTarget = false, const std::string &group = "")
@@ -16413,8 +16015,7 @@ uiOutlinerAddHeader(const std::string &key, const std::string &label, int depth,
 
 static bool uiOutlinerOpen(const std::string &key) { return !gOutliner.closed.count(key); }
 
-// notes: the lines under it (an area's items, an NPC's path...); left out
-// where the rows around it say the same.
+// notes: lines under it (an area's items, an NPC's path); skipped when the rows say it already.
 static void
 uiOutlinerAddObject(ObjectInst *inst, int depth, const std::unordered_map<int32, const char*> &problems,
 	bool notes = true)
@@ -16427,7 +16028,7 @@ uiOutlinerAddObject(ObjectInst *inst, int depth, const std::unordered_map<int32,
 	char label[160];
 	const ObjectPawnProperties *own = GetObjectPawnProperties(inst);
 	if(!inst->m_isVehicle && own->elementKind == SAMP_ELEMENT_NPC && !own->name[0])
-		snprintf(label, sizeof(label), _("NPC %s"), own->npcName);	// its player name, not an ID
+		snprintf(label, sizeof(label), _("NPC %s"), own->npcName);	// player name, not an ID
 	else
 		uiObjectLabel(inst, label, sizeof(label));
 	row.label = label;
@@ -16449,7 +16050,6 @@ uiOutlinerAddObject(ObjectInst *inst, int depth, const std::unordered_map<int32,
 		n.textDraw = -1;
 		gOutliner.rows.push_back(n);
 	};
-	// Dynamic areas: an area lists what is shown only inside it, an item its area.
 	if(!inst->m_isVehicle && p->elementKind == SAMP_ELEMENT_AREA && p->name[0]){
 		std::vector<ObjectInst*> items;
 		for(CPtrNode *q = instances.first; q; q = q->next){
@@ -16468,7 +16068,6 @@ uiOutlinerAddObject(ObjectInst *inst, int depth, const std::unordered_map<int32,
 		snprintf(text, sizeof(text), area ? _("only inside %s") : _("only inside %s (missing)"), p->areaName);
 		note(text, area ? std::vector<ObjectInst*>{ area } : std::vector<ObjectInst*>{});
 	}
-	// An NPC's vehicle, path, nodes or recording, one line each.
 	if(inst->m_isVehicle || p->elementKind != SAMP_ELEMENT_NPC)
 		return;
 	if(ObjectInst *vehicle = GetNpcVehicle(inst)){
@@ -16503,7 +16102,6 @@ uiOutlinerRebuild(void)
 	gOutliner.removedWorld = 0;
 	std::vector<std::pair<int,int>> idRanges;
 	bool idQuery = gOutliner.search[0] && ParseModelIdQuery(gOutliner.search, &idRanges);
-	// Map check problems (errors and warnings) by instance, from the last check.
 	std::unordered_map<int32, const char*> problems;
 	if(gMapCheckDone)
 		for(size_t i = 0; i < gMapCheck.items.size(); i++)
@@ -16523,7 +16121,7 @@ uiOutlinerRebuild(void)
 		if(uiOutlinerMatches(inst, idRanges, idQuery, problems))
 			objects.push_back(inst);
 	}
-	// Oldest first, matching the saved file.
+	// Oldest first, like the saved file.
 	std::sort(objects.begin(), objects.end(), [](const ObjectInst *a, const ObjectInst *b){
 		return a->m_id < b->m_id;
 	});
@@ -16541,7 +16139,7 @@ uiOutlinerRebuild(void)
 					uiOutlinerAddObject(inst, 1, problems);
 		}
 	}else{
-		// Kinds, with paths and races as their own headers in point order.
+		// Paths and races get their own headers, in point order.
 		struct Category { int kind; const char *name; };
 		static const Category categories[] = {
 			{ SAMP_ELEMENT_OBJECT, N_("Objects") }, { UI_OUTLINER_VEHICLES, N_("Vehicles") },
@@ -16565,7 +16163,6 @@ uiOutlinerRebuild(void)
 			if(!uiOutlinerOpen(key))
 				continue;
 			if(c.kind == SAMP_ELEMENT_PATHPOINT || c.kind == SAMP_ELEMENT_CHECKPOINT){
-				// Plain checkpoints first, then each path or race by name.
 				std::map<std::string, bool> names;
 				for(ObjectInst *inst : members){
 					const ObjectPawnProperties *p = GetObjectPawnProperties(inst);
@@ -16597,7 +16194,6 @@ uiOutlinerRebuild(void)
 				continue;
 			}
 			if(c.kind == SAMP_ELEMENT_AREA){
-				// Each area with the items shown only inside it.
 				for(ObjectInst *area : members){
 					const char *name = GetObjectPawnProperties(area)->name;
 					std::vector<ObjectInst*> group = { area };
@@ -16619,8 +16215,8 @@ uiOutlinerRebuild(void)
 				uiOutlinerAddObject(inst, 1, problems);
 		}
 	}
-	// TextDraws are not in the world; they list by name and open TextDraw
-	// mode. The file's come first, then an old map's read-only ones.
+	// TextDraws aren't in the world: listed by name, open TextDraw mode. The file's
+	// first, then an old map's read-only ones.
 	bool textDraws = (gOutliner.kind < 0 || gOutliner.kind == UI_OUTLINER_TEXTDRAWS) &&
 		!gOutliner.hiddenOnly && !gOutliner.problemsOnly;
 	struct TdShown { int index; bool map; };
@@ -16652,7 +16248,7 @@ uiOutlinerRebuild(void)
 	}
 }
 
-// Selects inst from a click on its row: Ctrl toggles, Shift adds the range.
+// Ctrl toggles, Shift adds the range.
 static void
 uiOutlinerClick(int rowIndex)
 {
@@ -16701,9 +16297,7 @@ uiSelectedOrThis(ObjectInst *inst, std::vector<ObjectInst*> &out)
 		out.push_back(inst);
 }
 
-// Copy materials / Paste materials: every slot of one object, textures,
-// colours and material text, onto others, so the same look needs no hunting
-// for the texture again.
+// Every slot of one object (textures, colours, material text).
 
 static bool
 uiMaterialSlotUsed(const ObjectMaterialOverride *m)
@@ -16736,8 +16330,8 @@ uiCanTakeMaterials(ObjectInst *inst)
 		GetSampElementKind(inst) == SAMP_ELEMENT_OBJECT && IsPawnObjectEditable(inst);
 }
 
-// Onto every selected object (or inst when it isn't selected): the copied
-// slots replace theirs and the slots left empty there are cleared. One undo step.
+// Onto the selection (or inst if unselected): copied slots replace theirs, empty
+// ones clear. One undo step.
 static int
 uiPasteMaterials(ObjectInst *inst)
 {
@@ -16786,7 +16380,7 @@ uiMaterialClipboardItems(ObjectInst *inst)
 		ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Copy materials)."));
 }
 
-// Right-click on a row: the selection, or this one when it isn't selected.
+// Acts on the selection, or this row if it isn't selected.
 static void
 uiOutlinerObjectMenu(ObjectInst *inst)
 {
@@ -16849,7 +16443,7 @@ uiOutlinerObjectMenu(ObjectInst *inst)
 	if(ImGui::MenuItem(TI(ICON_FA_TRASH, "Delete"), ShortcutLabel(SC_DELETE))) uiRunShortcut(SC_DELETE);
 }
 
-// The same menu on a right-click in the 3D view (handleTool opens it).
+// Same menu from a 3D view right-click (handleTool opens it).
 static int gViewportMenuInstance = -1;
 static bool gOpenViewportMenu;
 
@@ -16909,10 +16503,8 @@ uiOutlinerHeaderMenu(const UiOutlinerRow &row, bool *openRename, char *renameFro
 static void
 uiMapObjectsList(void)
 {
-	// Toolbar, as an explorer's: search with its filters at the right end,
-	// then how the list is sorted and which kinds it shows.
 	auto toggle = [](const char *label, bool *on, const char *tip){
-		// Flat; on, it hides rows: tinted with the warning colour.
+		// On means rows are hidden: warning tint.
 		ImVec4 w = UiSemanticColor(UI_COLOR_WARNING);
 		ImGui::PushStyleColor(ImGuiCol_Button, *on ? ImVec4(w.x, w.y, w.z, 0.25f) : ImVec4(0, 0, 0, 0));
 		if(*on) ImGui::PushStyleColor(ImGuiCol_Text, w);
@@ -16924,7 +16516,6 @@ uiMapObjectsList(void)
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
 	float toggles = (ImGui::GetFrameHeight() + 2.0f) * 2.0f;
 	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - toggles - spacing);
-	// The long hint when it fits, else just "Search".
 	const char *searchHint = _("Search name, model, ID, kind, variable");
 	if(ImGui::CalcTextSize(searchHint).x + ImGui::GetStyle().FramePadding.x*2.0f > ImGui::GetContentRegionAvail().x - toggles)
 		searchHint = _("Search");
@@ -16940,7 +16531,6 @@ uiMapObjectsList(void)
 	toggle(ICON_FA_TRIANGLE_EXCLAMATION "##problemsonly", &gOutliner.problemsOnly, gMapCheckDone ?
 		_("Only objects with a Map check problem.") : _("Only objects with a Map check problem. Runs Map check first."));
 
-	// Groups | Kinds as one switch, the kind filter filling the rest.
 	int mode = gOutliner.mode;
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1.0f, ImGui::GetStyle().ItemSpacing.y));
 	if(uiSegment(_("Groups"), mode == UI_OUTLINER_BY_GROUP)) gOutliner.mode = UI_OUTLINER_BY_GROUP;
@@ -16966,8 +16556,7 @@ uiMapObjectsList(void)
 		gOutliner.builtKey.clear();
 	}
 
-	// Rebuild when what the rows show may have changed. Gizmo and brush drags
-	// change the sequence every frame, so while a button is held they wait.
+	// Gizmo and brush drags bump the sequence every frame, so wait while a button is held.
 	char key[256];
 	snprintf(key, sizeof(key), "%d|%s|%d|%d|%d|%d|%d|%d|%u|%d|%zu", gOutliner.mode, gOutliner.search, gOutliner.kind,
 		gOutliner.hiddenOnly, gOutliner.problemsOnly, gOutliner.closedVersion, CountHiddenInstances(),
@@ -16989,7 +16578,7 @@ uiMapObjectsList(void)
 	else
 		ImGui::TextDisabled(_("%d shown"), gOutliner.numObjects);
 
-	// A selection made in the viewport: open its header and scroll to it.
+	// A viewport selection: open its header and scroll to it.
 	uint64 signature = uiSelectionSignature();
 	int scrollTo = -1;
 	if(signature != gOutliner.selectionSeen){
@@ -17004,7 +16593,7 @@ uiMapObjectsList(void)
 				        std::find(row.members.begin(), row.members.end(), first) != row.members.end()){
 					gOutliner.closed.erase(row.key);
 					gOutliner.closedVersion++;
-					gOutliner.selectionSeen = 0;	// look again once it is open
+					gOutliner.selectionSeen = 0;	// retry once it is open
 				}
 			}
 		}
@@ -17014,8 +16603,7 @@ uiMapObjectsList(void)
 	static char renameFrom[PAWN_OBJECT_GROUP_LEN];
 	static char renameTo[PAWN_OBJECT_GROUP_LEN];
 	bool openRename = false;
-	// Room at the sides for half a spacing: a selectable row reaches that far
-	// past its column, past the edge of a child with no padding.
+	// Half a spacing each side: selectable rows overhang their column by that much.
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(floorf(ImGui::GetStyle().ItemSpacing.x * 0.5f), 0.0f));
 	ImGui::BeginChild("##map_objects_tree", UiFillRest(UiListMinHeight()), ImGuiChildFlags_AlwaysUseWindowPadding);
 	ImGui::PopStyleVar();
@@ -17074,7 +16662,7 @@ uiMapObjectsList(void)
 				}
 			}else if(row.type == UiOutlinerRow::OBJECT){
 				ObjectInst *inst = row.inst;
-				// Hide in the viewport (editor-only, never saved).
+				// Editor-only, never saved.
 				bool hidden = IsInstanceHidden(inst);
 				if(ImGui::SmallButton(hidden ? ICON_FA_EYE_SLASH "##hide" : ICON_FA_EYE "##hide"))
 					SetInstanceHidden(inst, !hidden);
@@ -17142,7 +16730,7 @@ uiMapObjectsList(void)
 				}
 			}else if(row.type == UiOutlinerRow::NOTE){
 				ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-				std::string label = "\xc2\xb7 " + row.label;	// a middle dot, in every font
+				std::string label = "\xc2\xb7 " + row.label;	// middle dot, in every font
 				if(ImGui::Selectable(label.c_str(), false) && !row.refs.empty()){
 					gOutliner.selectionFromHere = true;
 					ClearSelection();
@@ -17192,7 +16780,6 @@ uiMapObjectsList(void)
 		ImGui::EndPopup();
 	}
 
-	// "Group selected": a new or existing group for the whole selection.
 	static char groupName[PAWN_OBJECT_GROUP_LEN];
 	if(gOutliner.openGroupPopup){
 		gOutliner.openGroupPopup = false;
@@ -17242,7 +16829,6 @@ uiDiffWindow(void)
 	ImGui::Begin(LI(ICON_FA_CODE_COMPARE, "Changes for Pawn Export"), &showDiffWindow, flags);
 	uiFitItemsToPanel();
 
-	// Count changes by category
 	int numAdded = 0, numDeleted = 0, numMoved = 0, numRotated = 0, numModel = 0, numMaterial = 0, numRestored = 0;
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
@@ -17266,7 +16852,6 @@ uiDiffWindow(void)
 		return;
 	}
 
-	// Which changes to list, each kind with its count; only the kinds there are.
 	struct DiffChoice { int filter; const char *name; int count; };
 	const DiffChoice choices[] = {
 		{ 0, _("All"), total }, { DIFF_ADDED, _("Added"), numAdded }, { DIFF_DELETED, _("Deleted"), numDeleted },
@@ -17293,7 +16878,6 @@ uiDiffWindow(void)
 	}
 	ImGui::Spacing();
 
-	// Collect changed instances into temp array for sorting
 	ObjectInst *changed[4096];
 	int numChanged = 0;
 	for(CPtrNode *p = instances.first; p; p = p->next){
@@ -17307,7 +16891,7 @@ uiDiffWindow(void)
 			changed[numChanged++] = inst;
 	}
 
-	// Sort by m_changeSeq descending (most recent first)
+	// Most recent first.
 	for(int i = 0; i < numChanged - 1; i++)
 		for(int j = i + 1; j < numChanged; j++)
 			if(changed[j]->m_changeSeq > changed[i]->m_changeSeq){
@@ -17323,7 +16907,6 @@ uiDiffWindow(void)
 		ObjectDef *obj = GetObjectDef(inst->m_objectId);
 		const char *name = obj ? obj->m_name : "???";
 
-		// Build prefix string from flags
 		char prefix[8] = "";
 		ImVec4 color = ImVec4(1,1,1,1);
 		if(flags & DIFF_ADDED){
@@ -17399,8 +16982,7 @@ InPawnIdeMode(void)
  return showPawnCodeWindow && !InTextDrawMode();
 }
 
-// The editor in use, like the menu bar's tile: 0 the map, 1 TextDraws, 2 the
-// Pawn IDE (for Namaka).
+// 0 map, 1 TextDraws, 2 Pawn IDE (for Namaka).
 void
 SetEditorWorkspaceMode(int mode)
 {
@@ -17419,7 +17001,6 @@ GetEditorWorkspaceMode(void)
 	return InTextDrawMode() ? 1 : InPawnIdeMode() ? 2 : 0;
 }
 
-// Workspace navigation shares the menu bar; panel tabs keep their own docks.
 static void
 uiWorkspaceNavigation(void)
 {
@@ -17429,16 +17010,15 @@ uiWorkspaceNavigation(void)
 		if(gShowTextDrawsHint){ gShowTextDrawsHint = false; hintChanged = true; }
 	}
 	if(InPawnIdeMode() && gShowCodeHint){ gShowCodeHint = false; hintChanged = true; }
-	// One tile, the editor in use; a click lists the editors to switch to.
 	static const char *ids[] = { "Map", "TextDraws", "Code" };
 	static const char *names[] = { N_("Map"), N_("TextDraws"), N_("Code") };
-	static const char *icons[] = { ICON_FA_GLOBE, ICON_FA_FONT, ICON_FA_CODE };	// in the list's text
-	static const char *tileIcons[] = { LU_GLOBE, LU_TYPE, LU_CODE_XML };	// on the tile
+	static const char *icons[] = { ICON_FA_GLOBE, ICON_FA_FONT, ICON_FA_CODE };	// list text
+	static const char *tileIcons[] = { LU_GLOBE, LU_TYPE, LU_CODE_XML };	// tile
 	int mode = InTextDrawMode() ? 1 : (InPawnIdeMode() ? 2 : 0);
 	char label[64];
 	snprintf(label, sizeof(label), "%s " ICON_FA_CARET_DOWN, _(names[mode]));
 	ImVec2 tileAt = ImGui::GetCursorScreenPos();
-	// One width whichever editor it names, so nothing after it moves on a switch.
+	// One width for any editor name, so nothing after it shifts on a switch.
 	gRibbonTileMinWidth = 0.0f;
 	for(int i = 0; i < 3; i++){
 		char other[64];
@@ -17449,7 +17029,7 @@ uiWorkspaceNavigation(void)
 	gRibbonTileMinWidth = 0.0f;
 	if(editorClicked)
 		ImGui::OpenPopup("##editors");
-	// The "new" dots sit on the tile until the list shows them by their editor.
+	// "New" dots stay on the tile until the list shows them per editor.
 	ImVec2 corner(ImGui::GetItemRectMax().x, ImGui::GetItemRectMin().y);
 	gTextDrawsHintAnchor = gCodeHintAnchor = corner;
 	ImGui::SetNextWindowPos(ImVec2(tileAt.x, ImGui::GetItemRectMax().y + 2.0f));
@@ -17471,7 +17051,7 @@ uiWorkspaceNavigation(void)
 			}
 			if(i == 1 || i == 2){
 				ImVec2 anchor(ImGui::GetItemRectMax().x, ImGui::GetItemRectMin().y);
-				// Right-click hides the "new" dot without opening the editor.
+				// Right-click clears the dot without opening the editor.
 				bool &dot = i == 1 ? gShowTextDrawsHint : gShowCodeHint;
 				if(dot && ImGui::IsItemClicked(ImGuiMouseButton_Right)){
 					dot = false;
@@ -17494,22 +17074,20 @@ uiWorkspaceNavigation(void)
 }
 
 
-// For UI scripts: whether TextDraws (0) or Code (1) still shows its dot.
+// For UI scripts.
 bool
 WorkspaceNewDotShown(int which)
 {
 	return which == 0 ? gShowTextDrawsHint : gShowCodeHint;
 }
 
-// A new editor (TextDraws, Code) gets a small yellow dot on its button's
-// corner until it is first opened: a badge, so it never covers the bars.
+// Yellow corner dot on a new editor's button until first opened.
 static void
 uiNewWorkspaceDot(ImVec2 corner)
 {
 	static double appeared = -1.0;
 	if(appeared < 0.0) appeared = ImGui::GetTime();
 	double age = ImGui::GetTime() - appeared;
-	// A few pulses, then it stays still.
 	float pulse = age < 6.0 ? 0.5f + 0.5f*(float)std::sin(age * 3.141592653589793 * 1.5) : 1.0f;
 	float r = ImGui::GetFontSize() * 0.22f;
 	ImVec2 c(corner.x - r - 1.0f, corner.y + r + 1.0f);
@@ -17528,7 +17106,7 @@ uiWorkspaceNewHints(void)
 }
 
 
-// Objects and removed buildings in the map, recounted when the scene changes.
+// Recounted when the scene changes.
 static void
 countMapContents(int *objects, int *removed)
 {
@@ -17552,7 +17130,7 @@ countMapContents(int *objects, int *removed)
 	*removed = cachedRemoved;
 }
 
-// Bottom bar: the frame rate on the left; the map's state on the right.
+// Frame rate left, map state right.
 static void
 uiStatusBar(void)
 {
@@ -17586,11 +17164,9 @@ uiStatusBar(void)
 	snprintf(fps, sizeof(fps), _("%.0f FPS"), io.Framerate);
 	ImGui::TextDisabled("%s", fps);
 
-	// Hidden objects (H / Shift+H), with a way back.
 	int hidden = CountHiddenInstances();
 	char hiddenText[48];
 	snprintf(hiddenText, sizeof(hiddenText), TI(ICON_FA_EYE_SLASH, "%d hidden"), hidden);
-	// Errors the user hasn't seen in the Log yet.
 	int newErrors;
 	{
 		std::lock_guard<std::mutex> lock(gLogMutex);
@@ -17599,7 +17175,6 @@ uiStatusBar(void)
 	char errorsText[48];
 	snprintf(errorsText, sizeof(errorsText), TI(ICON_FA_TRIANGLE_EXCLAMATION, "%d errors"), newErrors);
 
-	// Right: segments split by thin lines.
 	float gap = ImGui::GetFontSize() * 1.2f;
 	float right = ImGui::CalcTextSize(currentMapName()).x + ImGui::GetFontSize()*0.5f + ImGui::CalcTextSize(savedText).x +
 		gap + ImGui::CalcTextSize(objectsText).x;
@@ -17647,7 +17222,6 @@ uiStatusBar(void)
 	ImGui::End();
 }
 
-// What the player view leaves out, over the top of the 3D view.
 static void
 uiPlayerViewOverlay(void)
 {
@@ -17679,13 +17253,13 @@ uiPlayerViewOverlay(void)
 	ImGui::End();
 }
 
-// Shown on an empty map until the user places something or hides it.
+// Until the user places something or hides it.
 static void
 uiStartGuide(void)
 {
 	int objects, removed;
 	countMapContents(&objects, &removed);
-	// Only for a map that is still new: undoing back to an empty map isn't a fresh start.
+	// Only for a new map: undoing back to empty isn't a fresh start.
 	if(!gShowStartGuide || objects > 0 || removed > 0 || gPlaceMode || gBrushMode || StartScreenOpen() ||
 	   gPrefabPlaceMode || !isSA() || MapHasUndoHistory())
 		return;
@@ -17746,7 +17320,7 @@ uiExitPlacementModes(void)
 	if(gBrushMode) ExitBrushMode();
 }
 
-// Scrolls the panel under the mouse, or the focused one, by most of a page.
+// Most of a page, under the mouse or focused.
 static void
 uiScrollPanel(float direction)
 {
@@ -17760,10 +17334,8 @@ uiScrollPanel(float direction)
 	ImGui::SetScrollY(window, ImClamp(window->Scroll.y + direction * page, 0.0f, window->ScrollMax.y));
 }
 
-// What each entry of the shortcut table does, also run from the Edit menu.
-// Arrow keys over the 3D view: the selection one move step, along the map
-// axis closest to where the camera looks (so layouts stay on the grid).
-// One undo step per press.
+// Arrow keys over the 3D view: one move step along the map axis nearest the
+// camera's look, so layouts stay on the grid. One undo step per press.
 static void
 uiNudgeSelection(int action)
 {
@@ -17807,7 +17379,7 @@ uiRunShortcut(int action)
   else if(action == SC_WINDOW_PAWN_CODE) showPawnCodeWindow = false;
   return;
  }
-	// TextDraw mode takes the file keys and leaves out map editing.
+	// TextDraw mode takes the file keys and drops map editing.
 	if(action != SC_UNDO && action != SC_REDO && TextDrawModeShortcut(action))
 		return;
 	switch(action){
@@ -17858,7 +17430,7 @@ uiRunShortcut(int action)
 			Toast(TOAST_COPY_PASTE, _("Duplicated %d instance(s)"), count);
 		break;
 	case SC_RENAME:
-		// Map Objects: the variable of the selection, typed in its row.
+		// Map Objects: rename the selection's variable in its row.
 		if(gOutliner.hovered && selection.first)
 			uiOutlinerStartRename((ObjectInst*)selection.first->item);
 		break;
@@ -17977,9 +17549,8 @@ uiRunShortcut(int action)
 	}
 }
 
-// Floating windows stay whole on the screen: one saved where a bigger window
-// had room, or grown past the edge (Terminal, Multiplayer), comes back inside,
-// and one larger than the screen shrinks to it. Not while it is being dragged.
+// Keep floating windows on screen: pull back ones saved off-screen or grown past
+// the edge, shrink ones larger than it. Not while dragged.
 static void
 uiKeepWindowsOnScreen(void)
 {
@@ -17992,7 +17563,7 @@ uiKeepWindowsOnScreen(void)
 	for(ImGuiWindow *window : g.Windows){
 		if(!window->WasActive || window->Hidden || window == g.MovingWindow)
 			continue;
-		// Windows with a title bar only: overlays (the gizmo, toasts, bars) place themselves.
+		// Titled windows only: overlays place themselves.
 		if(window->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip |
 		   ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar))
 			continue;
@@ -18020,8 +17591,7 @@ gui(void)
 	if(!camloaded){
 		loadCamSettings();
 		loadSaveSettings();
-		// Legacy Pawn-layer state is intentionally not part of the open.mp
-		// workflow. Keep old sessions on the single normal editing layer.
+		// The legacy Pawn layer is not part of the open.mp workflow.
 		gPawnEditMode = false;
 		gPawnWorldDeleteMode = false;
 		camloaded = true;
@@ -18032,21 +17602,19 @@ gui(void)
 
 	Path::guiHoveredNode = nil;
 	{
-		// The document starts untitled; reopen the last map once the world is up.
+		// Starts untitled; reopen the last map once the world is up.
 		static bool startupMapHandled;
 		if(!startupMapHandled){
 			startupMapHandled = true;
-			// SA-MP's fonts and the free stand-ins, into the user's fonts folder.
+			// SA-MP's fonts and free stand-ins, into the user's fonts folder.
 			InstallBundledMaterialFonts();
-			// The workspace's 0.3.DL / open.mp custom models, map or not.
+			// Workspace custom models (0.3.DL / open.mp), map or not.
 			LoadCustomModelsForMap(nil, std::string());
 			gPawnSavePath[0] = '\0';
 			gPawnLastSavedChangeSeq = GetLatestChangeSeq();
-			// Developer check: --pawn-roundtrip <in.pwn> <out.pwn> [<in> <out>...]
-			// opens each map in turn, saves it to its other file and quits, so
-			// a test loads the game once for many maps. A later pair may read
-			// what an earlier one wrote. An output ending in .db is written as
-			// a Texture Studio map.
+			// --pawn-roundtrip <in.pwn> <out.pwn> [<in> <out>...]: open, save, quit, so a
+			// test loads the game once for many maps. Later pairs may read earlier outputs;
+			// a .db output is a Texture Studio map.
 			// --open <map.pwn> opens that map instead of the last one.
 			const char *roundtripIn = nil, *openPath = nil;
 			std::vector<std::pair<const char*, const char*>> roundtrips;
@@ -18059,7 +17627,7 @@ gui(void)
 					    strncmp(sk::args.argv[k+1], "--", 2) != 0; k += 2)
 						roundtrips.push_back({ sk::args.argv[k], sk::args.argv[k+1] });
 				}else if(strcmp(sk::args.argv[i], "--textdraw-roundtrip") == 0){
-					// The same for a textdraw file (the textdraws of any Pawn file).
+					// Same for a textdraw file.
 					textDrawsIn = sk::args.argv[i+1];
 					textDrawsOut = sk::args.argv[i+2];
 				}else if(strcmp(sk::args.argv[i], "--undo-selftest") == 0){
@@ -18077,8 +17645,7 @@ gui(void)
 					categoriesOut = sk::args.argv[i+1];
 				else if(strcmp(sk::args.argv[i], "--dump-model-meta") == 0)
 					metaOut = sk::args.argv[i+1];
-			// --dump-zone-settings out.txt: the zones' start-up population as
-			// read from the game's main.scm (tests).
+			// --dump-zone-settings out.txt: zones' start-up population from main.scm (tests).
 			for(int i = 1; i + 1 < sk::args.argc; i++)
 				if(strcmp(sk::args.argv[i], "--dump-zone-settings") == 0){
 					bool written = SAPaths::DumpZoneSettings(sk::args.argv[i+1]);
@@ -18125,13 +17692,13 @@ gui(void)
 				}
 			if(sk::globals.quit){
 			}else if(metaOut){
-				// Every model's facts, for the agent's index and coverage checks.
+				// For the agent's index and coverage checks.
 				ReadAllModelMetaDetails();
 				printf("dump-model-meta: %d model(s) to %s\n", DumpModelMeta(metaOut), metaOut);
 				fflush(stdout);
 				sk::globals.quit = 1;
 			}else if(categoriesOut){
-				// Developer check: every model with its category, for coverage reports.
+				// Every model with its category, for coverage reports.
 				printf("dump-categories: %d model(s) to %s\n", DumpObjectCategories(categoriesOut), categoriesOut);
 				fflush(stdout);
 				sk::globals.quit = 1;
@@ -18143,7 +17710,7 @@ gui(void)
 				fflush(stdout);
 				sk::globals.quit = 1;
 			}else if(selftestIn || profileIn){
-				// Developer self-tests (selftest.h): report to a file, then quit.
+				// Self-tests (selftest.h): report to a file, then quit.
 				FILE *report = fopen(selftestOut, "w");
 				if(report == nil)
 					report = stdout;
@@ -18165,8 +17732,7 @@ gui(void)
 				if(!opened)
 					sk::globals.quit = 1;
 			}else if(openPath && !roundtripIn){
-				// A textdraw file named on the command line (or double-clicked)
-				// opens in the TextDraw editor, not as a map.
+				// A textdraw file opens in the TextDraw editor, not as a map.
 				if(IsTextDrawFile(openPath))
 					OpenTextDrawFileInEditor(openPath);
 				else if(openPawnMap(openPath))
@@ -18176,7 +17742,7 @@ gui(void)
 				for(auto &roundtrip : roundtrips){
 					bool opened = openPawnMap(roundtrip.first);
 					if(isTextureStudioMap(roundtrip.second)){
-						// A .db output is a Texture Studio map (File > Export).
+						// .db output = Texture Studio map.
 						std::string error;
 						TStudioExportReport report;
 						int written = opened ? ExportTextureStudioMap(roundtrip.second, error, &report) : -1;
@@ -18199,9 +17765,9 @@ gui(void)
 				}
 				sk::globals.quit = 1;
 			}else if(StartScreenWantedAtLaunch()){
-				ShowStartScreen();	// it opens the map the user picks
+				ShowStartScreen();	// opens the map the user picks
 			}else if(gReopenLastMap && gNumRecentMaps > 0 && isSA()){
-				// An older version could list a textdraw file among the maps.
+				// Older versions could list a textdraw file among the maps.
 				while(gNumRecentMaps > 0 && IsTextDrawFile(gRecentMaps[0]))
 					removeRecentMap(gRecentMaps[0]);
 				if(gNumRecentMaps > 0 && openPawnMap(gRecentMaps[0]))
@@ -18213,7 +17779,7 @@ gui(void)
 		static std::chrono::steady_clock::time_point last;
 		static double total, worst;
 		auto now = std::chrono::steady_clock::now();
-		if(gProfileFrames > 30){	// after the first frames settle
+		if(gProfileFrames > 30){	// let the first frames settle
 			double ms = std::chrono::duration<double, std::milli>(now - last).count();
 			total += ms;
 			worst = max(worst, ms);
@@ -18257,8 +17823,7 @@ gui(void)
 	CustomModelsTick();
 	mapDiskWatchTick();
 
-	// While looking around, W/A/S/D fly and no key is a shortcut (W/E/R
-	// don't switch the gizmo).
+	// While looking around, W/A/S/D fly and no key is a shortcut.
 	if(InPawnIdeMode()) PawnEditorDraw();
 	PawnEditorTick();
 	DiscordPresenceTick();
@@ -18268,14 +17833,12 @@ gui(void)
 			uiRunShortcut(action);
 	UpdateMaterialIndexView();
 	if(InTextDrawMode() || InPawnIdeMode()){
-		// Map editing is off: nothing selected or being placed.
 		uiExitPlacementModes();
 		if(selection.first)
 			ClearSelection();
 	}
 
-	// TextDraw mode keeps only its own panel and the editor's general windows:
-	// the map's panels go, and their docks give the canvas the room.
+	// TextDraw mode: the map's panels go, freeing their docks for the canvas.
 	const bool mapPanels = !InTextDrawMode() && !InPawnIdeMode();
 	if(mapPanels && showTimeWeatherWindow){
 		ImGuiWindowFlags flags = UiPlaceToolWindow(LI(ICON_FA_CLOUD_SUN, "Time & Weather"), 24.0f, true);
@@ -18329,7 +17892,6 @@ gui(void)
 
 	if(mapPanels && showBrowserWindow){
 		uiBrowserWindow();
-		// ImGui X button can set showBrowserWindow to false
 		if(!showBrowserWindow){
 			if(gPlaceMode) SpawnExitPlaceMode();
 			if(gPrefabPlaceMode) ExitPrefabPlaceMode();
@@ -18357,7 +17919,7 @@ gui(void)
 	DrawNamakaWindow(&showNamakaWindow);	// also runs the updater's queued Namaka update
 	DrawMultiplayerWindow(&showMultiplayerWindow);
 	{
-		// A new shell starts beside the open map, else in the home folder.
+		// New shells start beside the open map, else in the home folder.
 		std::string folder = gPawnSavePath;
 		size_t slash = folder.find_last_of("/\\");
 		folder = slash == std::string::npos ? std::string() : folder.substr(0, slash);
@@ -18377,7 +17939,6 @@ gui(void)
 	uiCommandSearch();
 	if(showLogWindow) drawLogWindow(&showLogWindow);
 
-	// Place mode overlay
 	if(gPlaceMode && GetSpawnObjectId() >= 0){
 		ObjectDef *obj = GetObjectDef(GetSpawnObjectId());
 		if(obj){
@@ -18415,7 +17976,6 @@ gui(void)
 		}
 	}
 
-	// Prefab placement overlay
 	if(gPrefabPlaceMode){
 
 		ImGuiIO &prefabIO = ImGui::GetIO();
@@ -18440,12 +18000,11 @@ gui(void)
 		}
 	}
 
-	// Brush mode overlay + on-surface preview marker
 	if(gBrushMode && GetSpawnObjectId() >= 0){
 		ObjectDef *obj = GetObjectDef(GetSpawnObjectId());
 		if(obj){
 
-			// On-surface preview — only if not over an ImGui panel
+			// Only when not over an ImGui panel.
 			ImGuiIO &brushIO = ImGui::GetIO();
 			if(!brushIO.WantCaptureMouse){
 				rw::V3d bHit, bNormal;
@@ -18458,7 +18017,6 @@ gui(void)
 					ImU32 outer = IM_COL32(240, 190, 50, 230);
 					ImU32 inner = IM_COL32(255, 220, 100, 70);
 
-					// Center marker: fixed-size crosshair in screen space
 					rw::V3d centerScreen;
 					float csw, csh;
 					if(Sprite::CalcScreenCoors(centerPos, &centerScreen, &csw, &csh, false)){
@@ -18466,8 +18024,7 @@ gui(void)
 						dl->AddCircleFilled(EditorUiPoint(centerScreen.x, centerScreen.y), cr, outer, 12);
 					}
 
-					// World-radius disc: sample points around the brush circle in world XY,
-					// ground-snap each so it hugs the terrain, project to screen and stroke.
+					// Sample the circle in world XY, ground-snap each point, project and stroke.
 					if(gBrushRadius > 0.01f){
 						const int segs = 48;
 						ImVec2 pts[segs + 1];
@@ -18480,7 +18037,7 @@ gui(void)
 							wp.y += gBrushRadius * sinf(theta);
 							rw::V3d snapped = wp;
 							GetGroundPlacementSurface(wp, &snapped, nil, true);
-							// lift slightly to avoid z-fighting with ground
+							// avoid z-fighting
 							snapped.z += 0.05f;
 
 							rw::V3d sp;
@@ -18492,11 +18049,10 @@ gui(void)
 						}
 						if(validPts > 2){
 							dl->AddPolyline(pts, validPts, outer, continuous ? ImDrawFlags_Closed : 0, 2.0f);
-							// faint inner shade so the disc reads as a filled region
 							dl->AddConvexPolyFilled(pts, validPts, inner);
 						}
 					}else{
-						// radius 0: small screen-space ring around the single-placement point
+						// Radius 0: a small screen-space ring.
 						if(Sprite::CalcScreenCoors(centerPos, &centerScreen, &csw, &csh, false)){
 							float r = 14.0f * csw;
 							if(r < 6.0f) r = 6.0f;
@@ -18532,12 +18088,12 @@ gui(void)
 //	uiTest();
 }
 
-// The map document for other front ends (the agent bridge). They behave like
-// the File menu without its prompts, so callers check for unsaved work first.
+// For other front ends (agent bridge): like the File menu without prompts, so
+// callers check for unsaved work first.
 bool
 OpenPawnMapFile(const char *path)
 {
-	// A textdraw file is no map (Namaka, a session's map, a script).
+	// A textdraw file is no map.
 	if(path && path[0] && IsTextDrawFile(path)){
 		log("%s is a textdraw file, not a map: open it in TextDraw mode\n", path);
 		return false;
@@ -18547,9 +18103,8 @@ OpenPawnMapFile(const char *path)
 	return path && path[0] && openPawnMap(path);
 }
 
-// An autosave of the open map's unsaved work, before something else throws
-// it away (an agent asking to discard it): File > Recover Autosave brings it
-// back. The path written, or empty if there was nothing to keep or it failed.
+// Autosave unsaved work before something discards it (e.g. an agent); File >
+// Recover Autosave brings it back. Returns the path, or "" if nothing/failed.
 std::string
 AutosaveBeforeDiscard(void)
 {
@@ -18570,8 +18125,8 @@ NewPawnMapDocument(void)
 	newPawnMap();
 }
 
-// The open map as Pawn in its own format, to path, leaving its own path and
-// saved state alone (a session's server autosave).
+// Writes the open map to path without touching its own path or saved state
+// (a session server's autosave).
 bool
 ExportOpenPawnMap(const char *path)
 {
@@ -18649,8 +18204,8 @@ PawnMapHasUnsavedChanges(void)
 	return mapHasUnsavedChanges();
 }
 
-// Merges a map file into the open map like File > Merge (Pawn, Texture
-// Studio .db, MTA:SA .map, IPL); GetLastPawnImportReport says what came in.
+// Like File > Merge (Pawn, Texture Studio .db, MTA:SA .map, IPL);
+// GetLastPawnImportReport says what came in.
 int
 MergeMapFile(const char *path, int *skipped)
 {

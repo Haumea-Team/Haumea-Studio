@@ -25,22 +25,19 @@
 #include <unistd.h>
 #endif
 
-// The start screen: pick a workspace (the server being mapped) and a map in
-// it, make a new workspace, or change the game folder. It replaces the
-// first-run window and shows on every launch unless "Open the last
-// workspace automatically" is on; File > Switch Workspace brings it back.
+// Start screen: pick a workspace and map, make a workspace, or change the game
+// folder. Shown every launch unless "Open the last workspace automatically" is on.
 
 static bool gOpen;
-static bool gOpenRequested;	// open the modal on the next frame
-static bool gShownThisRun;	// first run: chosen before loading, so not again after
-static std::string gSelected;	// the workspace whose maps are listed
+static bool gOpenRequested;	// open the modal next frame
+static bool gShownThisRun;	// first run: chosen before loading, so not again
+static std::string gSelected;	// workspace whose maps are listed
 static std::string gSelectedMap;
 static char gGameField[1024];
 static bool gRestartNeeded;
-static bool gLoaded;	// the game is loaded: maps can open
-static float gBodyBottom;	// screen y where the two lists end, above the game folder
+static bool gLoaded;	// game loaded: maps can open
+static float gBodyBottom;	// screen y where the lists end, above the game folder
 
-// What is left of the lists' height from here.
 static ImVec2
 listSize(void)
 {
@@ -64,11 +61,10 @@ StartScreenWantedAtLaunch(void)
 {
 	static int wanted = -1;
 	if(wanted < 0){
-		// Tests, scripts, the agent and a map given on the command line go
-		// straight to the editor, as before. HAUMEA_START_SCREEN=1 shows it
-		// anyway (its own UI script), 0 never.
+		// Tests, scripts, the agent and a map on the command line skip it.
+		// HAUMEA_START_SCREEN=1 forces it (its own UI script), 0 never.
 		const char *env = getenv("HAUMEA_START_SCREEN");
-		if(SettingsAreReadOnly())	// command-line modes (--pawn-roundtrip...), whatever the env
+		if(SettingsAreReadOnly())	// CLI modes (--pawn-roundtrip...), whatever the env
 			wanted = 0;
 		else if(env && env[0])
 			wanted = !gShownThisRun && atoi(env) != 0;
@@ -127,7 +123,6 @@ makeDir(const std::string &path)
 #endif
 }
 
-// "today", "3 days ago", or the date.
 static std::string
 whenText(long long when)
 {
@@ -167,7 +162,6 @@ OpenInFileManager(const std::string &path)
 #endif
 }
 
-// Under dir, on a path boundary.
 static bool
 isInside(const std::string &path, const std::string &dir)
 {
@@ -179,8 +173,7 @@ isInside(const std::string &path, const std::string &dir)
 
 // ---- The game folder ----
 
-// SA-MP's client in the game folder: its version string ("0.3.7-R5",
-// "0.3.DL-R1"), "" when it has none, or nil-equivalent false without it.
+// samp.dll's version string ("0.3.7-R5", "0.3.DL-R1"), "" if none; false without samp.dll.
 static bool
 readSampClientVersion(std::string *version)
 {
@@ -194,7 +187,7 @@ readSampClientVersion(std::string *version)
 	while((n = fread(buffer, 1, sizeof(buffer), f)) > 0)
 		data.append(buffer, n);
 	fclose(f);
-	// The longest of the "0.3.x" strings the client prints, e.g. "SA-MP 0.3.7-R5 Started".
+	// The longest "0.3.x" string, e.g. "SA-MP 0.3.7-R5 Started".
 	for(size_t at = data.find("0.3."); at != std::string::npos; at = data.find("0.3.", at + 4)){
 		size_t end = at;
 		while(end < data.size() && end - at < 16 && (isalnum((unsigned char)data[end]) || data[end] == '.' || data[end] == '-'))
@@ -207,7 +200,7 @@ readSampClientVersion(std::string *version)
 	return true;
 }
 
-// Read once per game folder: samp.dll is a few MB.
+// Once per game folder: samp.dll is a few MB.
 static bool
 sampClientVersion(std::string *version)
 {
@@ -221,8 +214,7 @@ sampClientVersion(std::string *version)
 	return found;
 }
 
-// Custom models in the workspace's models folder: Haumea's list of them and
-// a SA-MP style artconfig.txt.
+// Custom models in the workspace models folder: Haumea's list and a SA-MP artconfig.txt.
 static int
 readCustomModelCount(const std::string &workspace)
 {
@@ -245,7 +237,7 @@ readCustomModelCount(const std::string &workspace)
 	return count;
 }
 
-// The same, read again every few seconds rather than every frame.
+// Cached; re-read every few seconds.
 static int
 countCustomModels(const std::string &workspace)
 {
@@ -286,7 +278,6 @@ gameSection(bool gameLoaded)
 		ImGui::PopStyleColor();
 	}
 	else if(changed){
-		// Picking a folder changes nothing until it is confirmed here.
 		ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), TI(ICON_FA_CIRCLE_INFO,
 			"Not applied yet: confirm to use this folder (Haumea restarts to load it)."));
 		ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
@@ -300,7 +291,6 @@ gameSection(bool gameLoaded)
 		if(ImGui::Button(_("Cancel")))
 			snprintf(gGameField, sizeof(gGameField), "%s", GetGameDir());
 	}else if(gameLoaded){
-		// What the editor found in the folder it loaded.
 		std::string version;
 		bool hasClient = sampClientVersion(&version);
 		if(hasClient)
@@ -328,9 +318,8 @@ gameSection(bool gameLoaded)
 	}
 }
 
-// ---- Looks: the ribbon's flat style ----
+// ---- Looks ----
 
-// The theme's colour for a row's state: hovered, held, selected.
 static ImU32
 rowFill(bool hovered, bool held, bool selected)
 {
@@ -348,7 +337,6 @@ lucideIcon(ImDrawList *draw, const char *icon, float size, ImVec2 centre, ImU32 
 	draw->AddText(font, size, ImVec2(floorf(centre.x - s.x*0.5f), floorf(centre.y - s.y*0.5f)), col, icon);
 }
 
-// A section's title in small capitals.
 static void
 capsTitle(const char *text)
 {
@@ -363,13 +351,12 @@ capsTitle(const char *text)
 	ImGui::PopStyleColor();
 }
 
-// A flat row with an icon and a name: hover lights it.
 static bool
 actionRow(const char *id, const char *icon, const char *label, float width)
 {
 	float fs = ImGui::GetFontSize(), h = floorf(fs*2.0f);
 	ImVec2 at = ImGui::GetCursorScreenPos();
-	// The name it shows is its label too (UI scripts click it by name); the id keeps it unique.
+	// Shown name is the label (UI scripts click by name); the id keeps it unique.
 	std::string button = std::string(label) + "#" + id;
 	bool pressed = ImGui::InvisibleButton(button.c_str(), ImVec2(width, h));
 	bool hovered = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
@@ -381,13 +368,12 @@ actionRow(const char *id, const char *icon, const char *label, float width)
 	return pressed;
 }
 
-// The main action of the sidebar: its icon in an accent circle.
 static bool
 accentRow(const char *id, const char *icon, const char *label, float width)
 {
 	float fs = ImGui::GetFontSize(), h = floorf(fs*2.2f);
 	ImVec2 at = ImGui::GetCursorScreenPos();
-	// The name it shows is its label too (UI scripts click it by name); the id keeps it unique.
+	// Shown name is the label (UI scripts click by name); the id keeps it unique.
 	std::string button = std::string(label) + "#" + id;
 	bool pressed = ImGui::InvisibleButton(button.c_str(), ImVec2(width, h));
 	bool hovered = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
@@ -402,7 +388,6 @@ accentRow(const char *id, const char *icon, const char *label, float width)
 	return pressed;
 }
 
-// Buttons: a flat outlined one, and the solid accent one for the main action.
 static bool
 flatButton(const char *label, ImVec2 size)
 {
@@ -437,7 +422,7 @@ primaryButton(const char *label, ImVec2 size)
 
 static bool gNewWorkspace;
 static char gNewParent[1024], gNewName[128];
-static int gNewDownloadServer = -1;	// on, except under UI scripts (no network there)
+static int gNewDownloadServer = -1;	// on, except under UI scripts (no network)
 
 static void
 newWorkspaceForm(void)
@@ -467,7 +452,7 @@ newWorkspaceForm(void)
 	else if(nameOk && parentOk && isDir(path))
 		ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), _("%s exists: it is used as it is."), gNewName);
 	bool downloading = ServerDownloadStatus(nil, nil, nil) == SERVER_DOWNLOAD_RUNNING;
-	// A folder that has a server (open.mp or SA-MP) keeps it: nothing to fetch.
+	// A folder with a server (open.mp or SA-MP) needs no download.
 	bool hasServer = nameOk && parentOk && ServerDownloadHasServer(path.c_str());
 	ImGui::BeginDisabled(downloading || hasServer);
 	if(gNewDownloadServer < 0)
@@ -545,10 +530,9 @@ workspaceList(float height)
 		draw->PopClipRect();
 		ImVec2 after = ImGui::GetCursorScreenPos();
 		if(tools || w.pinned){
-			// Pin, and the row's menu: on the row under the mouse or the chosen one.
 			ImVec2 b0(at.x + right - button*2.0f - fs*0.2f, at.y + (rowHeight - button)*0.5f);
 			ImGui::SetCursorScreenPos(b0);
-			// ##unpin while pinned: the state is in its ID, as before (UI scripts check it).
+			// The pin state is in the ID; UI scripts check it.
 			if(ImGui::InvisibleButton(w.pinned ? "##unpin" : "##pin", ImVec2(button, button)))
 				PinRecentWorkspace(w.path.c_str(), !w.pinned);
 			bool pinHover = ImGui::IsItemHovered();
@@ -602,7 +586,7 @@ mapList(bool gameLoaded)
 	std::vector<std::string> maps;
 	for(const std::string &path : GetRecentMapPaths())
 		if(isInside(path, gSelected)) maps.push_back(path);
-	// The textdraw files too: they open in the TextDraw editor, not as a map.
+	// Textdraw files too: they open in the TextDraw editor.
 	for(const std::string &path : GetRecentTextDrawFiles())
 		if(isInside(path, gSelected) && std::find(maps.begin(), maps.end(), path) == maps.end())
 			maps.push_back(path);
@@ -618,7 +602,6 @@ mapList(bool gameLoaded)
 		ImGui::TextWrapped(_("Maps open once the game folder is loaded."));
 		return;
 	}
-	// Cards in rows: the map's picture on the left, its name and age beside it.
 	float gap = fs*0.7f;
 	float avail = ImGui::GetContentRegionAvail().x;
 	int columns = std::max(1, (int)((avail + gap)/(fs*17.0f + gap)));
@@ -636,7 +619,7 @@ mapList(bool gameLoaded)
 			gSelectedMap = path;
 		if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)) openSelected(path);
 		bool hovered = ImGui::IsItemHovered();
-		// Read once: the screen is drawn every frame.
+		// Cached: the screen draws every frame.
 		static std::map<std::string, bool> isTextDraws;
 		std::map<std::string, bool>::iterator known = isTextDraws.find(path);
 		if(known == isTextDraws.end())
@@ -651,7 +634,6 @@ mapList(bool gameLoaded)
 		draw->AddRectFilled(lo, hi, ImGui::GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), radius);
 		draw->AddRect(lo, hi, ImGui::GetColorU32(selected ? ImGuiCol_CheckMark : ImGuiCol_Border), radius, 0,
 			selected ? 1.5f*GetUiScale() : 1.0f);
-		// The picture: the map's thumbnail, or a map icon on the darker ground.
 		float side = height - pad*2.0f;
 		ImVec2 t0(lo.x + pad, lo.y + pad), t1(t0.x + side, t0.y + side);
 		draw->AddRectFilled(t0, t1, ImGui::GetColorU32(ImGuiCol_TitleBg), radius - 2.0f);
@@ -674,7 +656,6 @@ mapList(bool gameLoaded)
 
 // ---- The screen ----
 
-// A card: a bordered panel for a form or a notice in the main area.
 static void
 beginCard(const char *id)
 {
@@ -701,7 +682,6 @@ contents(bool gameLoaded)
 	float fs = ImGui::GetFontSize();
 	ImVec2 avail = ImGui::GetContentRegionAvail();
 
-	// The sidebar: what to do, the workspaces, the game.
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_TitleBg));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs*0.8f, fs*1.2f));
 	ImGui::BeginChild("sidebar", ImVec2(floorf(fs*16.0f), avail.y), ImGuiChildFlags_AlwaysUseWindowPadding,
@@ -731,7 +711,6 @@ contents(bool gameLoaded)
 	ImGui::Unindent(fs*0.4f);
 	float bottom = gameLoaded ? fs*6.6f : fs*2.4f;
 	workspaceList(std::max(fs*4.0f, ImGui::GetContentRegionAvail().y - bottom));
-	// The game the editor loaded, as a small card, and the startup choice.
 	if(gameLoaded){
 		ImVec2 at = ImGui::GetCursorScreenPos();
 		float cw = ImGui::GetContentRegionAvail().x, ch = floorf(fs*3.4f);
@@ -761,7 +740,6 @@ contents(bool gameLoaded)
 	ImGui::EndChild();
 	ImGui::PopStyleColor();
 
-	// The main area: the chosen workspace and its maps.
 	ImGui::SameLine(0, 0);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs*1.6f, fs*1.3f));
 	ImGui::BeginChild("main", ImVec2(0, avail.y), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoScrollbar);
@@ -807,7 +785,6 @@ contents(bool gameLoaded)
 	mapList(gameLoaded);
 	ImGui::EndChild();
 
-	// The actions, at the bottom right.
 	ImGui::Dummy(ImVec2(0, fs*0.4f));
 	std::string problem;
 	bool gameOk = gameLoaded || CheckGameDir(gGameField, &problem);
@@ -846,7 +823,7 @@ DrawStartScreen(bool gameLoaded)
 	ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
 		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar;
 	if(!gameLoaded){
-		// First run, on the splash before loading: the game folder is needed.
+		// First run: the game folder is chosen on the splash before loading.
 		gShownThisRun = true;
 		ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 		ImGui::SetNextWindowSize(size, ImGuiCond_Always);

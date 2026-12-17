@@ -5,17 +5,16 @@
 
 #include <math.h>
 
-// The art: a coloured disc with a white (or dark) glyph, rasterised here
-// from simple shapes with 4x4 supersampling, so nothing comes from GTA's
-// files and nothing has to be shipped.
+// Coloured disc with a glyph, rasterised from shapes with 4x4 supersampling: no
+// GTA files, nothing shipped.
 
 namespace {
 
 enum IconKind { ICON_LABEL, ICON_SOUND, ICON_MAPICON, ICON_GANGZONE, ICON_PATHPOINT, ICON_CHECKPOINT, ICON_AREA, ICON_PARTICLE, NUM_ICONS };
 
 struct IconStyle {
-	uint8 r, g, b;			// the disc
-	uint8 gr, gg, gb;		// the glyph
+	uint8 r, g, b;			// disc
+	uint8 gr, gg, gb;		// glyph
 };
 
 const IconStyle kStyles[NUM_ICONS] = {
@@ -53,7 +52,7 @@ iconOfInstance(const ObjectInst *inst)
 	return iconOf(GetSampElementKind(inst));
 }
 
-// ---- Shapes, in [-1, 1] with y up ----
+// ---- Shapes, in [-1, 1], y up ----
 
 float
 segmentDistance(float px, float py, float ax, float ay, float bx, float by)
@@ -81,7 +80,7 @@ inRect(float px, float py, float x0, float y0, float x1, float y1)
 	return px >= x0 && px <= x1 && py >= y0 && py <= y1;
 }
 
-// An arc of a circle around (cx, cy), between angles a0 and a1 (radians).
+// Angles in radians.
 bool
 onArc(float px, float py, float cx, float cy, float r, float width, float a0, float a1)
 {
@@ -95,7 +94,7 @@ glyph(int icon, float x, float y)
 {
 	const float pi = 3.14159265f;
 	switch(icon){
-	case ICON_PARTICLE: // a small burst, readable even when the preview is off
+	case ICON_PARTICLE: // readable even with the preview off
 		return x*x+y*y<.10f*.10f ||
 			segmentDistance(x,y,-.40f,0,.40f,0)<.045f ||
 			segmentDistance(x,y,0,-.40f,0,.40f)<.045f ||
@@ -141,8 +140,7 @@ glyph(int icon, float x, float y)
 
 enum Art { ART_ICON, ART_MASK, ART_RING };
 
-// One 64x64 texture: a kind's icon, the pick mask (a hard-edged disc), or
-// the selection ring.
+// 64x64: a kind's icon, the pick mask (hard-edged disc) or the selection ring.
 rw::Texture*
 makeTexture(Art art, int icon)
 {
@@ -174,7 +172,7 @@ makeTexture(Art art, int icon)
 			cover /= n; glyphCover /= n; edge /= n;
 			uint8 *p = image->pixels + py*image->stride + px*4;
 			if(art == ART_MASK){
-				// Hard edged: the pick pass must keep every id colour exact.
+				// Hard edged: the pick pass needs exact id colours.
 				p[0] = p[1] = p[2] = 255;
 				p[3] = cover >= 0.5f ? 255 : 0;
 				continue;
@@ -184,7 +182,6 @@ makeTexture(Art art, int icon)
 				p[3] = (uint8)(cover*255.0f);
 				continue;
 			}
-			// Disc colour, a darker rim, the glyph on top.
 			float base = cover > 0.0f ? 1.0f : 0.0f;
 			float rr = style.r, gg = style.g, bb = style.b;
 			if(cover > 0.0f){
@@ -223,8 +220,8 @@ makeArt(void)
 std::vector<ObjectInst*> gQueued;
 int gProxyDraws;
 
-// Past this many gang zones on screen (radar art makes hundreds), only
-// selected zones get an icon; the rest are picked by their area.
+// Past this many on-screen gang zones (radar art makes hundreds), only selected
+// ones get an icon; the rest are picked by area.
 const int MANY_GANG_ZONES = 64;
 
 // ---- Billboards ----
@@ -266,11 +263,10 @@ quad(const rw::V3d corners[4], rw::RGBA c)
 }
 
 struct Billboard {
-	rw::V3d centre, right, up;	// right and up are half extents
+	rw::V3d centre, right, up;	// half extents
 };
 
-// About 30 pixels at any distance (scaled with the interface), but never
-// smaller than 0.35 m up close nor bigger than 12 m far away.
+// ~30 px at any distance (UI-scaled), clamped to 0.35-12 m.
 bool
 billboardAt(rw::V3d pos, Billboard *b, float scale)
 {
@@ -364,7 +360,7 @@ ClearElementIcons(void)
 void
 QueueElementIcon(ObjectInst *inst)
 {
-	// Player view shows what a player sees: none of these, unless selected.
+	// Player view: none, unless selected.
 	if(gPlayerView && !inst->m_selected)
 		return;
 	gQueued.push_back(inst);
@@ -393,12 +389,10 @@ RenderElementIcons(void)
 	int32 fog = rw::GetRenderState(rw::FOGENABLE), cull = rw::GetRenderState(rw::CULLMODE);
 	int32 aref = rw::GetRenderState(rw::ALPHATESTREF);
 	rw::SetRenderState(rw::ALPHATESTREF, 1);
-	// Two passes: a faint copy that shows through walls, then the full icon
-	// where nothing is in front of it.
+	// Two passes: faint see-through-walls copy, then full icon where unoccluded.
 	for(int pass = 0; pass < 2; pass++){
 		setState(pass == 1, true);
 		uint8 alpha = pass == 0 ? 70 : 255;
-		// Selection and hover rings behind the icons.
 		rw::SetRenderStatePtr(rw::TEXTURERASTER, gRing ? gRing->raster : nil);
 		for(ObjectInst *inst : gQueued){
 			if(!(inst->m_selected || inst->m_highlight != HIGHLIGHT_NONE) || !drawsIcon(inst, many))
@@ -440,7 +434,7 @@ RenderElementIconsColourCoded(void)
 	int32 ztest = rw::GetRenderState(rw::ZTESTENABLE), zwrite = rw::GetRenderState(rw::ZWRITEENABLE);
 	int32 fog = rw::GetRenderState(rw::FOGENABLE), cull = rw::GetRenderState(rw::CULLMODE);
 	int32 aref = rw::GetRenderState(rw::ALPHATESTREF);
-	// Exact id colours: no blending, the mask's hard edge cut by the alpha test.
+	// Exact id colours: no blending; alpha test cuts the mask's hard edge.
 	rw::SetRenderState(rw::ALPHATESTREF, 128);
 	setState(true, false);
 	// Many radar-art zones: their area, under the icons, depth tested.
@@ -459,7 +453,7 @@ RenderElementIconsColourCoded(void)
 				(uint8)(inst->m_id >> 16 & 0xFF), 255 });
 		}
 	flush();
-	// The icons on top of everything, so one seen through a wall still picks.
+	// On top of everything, so one behind a wall still picks.
 	setState(false, false);
 	rw::SetRenderStatePtr(rw::TEXTURERASTER, gMask ? gMask->raster : nil);
 	for(ObjectInst *inst : gQueued){
@@ -482,8 +476,7 @@ RenderElementIconsColourCoded(void)
 float
 GetElementPlacementBaseOffset(int kind, int objectId)
 {
-	// A pickup floats where a player picks it up: at the height GetPlayerPos
-	// gives for someone standing there, not with its model on the ground.
+	// Pickups float at GetPlayerPos height for someone standing there.
 	if(kind == SAMP_ELEMENT_PICKUP)
 		return PICKUP_PLACEMENT_HEIGHT;
 	return ElementKindUsesIcon(kind) ? 0.0f : GetPlacementBaseOffset(objectId);

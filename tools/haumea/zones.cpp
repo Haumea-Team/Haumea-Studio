@@ -43,10 +43,10 @@ enum eZoneType
 	ZONE_MAPZONE,
 };
 
-// Rotated zone as used in SA, but we use floats not shorts
+// Rotated zone as in SA, with floats instead of shorts.
 struct ZoneDef
 {
-	// position of one corner
+	// one corner
 	float posx;
 	float posy;
 	// base vectors
@@ -119,15 +119,13 @@ enum eZoneAttribs
 // only in III
 struct CullZone
 {
-//	rw::V3d position;	// unused by the game it seems
 	CBox box;
-	// the game has more but we don't
+	// the game has more
 };
 
 struct AttribZone
 {
 	ZoneDef zone;
-//	CBox box;	// used in III and VC but we want to support everything
 	int attribs;
 	int wantedLevelDrop;
 };
@@ -273,7 +271,6 @@ Render(void)
 
 enum
 {
-//	NUMCULLZONES = 800,
 	NUMCULLZONES = 1000,
 	NUMATTRIBZONES = 2000,
 	NUMMIRRORATTRIBZONES = 200

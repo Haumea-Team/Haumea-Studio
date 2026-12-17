@@ -1,33 +1,29 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The multiplayer relay (mpprotocol.h): keeps one map session and puts every
-// change in one order. The editor runs one to host (File > Multiplayer), and
-// haumea-server runs one on its own, so a session lives on a machine that
-// stays up and every editor, Namaka's included, joins it the same way.
-// Needs nothing of the editor: no game, no window.
+// Multiplayer relay (mpprotocol.h): holds one map session and orders every change.
+// Run by a hosting editor (File > Multiplayer) or standalone by haumea-server;
+// every editor, Namaka included, joins the same way. No game or window needed.
 #pragma once
 #include <string>
 
 struct MpRelayOptions
 {
-	int port = 7790;	// 0: the system picks one (MpRelayPort says which)
+	int port = 7790;	// 0: the system picks (see MpRelayPort)
 	const char *bindAddress = "";	// "" for every interface, IPv6 and IPv4
-	std::string password;	// what joining needs
+	std::string password;
 	bool passwordIgnoresCase = false;	// the editor's six-letter codes
-	std::string name = "Haumea server";	// shown to the editors as whose session it is
+	std::string name = "Haumea server";	// shown to editors as the session's owner
 	std::string statePath;	// "" keeps the session in memory only
 	int maxClients = 32;
-	// Keeping the map as Pawn: every save lands in mapsDir (the latest, and a
-	// dated copy) and in mapOut (one file, e.g. the game server's), and every
-	// autosaveSeconds an editor in the session is asked for one when it changed.
+	// Pawn copies: each save goes to mapsDir (latest plus a dated copy) and mapOut
+	// (e.g. the game server's file); every autosaveSeconds an editor is asked for one if changed.
 	std::string mapsDir, mapOut;
 	double autosaveSeconds = 0.0;
-	// Replacing the session's map: allowed unless replace is off; with an
-	// admin password, only to who gives it.
+	// Replacing the map: allowed unless off; with an admin password, only for those who give it.
 	bool allowReplace = true;
 	std::string adminPassword;
 	void (*log)(const char *line) = nullptr;	// "[Info] ...", "[Warning] ..."
-	// A server with accounts and rooms (haumea-server): its state folder. Empty:
-	// one room, one code or password, as an editor hosting has it.
+	// haumea-server with accounts and rooms: its state folder. Empty: one room and
+	// one code or password, as when an editor hosts.
 	std::string stateDir;
 	std::string mapOutRoom = "main";	// with rooms, the one mapOut is for
 	bool logChat = true, logConnections = true;
@@ -36,7 +32,7 @@ struct MpRelayOptions
 bool MpRelayStart(const MpRelayOptions &options, std::string *error);
 void MpRelayUpdate(void);	// non-blocking: accepts, reads, relays, writes
 void MpRelayWait(double seconds);	// sleeps until a socket is ready (haumea-server)
-void MpRelayStop(void);	// saves the session first when it has a state file
+void MpRelayStop(void);	// saves first when it has a state file
 bool MpRelayRunning(void);
 int MpRelayPort(void);
 int MpRelayPeerCount(void);

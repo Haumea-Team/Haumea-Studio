@@ -1,22 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The editor window's own title bar: the system's is taken away and the
-// top row of the UI (logo, menus, title, window buttons) stands in for it.
+// Our own title bar in place of the system's.
 //
-// Windows: WM_NCHITTEST tells Windows which parts of our row are the
-// caption and where the edges are, so moving and resizing are Windows' own.
-// The Direct3D 9 build keeps its frame, sized to nothing (WM_NCCALCSIZE),
-// for Aero Snap. The GLFW build's window stays a popup, without WS_CAPTION or
-// WS_THICKFRAME: some OpenGL drivers (Intel HD Graphics on its 2015 driver)
-// put the image where that frame would have the client, whatever
-// WM_NCCALCSIZE says, a title bar's height below where Windows has the
-// mouse.
-// Under Wine the title bar is client area too, and the window is moved and
-// resized here, by hand, as on X11: Wine hands a caption drag to the window
-// manager (_NET_WM_MOVERESIZE), which KDE's Xwayland ignores.
-// X11: the window is borderless and moved and resized here, by hand.
-// Wayland: borderless too. GLFW has no call to start a move or a resize, so
-// the compositor is asked directly (xdg_toplevel.move/resize, below): its
-// own move, snapping and resize.
+// Windows: WM_NCHITTEST reports caption and edges, so Windows moves and resizes.
+// D3D9 keeps a zero-size frame (WM_NCCALCSIZE) for Aero Snap. The GLFW window
+// stays a popup with no WS_CAPTION/WS_THICKFRAME: some OpenGL drivers (Intel HD,
+// 2015) draw where the frame's client would be, offsetting the mouse.
+// Wine and X11: moved and resized by hand (Wine's _NET_WM_MOVERESIZE is ignored
+// by KDE's Xwayland).
+// Wayland: GLFW can't start a move, so we call xdg_toplevel.move/resize.
 #include "haumea.h"
 #include "imgui_internal.h"
 
@@ -44,8 +35,7 @@ enum {
 	HIT_TOPLEFT, HIT_TOPRIGHT, HIT_BOTTOMLEFT, HIT_BOTTOMRIGHT,
 };
 
-// This frame's row, in client pixels: its height and the empty stretch
-// between the menus and the window buttons that drags the window.
+// Client pixels; captionX0..X1 is the draggable gap between menus and buttons.
 static struct { bool valid; float height, captionX0, captionX1; ImGuiWindow *window; } gLayout;
 
 static float
@@ -149,12 +139,8 @@ TitleBarWindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam, LRESUL
 		return false;
 	switch(message){
 	case WM_NCCALCSIZE: {
-		// No frame: the client is the whole window (wparam TRUE or not, the
-		// rectangle comes first). Maximized, the client is the monitor's work
-		// area: the Direct3D 9 window hangs its frame over the screen's edges,
-		// while GLFW's undecorated one is already sized to the work area
-		// (its WM_GETMINMAXINFO), where taking a frame off again left a black
-		// strip around the window.
+		// Client = whole window. Maximized, clamp to the work area: D3D9 hangs
+		// its frame off-screen, GLFW is already work-area sized.
 		RECT *rc = wparam ? &((NCCALCSIZE_PARAMS*)lparam)->rgrc[0] : (RECT*)lparam;
 		MONITORINFO mi = { sizeof(mi) };
 		if(IsZoomed(hwnd) && GetMonitorInfoW(MonitorFromRect(rc, MONITOR_DEFAULTTONEAREST), &mi)){
@@ -305,10 +291,9 @@ TitleBarToggleMaximize(void)
 #endif
 }
 
-// ---- Wayland: asking the compositor ----------------------------------------
-// libwayland-client is loaded, not linked (GLFW loads it the same way): the
-// few calls below, and our own seat and pointer on a queue of our own, whose
-// button events give the serial a move or a resize has to quote.
+// ---- Wayland ----------------------------------------------------------------
+// libwayland-client is dlopen'ed like GLFW does. Our own seat and pointer, on
+// our own queue, supply the press serial that move/resize must quote.
 #if defined(LIBRW_GLFW) && defined(__linux__)
 namespace wl {
 struct proxy;
@@ -367,7 +352,6 @@ static void onAxis(void*, proxy*, uint32_t, uint32_t, int32_t) {}
 static const registryListener registryEvents = { onGlobal, onGlobalRemove };
 static const pointerListener pointerEvents = { onEnter, onLeave, onMotion, onButton, onAxis };
 
-// Whether these bytes can be read, without touching them.
 static bool
 readable(const void *at, size_t size)
 {
@@ -504,8 +488,7 @@ begin(GLFWwindow *window, int hit)
 }	// namespace wl
 #endif
 
-// ---- X11, Wayland and Wine: moving and resizing by hand --------------------
-// Each frame, from the bar. Windows does all of this itself.
+// ---- X11, Wayland and Wine: moving and resizing by hand ---------------------
 void
 TitleBarUpdate(void)
 {
@@ -525,7 +508,7 @@ TitleBarUpdate(void)
 	bool maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != 0;
 	bool wayland = glfwWayland();
 #ifdef __linux__
-	// Ready now, not at the first drag: the log then says whether it can.
+	// Set up early so the log says whether dragging works.
 	if(wayland)
 		wl::ready(window);
 #endif
@@ -547,9 +530,8 @@ TitleBarUpdate(void)
 	};
 
 	if(op == HIT_CLIENT){
-		// A menu or a window over the bar takes the click. An open dialog
-		// doesn't: behind a modal nothing is hovered, and the bar still
-		// drags, as on Windows (the welcome screen is one).
+		// Items and other windows over the bar take the click. Behind a modal
+		// nothing is hovered, so the bar still drags.
 		ImGuiWindow *hovered = GImGui->HoveredWindow;
 		bool overItem = ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive() ||
 			(hovered && hovered->RootWindow != gLayout.window);
@@ -632,11 +614,9 @@ TitleBarUpdate(void)
 }
 
 // ---- Rounded corners --------------------------------------------------------
-// Linux: the window has a transparent framebuffer (main.cpp). Before each
-// frame is shown, every pixel is made opaque (translucent things drawn in the
-// frame would otherwise let the desktop through), then each corner outside a
-// quarter circle is cleared to nothing, a row at a time. Windows 11 rounds the
-// window itself (TitleBarInstall). Maximized, the corners stay square.
+// Linux, transparent framebuffer: force alpha to 1 (or translucent UI shows the
+// desktop), then clear each corner outside a quarter circle. Windows 11 rounds
+// natively. Square when maximized.
 void
 TitleBarRoundCorners(void)
 {

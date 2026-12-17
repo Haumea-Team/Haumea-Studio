@@ -8,7 +8,7 @@ float CloudRotation;
 float IndividualRotation;
 
 #define SMALLSTRIPHEIGHT 4.0f
-#define HORIZSTRIPHEIGHT 32.0f	// Vice City, actually 48 in III
+#define HORIZSTRIPHEIGHT 32.0f	// Vice City, 48 in III
 
 static float ms_cameraRoll;
 static float ms_horizonZ;
@@ -50,14 +50,6 @@ RenderBackground(int16 topred, int16 topgreen, int16 topblue,
 	int16 botred, int16 botgreen, int16 botblue, int16 alpha)
 {
 	int w, h;
-// currently unused, only for VC where horizon can tilt
-//	rw::Matrix *mat = TheCamera.m_rwcam->getFrame()->getLTM();
-//	float c = sqrt(mat->right.x * mat->right.x + mat->right.y * mat->right.y);
-//	if(c > 1.0f)
-//		c = 1.0f;
-//	ms_cameraRoll = acos(c);
-//	if(mat->right.z < 0.0f)
-//		ms_cameraRoll = -ms_cameraRoll;
 	ms_cameraRoll= 0.0f;
 
 	w = sk::globals.width;
@@ -110,7 +102,6 @@ RenderBackground(int16 topred, int16 topgreen, int16 topblue,
 				ms_colourBottom, ms_colourBottom, ms_colourTop, ms_colourTop);
 		}
 
-		// draw the small stripe (whatever it's supposed to be)
 		if(ms_horizonZ > -SMALLSTRIPHEIGHT && ms_horizonZ < h){
 			// Same colour as fog
 			ms_colourTop.r = (topred + 2 * botred) / 3;
@@ -298,25 +289,13 @@ RenderFluffyClouds(void)
 			pos.z };
 
 			if(Sprite::CalcScreenCoors(worldpos, &screenpos, &szx, &szy, false)){
-//				float sundist = sqrt(sq(screenpos.x-CCoronas::SunScreenX) + sq(screenpos.y-CCoronas::SunScreenY));
 				int tr = Timecycle::currentColours.fluffyCloudTop.red*255;
 				int tg = Timecycle::currentColours.fluffyCloudTop.green*255;
 				int tb = Timecycle::currentColours.fluffyCloudTop.blue*255;
 				int br = Timecycle::currentColours.fluffyCloudBottom.red*255;
 				int bg = Timecycle::currentColours.fluffyCloudBottom.green*255;
 				int bb = Timecycle::currentColours.fluffyCloudBottom.blue*255;
-//				if(sundist < sk::globals.width/2){
-//					hilight = (1.0f - coverage) * (1.0f - sundist/(sk::globals.width/2));
-//					tr = tr*(1.0f-hilight) + 255*hilight;
-//					tg = tg*(1.0f-hilight) + 190*hilight;
-//					tb = tb*(1.0f-hilight) + 190*hilight;
-//					br = br*(1.0f-hilight) + 255*hilight;
-//					bg = bg*(1.0f-hilight) + 190*hilight;
-//					bb = bb*(1.0f-hilight) + 190*hilight;
-//					if(sundist < sk::globals.width/10)
-//						CCoronas::SunBlockedByClouds = true;
-//				}else
-					hilight = 0.0f;
+				hilight = 0.0f;
 				Sprite::RenderBufferedOneXLUSprite_Rotate_2Colours(screenpos.x, screenpos.y, screenpos.z,
 					szx*55.0f, szy*55.0f,
 					tr, tg, tb, br, bg, bb, 0.0f, -1.0f,
@@ -422,9 +401,8 @@ RenderSkyPolys(void)
 	rw::V3d pos = TheCamera.m_position;
 	at.z = 0.0f;
 	at = normalize(at);
-	// Scale sky-box half-width to the view's width (its view window: the tan
-	// of half the horizontal FOV) so the box doesn't leave visible gaps on
-	// wide screens. Default 1.4 (~108° hfov) is the floor.
+	// Scale the sky box half-width by the view window (tan of half hfov) so wide
+	// screens show no gaps. 1.4 (~108 deg hfov) is the floor.
 	float sideScale = TheCamera.m_rwcam->viewWindow.x * 1.2f;
 	if(sideScale < 1.4f) sideScale = 1.4f;
 	rw::V3d right = { at.y*sideScale, -at.x*sideScale, 0.0f };

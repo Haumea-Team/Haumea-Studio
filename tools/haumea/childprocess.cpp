@@ -16,8 +16,8 @@
 #endif
 #endif
 
-// Child processes with their output read line by line, on Windows and POSIX:
-// the test server and its compiler, and Namaka's installer.
+// Child processes with output read line by line (Windows and POSIX): the test
+// server, its compiler, Namaka's installer.
 
 
 std::string
@@ -25,9 +25,8 @@ ProcessQuote(const std::string &arg)
 {
 	std::string q = "\"";
 #ifdef _WIN32
-	// Windows' rule (CommandLineToArgvW, the C runtime): backslashes are
-	// literal unless they come before a quote, so C:\dir stays C:\dir and
-	// only runs before a quote, or the closing one, are doubled.
+	// Windows' rule (CommandLineToArgvW, CRT): backslashes are literal except before
+	// a quote, so only runs before a quote (or the closing one) are doubled.
 	size_t backslashes = 0;
 	for(size_t i = 0; i < arg.size(); i++){
 		if(arg[i] == '\\'){
@@ -57,9 +56,7 @@ ProcessQuote(const std::string &arg)
 #ifndef _WIN32
 extern char **environ;
 
-// argv and an environment (the current one plus env's NAME=value entries) as
-// the char* arrays exec wants, built before fork: the child of a process with
-// threads (the GL driver's) must not allocate.
+// Built before fork: the child of a threaded process (the GL driver's) must not allocate.
 
 void
 ProcessMakeExecArgs(ProcessExecArgs *out, const std::vector<std::string> &argv, const std::vector<std::string> &env)
@@ -83,8 +80,7 @@ ProcessMakeExecArgs(ProcessExecArgs *out, const std::vector<std::string> &argv, 
 }
 #endif
 
-// Starts argv in dir with stdout and stderr piped together and stdin open.
-// env is a list of NAME=value added to the environment.
+// stdout and stderr piped together, stdin open; env adds NAME=value entries.
 bool
 ProcessSpawn(Process *p, const std::vector<std::string> &argv, const std::string &dir,
 	const std::vector<std::string> &env)
@@ -151,8 +147,8 @@ ProcessSpawn(Process *p, const std::vector<std::string> &argv, const std::string
 		return false;
 	}
 	if(pid == 0){
-		// Its own process group, so stopping it also stops wine's children,
-		// and on Linux it goes when Haumea does, even if Haumea crashes.
+		// Own process group, so stopping it stops wine's children too; on Linux it
+		// also dies with Haumea, even on a crash.
 		setpgid(0, 0);
 #ifdef __linux__
 		prctl(PR_SET_PDEATHSIG, SIGTERM);
@@ -166,8 +162,8 @@ ProcessSpawn(Process *p, const std::vector<std::string> &argv, const std::string
 			_exit(127);
 		environ = exec.envp.data();
 		execvp(exec.argv[0], exec.argv.data());
-		// ENOENT for a file that is there: its ELF loader is missing, as with
-		// open.mp's 32-bit Linux server and compiler on a 64-bit system.
+		// ENOENT for an existing file means a missing ELF loader (open.mp's 32-bit
+		// Linux server and compiler on a 64-bit system).
 		static const char failed[] = "could not start the program\n";
 		static const char noLoader[] = "could not start the program: it is a 32-bit program and the "
 			"32-bit C library is missing. On Debian or Ubuntu: sudo dpkg --add-architecture i386 && "
@@ -199,8 +195,7 @@ ProcessRunning(const Process *p)
 #endif
 }
 
-// Reads what the process wrote, line by line into onLine. Returns false
-// once it has exited (exitCode set).
+// False once it has exited (exitCode set).
 bool
 ProcessPoll(Process *p, const std::function<void(const std::string&)> &onLine)
 {

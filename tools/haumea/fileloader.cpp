@@ -86,9 +86,8 @@ DatDesc::get(DatDesc *desc, const char *name)
 		if(strncmp(desc->name, name, len) != 0)
 			continue;
 
-		// Mod Loader text files can annotate section markers, for example
-		// "inst // Proper Fixes ...". GTA accepts these comments, so match a
-		// section when the remaining text is empty or contains only a comment.
+		// Mod Loader files may annotate section markers ("inst // Proper Fixes");
+		// GTA accepts that, so allow a trailing comment.
 		const char *rest = name + len;
 		while(isspace((unsigned char)*rest))
 			rest++;
@@ -113,16 +112,12 @@ LoadLine(FILE *f)
 again:
 	if(fgets(linebuf, 1024, f) == nil)
 		return nil;
-	// remove leading whitespace
 	char *s = skipWhite(linebuf);
-	// remove trailing whitespace
 	int end = strlen(s);
 	while(end > 0 && isspace((unsigned char)s[end-1]))
 		s[--end] = '\0';
-	// convert ',' -> ' '
 	for(char *t = s; *t; t++)
 		if(*t == ',') *t = ' ';
-	// don't return empty lines
 	if(*s == '\0')
 		goto again;
 	return s;
@@ -140,8 +135,7 @@ LoadDataFile(const char *filename, DatDesc *desc)
 		return;
 log("Loading data file %s\n", filename);
 	while(line = LoadLine(file)){
-		// Match GTA's text IPL parser: comments never reach a section handler
-		// and therefore never consume an instance/LOD ordinal.
+		// As in GTA: comments never consume an instance/LOD ordinal.
 		if(line[0] == '#')
 			continue;
 		void *tmp = DatDesc::get(desc, line);
@@ -171,17 +165,16 @@ LoadObject(char *line)
 	int flags = 0;
 	int n;
 
-	// SA first tries its native five-field format, then falls back to the
-	// III/VC multi-atomic form when the apparent draw distance is below 4.
-	// Stories Map Converter output relies on this compatibility behavior.
+	// SA tries its five-field format, then the III/VC multi-atomic form when the
+	// draw distance looks below 4. Stories Map Converter output relies on this.
 	n = sscanf(line, "%d %s %s %f %d", &id, model, txd, dist, &flags);
 	if(gameversion == GAME_SA && n >= 4 && dist[0] >= 4.0f){
 		if(n == 4){
-			// Some mods leave editor notes where the flags field should be.
+			// Some mods put notes in the flags field.
 			flags = 0;
 		}
 	}else{
-		// III/VC format, also accepted by SA as a compatibility fallback.
+		// III/VC format, also accepted by SA.
 		n = sscanf(line, "%d %s %s %d", &id, model, txd, &numAtomics);
 		if(n != 4 || numAtomics < 1 || numAtomics > 3){
 			log("warning: invalid object definition ignored: %s\n", line);
@@ -231,7 +224,7 @@ LoadVehicle(char *line)
 	char type[16] = "", handling[32], gxt[32], anims[32], vclass[16] = "";
 	if(sscanf(line, "%d %s %s", &id, model, txd) != 3 || id < 400 || id > 611)
 		return;
-	// The type and class columns, for the Asset Browser's categories.
+	// Type and class columns, for Asset Browser categories.
 	sscanf(line, "%*d %*s %*s %15s %31s %31s %31s %15s", type, handling, gxt, anims, vclass);
 	if(GetObjectDef(id)){
 		log("warning: vehicle model %s (%d) conflicts with an object definition; skipping\n", model, id);
@@ -251,12 +244,12 @@ LoadVehicle(char *line)
 	// Wheels, lights and generic parts use models/generic/vehicle.txd.
 	if(GetTxdDef(obj->m_txdSlot)->parentId < 0 && rw::strcmp_ci(txd, "vehicle") != 0)
 		TxdSetParent(txd, "vehicle");
-	obj->m_numAtomics = 1;	// so the draw distance below applies
+	obj->m_numAtomics = 1;	// so the draw distance applies
 	obj->m_drawDist[0] = 250.0f;
 	obj->m_file = currentFile;
 }
 
-// peds.ide and SA-MP's IDE: skins for actors and player classes.
+// peds.ide and SA-MP's IDE: skins.
 static void
 LoadPed(char *line)
 {
@@ -268,7 +261,7 @@ LoadPed(char *line)
 	if(sscanf(line, "%d %23s %23s", &id, model, txd) != 3 || id <= 0 || id >= 400)
 		return;
 	if(rw::strcmp_ci(model, "null") == 0)
-		return;	// CJ and other script-driven slots have no model file
+		return;	// CJ and other script slots have no model file
 	if(GetObjectDef(id)){
 		log("warning: ped model %s (%d) conflicts with an object definition; skipping\n", model, id);
 		return;
@@ -282,13 +275,13 @@ LoadPed(char *line)
 	strncpy(obj->m_name, model, sizeof(obj->m_name)-1);
 	obj->m_name[sizeof(obj->m_name)-1] = '\0';
 	obj->m_txdSlot = AddTxdSlot(txd);
-	obj->m_numAtomics = 1;	// so the draw distance below applies
+	obj->m_numAtomics = 1;	// so the draw distance applies
 	obj->m_drawDist[0] = 150.0f;
 	obj->m_file = currentFile;
 }
 
-// default.ide's weapons (321-372 in SA): SA-MP and open.mp place them with
-// CreateObject like any other model. Their anim group is the weapon's, not an IFP.
+// default.ide weapons (321-372): SA-MP places them with CreateObject. Their
+// anim group is the weapon's, not an IFP.
 static void
 LoadWeapon(char *line)
 {
@@ -311,13 +304,12 @@ LoadWeapon(char *line)
 	strncpy(obj->m_name, model, sizeof(obj->m_name)-1);
 	obj->m_name[sizeof(obj->m_name)-1] = '\0';
 	obj->m_txdSlot = AddTxdSlot(txd);
-	obj->m_numAtomics = 1;	// so the draw distance below applies
+	obj->m_numAtomics = 1;	// so the draw distance applies
 	obj->m_drawDist[0] = dist;
 	obj->m_file = currentFile;
 }
 
-// Skins SA-MP gives to GTA's story characters. They have no IDE entry; the
-// client loads these models from gta3.img itself.
+// SA-MP skins for story characters: no IDE entry, the client loads them from gta3.img.
 void
 LoadSampSpecialSkins(void)
 {
@@ -333,7 +325,7 @@ LoadSampSpecialSkins(void)
 	};
 	for(size_t i = 0; i < sizeof(skins)/sizeof(skins[0]); i++){
 		if(GetObjectDef(skins[i].id))
-			continue;	// an IDE already defines it
+			continue;	// defined by an IDE
 		ObjectDef *obj = AddObjectDef(skins[i].id);
 		if(obj == nil)
 			continue;
@@ -422,7 +414,7 @@ LoadAnimatedObject(char *line)
 	strncpy(obj->m_name, model, MODELNAMELEN);
 	obj->m_txdSlot = AddTxdSlot(txd);
 	strncpy(obj->m_animname, anim, MODELNAMELEN);
-	obj->m_numAtomics = 1;	// to make the distance code simpler
+	obj->m_numAtomics = 1;	// simplifies the distance code
 	obj->m_drawDist[0] = dist;
 	obj->SetFlags(flags);
 
@@ -454,7 +446,6 @@ LoadPathLine(char *line)
 				&node.type, &node.link, &node.linkType,
 				&node.x, &node.y, &node.z, &node.width,
 				&node.lanesIn, &node.lanesOut);
-//			node.width /= 80.0f;	// unused
 			if(++connectionID == 12)
 				connectionID = -1;
 		}
@@ -501,7 +492,7 @@ Load2dEffect(char *line)
 	int r,g,b,a;
 	int n;
 
-	// no SA support for now
+	// no SA support
 	if(isSA())
 		return;
 
@@ -572,15 +563,15 @@ LoadTXDParent(char *line)
 
 
 static std::vector<ObjectInst*> tmpInsts;
-static int iplInstCounter;  // tracks instance index within current IPL file
+static int iplInstCounter;  // index within the current IPL file
 
 void
 LoadObjectInstance(char *line)
 {
 	using namespace rw;
 
-	// GTA skips commented placement lines entirely. They must not consume an
-	// IPL ordinal: every text LOD reference indexes only active inst entries.
+	// GTA skips commented lines; they must not consume an ordinal, since text
+	// LOD references index only active inst entries.
 	if(line[0] == '#')
 		return;
 
@@ -664,7 +655,7 @@ LoadZone(char *line)
 			&box.max.x, &box.max.y, &box.max.z,
 			&level, text);
 	if(n == 9)
-		// in III we add all zones here to the zones array
+		// III adds all zones here
 		Zones::CreateZone(name, type, box, level, nil);
 	else if(n == 10)
 		Zones::CreateZone(name, type, box, level, text);
@@ -673,8 +664,7 @@ LoadZone(char *line)
 void
 LoadMapZone(char *line)
 {
-	// Should only be called from III
-	// zones always added to mapzone array
+	// III only; always added to the mapzone array
 	LoadZone(line);
 }
 
@@ -779,7 +769,7 @@ DatDesc iplDesc[] = {
 	{ "path", LoadPathLine },
 
 	{ "occl", LoadNothing },
-	{ "mult", LoadNothing },	// actually no-op
+	{ "mult", LoadNothing },
 	{ "grge", LoadNothing },
 	{ "enex", LoadNothing },
 	{ "cars", LoadNothing },
@@ -797,8 +787,7 @@ LoadObjectTypes(const char *filename)
 	lastID = -1;
 	LoadDataFile(filename, ideDesc);
 
-	/* Finding related models is done per file
-	 * but not yet in III */
+	/* Related models are found per file, but not yet in III */
 	if(isIII()){
 		firstID = 0;
 		lastID = NUMOBJECTDEFS;
@@ -813,8 +802,8 @@ LoadVehicleDefinitions(void)
 {
 	if(!isSA())
 		return;
-	// The textures every vehicle and tuning part shares; veh_mods.ide names
-	// this TXD "vehicle" but it isn't in an archive.
+	// Shared by vehicles and tuning parts; veh_mods.ide calls it "vehicle" but
+	// it isn't in an archive.
 	LoadTxd(AddTxdSlot("vehicle"), "MODELS/GENERIC/VEHICLE.TXD");
 	currentFile = NewGameFile((char*)"data/vehicles.ide");
 	LoadDataFile("data/vehicles.ide", vehicleIdeDesc);
@@ -826,7 +815,7 @@ static void
 SetupRelatedIPLs(const char *path, int instArraySlot)
 {
 	const char *filename, *ext, *s;
-	char *t, scenename[256];	// maximum is way less anyway....
+	char *t, scenename[256];
 	int len;
 	int i;
 	int numRelated = 0;
@@ -921,9 +910,8 @@ SetupBigBuildings(void)
 void
 LoadScene(const char *filename, bool loadRelatedStreaming)
 {
-	// A mod can expose the same IPL through gta.dat and a readme-style
-	// Mod Loader addition. Loading it twice duplicates both its text instances
-	// and all related streaming IPL instances, including LOD/collision state.
+	// A mod can expose the same IPL via gta.dat and Mod Loader; loading twice
+	// duplicates its text and streaming instances.
 	if(SceneWasAlreadyLoaded(filename)){
 		log("LoadScene: skipping duplicate IPL %s\n", filename ? filename : "(null)");
 		return;
@@ -1085,8 +1073,7 @@ LoadCollisionFile(const char *path)
 
 		obj = GetObjectDef(colfile.name, nil);
 		if(obj && obj->m_isPed){
-			// peds.col holds the game's ped collision; skins are picked by
-			// their geometry and never get collision here.
+			// peds.col has ped collision; skins are picked by geometry, no collision.
 		}else if(obj){
 			CColModel *col = new CColModel;
 			strncpy(col->name, colfile.name, 24);
@@ -1135,7 +1122,6 @@ LoadModloaderDefinitionAdditions(void)
 	haveLoadedModloaderDefinitionAdditions = true;
 }
 
-// Lines of a level file that take noticeable time to load.
 static bool
 IsLevelLoadStep(const char *line)
 {
@@ -1143,8 +1129,7 @@ IsLevelLoadStep(const char *line)
 		strncmp(line, "COLFILE", 7) == 0 || strncmp(line, "TEXDICTION", 10) == 0;
 }
 
-// Reports progress to the splash screen between progressFrom and progressTo
-// as the file's entries are loaded; equal values report nothing.
+// Reports splash progress from progressFrom to progressTo; equal values report nothing.
 void
 LoadLevel(const char *filename, float progressFrom, float progressTo)
 {
@@ -1175,7 +1160,7 @@ LoadLevel(const char *filename, float progressFrom, float progressTo)
 			name = name ? name+1 : line;
 			char status[256];
 			bool ipl = strncmp(line, "IPL", 3) == 0;
-			// The first IPL first loads every collision file, the longest wait.
+			// The first IPL loads every collision file first: the longest wait.
 			if(ipl && !haveFinishedDefinitions)
 				snprintf(status, sizeof(status), "Loading collisions");
 			else
@@ -1196,20 +1181,13 @@ LoadLevel(const char *filename, float progressFrom, float progressTo)
 			AddTexDictionaries(curTxd, txd);
 			txd->destroy();
 		}else if(strncmp(line, "COLFILE", 7) == 0){
-//			eLevelName currlevel = CGame::currLevel;
-//			sscanf(line+8, "%d", (int*)&CGame::currLevel);
 			strncpy(path, line+10, 256);
 			currentFile = NewGameFile(path);
 			LoadCollisionFile(path);
-//			CGame::currLevel = currlevel;
 		}else if(strncmp(line, "MODELFILE", 9) == 0){
 			// TODO
-//			CFileLoader::LoadModelFile(line+10);
-//			debug("MODELFILE\n");
 		}else if(strncmp(line, "HIERFILE", 8) == 0){
 			// TODO
-//			CFileLoader::LoadClumpFile(line+9);
-//			debug("HIERFILE\n");
 		}else if(strncmp(line, "IDE", 3) == 0){
 			strncpy(path, line+4, 256);
 			currentFile = NewGameFile(path);
@@ -1226,12 +1204,10 @@ LoadLevel(const char *filename, float progressFrom, float progressTo)
 			currentFile = NewGameFile(path);
 			LoadScene(path);
 		}else if(strncmp(line, "MAPZONE", 7) == 0){
-//			debug("MAPZONE\n");
 			strncpy(path, line+8, 256);
 			currentFile = NewGameFile(path);
 			LoadMapZones(path);
 		}else if(strncmp(line, "SPLASH", 6) == 0){
-//			printf("[SPLASH %s]\n", line+7);
 		}else if(strncmp(line, "CDIMAGE", 7) == 0){
 			AddCdImage(line+8);
 		}else if(strncmp(line, "IMG", 3) == 0){
@@ -1523,8 +1499,7 @@ QueueOriginalCustomIplDatSave(std::vector<PendingSaveFile> &pendingFiles)
 		return false;
 	}
 
-	// Keep the native DAT spelling used by the games; comparisons accept
-	// either slash style so an existing equivalent entry is not duplicated.
+	// Native DAT spelling; comparisons accept either slash so an equivalent entry isn't duplicated.
 	const char *iplPath = "data\\maps\\custom.ipl";
 	if(DatContainsIplEntry(out, iplPath))
 		return true;
@@ -1770,8 +1745,8 @@ BuildTextLodIndexState(ObjectInst **insts, int numInsts, TextLodIndexState &stat
 		if(inst == nil)
 			continue;
 		if(inst->m_isDeleted){
-			// Text saves retain this line as a comment for undo/history, but
-			// GTA ignores comments when assigning text IPL instance ordinals.
+			// Text saves keep it as a comment for undo, but GTA ignores comments
+			// when assigning text IPL ordinals.
 			continue;
 		}
 
@@ -1917,7 +1892,6 @@ WriteSceneFileInternal(const char *filename, ObjectInst **insts, int numInsts, b
 }
 
 
-// Write one instance line to file
 static void
 WriteInstLine(FILE *f, ObjectInst *inst, int lodIdx, bool deleted)
 {
@@ -1962,7 +1936,7 @@ CollectProjectedOrphanLods(const char *filename,
 	std::vector<ObjectInst*> projectedLods;
 
 	// The IPL lod index is authoritative. Keep this pass pure: save and backup
-	// both use its result, and neither may leave pointer repairs behind on error.
+	// both use it, and neither may leave pointer repairs behind on error.
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *textInst = (ObjectInst*)p->item;
 		if(textInst && textInst->m_imageIndex < 0 && textInst->m_file &&
@@ -1995,8 +1969,8 @@ CollectProjectedOrphanLods(const char *filename,
 			liveChildren[child->m_lodId]++;
 	}
 
-	// Closing transitively matters for HD -> LOD -> super-LOD chains. Projecting
-	// one LOD changes it from a live child into a deleted child of its own LOD.
+	// Close transitively for HD -> LOD -> super-LOD chains: projecting one LOD
+	// turns it from a live child into a deleted child of its own LOD.
 	bool changed;
 	do{
 		changed = false;
@@ -2059,10 +2033,8 @@ private:
 	ScopedLodDeletionProjection &operator=(const ScopedLodDeletionProjection&);
 };
 
-// Save all instances that belong to a given IPL file
-// Text-only IPLs keep the historical "commented delete" behaviour.
-// For SA families with related streaming IPLs, the text file is compacted
-// and all related binary LOD indices are remapped before save.
+// Text-only IPLs keep the "commented delete" behaviour. SA families with
+// streaming IPLs get the text file compacted and binary LOD indices remapped.
 BinaryIplSaveResult
 SaveScene(const char *filename)
 {
@@ -2070,7 +2042,6 @@ SaveScene(const char *filename)
 	ObjectInst *inst;
 	BinaryIplSaveResult result = {};
 
-	// Collect all instances belonging to this file
 	std::vector<ObjectInst*> fileInsts;
 	for(p = instances.first; p; p = p->next){
 		inst = (ObjectInst*)p->item;
@@ -2087,7 +2058,7 @@ SaveScene(const char *filename)
 		return result;
 	}
 
-	// Sort by original m_iplIndex
+	// by original m_iplIndex
 	for(int i = 0; i < numInsts - 1; i++)
 		for(int j = i + 1; j < numInsts; j++)
 			if(fileInsts[i]->m_iplIndex > fileInsts[j]->m_iplIndex){
@@ -2195,9 +2166,8 @@ SaveScene(const char *filename)
 				inst->m_lodId = -1;
 			}
 
-			// Deleted instances are not present in the compacted file. Their logical
-			// LOD is restored after the save, but the temporary on-disk remap must
-			// not turn them into in-place patch candidates.
+			// Deleted instances aren't in the compacted file. Their LOD is restored
+			// after the save, but the temporary remap must not make them patch candidates.
 			if(!inst->m_isDeleted && inst->m_lodId != oldLodId)
 				inst->m_isDirty = true;
 		}
@@ -2248,9 +2218,8 @@ SaveScene(const char *filename)
 
 		if(!binarySaveFailed){
 			if(gSaveDestination == SAVE_DESTINATION_MODLOADER){
-				// A streamed-only family has no text payload to rewrite. In
-				// particular, there may be no text ObjectInst from which to recover
-				// the selected Mod Loader source path.
+				// A streamed-only family has no text payload, and maybe no text
+				// ObjectInst to recover the Mod Loader source path from.
 				if((numInsts > 0 &&
 				    !QueueSceneFileSave(filename, fileInsts.data(), numInsts, true, pendingFiles)) ||
 				   !CommitPendingSaveFiles(pendingFiles)){
@@ -2308,9 +2277,8 @@ SaveScene(const char *filename)
 		log("SaveScene: family save completed for %s\n", filename);
 		hotReloadTrace("SaveScene: family save completed for %s\n", filename);
 
-		// The compacted file contains only live text instances. Keep deleted
-		// instances after that range with unique indices so Save -> Undo -> Save
-		// cannot make restored entries collide with the compacted live indices.
+		// Give deleted instances unique indices after the live range so
+		// Save -> Undo -> Save can't collide with compacted indices.
 		int nextTextIndex = 0;
 		for(int i = 0; i < numActiveTextInsts; i++)
 			activeTextInsts[i]->m_iplIndex = nextTextIndex++;
@@ -2318,11 +2286,9 @@ SaveScene(const char *filename)
 			if(fileInsts[i]->m_isDeleted)
 				fileInsts[i]->m_iplIndex = nextTextIndex++;
 
-		// Saving needs temporary on-disk LOD indices, but the logical pointer
-		// must survive even when both sides of a deleted HD/LOD pair are omitted
-		// from the compacted files. Undo relies on that pointer to restore the
-		// pair. Rebuild every runtime LOD id from the preserved pointer and the
-		// normalized post-save text indices.
+		// On-disk LOD indices are temporary, but the logical pointer must survive
+		// even when both sides of a deleted HD/LOD pair are omitted: undo restores
+		// the pair from it. Rebuild runtime LOD ids from the pointer and new text indices.
 		for(size_t i = 0; i < textStates.size(); i++){
 			ObjectInst *savedInst = textStates[i].inst;
 			ObjectInst *savedLod = textStates[i].oldLod;
@@ -2367,11 +2333,9 @@ SaveScene(const char *filename)
 	return result;
 }
 
-// Save modified instances in binary streaming IPLs by patching
-// directly in the IMG archive (in-place, same file size).
-// Pure transform/area edits patch the current slots in-place.
-// If the live set changed (delete/restore), rebuild the inst section by
-// compacting surviving entries to the front and updating indices/counts.
+// Patches binary streaming IPLs in the IMG in place (same file size). Transform
+// edits patch slots; if the live set changed, survivors are compacted to the
+// front and indices/counts updated.
 static bool
 binaryInstNeedsSave(ObjectInst *inst)
 {
@@ -2541,9 +2505,8 @@ BuildBinaryImageByIndexInternal(int32 imgIdx, BinaryIplSaveResult *result, int *
 			fillBinaryInstData(&instData[nextIdx], inst);
 			rebuiltIndices[i] = nextIdx++;
 		}
-		// Deleted entries are absent on disk, but keeping unique runtime indices
-		// after the live range makes a later Undo deterministic: restored entries
-		// are appended instead of colliding with compacted survivors.
+		// Deleted entries aren't on disk; unique indices after the live range let
+		// a later Undo append restored entries instead of colliding.
 		for(size_t i = 0; i < imageInsts.size(); i++)
 			if(imageInsts[i]->m_isDeleted)
 				rebuiltIndices[i] = nextIdx++;
@@ -2552,9 +2515,8 @@ BuildBinaryImageByIndexInternal(int32 imgIdx, BinaryIplSaveResult *result, int *
 	}else{
 		for(size_t i = 0; i < imageInsts.size(); i++){
 			ObjectInst *inst = imageInsts[i];
-			// An already-saved deletion has no slot in the compacted binary IPL.
-			// Ignore stale dirty state defensively instead of treating its runtime
-			// index (which starts at hdr->numInst) as an in-file index.
+			// A saved deletion has no slot in the compacted IPL; ignore stale dirty
+			// state rather than treat its runtime index (>= hdr->numInst) as in-file.
 			if(inst->m_isDeleted || !inst->m_isDirty)
 				continue;
 			int idx = inst->m_binInstIndex;
@@ -3807,9 +3769,7 @@ RestoreAutomaticBackup(const char *snapshotDir)
 
 	result.restored = true;
 	result.numFiles = (int)pendingFiles.size();
-	// Make the restored overrides visible to subsequent loads. The current
-	// scene still contains the pre-restore objects, so the UI asks the user to
-	// restart/reload the editor before inspecting the snapshot.
+	// The scene still has pre-restore objects; the UI asks the user to reload.
 	ModloaderInit();
 	return result;
 }

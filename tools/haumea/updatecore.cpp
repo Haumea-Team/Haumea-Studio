@@ -21,10 +21,9 @@
 
 #include "src/lodepng/lodepng.h"
 
-// Integrity, not authenticity: a download is checked against SHA256SUMS
-// from the same release, which catches a broken or truncated download but
-// not a release that was replaced as a whole. Signing the sums would close
-// that; for now the release itself is trusted (HTTPS to GitHub).
+// Integrity, not authenticity: downloads are checked against the release's
+// SHA256SUMS, catching corruption but not a wholly replaced release. Signing
+// the sums would close that; for now HTTPS to GitHub is trusted.
 
 // ---- SHA-256 (FIPS 180-4) ----
 
@@ -228,7 +227,7 @@ UpdateBundleName(void)
 #elif defined(_WIN32)
 	return "haumea-windows-gl3.tar.gz";
 #elif defined(__APPLE__)
-	return nullptr;	// notify only: an app bundle is replaced as a whole and signed
+	return nullptr;	// notify only: app bundles are replaced whole and signed
 #elif defined(__linux__) && defined(__x86_64__)
 	return "haumea-linux-amd64.tar.gz";
 #else
@@ -349,8 +348,8 @@ UpdateMoveFile(const std::string &src, const std::string &dst)
 	if(rename(src.c_str(), dst.c_str()) == 0)
 		return true;
 #endif
-	// Across file systems (the config folder to the install folder): copy
-	// next to dst, then rename it into place, so dst is never half written.
+	// Across file systems (config folder to install folder): copy beside dst,
+	// then rename, so dst is never half written.
 	std::string temp = dst + ".haumea-tmp";
 	if(!copyFile(src, temp))
 		return false;
@@ -391,8 +390,8 @@ listDir(const std::string &dir, std::vector<std::string> *names)
 #endif
 }
 
-// Only ever called on folders the updater made itself (staging, the
-// unpacked bundle, .haumea-previous), never on the install folder.
+// Only for folders the updater made (staging, unpacked bundle,
+// .haumea-previous), never the install folder.
 bool
 UpdateRemoveTree(const std::string &path)
 {
@@ -434,8 +433,8 @@ UpdateDirWritable(const std::string &dir)
 
 // ---- Unpacking ----
 
-// A path from an archive or a manifest that stays inside its folder:
-// relative, '/'-separated, no empty, "." or ".." parts, no drive or '\'.
+// Stays inside its folder: relative, '/'-separated, no empty/"."/".." parts,
+// no drive or '\'.
 static bool
 safeRelativePath(const std::string &path)
 {
@@ -504,8 +503,8 @@ gunzip(const std::string &in, size_t maxBytes, std::string *out, std::string *er
 	{
 		uint32_t crc = p[n-8] | p[n-7] << 8 | p[n-6] << 16 | (uint32_t)p[n-5] << 24;
 		uint32_t isize = p[n-4] | p[n-3] << 8 | p[n-2] << 16 | (uint32_t)p[n-1] << 24;
-		// lodepng has no output limit, so the size the trailer claims is
-		// checked first (the download's sha256 was checked before this).
+		// lodepng has no output limit, so check the trailer's size first (the sha256
+		// was verified before this).
 		if(isize > maxBytes){
 			*error = "the archive is damaged or larger than allowed";
 			return false;
@@ -594,8 +593,8 @@ UpdateUnpackTarGz(const std::string &archive, const std::string &dir, size_t max
 			bool isDir = type == '5';
 			if(isDir && !name.empty() && name.back() == '/')
 				name.pop_back();
-			// Only plain files and folders: links, devices, FIFOs and
-			// extended headers are refused, not skipped.
+			// Only plain files and folders: links, devices, FIFOs and extended headers
+			// are refused, not skipped.
 			if(!(type == '0' || type == '\0' || isDir)){
 				*error = "the archive holds a link or special file (" + name + ")";
 				goto fail;
@@ -687,9 +686,9 @@ UpdateReadManifest(const std::string &file, std::vector<ManifestEntry> *out, std
 // ---- Installing ----
 
 // installDir/.haumea-previous/journal lists, in order, what the install did:
-//   moved <path>   the file that was there is in .haumea-previous/files/<path>
-//   added <path>   nothing was there; the new file was added
-//   local <path>   the file was edited locally and kept as <path>.local
+//   moved <path>   the old file is in .haumea-previous/files/<path>
+//   added <path>   nothing was there
+//   local <path>   locally edited file kept as <path>.local
 // Rollback undoes them in reverse.
 
 static const char *kPrevious = ".haumea-previous";
@@ -700,7 +699,7 @@ journalLine(FILE *journal, const char *what, const std::string &path)
 	return fprintf(journal, "%s %s\n", what, path.c_str()) > 0 && fflush(journal) == 0;
 }
 
-// Undo a journal's lines, last first.
+// Undoes a journal's lines, last first.
 static bool
 undoJournal(const std::string &installDir, const std::vector<std::pair<std::string, std::string>> &lines,
 	std::string *error)
@@ -752,7 +751,7 @@ UpdateInstall(const std::string &staged, const std::string &installDir, UpdateIn
 	std::vector<ManifestEntry> fresh, old;
 	if(!UpdateReadManifest(staged + "/MANIFEST", &fresh, error))
 		return false;
-	// Every new file is checked against the manifest before anything moves.
+	// Verify every new file against the manifest before moving anything.
 	for(const ManifestEntry &e : fresh){
 		std::string hex;
 		if(!Sha256File(staged + "/" + e.path, &hex) || hex != e.sha256){
@@ -770,7 +769,7 @@ UpdateInstall(const std::string &staged, const std::string &installDir, UpdateIn
 	for(const ManifestEntry &e : fresh)
 		inFresh[e.path] = true;
 
-	// One previous version is kept: the folder is the updater's own.
+	// One previous version is kept; the folder is the updater's own.
 	std::string prev = installDir + "/" + kPrevious;
 	UpdateRemoveTree(prev);
 	if(!UpdateMakeDirs(prev + "/files")){
@@ -787,7 +786,7 @@ UpdateInstall(const std::string &staged, const std::string &installDir, UpdateIn
 		done.push_back({ what, path });
 		return journalLine(journal, what, path);
 	};
-	// Edited locally: the old manifest lists it, and it no longer matches.
+	// Edited locally: listed in the old manifest but no longer matching.
 	auto edited = [&](const std::string &path){
 		auto it = oldHash.find(path);
 		std::string hex;
@@ -796,8 +795,7 @@ UpdateInstall(const std::string &staged, const std::string &installDir, UpdateIn
 	*result = UpdateInstallResult();
 	bool ok = true;
 
-	// Shipped by the old version but not the new one: moved aside unless
-	// the user changed it, then it is theirs and stays.
+	// Dropped by the new version: moved aside, unless the user changed it.
 	for(const ManifestEntry &e : old){
 		std::string target = installDir + "/" + e.path;
 		if(inFresh.count(e.path) || !UpdateFileExists(target) || edited(e.path))
@@ -817,8 +815,8 @@ UpdateInstall(const std::string &staged, const std::string &installDir, UpdateIn
 		}
 		if(UpdateFileExists(target)){
 			if(edited(e.path)){
-				// An older .local (from an earlier update) goes aside first,
-				// so the user's earlier copy isn't overwritten.
+				// Move an older .local (from an earlier update) aside first so it isn't
+				// overwritten.
 				std::string local = e.path + ".local";
 				if(UpdateFileExists(installDir + "/" + local)){
 					std::string keep = prev + "/files/" + local;
@@ -840,7 +838,7 @@ UpdateInstall(const std::string &staged, const std::string &installDir, UpdateIn
 		if(!ok && error->empty())
 			*error = "couldn't install " + e.path;
 	}
-	// The new manifest last: until it's in place the old one describes the folder.
+	// New manifest last: until then the old one describes the folder.
 	if(ok){
 		std::string target = installDir + "/.haumea-manifest";
 		if(haveOld || UpdateFileExists(target)){

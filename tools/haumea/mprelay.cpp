@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The multiplayer relay (mprelay.h, mpprotocol.h).
 //
-// The session is the elements in the order they first arrived (the order
-// the editors make them in, which is the order Pawn is written in), the
-// map's lists (MP_CHANNEL_*) and who is here. An element is the bytes an
-// editor sent; only its head is read, to keep one id per GTA building and to
-// leave deleted placed elements out of what joining editors get.
+// A session is its elements in first-arrival order (the editors' creation
+// order, which is Pawn's write order), the map lists (MP_CHANNEL_*) and the
+// peers. Elements are opaque editor bytes; only the head is read, to keep one
+// id per GTA building and to omit deleted placed elements for joiners.
 #include "mpprotocol.h"
 #include "mprelay.h"
 #include "mpaccounts.h"
@@ -35,33 +34,32 @@ struct Entry
 	bool deleted, world;
 	std::string blob;
 };
-// A room: one map and its session. A relay without rooms (an editor
-// hosting) has one, with no name.
+// One map and its session. A relay without rooms (editor hosting) has one, unnamed.
 struct Room
 {
 	std::string name;
 	std::string statePath;	// "" keeps it in memory only
-	bool seeded = false;	// has a map; before that the first editor in sends its own
-	uint32_t seeder = 0;	// the peer sending it
+	bool seeded = false;	// until then the first editor in sends its own
+	uint32_t seeder = 0;
 	int32_t game = -1;
-	uint32_t sizes[3] = {};	// the editors' property, material and vehicle structs
+	uint32_t sizes[3] = {};	// editors' property, material and vehicle struct sizes
 	std::vector<Entry> entries;
 	std::unordered_map<uint32_t, size_t> index;
-	std::unordered_map<std::string, uint32_t> world;	// a GTA building's one id
+	std::unordered_map<std::string, uint32_t> world;	// one id per GTA building
 	std::string channels[MP_CHANNEL_COUNT];
 	bool hasChannel[MP_CHANNEL_COUNT] = {};
-	std::unordered_map<uint32_t, uint32_t> counters;	// a peer id's highest element count
+	std::unordered_map<uint32_t, uint32_t> counters;	// highest element count per peer id
 	std::map<std::string, std::string> files;	// by key (MpFileKey)
 	size_t fileBytes = 0;
-	bool dirty = false;	// changed since the last save
+	bool dirty = false;
 	double lastSave = 0.0;
-	// statePath + ".log": every change since the last save, written as it comes,
-	// so a relay killed outright loses nothing; a save starts it again.
+	// statePath + ".log": every change since the last save, so a killed relay
+	// loses nothing; each save restarts it.
 	FILE *journal = nullptr;
 	size_t journalBytes = 0;
 	bool journalUnflushed = false;
-	std::deque<std::string> chat;	// the last messages, as the editors get them
-	// Keeping the map as Pawn: changed since an editor last sent it.
+	std::deque<std::string> chat;
+	// Pawn map keeping: changed since an editor last sent it.
 	bool mapChanged = false;
 	double lastMapFile = 0.0, saveAsked = 0.0;
 	uint32_t saveAskedPeer = 0;
@@ -69,22 +67,22 @@ struct Room
 struct Client : MpConnection
 {
 	bool waiting = false;	// accepted while the session is being seeded
-	bool agent = false;	// an AI agent's editor, as its hello said: the others see a tag
-	std::string presence;	// its last, as the others get it
+	bool agent = false;	// from its hello: others see a tag
+	std::string presence;	// last presence, as relayed
 	int32_t game = -1;
 	uint32_t sizes[3] = {};
-	std::deque<double> chatTimes;	// its recent messages, to keep a flood out
-	Room *room = nullptr;	// where it is (nullptr: not in one yet)
-	// Signing in (protocol 5).
-	bool loggedIn = false;	// its MSG_LOGIN came: the challenge went
+	std::deque<double> chatTimes;	// flood control
+	Room *room = nullptr;	// nullptr: not in one yet
+	// Sign-in (protocol 5).
+	bool loggedIn = false;	// its MSG_LOGIN came; the challenge was sent
 	int kind = MP_LOGIN_CODE;
-	std::string loginName;	// the account, invite or token id it named
+	std::string loginName;	// account, invite or token id
 	uint8_t passwordKey[MP_KEY_LEN] = {};
-	bool authenticated = false;	// its hello opened
-	std::string account;	// with accounts: whose it is (an agent: its owner's)
+	bool authenticated = false;
+	std::string account;	// with accounts: whose (an agent's owner's)
 	int role = MP_ROLE_BUILDER;	// in its room
 	bool inLobby = false;
-	double noticed = 0.0;	// when it was last told its edits weren't kept
+	double noticed = 0.0;	// last told its edits weren't kept
 };
 struct AgentToken
 {
@@ -99,21 +97,21 @@ struct Strikes
 };
 }
 
-static const int MP_MAX_STRIKES = 5;	// wrong passwords from one address, then
-static const double MP_STRIKE_PAUSE = 600.0;	// it waits this long
+static const int MP_MAX_STRIKES = 5;	// wrong passwords per address before a pause
+static const double MP_STRIKE_PAUSE = 600.0;
 static const size_t MP_MAX_ELEMENTS = 4u << 20;
-static const size_t MP_MAX_FILE_BYTES = (size_t)1 << 30;	// the session's custom model files
+static const size_t MP_MAX_FILE_BYTES = (size_t)1 << 30;	// session custom model files
 static const uint32_t STATE_MAGIC = 0x53504d48;	// "HMPS"
-static const uint32_t STATE_VERSION = 2;	// 2: and the chat; 1 still loads
+static const uint32_t STATE_VERSION = 2;	// 2 adds chat; 1 still loads
 
 static MpRelayOptions gOptions;
 static std::map<std::string, std::unique_ptr<Room>> gRooms;
 static MpAccounts gAccounts;	// with stateDir: accounts, invites, room settings, identity
-static std::map<std::string, AgentToken> gAgentTokens;	// by id; kept in memory only, a day at most
-// The room what runs now works on: the client's whose frame it is, or each in turn.
+static std::map<std::string, AgentToken> gAgentTokens;	// by id; memory only, a day at most
+// The room being worked on: the current frame's client's, or each in turn.
 static Room *gRoom;
 
-// A relay without rooms has this one, with no name.
+// The single unnamed room of a relay without rooms.
 static Room *
 defaultRoom(void)
 {
@@ -129,12 +127,8 @@ static std::vector<Client> gClients;
 static std::map<std::string, Strikes> gStrikes;
 static uint8_t gSalt[MP_SALT_LEN], gPasswordKey[MP_KEY_LEN];
 
-// The session.
-// statePath + ".log": every change since the last save, written as it comes,
-// so a relay killed outright loses nothing; a save starts it again.
+// Journal records (statePath + ".log").
 enum { JOURNAL_ELEMENT = 1, JOURNAL_CHANNEL, JOURNAL_FILE, JOURNAL_CHAT };
-// The chat: the last messages, as the editors get them.
-// Keeping the map as Pawn (mapsDir, mapOut): changed since an editor last sent it.
 static const double MP_SAVE_ANSWER_TIME = 60.0;
 static const double MP_SAVE_INTERVAL = 60.0;
 static const size_t MP_MAX_JOURNAL = 64u << 20;
@@ -168,7 +162,7 @@ relayWarn(const char *format, ...)
 	va_end(args);
 }
 
-// Who comes and goes (logging.log_connection_messages, as open.mp has it).
+// Joins and leaves (logging.log_connection_messages, as open.mp has it).
 static void
 connectionLog(const char *format, ...)
 {
@@ -228,8 +222,8 @@ countElement(uint32_t element)
 	highest = (std::max)(highest, element & MP_ELEMENT_MASK);
 }
 
-// Keeps the element; false to drop it. A GTA building two editors gave an
-// id each keeps the first one, written into the blob.
+// false drops the element. A GTA building given two ids keeps the first,
+// written into the blob.
 static bool
 storeElement(uint32_t peer, std::string &blob)
 {
@@ -250,7 +244,7 @@ storeElement(uint32_t peer, std::string &blob)
 	}
 	auto it = gRoom->index.find(h.element);
 	if(it == gRoom->index.end()){
-		// A new placed element is its creator's: its peer id is in it.
+		// New placed elements carry their creator's peer id.
 		if(!world && peer != 0 && (h.element >> MP_PEER_SHIFT) != peer)
 			return false;
 		if(gRoom->entries.size() >= MP_MAX_ELEMENTS)
@@ -270,7 +264,7 @@ storeElement(uint32_t peer, std::string &blob)
 }
 
 /*
- * The state file: the session as it was, so it outlives the relay.
+ * State file: the session persisted across relay restarts
  */
 
 static void
@@ -375,8 +369,8 @@ saveRoom(std::string *error)
 	return true;
 }
 
-// No file is an empty session; a file that can't be read stops the relay
-// rather than being written over.
+// No file is an empty session; an unreadable one stops the relay rather than
+// being overwritten.
 static bool
 loadState(std::string *error)
 {
@@ -442,7 +436,7 @@ loadState(std::string *error)
 	}
 	gRoom->seeded = true;
 	gRoom->dirty = false;
-	// What changed after that save; a record cut short by a crash is left out.
+	// Changes since that save; a record truncated by a crash is skipped.
 	FILE *log = fopen(journalPath().c_str(), "rb");
 	int replayed = 0;
 	if(log){
@@ -504,8 +498,8 @@ broadcast(const std::string &frame, uint32_t except)
 
 static void reject(Client &c, const char *reason);
 
-// Its Haumea speaks another multiplayer protocol: say which side is behind,
-// and warn this server's owner when it's this server.
+// Protocol mismatch: say which side is outdated, and warn the owner if it's
+// this server.
 static void
 wrongVersion(Client &c, uint32_t theirs)
 {
@@ -527,8 +521,8 @@ reject(Client &c, const char *reason)
 	connectionLog("refused %s%s%s: %s", c.address, c.account.empty() ? "" : " as ", c.account.c_str(), reason);
 }
 
-// What the relay says about a peer after its presence: whether an agent's,
-// its role there, whose agent, its ping (as the editor measured it).
+// Relay-appended presence data: agent flag, role, owner, ping (as measured
+// by the editor).
 static std::string
 presenceTail(const Client &c, uint16_t ping = 0)
 {
@@ -548,27 +542,27 @@ static int roomPeople(const Room *room);
 static std::string
 presenceStub(const Client &c)
 {
-	// As the editors write it: peer, name, camera, target, area, selection.
+	// Editor layout: peer, name, camera, target, area, selection.
 	std::string payload;
 	MpPut(payload, c.peer);
 	payload.append(c.name, MP_NAME_LEN);
 	float zero[6] = {};
 	payload.append((const char*)zero, sizeof(zero));
-	MpPut(payload, (int32_t)-1);	// no area: not drawn until its own arrives
+	MpPut(payload, (int32_t)-1);	// no area: hidden until its own presence arrives
 	MpPut(payload, (uint32_t)0);
 	payload += presenceTail(c);
 	return payload;
 }
 
-// A presence as the editor sent it, with what the relay knows put in: its
-// peer, its name and whether it's an agent (the last byte, never the editor's say).
+// The editor's presence with relay-known fields filled in: peer, name, and the
+// agent flag (last byte; never the editor's claim).
 static std::string
 stampPresence(const Client &c, const std::string &sent)
 {
 	std::string out = sent;
 	memcpy(&out[0], &c.peer, 4);
 	memcpy(&out[4], c.name, MP_NAME_LEN);
-	// The selection count tells where the flag goes.
+	// The selection count locates the flag.
 	size_t countAt = 4 + MP_NAME_LEN + sizeof(float) * 6 + 4;
 	uint32_t count = 0;
 	if(out.size() < countAt + 4)
@@ -577,7 +571,7 @@ stampPresence(const Client &c, const std::string &sent)
 	size_t end = countAt + 4 + (size_t)std::min<uint32_t>(count, MP_MAX_SELECTION) * 4;
 	if(count > MP_MAX_SELECTION || out.size() < end)
 		return std::string();
-	// The editor's ping, after its selection.
+	// The editor's ping, after the selection.
 	uint16_t ping = 0;
 	if(out.size() >= end + 2)
 		memcpy(&ping, &out[end], 2);
@@ -586,8 +580,7 @@ stampPresence(const Client &c, const std::string &sent)
 	return out;
 }
 
-// A chat message as everyone gets it: who (0 is the session itself), their
-// name, whether an agent said it, when, from where, and what.
+// peer (0 = the session), name, agent flag, time, area, text.
 static std::string
 chatPayload(uint32_t peer, const char *name, bool agent, const float *where, int32_t area, const std::string &text)
 {
@@ -616,7 +609,6 @@ addChat(const std::string &payload)
 	broadcast(MpMakeFrame(MSG_CHAT, payload), 0);
 }
 
-// The session telling everyone something, in the chat.
 static void
 sessionSays(const char *format, ...)
 {
@@ -652,13 +644,12 @@ welcome(Client &c, bool seed)
 	sendTo(c, MSG_WELCOME, payload);
 }
 
-// The session as it is, then who is here.
 static void
 sendSession(Client &c)
 {
 	c.waiting = false;
 	welcome(c, false);
-	// What the elements need first: the files custom models are made of, the format.
+	// Prerequisites first: custom model files, the format.
 	for(const auto &file : gRoom->files)
 		sendTo(c, MSG_FILE, MpFilePayload(file.first, file.second));
 	for(int i = 1; i < MP_CHANNEL_AFTER_ELEMENTS; i++)
@@ -714,7 +705,7 @@ roomNameValid(const std::string &name)
 	return true;
 }
 
-// The rooms kept in the folder: <name>.hmps.
+// Rooms stored in the folder as <name>.hmps.
 static std::vector<std::string>
 listRooms(const std::string &folder)
 {
@@ -744,7 +735,6 @@ listRooms(const std::string &folder)
 	return valid;
 }
 
-// A room by name, made (empty) when create allows.
 static Room *
 roomNamed(const std::string &name, bool create)
 {
@@ -761,7 +751,7 @@ roomNamed(const std::string &name, bool create)
 	return room.get();
 }
 
-// An account's role in a room: its own there, else its own everywhere.
+// Room-specific role, else the account's global one.
 static int
 roleIn(const std::string &account, const std::string &room)
 {
@@ -773,7 +763,6 @@ roleIn(const std::string &account, const std::string &room)
 	return own != settings.roles.end() ? own->second : a->role;
 }
 
-// The rooms, as one in the lobby sees them.
 static void
 sendRooms(Client &c)
 {
@@ -796,11 +785,11 @@ sendRooms(Client &c)
 		putString(payload, names);
 	}
 	const MpAccount *account = gAccounts.find(c.account);
-	payload += (char)(account ? account->role : MP_ROLE_NONE);	// may it make rooms
+	payload += (char)(account ? account->role : MP_ROLE_NONE);	// may it create rooms
 	sendTo(c, MSG_ROOMS, payload);
 }
 
-// Into a room: its lock, the role there, then the session as before.
+// Checks lock and role, then sends the session.
 static bool
 enterRoom(Client &c, const std::string &name, const std::string &roomPassword, std::string *why)
 {
@@ -862,7 +851,7 @@ enterRoom(Client &c, const std::string &name, const std::string &roomPassword, s
 		return true;
 	}
 	if(gRoom->seeder == 0){
-		// An empty session: this editor's map becomes it.
+		// Empty session: this editor's map seeds it.
 		gRoom->seeder = c.peer;
 		gRoom->game = c.game;
 		memcpy(gRoom->sizes, c.sizes, sizeof(c.sizes));
@@ -875,7 +864,7 @@ enterRoom(Client &c, const std::string &name, const std::string &roomPassword, s
 	return true;
 }
 
-// Its hello opened, so it knew the password: who it is, then where it goes.
+// Its hello decrypted, so the password was right: identify it, then place it.
 static void
 hello(Client &c, const MpFrame &frame)
 {
@@ -906,7 +895,7 @@ hello(Client &c, const MpFrame &frame)
 		return;
 	}
 	name[MP_NAME_LEN - 1] = '\0';
-	gStrikes.erase(c.address);	// its hello opened: the password is right
+	gStrikes.erase(c.address);	// hello decrypted: password right
 	c.authenticated = true;
 	c.agent = agent != 0;
 	c.game = game;
@@ -914,7 +903,7 @@ hello(Client &c, const MpFrame &frame)
 	if(!gAccounts.isOpen()){
 		MpCopyName(c.name, name);
 		c.role = MP_ROLE_BUILDER;
-		// Whose agent, as it says: without accounts nothing can prove it.
+		// Unverifiable without accounts: trust the claim.
 		if(c.agent)
 			c.account = owner.substr(0, MP_NAME_LEN - 1);
 		std::string why;
@@ -975,7 +964,6 @@ hello(Client &c, const MpFrame &frame)
 		return;
 	}
 	if(room.empty()){
-		// The lobby: it picks a room from the list.
 		c.inLobby = true;
 		connectionLog("%s%s signed in from %s", c.name, c.agent ? " (AI)" : "", c.address);
 		sendRooms(c);
@@ -986,10 +974,9 @@ hello(Client &c, const MpFrame &frame)
 		reject(c, why.c_str());
 }
 
-// What it sent first, in the clear: how it signs in. The challenge back has the
-// salt of that account (one made up when there is none: no telling which exist),
-// and the server's identity signing it, so an editor that knows the server can
-// tell when something else answers instead.
+// First frame, in the clear: the login method. The challenge carries that
+// account's salt (a made-up one if missing, so existence isn't revealed),
+// signed by the server identity so known servers can't be impersonated.
 static void
 login(Client &c, const MpFrame &frame)
 {
@@ -1014,7 +1001,7 @@ login(Client &c, const MpFrame &frame)
 	c.loggedIn = true;
 	c.kind = kind;
 	c.loginName = name.substr(0, 64);
-	gAccounts.reloadIfChanged();	// an invite made a moment ago works at once
+	gAccounts.reloadIfChanged();	// invites work immediately
 	uint8_t salt[MP_SALT_LEN];
 	if(!gAccounts.isOpen()){
 		if(kind != MP_LOGIN_CODE){
@@ -1049,7 +1036,7 @@ login(Client &c, const MpFrame &frame)
 			return;
 		}
 		if(!found){
-			// It fails as a wrong password would.
+			// Fail exactly like a wrong password.
 			gAccounts.madeUpSalt(name, salt);
 			MpRandom(c.passwordKey, sizeof(c.passwordKey));
 		}
@@ -1111,7 +1098,7 @@ dropClient(size_t index)
 		broadcast(MpMakeFrame(MSG_PEER_LEFT, payload), peer);
 	}
 	if(peer && peer == gRoom->seeder && !gRoom->seeded){
-		// Gone before the whole map arrived: the next one waiting sends theirs.
+		// Seeder left mid-map: the next waiting editor sends theirs.
 		clearSession();
 		for(Client &other : gClients)
 			if(other.waiting && other.peer && other.room == gRoom){
@@ -1123,8 +1110,8 @@ dropClient(size_t index)
 	}
 }
 
-// Out of its room but still connected (to another room, or the lobby): the
-// others see it go, and a map it was sending goes to the next one waiting.
+// Leaves the room but stays connected: others see it go, and a map it was
+// seeding passes to the next waiting editor.
 static void
 leaveRoom(Client &c)
 {
@@ -1137,7 +1124,7 @@ leaveRoom(Client &c)
 	c.room = nullptr;
 	c.waiting = false;
 	c.presence.clear();
-	c.peer = 0;	// a new one in the next room
+	c.peer = 0;	// new id in the next room
 	if(peer && joined){
 		std::string payload;
 		MpPut(payload, peer);
@@ -1155,7 +1142,6 @@ leaveRoom(Client &c)
 	}
 }
 
-// From a room: another one, or the lobby (no name).
 static void
 switchRoom(Client &c, const std::string &payload)
 {
@@ -1190,7 +1176,6 @@ receiveChat(Client &c, const std::string &payload)
 	r.get(&area);
 	if(!getString(r, &text) || c.waiting)
 		return;
-	// One line of printable text.
 	std::string clean;
 	for(unsigned char ch : text)
 		if(ch >= 32 || ch == '\t')
@@ -1202,7 +1187,7 @@ receiveChat(Client &c, const std::string &payload)
 	for(float v : where)
 		if(!(v > -1e6f && v < 1e6f))
 			return;
-	// Twenty in ten seconds at most.
+	// At most twenty per ten seconds.
 	double now = MpNow();
 	while(!c.chatTimes.empty() && now - c.chatTimes.front() > 10.0)
 		c.chatTimes.pop_front();
@@ -1216,7 +1201,7 @@ receiveChat(Client &c, const std::string &payload)
 }
 
 /*
- * The map as Pawn: kept where the server's owner wants it
+ * Pawn map copies where the server owner wants them
  */
 
 static bool
@@ -1229,7 +1214,7 @@ makeFolder(const std::string &path)
 #endif
 }
 
-// Written to a file beside it, then put in its place: a crash never leaves half a map.
+// Written beside, then renamed: a crash never leaves half a map.
 static bool
 writeWhole(const std::string &path, const std::string &bytes)
 {
@@ -1264,8 +1249,8 @@ stamp(void)
 	return text;
 }
 
-// The latest map in mapsDir, a dated copy in mapsDir/history (the last 50 of
-// each name kept), and the same map in mapOut.
+// Latest map in mapsDir, a dated copy in mapsDir/history (last 50 per name),
+// and the same in mapOut.
 static bool
 keepMap(const std::string &name, const std::string &pawn, std::string *where)
 {
@@ -1278,7 +1263,6 @@ keepMap(const std::string &name, const std::string &pawn, std::string *where)
 	bool ok = true;
 	where->clear();
 	if(!gOptions.mapsDir.empty()){
-		// With rooms, each room's maps in a folder of its own.
 		std::string folder = gOptions.mapsDir;
 		makeFolder(folder);
 		if(!gRoom->name.empty()){
@@ -1324,7 +1308,7 @@ receiveMapFile(Client &c, const std::string &payload)
 		sessionSays("%s saved the map; the server kept a copy", c.name);
 }
 
-// Every autosaveSeconds, when the map changed: one editor sends it.
+// Every autosaveSeconds, if changed: one editor is asked to send it.
 static void
 autosaveMap(void)
 {
@@ -1333,10 +1317,10 @@ autosaveMap(void)
 		return;
 	double now = MpNow();
 	if(gRoom->saveAsked > 0.0 && now - gRoom->saveAsked < MP_SAVE_ANSWER_TIME)
-		return;	// waiting for the answer
+		return;	// awaiting the answer
 	if(gRoom->saveAsked == 0.0 && now - gRoom->lastMapFile < gOptions.autosaveSeconds)
 		return;
-	// A person's editor before an agent's; the one asked last only when nobody else is here.
+	// Prefer a person's editor to an agent's; the last-asked only if alone.
 	Client *pick = nullptr;
 	for(Client &c : gClients){
 		if(!inSession(c))
@@ -1378,7 +1362,7 @@ replaceSession(Client &c, const std::string &payload)
 		c.closing = true;
 		return;
 	}
-	// The map as it was stays: a dated copy of the session beside its state.
+	// Keep a dated copy of the old session beside its state.
 	std::string saved;
 	if(!gRoom->statePath.empty()){
 		std::string error;
@@ -1415,8 +1399,8 @@ replaceSession(Client &c, const std::string &payload)
  * Roles
  */
 
-// A viewer's edit isn't kept: what the session has goes back to it, so its
-// map snaps back to everyone's.
+// A viewer's edit is rejected: the session's state is sent back so its map
+// snaps back.
 static void
 bounce(Client &c, const MpFrame &frame)
 {
@@ -1429,7 +1413,7 @@ bounce(Client &c, const MpFrame &frame)
 			if(it != gRoom->index.end())
 				sendTo(c, MSG_ELEMENT, MpFromPeer(0, gRoom->entries[it->second].blob));
 			else{
-				// One it made: gone again.
+				// One it created: delete again.
 				h.flags |= EL_DELETED;
 				memcpy(&blob[offsetof(MpElementHead, flags)], &h.flags, sizeof(h.flags));
 				sendTo(c, MSG_ELEMENT, MpFromPeer(0, blob));
@@ -1456,8 +1440,7 @@ adminReply(Client &c, bool ok, const std::string &text, const std::string &data 
 	sendTo(c, MSG_ADMIN_REPLY, payload);
 }
 
-// Who may give a role to whom: an admin up to builder (and not to an admin
-// or the owner), the owner anything.
+// Admins grant up to builder (never to an admin or the owner); the owner, anything.
 static bool
 mayChange(int actor, int target, int to)
 {
@@ -1556,7 +1539,6 @@ admin(Client &c, const std::string &payload)
 				settings.roles[target->name] = to;
 			gAccounts.saveRoom(where, settings);
 		}
-		// Who is in now gets it now.
 		for(Client &other : gClients)
 			if(other.account == target->name && other.room && !other.closing){
 				int now = roleIn(other.account, other.room->name);
@@ -1627,7 +1609,7 @@ admin(Client &c, const std::string &payload)
 			adminReply(c, false, "people are in it");
 			return;
 		}
-		// Its files go aside, not away.
+		// Its files are renamed aside, not deleted.
 		std::string aside = target->statePath + "." + stamp() + ".deleted";
 		rename(target->statePath.c_str(), aside.c_str());
 		::remove((target->statePath + ".log").c_str());
@@ -1652,7 +1634,6 @@ admin(Client &c, const std::string &payload)
 	adminReply(c, false, "unknown action");
 }
 
-// In the lobby: going into a room, or anything an account does before it.
 static void
 lobbyFrame(Client &c, const MpFrame &frame)
 {
@@ -1770,8 +1751,7 @@ receiveFrame(Client &c, const MpFrame &frame)
  * The relay
  */
 
-// IPv6 and IPv4 on one socket where the system has IPv6 (an address behind
-// carrier-grade NAT often has a public IPv6 one), else IPv4.
+// Dual-stack where available (CGNAT addresses often have public IPv6), else IPv4.
 static bool
 openListener(const char *bindAddress, int port, std::string *error)
 {
@@ -1832,7 +1812,6 @@ openListener(const char *bindAddress, int port, std::string *error)
 	return true;
 }
 
-// An address as people write it; an IPv4 one on an IPv6 socket as IPv4.
 static void
 addressText(const sockaddr_storage &from, char *out, size_t size)
 {
@@ -1857,7 +1836,7 @@ MpRelayStart(const MpRelayOptions &options, std::string *error)
 	gAgentTokens.clear();
 	gAccounts = MpAccounts();
 	if(!options.stateDir.empty()){
-		// Rooms and accounts: every room kept in the folder comes back.
+		// Rooms and accounts: every stored room is restored.
 		if(!gAccounts.open(options.stateDir, error))
 			return false;
 		for(const std::string &name : listRooms(gAccounts.roomsFolder())){
@@ -1921,21 +1900,21 @@ MpRelayUpdate(void)
 		if(gStrikes[c.address].until > MpNow())
 			reject(c, "too many wrong passwords: try again later");
 		else
-			MpNewKeyPair(c);	// the challenge goes once it says how it signs in
+			MpNewKeyPair(c);	// challenge sent once it states its login method
 		gClients.push_back(c);
 	}
 	for(size_t i = 0; i < gClients.size(); i++){
 		std::vector<MpFrame> frames;
 		bool alive = MpReceive(gClients[i], frames);
 		for(const MpFrame &frame : frames){
-			// hello() and receiveFrame() may add to gClients' frames but not to gClients.
+			// hello() and receiveFrame() may queue frames but not add to gClients.
 			Client &c = gClients[i];
-			// Not in a room yet: with rooms, none; without, the one there is.
+			// No room yet: with rooms none, without, the only one.
 			gRoom = c.room ? c.room : gAccounts.isOpen() ? nullptr : defaultRoom();
 			if(!alive || c.closing)
 				break;
 			if(!c.sealed){
-				// How it signs in, then its key: everything after is sealed.
+				// Login method, then its key: everything after is sealed.
 				if(!c.loggedIn && frame.type == MSG_LOGIN)
 					login(c, frame);
 				else if(c.loggedIn && frame.type == MSG_KEY && frame.payload.size() == MP_KEY_LEN)
@@ -1954,7 +1933,7 @@ MpRelayUpdate(void)
 		}
 		Client &c = gClients[i];
 		if(c.unopened && !c.authenticated && !c.closing){
-			// Its hello didn't open: made with another password.
+			// Its hello didn't decrypt: wrong password.
 			Strikes &strikes = gStrikes[c.address];
 			if(++strikes.count >= MP_MAX_STRIKES){
 				strikes.count = 0;

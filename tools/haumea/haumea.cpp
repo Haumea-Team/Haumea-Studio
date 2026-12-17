@@ -44,9 +44,8 @@ int gameversion;
 int gameplatform;
 
 Params params;
-// The editor produces open.mp Pawn code; it does not write the original game
-// installation. Keep the legacy destination state on the safe override side
-// for the separate water/custom-asset helpers that still use it.
+// We emit Pawn and never write the game install; the water/custom-asset
+// helpers still read this, so keep it on the override side.
 SaveDestination gSaveDestination = SAVE_DESTINATION_MODLOADER;
 
 int gGizmoMode = GIZMO_TRANSLATE;
@@ -61,7 +60,6 @@ bool gPlaceSnapToGround = true;
 bool gDragFollowGround = false;
 bool gDragAlignToSurface = false;
 
-// Brush tool
 bool gBrushMode = false;
 float gBrushZOffset = 0.0f;
 bool gBrushAlignToSurface = false;
@@ -78,13 +76,12 @@ float gGizmoSnapTranslate = 1.0f;
 bool gObjectSnapMode = false;
 float gObjectSnapDistance = 0.5f;
 
-// Rect-select (marquee selection)
 bool gRectSelectActive = false;
-bool gObjectDragActive = false;	// the Select tool is dragging (or may drag) the selection
-static float sObjectDragHeight, sObjectDragHeading;	// wheel and Alt+wheel during the drag
+bool gObjectDragActive = false;	// may drag, not only dragging
+static float sObjectDragHeight, sObjectDragHeading;
 static bool sRectSelectDragging = false;
 static float sRectStartX, sRectStartY;
-static const float RECT_SELECT_THRESHOLD_SQ = 25.0f;	// 5px squared
+static const float RECT_SELECT_THRESHOLD_SQ = 25.0f;
 
 int gameTxdSlot;
 
@@ -92,8 +89,6 @@ int currentHour = 12;
 int currentMinute = 0;
 int extraColours = -1;
 int currentArea;
-
-// Options
 
 bool gRenderOnlyLod;
 bool gRenderOnlyHD;
@@ -112,7 +107,7 @@ bool gUseBlurAmb = gRenderPostFX;
 bool gOverrideBlurAmb = true;
 bool gNoTimeCull;
 bool gNoAreaCull;
-bool gDoBackfaceCulling;	// init from params
+bool gDoBackfaceCulling;
 bool gPawnEditMode;
 bool gPawnWorldDeleteMode;
 bool gPlayAnimations = true;
@@ -120,8 +115,8 @@ bool gUseViewerCam;
 bool gDrawTarget = false;
 int gSelectionHighlightOpacity = 25;
 bool gOutlineMapObjects;
-bool gOutlineSelection = true;	// outline selected and hovered objects
-bool gPreviewObjectMoves = true;	// RenderObjectMovePreviews
+bool gOutlineSelection = true;
+bool gPreviewObjectMoves = true;
 bool gFlyAcceleration = true;
 float gFlySpeed = 2.0f;
 float gFlyFastMul = 2.0f;
@@ -130,7 +125,6 @@ float gFovWheelStep = 2.0f;
 int gCameraLookButton = 3;
 bool gCameraLooking;
 
-// non-rendering things
 bool gRenderCollision;
 bool gRenderBounds;
 bool gRenderZones;
@@ -397,7 +391,6 @@ InitParams(void)
 		}
 		break;
 	case GAME_LCS:
-		// TODO
 		params.map = GAME_III;
 		params.initcampos.set(970.8f, -497.3f, 36.8f);
 		params.initcamtarg.set(1092.5f, -417.3f, 3.8f);
@@ -421,7 +414,6 @@ InitParams(void)
 		gBuildingPipeSwitch = PLATFORM_PS2;
 		break;
 	case GAME_VCS:
-		// TODO
 		params.map = GAME_VC;
 		params.initcampos.set(131.5f, -1674.2f, 59.8f);
 		params.initcamtarg.set(67.9f, -1542.0f, 26.3f);
@@ -531,9 +523,8 @@ int32
 pick(void)
 {
 	static rw::RGBA black = { 0, 0, 0, 0xFF };
-	// Pick with the camera that rendered the viewport. The viewer camera shares
-	// the main camera's frame buffer, so using m_rwcam directly can leave the
-	// colour pass with a different projection when the viewer camera is active.
+	// The viewer camera shares the main frame buffer; m_rwcam would pick with the
+	// wrong projection when the viewer camera is active.
 	rw::Camera *camera = Scene.camera ? Scene.camera : TheCamera.m_rwcam;
 	if(!gta::BeginColourCodePass(camera, &black))
 		return -1;
@@ -753,7 +744,7 @@ IntersectRayColModel(const Ray &worldRay, ObjectInst *inst, rw::V3d *hitPos)
 static bool
 CanSnapToInst(ObjectInst *inst)
 {
-	// Nothing lands on an editor icon: its stand-in model isn't there.
+	// Editor icons have no stand-in model to hit.
 	if(inst == nil || inst->m_isDeleted || inst->m_editorHidden || InstUsesEditorIcon(inst))
 		return false;
 	if(!gNoAreaCull && inst->m_area != currentArea && inst->m_area != 13)
@@ -786,8 +777,7 @@ InstStandsOnGround(const ObjectInst *inst)
 	return inst && ModelStandsOnGround(inst->m_objectId, GetSampElementKind(inst));
 }
 
-// Something a car or a ped can't stand on: a prop under 1.2 m across on its
-// narrow side (lamp posts, signs, fences, bollards), or a car or ped itself.
+// Under 1.2 m on its narrow side (posts, signs, fences), or a car or ped.
 static bool
 IsThinProp(ObjectInst *inst)
 {
@@ -881,10 +871,8 @@ GetGroundPlacementSurface(rw::V3d pos, rw::V3d *hitPos, rw::V3d *hitNormal, bool
 	return found;
 }
 
-// What a ped standing at pos would stand on in the game: the highest
-// collision from just above its feet down to maxDrop below them, leaving out
-// custom models whose DFF carries no collision (only Haumea has one for
-// them). Interiors aren't told apart. under: the instance hit, or nil.
+// Highest collision from just above pos down to maxDrop, as a ped would stand.
+// Skips custom DFFs without collision (only Haumea has one). Ignores interiors.
 bool
 FindGameSurfaceBelow(rw::V3d pos, float maxDrop, rw::V3d *hitPos, ObjectInst **under)
 {
@@ -1028,7 +1016,6 @@ ComputeGizmoRotation(const rw::V3d &position, const rw::Quat &rotation,
 static float
 GetMinZOffsetForRotation(ObjectInst *inst, const rw::Quat &rotation)
 {
-	// An editor icon's element sits at its position, on the surface.
 	if(InstUsesEditorIcon(inst))
 		return 0.0f;
 	ObjectDef *obj = GetObjectDef(inst->m_objectId);
@@ -1212,10 +1199,8 @@ FindOrAddLinkedTransformGroup(std::vector<UndoTransform> &transforms, ObjectInst
 	return true;
 }
 
-// SA-MP object rotations are Euler angles in degrees applied as
-// R = Rz * Rx * Ry (Y first, then X, then Z). This is the basis samp.dll
-// builds in SetObjectRuntimeRotationDegreesAndBasis (0x100A8340); keep the
-// panel, Pawn import/export and the agent on the same convention.
+// SA-MP Euler degrees, R = Rz * Rx * Ry, as samp.dll builds it in
+// SetObjectRuntimeRotationDegreesAndBasis (0x100A8340). Panel, Pawn and agent share it.
 rw::V3d
 GetObjectRotationDegrees(const rw::Quat &rotation)
 {
@@ -1229,7 +1214,7 @@ GetObjectRotationDegrees(const rw::Quat &rotation)
 		degrees.y = atan2f(-matrix.right.z, matrix.at.z) * toDegrees;
 		degrees.z = atan2f(-matrix.up.x, matrix.up.y) * toDegrees;
 	}else{
-		// Gimbal lock: Y and Z rotate about the same axis; fold it into Z.
+		// Gimbal lock: Y and Z share an axis; fold into Z.
 		degrees.y = 0.0f;
 		degrees.z = atan2f(matrix.right.y, matrix.right.x) * toDegrees;
 	}
@@ -1257,8 +1242,7 @@ ApplyObjectRotationDelta(const rw::Quat &startRotation, const rw::V3d &degrees,
 {
 	rw::Quat start = NormalizeQuatOrIdentity(startRotation);
 	rw::Quat delta = MakeObjectRotationDegrees(degrees);
-	// Object rotations are stored conjugated relative to their rendered
-	// orientation, so world-space and local-space composition are reversed.
+	// Stored rotations are conjugated, so world/local composition is reversed.
 	return NormalizeQuatOrIdentity(worldSpace ? rw::mult(start, delta) : rw::mult(delta, start));
 }
 
@@ -1303,8 +1287,7 @@ CaptureObjectTransformTargets(ObjectInst *leader, bool includeSelection,
 		}
 	}
 
-	// A shared LOD follows its HD children only if every live child is a direct
-	// target. Moving just one child must not displace the LOD for its siblings.
+	// A shared LOD moves only if every live HD child is a direct target.
 	std::unordered_map<ObjectInst*, std::pair<int, int> > lodChildCounts;
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *child = (ObjectInst*)p->item;
@@ -1331,8 +1314,7 @@ CaptureObjectTransformTargets(ObjectInst *leader, bool includeSelection,
 		}
 	}
 
-	// The cap can stop capture after an indirectly linked shared LOD was added.
-	// Keep that LOD only when every live child made it into the final snapshot.
+	// The cap can cut capture after a shared LOD was added; keep it only if all its children made it.
 	std::unordered_set<ObjectInst*> capturedSet;
 	for(int i = 0; i < (int)transforms.size(); i++)
 		capturedSet.insert(transforms[i].inst);
@@ -1487,7 +1469,7 @@ SnapSelectedToGround(bool alignRotation)
 
 		rw::V3d newPos = inst->m_translation;
 		newPos.z = GetSampElementKind(inst) == SAMP_ELEMENT_PICKUP ?
-			hitPos.z + PICKUP_PLACEMENT_HEIGHT :	// as placed: at a player's height
+			hitPos.z + PICKUP_PLACEMENT_HEIGHT :	// at a player's height
 			hitPos.z - GetMinZOffsetForRotation(inst, newRot);
 		rw::V3d delta = sub(newPos, inst->m_translation);
 
@@ -1565,8 +1547,7 @@ SnapSelectedToGround(bool alignRotation)
 	return snapped;
 }
 
-// A tube or stunt road being placed joins the piece it comes near (Alt:
-// anywhere), turned to fit.
+// Tubes and stunt roads join a nearby piece (Alt: anywhere).
 static bool
 placementTrackSnap(rw::V3d pos, rw::V3d *outPos, rw::Quat *outRot)
 {
@@ -1585,7 +1566,7 @@ GetPlacementPosition(void)
 	rw::V3d hitPos, hitNormal;
 	GetPlacementSurfaceHit(&hitPos, &hitNormal);
 	hitPos.z += GetElementPlacementBaseOffset(GetSpawnElementKind(), GetSpawnObjectId());
-	// A train goes on the track, as the client will put it (Alt: anywhere).
+	// Trains go on the track, as the client puts them (Alt: anywhere).
 	rw::V3d onTrack;
 	if(IsTrainEngineModel(GetSpawnObjectId()) && !CPad::IsAltDown() &&
 	   SnapTrainToTrack(GetSpawnObjectId(), hitPos, 0.0f, &onTrack))
@@ -1614,7 +1595,6 @@ GetPlacementSurfaceHit(rw::V3d *hitPos, rw::V3d *hitNormal)
 		}
 	}
 
-	// Intersect ray with horizontal plane at camera target height
 	float planeZ = TheCamera.m_target.z;
 	rw::V3d surfacePos;
 	if(fabs(dir.z) < 0.001f)
@@ -1645,16 +1625,10 @@ GetPlacementSurfaceHit(rw::V3d *hitPos, rw::V3d *hitNormal)
 	return true;
 }
 
-// --- Brush tool ---
+// ---- Brush tool ----
 
-// Find the surface point under the mouse cursor and its normal.
-// Tries a direct ray-cast against visible instances first (so the brush paints
-// on whatever is under the cursor — terrain, buildings, rocks); falls back to
-// intersecting the mouse ray with a horizontal plane at the camera target
-// height and then snapping to ground.
-// Selected instances are always skipped: after a brush placement the new
-// instance is selected, so this prevents drag-paint from stacking up on its
-// own just-painted objects.
+// Raycast visible instances first, else the camera-target plane snapped to
+// ground. Skips the selection so drag-paint doesn't stack on its own output.
 bool
 GetBrushSurfaceHit(rw::V3d *hitPos, rw::V3d *hitNormal)
 {
@@ -1662,7 +1636,6 @@ GetBrushSurfaceHit(rw::V3d *hitPos, rw::V3d *hitNormal)
 	ray.start = TheCamera.m_position;
 	ray.dir = normalize(TheCamera.m_mouseDir);
 
-	// Direct hit against any visible object, ignoring the current selection.
 	float bestT = 1.0e30f;
 	ObjectInst *hitInst = GetVisibleInstUnderRay(ray, nil, &bestT);
 	if(hitInst && !hitInst->m_selected){
@@ -1675,7 +1648,6 @@ GetBrushSurfaceHit(rw::V3d *hitPos, rw::V3d *hitNormal)
 		}
 	}
 
-	// Fallback: project ray to camera-target plane, then snap down to ground.
 	float planeZ = TheCamera.m_target.z;
 	rw::V3d dir = ray.dir;
 	rw::V3d origin = ray.start;
@@ -1706,7 +1678,6 @@ EnterBrushMode(int objectId)
 {
 	if(objectId < 0 || GetObjectDef(objectId) == nil)
 		return;
-	// Mutually exclusive with place mode
 	if(gPlaceMode)
 		SpawnExitPlaceMode();
 	if(gPrefabPlaceMode)
@@ -1721,7 +1692,6 @@ ExitBrushMode(void)
 	gBrushMode = false;
 }
 
-// Drag-paint state: last sample position + time, used to gate continuous paint.
 static rw::V3d sBrushLastPaintPos = { 0.0f, 0.0f, 0.0f };
 static bool sBrushHasLastPaint = false;
 static double sBrushLastPaintTime = 0.0;
@@ -1732,13 +1702,11 @@ brushRandomUnit(void)
 	return (float)rand() / (float)RAND_MAX;
 }
 
-// Pick a uniform random point inside the brush disc (in world XY), centered at `center`.
 static rw::V3d
 brushSampleInDisc(rw::V3d center, float radius)
 {
 	if(radius <= 0.0001f)
 		return center;
-	// Uniform disc: r = R*sqrt(u), theta = 2π*v
 	float u = brushRandomUnit();
 	float v = brushRandomUnit();
 	float r = radius * sqrtf(u);
@@ -1749,8 +1717,7 @@ brushSampleInDisc(rw::V3d center, float radius)
 	return p;
 }
 
-// Build the per-spawn rotation quaternion: random yaw in [yawMin,yawMax],
-// optionally swung to the surface normal.
+// Random yaw in [yawMin,yawMax], optionally tilted to the surface normal.
 static rw::Quat
 brushBuildRotation(rw::V3d hitNormal)
 {
@@ -1766,9 +1733,7 @@ brushBuildRotation(rw::V3d hitNormal)
 	return rot;
 }
 
-// A single brush burst: fires N placements (N = clamp(gBrushCount) for radius > 0, else 1)
-// and batches them into a single undo entry. Each sample is ground-snapped
-// independently so the brush tracks terrain even across a wide disc.
+// One burst: N placements in one undo step, each ground-snapped on its own.
 static void
 brushBurstAt(rw::V3d hitPos, rw::V3d hitNormal)
 {
@@ -1801,7 +1766,7 @@ brushBurstAt(rw::V3d hitPos, rw::V3d hitNormal)
 			if(GetGroundPlacementSurface(discPoint, &snapped, &sampleNormal, /*ignoreSelection=*/true))
 				samplePos = snapped;
 			else
-				continue;  // sample outside world bounds — skip
+				continue;
 		}
 
 		rw::Quat rot = brushBuildRotation(sampleNormal);
@@ -1833,7 +1798,7 @@ handleBrushTool(void)
 	if(io.WantCaptureMouse || gGizmoHovered || gGizmoUsing)
 		return;
 
-	// Cancel: a right or middle click (not a camera drag) or the cancel shortcut (Esc).
+	// Right/middle click (not a camera drag) or Esc cancels.
 	if(CPad::IsMButtonClicked(3) || CPad::IsMButtonClicked(2) || ShortcutPressed(SC_CANCEL)){
 		ExitBrushMode();
 		return;
@@ -1847,13 +1812,11 @@ handleBrushTool(void)
 		return;
 	}
 
-	// LMB just pressed — place immediately, start a paint stroke.
 	if(CPad::IsMButtonJustDown(1)){
 		brushBurstAt(hitPos, hitNormal);
 		return;
 	}
 
-	// LMB held and moved — continuous paint, gated by spacing AND optional delay.
 	if(CPad::IsMButtonDown(1) && sBrushHasLastPaint){
 		bool spacingOk = true;
 		if(gBrushSpacing > 0.01f){
@@ -1871,25 +1834,20 @@ handleBrushTool(void)
 			brushBurstAt(hitPos, hitNormal);
 	}
 
-	// LMB released — end stroke.
 	if(!CPad::IsMButtonDown(1))
 		sBrushHasLastPaint = false;
 }
 
-// --- Select tool: drag the selection itself ---
-//
-// Press on an object that is already selected and drag: the selection slides
-// level, the point grabbed staying under the cursor (with Follow ground, at
-// its height above the ground under it). While dragging, the wheel
-// raises or lowers it by the move step and Alt+wheel turns it by the rotate
-// step. One undo step, like a gizmo drag.
+// ---- Select tool: dragging the selection ----
+// Slides level, keeping the grabbed point under the cursor. Wheel raises,
+// Alt+wheel turns. One undo step.
 static void
 updateObjectDragEarly(void)
 {
 	static bool armed, dragging;
 	static float startX, startY;
 	static ObjectInst *leader;
-	static rw::V3d grab, startLeaderPos;	// grab: where the press hit the object
+	static rw::V3d grab, startLeaderPos;	// where the press hit the object
 	static float startGroundZ;
 	static bool haveStartGround;
 	static rw::Quat startLeaderRot;
@@ -1916,7 +1874,6 @@ updateObjectDragEarly(void)
 		if(hit && hit->m_selected && !hit->m_isDeleted && IsPawnObjectEditable(hit)){
 			armed = true;
 			leader = hit;
-			// The point under the cursor on the object: the drag keeps it there.
 			Ray ray;
 			ray.start = TheCamera.m_position;
 			ray.dir = normalize(TheCamera.m_mouseDir);
@@ -1930,7 +1887,6 @@ updateObjectDragEarly(void)
 	if(!armed)
 		return;
 	if(!CPad::IsMButtonDown(1)){
-		// Released: a drag is committed; a plain click stays a click.
 		if(dragging)
 			CommitObjectTransformTargets(transforms);
 		stop();
@@ -1953,8 +1909,7 @@ updateObjectDragEarly(void)
 		sObjectDragHeight = sObjectDragHeading = 0.0f;
 		dragging = true;
 	}
-	// Where the cursor's ray crosses the level of the grabbed point; a ray
-	// near the horizon stops a long way off instead of at infinity.
+	// Clamped so a ray near the horizon doesn't go to infinity.
 	rw::V3d origin = TheCamera.m_position, dir = normalize(TheCamera.m_mouseDir);
 	float t = fabs(dir.z) > 1e-4f ? (grab.z - origin.z) / dir.z : -1.0f;
 	float farthest = 2000.0f;	// not "far": windows.h defines it away
@@ -1976,10 +1931,9 @@ updateObjectDragEarly(void)
 		UNDO_TRANSFORM_POS | (sObjectDragHeading != 0.0f ? UNDO_TRANSFORM_ROT : 0));
 }
 
-// --- Rect-select (marquee selection) ---
+// ---- Rect-select ----
 
-// Called early in Draw(), before Camera.Process, to detect Shift+LMB start
-// and set gRectSelectActive so the camera knows to skip LMB look.
+// Before Camera.Process, so the camera skips LMB look while it's active.
 static void
 updateRectSelectEarly(void)
 {
@@ -1996,7 +1950,6 @@ updateRectSelectEarly(void)
 	ImGuiIO &io = ImGui::GetIO();
 	bool blockInput = io.WantCaptureMouse || gGizmoHovered || gGizmoUsing;
 
-	// Start: Shift+LMB just pressed, not blocked
 	if(!gRectSelectActive && !blockInput &&
 	   CPad::IsShiftDown() && CPad::IsMButtonJustDown(1) &&
 	   !gPlaceMode && !gBrushMode){
@@ -2006,7 +1959,6 @@ updateRectSelectEarly(void)
 		sRectStartY = (float)CPad::newMouseState.y;
 	}
 
-	// Threshold: promote pending to dragging
 	if(gRectSelectActive && !sRectSelectDragging && CPad::IsMButtonDown(1)){
 		float dx = (float)CPad::newMouseState.x - sRectStartX;
 		float dy = (float)CPad::newMouseState.y - sRectStartY;
@@ -2014,7 +1966,6 @@ updateRectSelectEarly(void)
 			sRectSelectDragging = true;
 	}
 
-	// Cancel if LMB released before threshold (was a Shift+click, not a drag)
 	if(gRectSelectActive && !sRectSelectDragging && !CPad::IsMButtonDown(1))
 		gRectSelectActive = false;
 }
@@ -2025,15 +1976,13 @@ struct RectSelectCtx {
 	int count;
 };
 
-// Project an instance's bounding box to a screen-space AABB and test overlap
-// with the selection rectangle.  Returns true if the projected bounds overlap.
-// Falls back to bounding-sphere center when no collision model is available.
+// Screen-space bbox overlap; falls back to position without a collision model.
 static bool
 instOverlapsScreenRect(ObjectInst *inst, float rx1, float ry1, float rx2, float ry2)
 {
 	ObjectDef *obj = GetObjectDef(inst->m_objectId);
 
-	// An editor icon is a point on screen, not its stand-in model's box.
+	// An editor icon is a point on screen, not its stand-in's box.
 	if(obj && obj->m_colModel && !InstUsesEditorIcon(inst)){
 		CColModel *col = obj->m_colModel;
 		float sxMin = 1e30f, syMin = 1e30f;
@@ -2063,11 +2012,9 @@ instOverlapsScreenRect(ObjectInst *inst, float rx1, float ry1, float rx2, float 
 		if(projected == 0)
 			return false;
 
-		// AABB overlap test
 		return sxMin <= rx2 && sxMax >= rx1 && syMin <= ry2 && syMax >= ry1;
 	}
 
-	// No collision model — fall back to object position
 	rw::V3d sp;
 	float sw, sh;
 	if(!Sprite::CalcScreenCoors(inst->m_translation, &sp, &sw, &sh, false))
@@ -2089,7 +2036,7 @@ rectSelectHighlightInst(ObjectInst *inst, void *data)
 	}
 }
 
-// Called late in Draw(), after handleTool: draws overlay, previews, commits on release
+// After handleTool: overlay, previews, commit on release.
 static void
 handleRectSelect(void)
 {
@@ -2108,7 +2055,6 @@ handleRectSelect(void)
 	float curX = (float)CPad::newMouseState.x;
 	float curY = (float)CPad::newMouseState.y;
 
-	// Normalise rect
 	RectSelectCtx ctx;
 	ctx.x1 = sRectStartX < curX ? sRectStartX : curX;
 	ctx.y1 = sRectStartY < curY ? sRectStartY : curY;
@@ -2117,7 +2063,6 @@ handleRectSelect(void)
 	ctx.removeMode = CPad::IsAltDown();
 	ctx.count = 0;
 
-	// Draw selection rectangle overlay
 	ImDrawList *dl = EditorForegroundDrawList();
 	ImVec2 p0 = EditorUiPoint(ctx.x1, ctx.y1);
 	ImVec2 p1 = EditorUiPoint(ctx.x2, ctx.y2);
@@ -2125,13 +2070,10 @@ handleRectSelect(void)
 	dl->AddRect(p0, p1, IM_COL32(100, 150, 255, 200), 0.0f, 0, 1.5f);
 
 	if(CPad::IsMButtonDown(1)){
-		// Still dragging — preview highlights
 		ForEachVisibleInst(rectSelectHighlightInst, &ctx);
 	}else{
-		// LMB released — commit selection via colour-coded picking pass
 		bool addMode = CPad::IsCtrlDown();
 
-		// Render scene with colour codes and read the selection rectangle
 		static rw::RGBA black = { 0, 0, 0, 0xFF };
 		rw::Camera *camera = Scene.camera ? Scene.camera : TheCamera.m_rwcam;
 		if(!gta::BeginColourCodePass(camera, &black)){
@@ -2208,20 +2150,16 @@ handleTool(void)
 	if(MapToolsHandleViewportClick()) return;
 	if(LayoutPathsHandleViewport()) return;
 	if(CoordinatePinHandleViewport()) return;
-	// Don't process viewport clicks when ImGui wants the mouse
 	ImGuiIO &io = ImGui::GetIO();
-	// The gizmo reserves left clicks; a stationary right-click still opens
-	// the object's menu, including when it is already selected.
+	// The gizmo takes left clicks; a still right-click still opens the menu.
 	bool gizmoContextClick = gGizmoHovered && CPad::IsMButtonClicked(3);
 	if(((io.WantCaptureMouse || gGizmoHovered) && !gizmoContextClick) || gGizmoUsing || gRectSelectActive)
 		return;
 
-	// Prefab placement mode intercepts all clicks
 	if(gPrefabPlaceMode){
 		if(CPad::IsMButtonClicked(1)){
 			rw::V3d hitPos, hitNormal;
 			GetPlacementSurfaceHit(&hitPos, &hitNormal);
-			// Optionally a group named after the file, without folder or .haumea.
 			std::string group;
 			if(gPrefabPlaceAsGroup){
 				const char *path = GetPrefabPlacePath();
@@ -2245,7 +2183,6 @@ handleTool(void)
 		return;
 	}
 
-	// Place mode intercepts all clicks
 	if(gPlaceMode){
 		if(CPad::IsMButtonClicked(1)){
 			rw::V3d pos = GetPlacementPosition(), joined;
@@ -2254,7 +2191,6 @@ handleTool(void)
 				SpawnPlaceObject(joined, &joinedRot);
 			else
 				SpawnPlaceObject(pos);
-			// Shift+click or Keep placing = stay in placement mode.
 			if(!gPlaceRepeat && !CPad::IsKeyDown(KEY_LSHIFT) && !CPad::IsKeyDown(KEY_RSHIFT))
 				gPlaceMode = false;
 			return;
@@ -2263,23 +2199,19 @@ handleTool(void)
 			SpawnExitPlaceMode();
 			return;
 		}
-		return;  // Absorb clicks while in place mode
+		return;
 	}
 
-	// The Nodes window's add and link tools
 	if(SAPaths::HandleNodesViewportClick())
 		return;
-	// A dynamic area's handles and polygon corners
 	if(DynamicAreaHandleViewport())
 		return;
 
-	// Brush mode intercepts all clicks (click-to-place + drag-to-paint)
 	if(gBrushMode){
 		handleBrushTool();
 		return;
 	}
 
-	// select
 	if(CPad::IsMButtonClicked(1)){
 		if(!IsIplMapDocumentOpen() &&
 		   (Path::hoveredNode || SAPaths::hoveredNode || Effects::hoveredEffect)){
@@ -2314,8 +2246,7 @@ handleTool(void)
 			Effects::selectedEffect = nil;
 		}
 	}else if(CPad::IsMButtonClicked(2)){
-		// Alt + short middle click resets wheel zoom while preserving plain
-		// middle-click selection and middle-button drag camera controls.
+		// Alt + short middle click resets wheel zoom; plain middle click still selects.
 		if(CPad::IsAltDown() && !CPad::IsCtrlDown()){
 			TheCamera.m_fov = CAMERA_FOV_DEFAULT;
 			Toast(TOAST_SELECTION, _("FOV reset to 70°"));
@@ -2344,8 +2275,7 @@ handleTool(void)
 			}
 		}
 	}else if(CPad::IsMButtonClicked(3)){
-		// A right-click (not a camera drag) on what Map Objects lists opens
-		// its menu; anywhere else it clears the selection.
+		// Right-click on a listed element opens its menu; elsewhere clears selection.
 		{
 			int32 code = pick();
 			if(code >= 0 && OpenViewportObjectMenu(GetInstanceByID(code)))
@@ -2382,15 +2312,14 @@ fallbackFindCB(const char *name)
 	return findTextureCaseInsensitive(fallbackTxd, name);
 }
 
-// ===== Startup splash =====
-// LoadGame runs in one go before the first editor frame, so it reports
-// progress through SplashProgress and a splash frame is drawn between steps.
+// ---- Startup splash ----
+// LoadGame runs before the first editor frame, so SplashProgress draws between steps.
 
 static float splashProgress;
 static char splashStatus[256];
-static bool splashActive;	// only while LoadGame runs
+static bool splashActive;
 
-static float splashExpand;	// 0..1 while the splash grows into the editor
+static float splashExpand;	// 0..1 while growing into the editor
 
 static ImU32
 SplashColor(int r, int g, int b, float alpha)
@@ -2398,7 +2327,6 @@ SplashColor(int r, int g, int b, float alpha)
 	return IM_COL32(r, g, b, (int)(clamp(alpha, 0.0f, 1.0f) * 255.0f));
 }
 
-// Cheap repeatable hash in [0, 1) for star positions.
 static float
 SplashHash(int i, int salt)
 {
@@ -2407,9 +2335,8 @@ SplashHash(int i, int salt)
 	return (h & 0xFFFFFF) / (float)0x1000000;
 }
 
-// Haumea seen from just above its surface: its limb is a circle whose top is
-// at topY in the middle of the window and whose edges meet the window's sides
-// at edgeY. from..to is the arc between the two sides, left to right.
+// Planet limb: circle with top at topY mid-window, meeting the sides at edgeY.
+// from..to is the arc between the sides.
 struct SplashLimb { ImVec2 centre; float radius, from, to, topY; };
 
 static SplashLimb
@@ -2427,9 +2354,7 @@ SplashLimbFor(float W, float H)
 	return l;
 }
 
-// Sky, ring, moons and the planet's surface. The progress runs along the
-// horizon as a line of light; at the end it flares like a sunrise while the
-// window grows into the editor.
+// Progress is light along the horizon; at the end it flares while the window grows.
 static void
 DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 {
@@ -2439,7 +2364,6 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 	SplashLimb limb = SplashLimbFor(W, H);
 	const int arcSegments = 128;
 
-	// Sky.
 	float mid = H * 0.55f;
 	dl->AddRectFilledMultiColor(ImVec2(0, 0), ImVec2(W, mid),
 		IM_COL32(6, 6, 14, 255), IM_COL32(6, 6, 14, 255),
@@ -2447,8 +2371,6 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 	dl->AddRectFilledMultiColor(ImVec2(0, mid), ImVec2(W, H),
 		IM_COL32(13, 11, 31, 255), IM_COL32(13, 11, 31, 255),
 		IM_COL32(28, 20, 56, 255), IM_COL32(28, 20, 56, 255));
-	// Stars drift slowly; nearer ones are bigger, faster and brighter. The
-	// planet covers the ones below its limb.
 	for(int i = 0; i < 160; i++){
 		float depth = 0.25f + 0.75f * SplashHash(i, 3);
 		float x = fmodf(SplashHash(i, 1) * W - time * 4.0f * depth + W * 4.0f, W);
@@ -2459,11 +2381,9 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 		if(depth > 0.93f)
 			dl->AddCircleFilled(ImVec2(x, y), size * 3.5f, SplashColor(ar, ag, ab, 0.08f * twinkle), 12);
 	}
-	// Its ring, seen from inside its plane: a faint arc across the sky.
 	ImVec2 r0(-W * 0.07f, H * 0.42f), r1(W * 0.5f, H * 0.14f), r2(W * 1.07f, H * 0.34f);
 	dl->AddBezierQuadratic(r0, r1, r2, SplashColor(200, 206, 245, 0.16f), 5.0f * s, 64);
 	dl->AddBezierQuadratic(r0, r1, r2, SplashColor(230, 232, 255, 0.35f), 1.0f, 64);
-	// Hi'iaka and Namaka.
 	float m1 = time * 0.05f, m2 = time * 0.08f + 2.0f;
 	ImVec2 hiiaka(W * 0.795f + cosf(m1) * W * 0.045f, H * 0.24f + sinf(m1) * H * 0.02f);
 	ImVec2 namaka(W * 0.636f + cosf(m2) * W * 0.068f, H * 0.34f + sinf(m2) * H * 0.016f);
@@ -2472,8 +2392,6 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 	dl->AddCircleFilled(ImVec2(hiiaka.x - 3.0f * s, hiiaka.y - 3.0f * s), 5.0f * s, SplashColor(245, 247, 255, 0.8f), 16);
 	dl->AddCircleFilled(namaka, 5.0f * s, SplashColor(180, 185, 210, 1.0f), 16);
 
-	// The progress head, and its dawn glow behind the planet. When loading
-	// is done the glow flares as the window grows into the editor.
 	float progress = clamp(splashProgress, 0.0f, 1.0f);
 	float headAngle = limb.from + (limb.to - limb.from) * progress;
 	ImVec2 head(limb.centre.x + cosf(headAngle) * limb.radius, limb.centre.y + sinf(headAngle) * limb.radius);
@@ -2490,13 +2408,11 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 			SplashColor(232, 236, 255, 0.05f + 0.1f * flare), 0.0f, 32);
 	}
 
-	// Atmosphere: many faint layers just outside the limb, so it fades
-	// instead of banding.
+	// Many faint layers so the atmosphere fades instead of banding.
 	for(int i = 16; i >= 1; i--){
 		dl->PathArcTo(limb.centre, limb.radius + i * 1.0f * s, limb.from - 0.05f, limb.to + 0.05f, arcSegments);
 		dl->PathStroke(SplashColor(ar, ag, ab, 0.028f), 0, i * 2.5f * s);
 	}
-	// The surface, lighter where it meets the sky.
 	float from = limb.from - 0.02f, to = limb.to + 0.02f;
 	int firstVertex = dl->VtxBuffer.Size;
 	dl->PathArcTo(limb.centre, limb.radius, from, to, arcSegments);
@@ -2505,8 +2421,6 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 	dl->PathFillConvex(IM_COL32_WHITE);
 	ImGui::ShadeVertsLinearColorGradientKeepAlpha(dl, firstVertex, dl->VtxBuffer.Size,
 		ImVec2(0, limb.topY), ImVec2(0, H), IM_COL32(52, 56, 98, 255), IM_COL32(14, 15, 34, 255));
-	// Its dark red spot and a few faint patches, soft edged: stacked
-	// layers that shrink toward the middle.
 	auto patch = [&](ImVec2 c, ImVec2 r, int pr, int pg, int pb, float alpha){
 		const int layers = 8;
 		for(int i = 0; i < layers; i++){
@@ -2518,7 +2432,6 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 	patch(ImVec2(W * 0.284f, H * 0.66f), ImVec2(W * 0.06f, H * 0.016f), 255, 255, 255, 0.05f);
 	patch(ImVec2(W * 0.477f, H * 0.8f), ImVec2(W * 0.1f, H * 0.024f), 0, 0, 0, 0.16f);
 	patch(ImVec2(W * 0.17f, H * 0.86f), ImVec2(W * 0.075f, H * 0.018f), 0, 0, 0, 0.16f);
-	// Rim light along the edge.
 	for(int i = 1; i <= 4; i++){
 		dl->PathArcTo(limb.centre, limb.radius - i * 2.5f * s, from, to, arcSegments);
 		dl->PathStroke(SplashColor(154, 164, 224, 0.05f), 0, 2.5f * s);
@@ -2526,7 +2439,6 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 	dl->PathArcTo(limb.centre, limb.radius, from, to, arcSegments);
 	dl->PathStroke(SplashColor(154, 164, 224, 0.25f), 0, 1.0f);
 
-	// Progress along the horizon.
 	if(progress > 0.0f){
 		int segments = max(2, (int)(arcSegments * progress));
 		for(int i = 3; i >= 1; i--){
@@ -2544,7 +2456,7 @@ DrawSplashHorizon(ImDrawList *dl, float W, float H, float time, ImU32 accent)
 static void
 DrawSplash(float dt)
 {
-	// %s is the key of the tip's shortcut, from the shortcut table. N_(): drawn with _().
+	// %s is the tip's shortcut key. N_(): drawn with _().
 	static const struct { const char *text; int shortcut; } tips[] = {
 		{ N_("Press %s to pick an object, then double-click it to place it."), SC_WINDOW_BROWSER },
 		{ N_("Press %s to outline every object in your map, even invisible ones."), SC_OUTLINE_OBJECTS },
@@ -2559,12 +2471,11 @@ DrawSplash(float dt)
 		{ N_("Search the browser by ID ranges, like 19000-19100."), -1 },
 	};
 	static int tip = -1;
-	if(tip < 0)	// rand() is never seeded, so it would pick the same tip every time
+	if(tip < 0)	// rand() is never seeded
 		tip = (int)((uint64)std::chrono::system_clock::now().time_since_epoch().count() %
 			IM_ARRAYSIZE(tips));
 
 #ifdef LIBRW_GLFW
-	// Keep the window responsive while loading.
 	glfwPollEvents();
 #endif
 	SyncEditorWindowSize();
@@ -2589,7 +2500,6 @@ DrawSplash(float dt)
 
 	DrawSplashHorizon(dl, W, H, time, accent);
 
-	// Wordmark, top left.
 	float left = floorf(W * 0.06f);
 	float y = floorf(H * 0.104f);
 	ImFont *title = gTitleFont ? gTitleFont : font;
@@ -2602,7 +2512,6 @@ DrawSplash(float dt)
 	dl->AddText(title, titleSize, ImVec2(left, y), IM_COL32(245, 246, 255, 255), "Haumea");
 	dl->AddText(title, titleSize, ImVec2(left + haumeaWidth, y), IM_COL32(190, 196, 230, 255), "Studio");
 	y += titleSize * 1.12f;
-	// "by itsneufox  /  tagline" on one line.
 	float x = left + 3.0f;
 	const char *byline = "by itsneufox";
 	dl->AddText(font, fontSize, ImVec2(x, y), SplashColor(ar, ag, ab, 1.0f), byline);
@@ -2612,7 +2521,6 @@ DrawSplash(float dt)
 	dl->AddText(font, fontSize, ImVec2(x, y), IM_COL32(166, 168, 194, 240),
 		_("The all-in-one editor for open.mp and SA-MP"));
 
-	// Status, in the sky above the horizon line it describes.
 	ImFont *mono = gCodeFont ? gCodeFont : font;
 	char percent[16];
 	snprintf(percent, sizeof(percent), "%d%%", (int)(splashProgress * 100.0f + 0.5f));
@@ -2621,7 +2529,6 @@ DrawSplash(float dt)
 	float percentWidth = mono->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, "100%").x;
 	dl->AddText(font, fontSize, ImVec2(left + percentWidth + fontSize, statusY), IM_COL32(180, 182, 205, 230), splashStatus);
 
-	// Footer, on the planet's surface.
 	char tipText[200];
 	char tipBody[160];
 	if(tips[tip].shortcut >= 0)
@@ -2637,14 +2544,12 @@ DrawSplash(float dt)
 	dl->AddText(mono, fontSize, ImVec2(W - versionSize.x - left * 0.75f, H - fontSize * 2.6f),
 		IM_COL32(141, 144, 174, 200), version);
 
-	// Fade in at start, and into the editor's background as it grows.
 	float fadeIn = clamp(time / 0.6f, 0.0f, 1.0f);
 	float cover = max(1.0f - fadeIn, splashExpand * splashExpand);
 	if(cover > 0.0f)
 		ImGui::GetForegroundDrawList()->AddRectFilled(ImVec2(0, 0), ImVec2(W, H),
 			SplashColor(8, 8, 16, cover));
 
-	// First run: the game folder is chosen on the splash before loading.
 	if(WorkspaceSetupNeeded())
 		DrawStartScreen(false);
 
@@ -2657,17 +2562,15 @@ DrawSplash(float dt)
 	ShowEditorWindow();
 }
 
-// Test runs and command-line modes (--pawn-roundtrip...): nobody watches the
-// splash, and under software GL on a busy machine each frame of it costs more
-// than the loading it shows.
+// Test runs and CLI modes: nobody watches, and under software GL each splash
+// frame costs more than the loading it shows.
 static bool
 splashUnwatched(void)
 {
 	return SettingsAreReadOnly() || getenv("HAUMEA_TEST_XVFB") != nil;
 }
 
-// Grows the splash window into the editor window, then applies the saved
-// placement (and maximized state).
+// Grows the splash into the editor window, then applies the saved placement.
 void
 ExpandSplashWindow(void)
 {
@@ -2679,18 +2582,14 @@ ExpandSplashWindow(void)
 		return;
 	}
 	if(splashUnwatched()){
-		// No animation: straight to the editor's size.
 		SetEditorWindowDecorated(true);
 		SetEditorWindowRect(tx, ty, tw, th, canPosition);
 		ApplyInitialEditorWindowState();
 		return;
 	}
 	if(!canPosition){
-		// Wayland: the window cannot keep itself centred while growing, it
-		// would grow off its top-left corner. Map it again at its final size
-		// (the work area when maximized, so maximizing changes nothing) and
-		// let the compositor place it. A few covered splash frames fill it
-		// at once, while the first editor frame is still opening the map.
+		// Wayland: a window can't keep itself centred while growing. Remap it at its
+		// final size (work area if maximized) and let the compositor place it.
 		HideEditorWindow();
 		SetEditorWindowDecorated(true);
 		SetEditorWindowRect(0, 0, tw, th, false);
@@ -2731,9 +2630,8 @@ ExpandSplashWindow(void)
 	ApplyInitialEditorWindowState();
 }
 
-// Draws at most every 33 ms (every second when unwatched), and never more
-// often than 4x what the last frame took to draw, so drawing stays a small
-// part of loading even with a slow GPU.
+// At most every 33 ms (1 s unwatched) and at most 4x the last draw time, so a
+// slow GPU doesn't slow loading.
 static void
 SplashDrawThrottled(void)
 {
@@ -2762,9 +2660,7 @@ SplashProgress(float progress, const char *status)
 	SplashDrawThrottled();
 }
 
-// For long loops inside a loading step: keeps the window responding and
-// the splash animated. Does nothing once the editor is running, so files
-// loaded later (imports, merges) never draw the splash.
+// For long loading loops. No-op once the editor runs, so later imports never draw the splash.
 void
 SplashKeepAlive(void)
 {
@@ -2843,7 +2739,7 @@ LoadGame(void)
 				AddCdImage(imgEntries[i].logicalPath);
 	}
 
-	// SA-MP's own models (19xxx objects, matcolours etc.) from SAMP/SAMP.img.
+	// SA-MP's own models (19xxx etc.) from SAMP/SAMP.img.
 	if(isSA())
 		SampLoader::DiscoverAndRegisterImages();
 
@@ -2883,10 +2779,9 @@ LoadGame(void)
 	SampLoader::ExtendCategories();
 	if(isSA())
 		LoadTrainTracks();
-	BuildModelMeta();	// the filters' facts, now every model and the world are in
+	BuildModelMeta();
 	LoadFavourites();
 	LoadRecentObjects();
-	// InitPreviewRenderer called lazily on first use
 	SplashProgress(0.95f, _("Building the world"));
 	InitSectors();
 
@@ -2987,8 +2882,7 @@ addObjectSnapGeometryBounds(rw::Geometry *geometry, rw::Frame *frame,
 		return;
 	}
 
-	// Native or otherwise incomplete geometry can still provide a useful
-	// broad-phase bound through its model-space bounding sphere.
+	// Incomplete/native geometry still gives a usable bounding sphere.
 	if(geometry->numMorphTargets > 0 && geometry->morphTargets){
 		const rw::Sphere &sphere = geometry->morphTargets[0].boundingSphere;
 		for(int ix = 0; ix < 2; ix++)
@@ -3035,8 +2929,7 @@ getObjectSnapBounds(ObjectInst *inst, const rw::V3d *position, ObjectSnapBounds 
 		return !first;
 	}
 
-	// Some custom and decorative models have no COL at all. Use the loaded
-	// render geometry so those models can still be snapped together.
+	// Some models have no COL; snap them by render geometry.
 	if(obj->m_type == ObjectDef::ATOMIC){
 		for(int i = 0; i < obj->m_numAtomics && i < 3; i++){
 			rw::Atomic *atomic = obj->m_atomics[i];
@@ -3090,8 +2983,7 @@ tryObjectSnapAxis(float movingMin, float movingMax, float targetMin, float targe
 	}
 }
 
-// How good a snap is: the largest correction on one axis (smaller wins),
-// then more axes closed at once, then the smaller total.
+// Smaller largest-axis correction wins, then more axes closed, then smaller total.
 struct ObjectSnapScore
 {
 	float max;
@@ -3107,9 +2999,7 @@ snapScoreBetter(const ObjectSnapScore &a, const ObjectSnapScore &b)
 		 (a.axes > b.axes || (a.axes == b.axes && a.sum < b.sum)));
 }
 
-// The snap of one moving box against the objects around it. self is the
-// object the box belongs to (nil for a whole selection's box); nothing in
-// movingSet (the selection and the LODs moving with it) is a target.
+// self: the box's object (nil for a selection box). movingSet entries are never targets.
 static bool
 findObjectSnapDeltaForBounds(const ObjectSnapBounds &moving, ObjectInst *self, int area,
 	const std::unordered_set<ObjectInst*> &movingSet, rw::V3d *outDelta, ObjectSnapScore *outScore)
@@ -3194,8 +3084,7 @@ findObjectSnapDeltaForBounds(const ObjectSnapBounds &moving, ObjectInst *self, i
 		score.max = max(fabsf(candidateDelta.x), max(fabsf(candidateDelta.y), fabsf(candidateDelta.z)));
 		score.sum = sq(candidateDelta.x) + sq(candidateDelta.y) + sq(candidateDelta.z);
 		score.axes = candidateAxes;
-		// Prefer the closest target, and prefer a multi-axis correction when
-		// it closes a corner in one gesture instead of one axis per frame.
+		// Closest wins; a multi-axis fix closes a corner in one go.
 		if(!found || snapScoreBetter(score, best)){
 			best = score;
 			bestDelta = candidateDelta;
@@ -3203,7 +3092,6 @@ findObjectSnapDeltaForBounds(const ObjectSnapBounds &moving, ObjectInst *self, i
 		}
 	}
 
-	// Pins and ruler guides use the same snap mode and distance as objects.
 	std::vector<rw::V3d> pinTargets;
 	CoordinatePinSnapTargets(area, scale(add(moving.min, moving.max), .5f), pinTargets);
 	for(const rw::V3d &point : pinTargets){
@@ -3228,13 +3116,10 @@ findObjectSnapDeltaForBounds(const ObjectSnapBounds &moving, ObjectInst *self, i
 	return true;
 }
 
-// Selections up to this size snap by each object's own box; bigger ones by
-// the box around them all, which keeps a drag of thousands cheap.
+// Above this, snap the selection's combined box so dragging thousands stays cheap.
 #define MAX_OBJECT_SNAP_TESTED 64
 
-// The snap for moving objs (each from startPositions[i]) by delta: the best
-// of every object's own snap, so a group snaps by whichever member is
-// nearest something, not only by the one under the gizmo.
+// Best snap over every member, so a group snaps by whichever is nearest something.
 bool
 FindSelectionSnapDelta(const std::vector<ObjectInst*> &objs, const std::vector<rw::V3d> &startPositions,
 	const rw::V3d &delta, rw::V3d *outDelta)
@@ -3274,10 +3159,7 @@ FindSelectionSnapDelta(const std::vector<ObjectInst*> &objs, const std::vector<r
 	return found;
 }
 
-// The transform gizmo's look: an arrow per axis for Move and a ring per axis
-// for Rotate, in plain red, green and blue, the same size on screen however
-// far the selection is; no plane squares and no outer ring. The handle under
-// the mouse lights up.
+// Axis arrows (Move) and rings (Rotate) only, fixed screen size, no planes or outer ring.
 static void
 styleGizmo(void)
 {
@@ -3296,15 +3178,12 @@ styleGizmo(void)
 	style.Colors[ImGuizmo::TRANSLATION_LINE] = ImVec4(1.0f, 1.0f, 1.0f, 0.55f);
 	style.Colors[ImGuizmo::ROTATION_USING_BORDER] = ImVec4(1.0f, 0.86f, 0.30f, 1.0f);
 	style.Colors[ImGuizmo::ROTATION_USING_FILL] = ImVec4(1.0f, 0.86f, 0.30f, 0.18f);
-	// Studio's reach: an arrow about a tenth of the view's height. ImGuizmo
-	// draws its rings a little wider than its arrows; this keeps both modest.
+	// About a tenth of the view height.
 	ImGuizmo::SetGizmoSizeClipSpace(0.085f);
-	// ImGuizmo shows a plane while its area is over the "axis" limit (the
-	// names are crossed there): past any real area, no planes to see or grab.
+	// ImGuizmo shows planes while their area exceeds the "axis" limit (names swapped).
 	ImGuizmo::SetAxisLimit(1e9f);
 }
 
-// Move's arrows and Rotate's rings, without the planes and the screen ring.
 static const ImGuizmo::OPERATION GIZMO_MOVE_AXES = (ImGuizmo::OPERATION)(ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y | ImGuizmo::TRANSLATE_Z);
 static const ImGuizmo::OPERATION GIZMO_ROTATE_AXES = (ImGuizmo::OPERATION)(ImGuizmo::ROTATE_X | ImGuizmo::ROTATE_Y | ImGuizmo::ROTATE_Z);
 
@@ -3382,8 +3261,7 @@ dogizmo(void)
 		return;
 	}
 
-	// The pivot is the first selected: the list has the latest first, so
-	// Shift+clicking more objects would otherwise move the pivot each time.
+	// First selected: the list is newest-first, so Shift+click would shift the pivot.
 	ObjectInst *inst = (ObjectInst*)selection.first->item;
 	for(CPtrNode *p = selection.first; p; p = p->next){
 		ObjectInst *candidate = (ObjectInst*)p->item;
@@ -3401,7 +3279,6 @@ dogizmo(void)
 	static bool dragStartAlignToSurface;
 	static float dragGroundOffset;
 	static rw::Quat dragGroundBaseRot;
-	// Snapshot of all affected objects for multi-select translate
 	static std::vector<UndoTransform> dragTransforms;
 	if(!IsPawnObjectEditable(inst)){
 		wasDragging = false;
@@ -3412,12 +3289,10 @@ dogizmo(void)
 	rw::RawMatrix gizobj;
 	float *fview, *fproj, *fobj;
 
-	// Build object matrix from instance
 	rw::convMatrix(&gizobj, &inst->m_matrix);
 	rw::V3d pivot = gGizmoPivot==GIZMO_PIVOT_CENTRE ? MapToolsSelectionCentre() :
 		gGizmoPivot==GIZMO_PIVOT_CUSTOM ? gGizmoCustomPivot : inst->m_translation;
-	// A rotated bounding box can have a different centre. Keep the chosen
-	// pivot fixed throughout the gesture instead of chasing the changing box.
+	// A rotated box's centre moves; keep the pivot fixed for the whole gesture.
 	if(wasDragging)
 		pivot = gGizmoMode==GIZMO_ROTATE ? dragStartPivot :
 			add(dragStartPivot, sub(inst->m_translation, dragStartLeaderPos));
@@ -3456,12 +3331,8 @@ dogizmo(void)
 	bool isUsing = ImGuizmo::IsUsing();
 	gGizmoUsing = isUsing;
 
-	// Capture start state when drag begins
 	if(isUsing && !wasDragging){
-		// Alt+drag: leave the original where it is and drag a copy, to lay
-		// out a wall or a row piece by piece. The copies are made in place
-		// and selected, so the gesture carries on with them.
-		// (Not trains: there Alt lets the engine off the rails.)
+		// Alt+drag: drag in-place copies, leaving the original (not trains: Alt unrails them).
 		bool train = inst->m_isVehicle && IsTrainEngineModel(inst->m_objectId);
 		if(io.KeyAlt && !train && DuplicateSelected() > 0 && selection.first){
 			ObjectInst *leader = (ObjectInst*)selection.first->item;
@@ -3487,13 +3358,11 @@ dogizmo(void)
 				dragGroundOffset = inst->m_translation.z - (hitPos.z - GetMinZOffsetForRotation(inst, inst->m_rotation));
 		}
 
-		// Build deduplicated snapshot of all affected objects.
 		bool dragOverflow = false;
 		CaptureObjectTransformTargets(inst, true, dragTransforms, &dragOverflow);
 		if(dragOverflow)
 			Toast(TOAST_SELECTION, _("Selection too large: some objects won't move (max %d)"), MAX_BATCH_OBJECTS);
 	}
-	// Record undo when drag ends
 	if(!isUsing && wasDragging){
 		std::vector<UndoTransform> finalTransforms;
 		finalTransforms.reserve(dragTransforms.size());
@@ -3525,7 +3394,6 @@ dogizmo(void)
 	wasDragging = isUsing;
 
 	if(isUsing){
-		// Extract position from the gizmo result
 		rw::V3d newLeaderPos;
 		newLeaderPos.x = gizobj.pos.x;
 		newLeaderPos.y = gizobj.pos.y;
@@ -3543,7 +3411,7 @@ dogizmo(void)
 				}
 			}
 
-			// Compute total delta from leader's start position (avoids frame-by-frame drift)
+			// From the leader's start, to avoid frame-by-frame drift.
 			rw::V3d totalDelta = sub(newLeaderPos, dragStartLeaderPos);
 			if(gObjectSnapMode){
 				std::vector<ObjectInst*> moving;
@@ -3559,16 +3427,14 @@ dogizmo(void)
 					totalDelta = add(totalDelta, snapDelta);
 			}
 
-			// Pass 1: compute new positions and rotations from snapshot
+			// Pass 1: positions/rotations; matrices wait so raycasts see old collision.
 			if(gGizmoPivot==GIZMO_PIVOT_CUSTOM)gGizmoCustomPivot=add(dragStartPivot,totalDelta);
-			// (don't update matrices yet, so raycasts see old collision state)
 			for(int i = 0; i < (int)dragTransforms.size(); i++){
 				ObjectInst *obj = dragTransforms[i].inst;
 				rw::V3d newPos = add(dragTransforms[i].oldPos, totalDelta);
 				obj->m_rotation = dragTransforms[i].oldRot;
 
 				if(dragStartFollowGround && obj != inst){
-					// Per-object ground follow: each object individually snaps to terrain
 					rw::V3d groundHit, groundNormal;
 					if(GetGroundPlacementSurface(newPos, &groundHit, &groundNormal, true, InstStandsOnGround(obj))){
 						rw::Quat rot = dragTransforms[i].oldRot;
@@ -3579,13 +3445,11 @@ dogizmo(void)
 					}
 				}
 
-				// Trains slide along the track (Alt: anywhere).
 				rw::V3d onTrack;
 				if(obj->m_isVehicle && IsTrainEngineModel(obj->m_objectId) && !CPad::IsAltDown() &&
 				   SnapTrainToTrack(obj->m_objectId, newPos, GetTrainInstAngle(obj), &onTrack))
 					newPos = onTrack;
 
-				// A tube or stunt road joins the piece it comes near (Alt: anywhere).
 				rw::V3d joinPos, joinRot;
 				if(dragTransforms.size() == 1 && !obj->m_isVehicle && !CPad::IsAltDown() &&
 				   IsTrackPiece(PawnModelId(obj->m_objectId)) &&
@@ -3598,17 +3462,14 @@ dogizmo(void)
 				obj->m_isDirty = true;
 			}
 
-			// Leader align-to-surface (uses its own ground-followed rotation)
 			if(dragStartAlignToSurface)
 				inst->m_rotation = newLeaderRot;
 
-			// Pass 2: update all matrices and frames at once
 			for(int i = 0; i < (int)dragTransforms.size(); i++){
 				dragTransforms[i].inst->UpdateMatrix();
 				updateRwFrame(dragTransforms[i].inst);
 			}
 		}else if(gGizmoMode == GIZMO_ROTATE){
-			// Extract leader's new rotation from gizmo result
 			inst->m_matrix.right.x = gizobj.right.x;
 			inst->m_matrix.right.y = gizobj.right.y;
 			inst->m_matrix.right.z = gizobj.right.z;
@@ -3651,7 +3512,6 @@ updateFPS(void)
 	avgTimeStep = total / n;
 }
 
-// The sky, the world and the editor's markers in it.
 static void
 renderWorld(void)
 {
@@ -3763,7 +3623,7 @@ renderWorld(void)
 
 	rw::SetRenderState(rw::ALPHATESTFUNC, rw::ALPHAALWAYS);	// don't mess up GUI
 	RenderObjectOutlines();
-	// This fucks up the z buffer, but what else can we do?
+	// Breaks the z buffer, but there's no better place.
 	RenderDebugLines();
 }
 
@@ -3781,8 +3641,7 @@ Draw(void)
 		return;
 	}
 
-	// HACK: we load a lot in the first frame
-	// which messes up the average
+	// The first frame loads a lot and skews the average.
 	if(frameCounter == 0)
 		timeStep = 1/30.0f;
 
@@ -3797,8 +3656,7 @@ Draw(void)
 
 	UpdateDayNightBalance();
 
-	// Fade the outer half of the common range into the horizon. Fog follows
-	// the distance slider, independent of weather, model and local zones.
+	// Fog fades the outer half; follows the distance slider only.
 	TheCamera.m_rwcam->setFarPlane(gStreamDistance);
 	TheCamera.m_rwcam->fogPlane = gStreamDistance*0.5f;
 	TheCamera.m_rwcam_viewer->setFarPlane(gStreamDistance);
@@ -3806,8 +3664,7 @@ Draw(void)
 	gEnableFog = gFogMode != FOG_OFF;
 
 	CPad::UpdatePads();
-	// TextDraw mode hides the world; the attachment workspace can render its
-	// isolated target and attached objects against the empty clear colour.
+	// TextDraw mode hides the world; the attachment workspace draws on the clear colour.
 	bool noWorld = TextDrawModeHidesWorld();
 	bool attachmentVoid = AttachmentWorkspaceHidesWorld();
 	bool noMapEditing = InTextDrawMode();
@@ -3819,13 +3676,13 @@ Draw(void)
 	}
 	AgentBridgeUpdate();
 	MultiplayerUpdate();
-	// A background worker with nothing to do draws nothing: nobody sees it.
+	// An idle background worker draws nothing.
 	if(AgentBridgeWorkerResting())
 		return;
 	TelemetryUpdate();
 	CrashReportsUpdate();
 	{
-		// What a crash report says Haumea was doing.
+		// For crash reports.
 		const char *mode = InTextDrawMode() ? "textdraw" : gPlaceMode ? "place" : gPrefabPlaceMode ? "prefab" :
 			gBrushMode ? "brush" : "edit";
 		ImGuiContext *g = ImGui::GetCurrentContext();
@@ -3837,9 +3694,7 @@ Draw(void)
 		Scene.camera = TheCamera.m_rwcam_viewer;
 	else
 		Scene.camera = TheCamera.m_rwcam;
-	// Keep PS2's framebuffer-only alpha emulation out of the offscreen browser
-	// passes. It performs an extra depth-mask pass for blended materials and is
-	// intended for the visible world, not thumbnails or the selected preview.
+	// PS2 alpha emulation adds a depth-mask pass meant for the visible world, not previews.
 	int previewGsAlphaTest = rw::GetRenderState(rw::GSALPHATEST);
 	rw::SetRenderState(rw::GSALPHATEST, 0);
 	if(GetSpawnObjectId() >= 0)
@@ -3853,18 +3708,15 @@ Draw(void)
 
 	DefinedState();
 
-	I18nNewFrame();	// a language chosen in Preferences applies from here
+	I18nNewFrame();	// language changes apply from here
 	ImGui_ImplRW_NewFrame(timeStep);
 	ImGuizmo::BeginFrame();
 
-	// Mouse wheel over the 3D viewport adjusts FOV, Ctrl+wheel anywhere the
-	// interface size. Both have keys in the shortcut table too.
-	// Must run after NewFrame: AddMouseWheelEvent() only queues the event, and
-	// io.MouseWheel is populated by NewFrame and cleared by EndFrame.
+	// Wheel over the viewport: FOV; Ctrl+wheel: UI size. After NewFrame, which fills
+	// io.MouseWheel (AddMouseWheelEvent only queues).
 	{
 		ImGuiIO &io = ImGui::GetIO();
-		// Placing a prefab: Q/E (or , and .) and the wheel turn it, 15 degrees
-		// a step, 5 with Shift.
+		// Placing a prefab: Q/E or the wheel turn it 15 degrees, 5 with Shift.
 		if(gPrefabPlaceMode && !io.WantTextInput){
 			float step = io.KeyShift ? 5.0f : 15.0f;
 			if(ImGui::IsKeyPressed(ImGuiKey_Q) || ImGui::IsKeyPressed(ImGuiKey_Comma))
@@ -3875,7 +3727,6 @@ Draw(void)
 		if(io.MouseWheel != 0.0f && io.KeyMods == ImGuiMod_Ctrl)
 			StepUiScale(io.MouseWheel > 0.0f ? 1.0f : -1.0f);
 		else if(gObjectDragActive && io.MouseWheel != 0.0f){
-			// Dragging the selection: the wheel lifts it, Alt+wheel turns it.
 			float dir = io.MouseWheel > 0.0f ? 1.0f : -1.0f;
 			if(io.KeyAlt) sObjectDragHeading += dir * (gGizmoSnapAngle > 0.0f ? gGizmoSnapAngle : 15.0f);
 			else sObjectDragHeight += dir * (gGizmoSnapTranslate > 0.0f ? gGizmoSnapTranslate : 1.0f);
@@ -3888,9 +3739,7 @@ Draw(void)
 
 	LoadAllRequestedObjects();
 	UpdateAttachmentWorkspace();
-	// Attached objects follow last frame's edits before the scene is listed.
 	UpdateObjectAttachments();
-	// .rec playback poses its elements for this frame.
 	RecPlayerUpdate();
 	UpdateNpcVehicleSeats();
 	NpcPreviewUpdate(timeStep);
@@ -3900,8 +3749,7 @@ Draw(void)
 	if(!noWorld || attachmentVoid)
 		BuildRenderList();
 
-	// Has to be called for highlighting some objects
-	// but also can mess with timecycle mid frame :/
+	// Needed for some highlighting, but can change the timecycle mid-frame.
 	gui();
 
 	if(!noMapEditing){

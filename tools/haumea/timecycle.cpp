@@ -923,7 +923,7 @@ InitializeSA(void)
 		cs->lowCloud = rw::makeRGBAf(cloudR/255.0f, cloudG/255.0f, cloudB/255.0f, 0);
 		cs->fluffyCloudBottom = rw::makeRGBAf(fluffyBotR/255.0f, fluffyBotG/255.0f, fluffyBotB/255.0f, 0);
 		cs->water = rw::makeRGBAf(waterR/255.0f, waterG/255.0f, waterB/255.0f, waterA/255.0f);
-		// Clamp values so PC timecycle works
+		// Clamp so PC timecycle works
 		if(postfx1A > 128) postfx1A = 128;
 		if(postfx2A > 128) postfx2A = 128;
 		cs->postfx1 = rw::makeRGBAf(postfx1R/255.0f, postfx1G/255.0f, postfx1B/255.0f, postfx1A/255.0f);
@@ -1071,7 +1071,7 @@ UpdateSA(void)
 			ColourSet boxcolours = GetColourSet(boxHour, boxWeather);
 			ColourSet tmp;
 			Interpolate(&tmp, &currentColours, &boxcolours, 1.0f - f, f);
-			// We don't want to change everything
+			// Only some values change
 			currentColours.skyTop = tmp.skyTop;
 			currentColours.skyBottom = tmp.skyBottom;
 			currentColours.water = tmp.water;
@@ -1138,7 +1138,7 @@ Update(void)
 rw::RGBAf
 GetObjectAmbient(void)
 {
-	// SA and VC have an ambient of their own for objects; III uses the one.
+	// SA and VC have a separate object ambient; III uses the one.
 	const rw::RGBAf &obj = currentColours.amb_obj;
 	if(params.timecycle != GAME_III && (obj.red > 0.0f || obj.green > 0.0f || obj.blue > 0.0f))
 		return obj;

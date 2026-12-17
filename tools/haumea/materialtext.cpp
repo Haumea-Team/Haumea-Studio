@@ -13,8 +13,8 @@
 #include <unistd.h>
 #endif
 
-// imgui compiles stb_truetype with STBTT_STATIC, so each user carries its own
-// private copy of the implementation.
+// imgui compiles stb_truetype with STBTT_STATIC, so each user has its own
+// private copy.
 #define STBTT_STATIC
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "imgui/imstb_truetype.h"
@@ -102,8 +102,8 @@ appendUtf8(std::string &out, uint32 c)
 	}
 }
 
-// Picks a name record, preferring Windows US English (what GDI matches on),
-// then any Windows language, then Macintosh Roman.
+// Prefers Windows US English (what GDI matches on), then any Windows language,
+// then Macintosh Roman.
 static std::string
 sfntName(const std::vector<uint8> &name, int nameId)
 {
@@ -274,8 +274,7 @@ scanFontDirectory(const std::string &dir, int depth, int *budget)
 #endif
 }
 
-// Font files right in dir, not in its subfolders (the GTA folder, where
-// SA-MP installs gtaweap3.ttf and sampaux3.ttf beside everything else).
+// Top level only (the GTA folder, where SA-MP puts gtaweap3.ttf and sampaux3.ttf).
 static void
 scanFontFilesIn(const std::string &dir, int *budget)
 {
@@ -307,9 +306,8 @@ scanFontFilesIn(const std::string &dir, int *budget)
 #endif
 }
 
-// The per-user fonts folder: SA-MP's fonts and the free substitutes are
-// installed there from the bundle, and the user can add .ttf files.
-// HAUMEA_USER_FONTS_DIR moves it (tests).
+// Per-user fonts: SA-MP's and free substitutes installed from the bundle, plus
+// the user's own .ttf files. HAUMEA_USER_FONTS_DIR overrides (tests).
 std::string
 GetMaterialUserFontsDir(void)
 {
@@ -331,8 +329,8 @@ GetMaterialUserFontsDir(void)
 #endif
 }
 
-// fonts/material beside the editor (a release), or in the source tree above
-// a developer build. HAUMEA_BUNDLED_FONTS_DIR moves it (tests).
+// fonts/material beside the editor (release) or in the source tree above a dev
+// build. HAUMEA_BUNDLED_FONTS_DIR overrides (tests).
 static std::string
 bundledFontsDir(void)
 {
@@ -394,7 +392,6 @@ InstallBundledMaterialFonts(void)
 	int installed = 0;
 	for(const std::string &name : names){
 		std::string src = from + "/" + name, dst = to + "/" + name;
-		// New, or changed by an update.
 		if(fileSize(dst) == fileSize(src))
 			continue;
 		EnsureParentDirectoriesForPath(dst.c_str());
@@ -442,8 +439,7 @@ collectFontDirectories(std::vector<std::string> &dirs)
 		}
 	}
 
-	// The user's own fonts first: SA-MP's (installed from the bundle) and any
-	// they added; then Haumea's older data folder.
+	// User fonts first, then Haumea's older data folder.
 	std::string user = GetMaterialUserFontsDir();
 	if(!user.empty())
 		dirs.push_back(user);
@@ -455,8 +451,8 @@ collectFontDirectories(std::vector<std::string> &dirs)
 	addEnvironmentPath(dirs, "WINDIR", "\\Fonts");
 	addEnvironmentPath(dirs, "LOCALAPPDATA", "\\Microsoft\\Windows\\Fonts");
 #else
-	// GTA usually runs from a Wine prefix on these platforms. Its Windows
-	// font folder holds the same Arial/Webdings files SA-MP players see.
+	// GTA usually runs from a Wine prefix here; its Windows font folder has the
+	// same Arial/Webdings SA-MP players see.
 	if(GetGameDir()[0]){
 		std::string current = GetGameDir();
 		for(;;){
@@ -509,8 +505,8 @@ buildFontIndex(void)
 		scanned.push_back(dirs[i]);
 		scanFontDirectory(dirs[i], 0, &budget);
 	}
-	// SA-MP's fonts in the GTA folder itself (only its top level), and the
-	// bundled ones last: they stand in where nothing else has the font.
+	// SA-MP's fonts in the GTA folder (top level only), then the bundled ones as
+	// the last fallback.
 	if(GetGameDir()[0])
 		scanFontFilesIn(GetGameDir(), &budget);
 	std::string bundled = bundledFontsDir();
@@ -560,8 +556,8 @@ findFontFamily(const std::string &wanted, int weight)
 	return best;
 }
 
-// GDI resolves a missing face through font substitution. Wine and most Linux
-// systems ship metric-compatible replacements for the core Windows fonts.
+// GDI substitutes missing faces; Wine and most Linux systems ship
+// metric-compatible replacements for the core Windows fonts.
 static const MaterialFontFace*
 resolveFont(const char *fontName, bool bold, int *status)
 {
@@ -630,7 +626,7 @@ struct LoadedMaterialFont
 {
 	std::vector<uint8> data;
 	stbtt_fontinfo info;
-	bool symbol;	// (3,0) symbol cmap: glyphs live at U+F000 + byte
+	bool symbol;	// (3,0) symbol cmap: glyphs at U+F000 + byte
 	int ascent, descent;	// GDI cell metrics in font units
 	bool valid;
 };
@@ -688,11 +684,10 @@ loadFont(const MaterialFontFace *face)
 	int offset = stbtt_GetFontOffsetForIndex(data, face->index);
 	if(offset < 0)
 		return nil;
-	// GDI uses a font's Windows symbol cmap (3,0) whenever it has one; that is
-	// where Webdings and Wingdings keep their glyphs, at U+F000 + byte. Some
-	// copies also carry a small Unicode cmap, which stb_truetype would prefer.
-	// InitFont fills everything else in before rejecting a symbol-only font,
-	// so the setup can be finished by hand.
+	// GDI uses the Windows symbol cmap (3,0) whenever present (Webdings/Wingdings
+	// glyphs at U+F000 + byte); stb_truetype would prefer a small Unicode cmap
+	// some copies carry. InitFont fills everything in before rejecting a
+	// symbol-only font, so finish the setup by hand.
 	bool initialised = stbtt_InitFont(&font->info, data, offset) != 0;
 	uint32 symbolMap = findSymbolCmap(data, offset);
 	if(symbolMap && font->info.head){
@@ -702,16 +697,15 @@ loadFont(const MaterialFontFace *face)
 	}else if(!initialised)
 		return nil;
 
-	// GDI sizes a positive lfHeight by the cell height usWinAscent +
-	// usWinDescent; fall back to hhea when there is no OS/2 table.
+	// GDI sizes a positive lfHeight by usWinAscent + usWinDescent; fall back to
+	// hhea without an OS/2 table.
 	uint32 os2 = stbtt__find_table(data, offset, "OS/2");
 	if(os2 && os2 + 78 <= font->data.size() &&
 	   readBE16(data + os2 + 74) + readBE16(data + os2 + 76) > 0){
 		font->ascent = readBE16(data + os2 + 74);
 		font->descent = readBE16(data + os2 + 76);
-		// Some fonts store these signed: SA-MP's gtaweap3.ttf has usWinDescent
-		// 65507, i.e. -29, which taken as unsigned shrinks every glyph to a
-		// speck. Read such a value as the signed one it is.
+		// Some fonts store these signed: gtaweap3.ttf has usWinDescent 65507 (-29),
+		// which as unsigned shrinks every glyph to a speck.
 		if(font->ascent > 0x7FFF) font->ascent = 0x10000 - font->ascent;
 		if(font->descent > 0x7FFF) font->descent = 0x10000 - font->descent;
 	}else{
@@ -741,10 +735,8 @@ RescanMaterialFonts(void)
  * Rendering
  */
 
-// The editor stores material text as UTF-8, so the preview renders the code
-// points the author typed. Stray bytes that aren't valid UTF-8 still fall
-// back to Windows-1252, as DrawTextA would on the Western systems SA-MP
-// scripts are typically written for.
+// Fallback for bytes that aren't valid UTF-8, as DrawTextA does on Western
+// systems.
 static uint32
 windows1252ToUnicode(uint8 c)
 {
@@ -759,10 +751,8 @@ windows1252ToUnicode(uint8 c)
 	return c;
 }
 
-// The editor keeps material text as UTF-8: imported scripts are decoded to it
-// and the text field writes it, so preview the code points the author typed.
-// A byte that does not start a well-formed sequence still falls back to
-// Windows-1252, which keeps single-byte text rendering exactly as it did.
+// Material text is stored as UTF-8; a byte that doesn't start a well-formed
+// sequence falls back to Windows-1252.
 static uint32
 decodeMaterialCodepoint(const char **pp)
 {
@@ -783,8 +773,7 @@ decodeMaterialCodepoint(const char **pp)
 	}
 	for(int i = 1; i <= extra; i++){
 		if((p[i] & 0xC0) != 0x80){
-			// Not UTF-8 after all: a Windows-1252 byte, or a sequence cut
-			// short by the end of the string.
+			// Not UTF-8: a 1252 byte, or a sequence cut short by the string end.
 			*pp += 1;
 			return windows1252ToUnicode(c);
 		}
@@ -834,7 +823,7 @@ parseColorTag(const char *p, uint32 *rgb)
 
 struct MaterialTextGlyph
 {
-	uint32 character;	// UTF-8-decoded code point (1252 per stray byte)
+	uint32 character;	// code point (1252 per stray byte)
 	uint32 color;	// D3DCOLOR (ARGB)
 };
 
@@ -844,9 +833,8 @@ packARGB(const rw::RGBA &c)
 	return (uint32)c.alpha << 24 | (uint32)c.red << 16 | (uint32)c.green << 8 | c.blue;
 }
 
-// Splits the text into lines of coloured glyphs. Colour tags are stripped
-// before layout and recolour the following glyphs at full opacity, as the
-// client's ID3DXFontHook does.
+// Colour tags are stripped before layout and recolour the following glyphs at
+// full opacity, as the client's ID3DXFontHook does.
 static void
 parseMaterialText(const char *text, uint32 baseColor,
 	std::vector<std::vector<MaterialTextGlyph> > &lines)
@@ -875,8 +863,8 @@ parseMaterialText(const char *text, uint32 baseColor,
 	}
 }
 
-// D3DX sprites blend with SRCALPHA/INVSRCALPHA on every channel, alpha
-// included, so text over a transparent background keeps a reduced alpha.
+// D3DX sprites blend SRCALPHA/INVSRCALPHA on every channel, alpha included,
+// so text over a transparent background keeps a reduced alpha.
 static void
 blendPixel(rw::Image *image, int x, int y, uint32 color, float coverage)
 {
@@ -929,8 +917,7 @@ RenderMaterialTextImage(const ObjectMaterialOverride &material)
 	std::vector<std::vector<MaterialTextGlyph> > lines;
 	parseMaterialText(material.text, packARGB(material.textColor), lines);
 
-	// DT_CENTER is sent together with DT_VCENTER; left and right text stays
-	// at the top of the texture.
+	// DT_CENTER is sent with DT_VCENTER; left and right text stays at the top.
 	int top = 0;
 	if(material.alignment == 1)
 		top = (height - (int)lines.size()*lineHeight) / 2;

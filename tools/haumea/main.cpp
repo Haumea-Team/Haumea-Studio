@@ -42,12 +42,11 @@ rw::Texture *whiteTex;
 static char gHotReloadTracePath[1024];
 static char gImGuiIniPath[1024];
 
-// Windows restarts pass it (the new process waits for the old one); a
-// restart elsewhere never forwards it.
+// Windows restarts pass it (the new process waits for the old one).
 static const char *RESTART_PARENT_PID_ARG = "--haumea-restart-parent-pid";
-// Given to haumea-d3d9.exe by haumea.exe when OpenGL didn't start.
+// haumea.exe passes it to haumea-d3d9.exe when OpenGL failed.
 static const char *GL_FAILED_ARG = "--haumea-gl-failed";
-// A start in the other renderer's exe's place: its haumea.log goes on, not anew.
+// Started in the other renderer's place: haumea.log is appended, not restarted.
 static const char *HANDOVER_ARG = "--haumea-renderer-handover";
 
 static bool
@@ -78,9 +77,9 @@ ResolveEditorExecutablePath(char *path, size_t size)
 #endif
 }
 
-// Keep the launch location before the updater moves the running executable.
-// On Linux /proc/self/exe follows that move into .haumea-previous/files;
-// resolving it again would relaunch the old version from the backup folder.
+// Record the launch path before the updater moves the running executable: on
+// Linux /proc/self/exe follows the move into .haumea-previous/files, which
+// would relaunch the old version.
 bool
 GetEditorExecutablePath(char *path, size_t size)
 {
@@ -123,7 +122,7 @@ GetHaumeaExecutablePath(char *path, size_t size)
 	return GetEditorExecutablePath(path, size);
 }
 
-// This run's arguments, without a restart's own --haumea-restart-parent-pid.
+// Without a restart's own --haumea-restart-parent-pid.
 static std::vector<std::string>
 forwardedArgs(void)
 {
@@ -141,8 +140,7 @@ forwardedArgs(void)
 }
 
 #ifdef _WIN32
-// One argument for CreateProcess's command line, quoted the way the C runtime
-// splits it again.
+// Quoted so the C runtime splits it back the same way.
 static void
 appendQuotedArg(std::string &line, const std::string &arg)
 {
@@ -162,8 +160,8 @@ appendQuotedArg(std::string &line, const std::string &arg)
 static bool
 restartHaumea(bool keepArgs)
 {
-	// The new process finds the game folder in the saved settings, so a
-	// changed one takes effect; the working directory does not matter.
+	// The new process reads the game folder from settings, so a change takes
+	// effect; the working directory doesn't matter.
 	char exePath[1024];
 	if(!GetEditorExecutablePath(exePath, sizeof(exePath)))
 		return false;
@@ -187,7 +185,7 @@ restartHaumea(bool keepArgs)
 	CloseHandle(processInfo.hThread);
 	CloseHandle(processInfo.hProcess);
 #else
-	// argv is built before the fork: only async-signal-safe calls after it.
+	// argv is built before fork: only async-signal-safe calls after it.
 	std::vector<char*> argv;
 	argv.push_back(exePath);
 	for(std::string &a : args)
@@ -198,7 +196,6 @@ restartHaumea(bool keepArgs)
 	if(childPid < 0)
 		return false;
 	if(childPid == 0){
-		// The child stays invisible until the old Haumea process has fully exited.
 		while(getppid() == parentPid)
 			usleep(50000);
 		execv(exePath, argv.data());
@@ -262,7 +259,6 @@ hasArg(const char *arg)
 }
 
 #ifdef _WIN32
-// The other renderer's exe, in this one's folder.
 #ifdef RW_D3D9
 static const char *SIBLING_EXE = "haumea.exe";
 #else
@@ -288,8 +284,8 @@ siblingExePath(std::string *out)
 	return true;
 }
 
-// Starts the other renderer's exe with this run's arguments, in this one's
-// place: it waits for this process to end (and save) before it loads anything.
+// Starts the other renderer's exe in our place; it waits for this process to
+// exit (and save) before loading anything.
 static bool
 handOverToSibling(bool glFailed)
 {
@@ -398,7 +394,7 @@ log(const char *fmt, ...)
 	vsnprintf(line, sizeof(line), fmt, copy);
 	va_end(copy);
 	fputs(line, stdout);
-	CrashReportsLog(line);	// the last lines go in a crash report
+	CrashReportsLog(line);	// last lines go in a crash report
 	addToLogWindow(fmt, ap);
 	fflush(stdout);
 	va_end(ap);
@@ -451,8 +447,7 @@ GetGameRootDirectory(char *dir, size_t size)
 	if(size == 0)
 		return false;
 
-	// The game folder from the workspace settings, never the working
-	// directory: Haumea runs from its own folder.
+	// The game folder from workspace settings, never the working directory.
 	const char *game = GetGameDir();
 	if(game[0] == '\0')
 		return false;
@@ -504,8 +499,7 @@ EnsureParentDirectoriesForPath(const char *path)
 	return EnsureDirectoryTree(dirpath);
 }
 
-// Editor data lives in the config folder (~/.config/haumea, %APPDATA%\Haumea);
-// InitWorkspace moved the old <GTA>/haumea_data there.
+// Editor data lives in the config folder (~/.config/haumea, %APPDATA%\Haumea).
 bool
 GetHaumeaDataDirectory(char *dir, size_t size)
 {
@@ -537,7 +531,7 @@ FILE*
 fopenHaumeaDataWrite(const char *name)
 {
 	char path[1024];
-	// Developer and test runs (--pawn-roundtrip) leave the user's settings alone.
+	// Developer and test runs (--pawn-roundtrip) leave user settings alone.
 	if(SettingsAreReadOnly())
 		return nil;
 	if(name == nil || !GetHaumeaDataPath(path, sizeof(path), name) ||
@@ -582,13 +576,12 @@ hotReloadTrace(const char *fmt, ...)
 char*
 getPath(const char *path)
 {
-	// A game file: relative paths are in the game folder.
 	static char cipath[1024];
 	GamePath(path, cipath, sizeof(cipath));
 	return cipath;
 }
 
-/* case insensitive fopen of a game file; relative paths are in the game folder */
+/* case-insensitive fopen of a game file; relative paths are in the game folder */
 FILE*
 fopen_ci(const char *path, const char *mode)
 {
@@ -679,8 +672,8 @@ SyncEditorInputState(void)
 {
 	static bool hadFocus = true;
 
-	// A UI script's buttons and modifiers are the input: the physical ones
-	// (up, under Wine and in tests) would undo every scripted press.
+	// A UI script owns the input: physical buttons (up, under Wine and in
+	// tests) would undo every scripted press.
 	if(UiScriptActive())
 		return;
 
@@ -823,15 +816,13 @@ plUpdatePad(CControllerState *state)
 void
 Init(void)
 {
-	// --version: the version, commit and channel, before anything opens.
 	for(int i = 1; i < sk::args.argc; i++)
 		if(strcmp(sk::args.argv[i], "--version") == 0){
 			printf("Haumea Studio %s %s\n", HaumeaVersionDisplay(), HAUMEA_CHANNEL);
 			fflush(stdout);
 			exit(0);
 		}
-	// --update-check, --update-install, --update-rollback: the updater on
-	// its own, for the tests.
+	// --update-check, --update-install, --update-rollback: standalone updater, for tests.
 	int markExit = NamakaMarkCommandLine(sk::args.argc, sk::args.argv);
 	if(markExit >= 0){
 		fflush(stdout);
@@ -843,23 +834,19 @@ Init(void)
 		exit(updateExit);
 	}
 #ifdef _WIN32
-	// A restarted copy is created before the current process exits, but waits
-	// here before any window or RenderWare resources are initialized.
+	// A restarted copy waits here, before any window or RenderWare init.
 	WaitForRestartParentIfRequested();
 #endif
 
-	// Where the game, the server and the settings are, before anything loads.
 	InitWorkspace();
-	// From here a crash is reported at the next start.
 	CrashReportsInstall();
-	// haumea.log, from here on: a start that fails before the first frame still leaves one.
+	// From here on, so a start that fails before the first frame still leaves a log.
 	OpenLogFile(hasArg(HANDOVER_ARG));
 	log("Haumea Studio %s %s starting\n", HaumeaVersionDisplay(), HAUMEA_CHANNEL);
-	// A downloaded update installs now, before any window, and starts in this
-	// one's place.
+	// A downloaded update installs now, before any window, and restarts in our place.
 	UpdaterInstallStaged();
-	// The renderer the settings ask for, when it's the other exe: that one
-	// starts in this one's place. haumea.exe's shortcuts stay the way in.
+	// If settings ask for the other renderer, its exe starts in our place.
+	// haumea.exe's shortcuts stay the entry point.
 	LoadInitialRendererSettings();
 #ifdef _WIN32
 	if(hasArg(GL_FAILED_ARG)){
@@ -887,7 +874,7 @@ Init(void)
 	sk::globals.height = 800;
 	LoadInitialEditorWindowState(&sk::globals.width, &sk::globals.height);
 #ifdef LIBRW_GLFW
-	// Open at splash size; the window grows to the saved size once loaded.
+	// Splash size; grows to the saved size once loaded.
 	sk::globals.width = HAUMEA_SPLASH_WIDTH;
 	sk::globals.height = HAUMEA_SPLASH_HEIGHT;
 #endif
@@ -927,7 +914,6 @@ DefinedState(void)
 	SetRenderState(rw::CULLMODE, rw::CULLBACK);
 }
 
-// Simple function to convert a raster to the current platform.
 static rw::Raster*
 CreateFallbackRaster(void)
 {
@@ -946,7 +932,6 @@ ConvertTexRaster(rw::Raster *ras, const char *textureName)
 
 	if(ras->platform == rw::platform)
 		return ras;
-	// compatible platforms
 	if(ras->platform == PLATFORM_D3D8 && rw::platform == PLATFORM_D3D9 ||
 	   ras->platform == PLATFORM_D3D9 && rw::platform == PLATFORM_D3D8)
 		return ras;
@@ -972,8 +957,7 @@ ConvertTexRaster(rw::Raster *ras, const char *textureName)
 	}
 	return ras;
 #else
-	// What the raster is, for the report: its RW format and, from D3D, the
-	// D3DFORMAT, which says what this build would need to learn to read.
+	// RW format and, from D3D, the D3DFORMAT: what this build would need to read.
 	int platform = ras->platform, format = ras->format;
 	uint32 d3dFormat = 0;
 	bool custom = false;
@@ -1011,7 +995,6 @@ ConvertTxd(rw::TexDictionary *txd)
 	}
 }
 
-// The Haumea mark, without its tile, for the title bar: made once.
 rw::Texture*
 GetHaumeaLogoTexture(void)
 {
@@ -1022,7 +1005,7 @@ GetHaumeaLogoTexture(void)
 	made = true;
 	rw::Image *img = rw::Image::create(64, 64, 32);
 	img->pixels = (uint8*)haumeaMark64;
-	img->stride = 64*4;	// create() leaves it 0: every row would read the first
+	img->stride = 64*4;	// create() leaves it 0, so every row would read the first
 	rw::Raster *ras = rw::Raster::createFromImage(img);
 	img->destroy();
 	if(ras){
@@ -1033,8 +1016,8 @@ GetHaumeaLogoTexture(void)
 }
 
 #ifdef LIBRW_GLFW
-// The Haumea mark as the window icon. Wayland compositors take icons only
-// from the desktop entry named by the app ID, so skip it there.
+// Wayland compositors take icons only from the desktop entry named by the app
+// ID, so skip it there.
 static void
 setWindowIcon(void)
 {
@@ -1061,15 +1044,14 @@ InitRW(void)
 	LoadInitialAntialiasingSettings();
 	sk::requestedMultiSamplingLevels = gRequestedAASamples;
 #ifdef LIBRW_GLFW
-	// Create the window hidden and borderless: the splash places it and
-	// shows it with its first frame, instead of a framed empty window
-	// appearing and then jumping. librw's own glfwInit is then a no-op.
+	// Hidden and borderless: the splash places and shows it with its first frame
+	// (no framed empty window jumping). librw's own glfwInit is then a no-op.
 	if(glfwInit()){
 		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
 		glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
 #ifndef _WIN32
-		// Our own title bar has rounded corners: they need a see-through
-		// framebuffer (TitleBarRoundCorners makes the rest opaque).
+		// Rounded title bar corners need a transparent framebuffer
+		// (TitleBarRoundCorners makes the rest opaque).
 		if(TitleBarOwned())
 			glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 #endif
@@ -1083,10 +1065,9 @@ InitRW(void)
 #endif
 	}
 #endif
-	// The last line of haumea.log when the renderer is what fails.
 	log("Starting the graphics\n");
 #if defined(_WIN32) && !defined(RW_D3D9)
-	// The tests' way to see the hand-over: Wine's OpenGL always starts.
+	// Lets tests exercise the hand-over: Wine's OpenGL always starts.
 	bool testFailGl = getenv("HAUMEA_TEST_FAIL_GL") != nil;
 #else
 	bool testFailGl = false;
@@ -1094,12 +1075,12 @@ InitRW(void)
 	if(testFailGl || !sk::InitRW()){
 		log("error: the graphics didn't start\n");
 #if defined(_WIN32) && !defined(RW_D3D9)
-		// Direct3D 9 works on PCs whose OpenGL driver doesn't (Windows' basic driver, say).
+		// Direct3D 9 works where the OpenGL driver doesn't (e.g. Windows' basic driver).
 		if(!hasArg(GL_FAILED_ARG) && handOverToSibling(true))
 			exit(0);
 #endif
 #ifdef _WIN32
-		// Otherwise it just closes: no window yet, and the reason went to haumea.stderr.log.
+		// No window yet; the reason went to haumea.stderr.log.
 		std::string text = std::string(_("Haumea Studio couldn't start its graphics. Update your graphics "
 			"card's driver (Haumea needs OpenGL 3.3 or Direct3D 9; Windows' basic display driver, Remote "
 			"Desktop and some virtual machines can't). The details are in haumea.log and haumea.stderr.log in:")) +
@@ -1133,8 +1114,8 @@ InitRW(void)
 	pDirect->setColor(0.8f, 0.8f, 0.8f);
 	pDirect->setFrame(rw::Frame::create());
 	{
-		// SA's light direction (CTimeCycle::m_vecDirnLightToSun, fixed): the
-		// light shines along -dir, as SetLightsWithTimeOfDayColour sets it.
+		// SA's light direction (CTimeCycle::m_vecDirnLightToSun, fixed); the light
+		// shines along -dir, as SetLightsWithTimeOfDayColour sets it.
 		rw::V3d dir = normalize(rw::V3d{ -0.5f, -0.5f, 0.70710678f });
 		rw::V3d right = normalize(cross(rw::V3d{ 0.0f, 0.0f, 1.0f }, dir));
 		rw::V3d up = cross(right, dir);
@@ -1151,7 +1132,6 @@ InitRW(void)
 	TheCamera.m_rwcam = sk::CameraCreate(sk::globals.width, sk::globals.height, 1);
 	TheCamera.m_rwcam->setFarPlane(5000.0f);
 	TheCamera.m_rwcam->setNearPlane(0.1f);
-	// Create a second camera to use with a larger draw distance
 	TheCamera.m_rwcam_viewer = rw::Camera::create();
 	TheCamera.m_rwcam_viewer->setFrame(TheCamera.m_rwcam->getFrame());
 	TheCamera.m_rwcam_viewer->frameBuffer = TheCamera.m_rwcam->frameBuffer;
@@ -1168,8 +1148,8 @@ InitRW(void)
 	Scene.world->addCamera(TheCamera.m_rwcam);
 	Scene.world->addCamera(TheCamera.m_rwcam_viewer);
 
-	// The catalogs and the saved language, before the first frame and before
-	// imgui.ini is read (L() moves old window titles to their ### IDs).
+	// Before the first frame and before imgui.ini is read (L() moves old window
+	// titles to their ### IDs).
 	I18nInit();
 	if(!ImGui_ImplRW_Init())
 		return false;
@@ -1184,8 +1164,7 @@ InitRW(void)
 
 	RenderInit();
 
-	// A test that points the updater at its own release server
-	// (HAUMEA_UPDATE_URL) still checks; nothing else does in an automated run.
+	// Automated runs only check updates when a test sets HAUMEA_UPDATE_URL.
 	const char *testReleases = getenv("HAUMEA_UPDATE_URL");
 	if(!IsAutomatedRun() || (testReleases && testReleases[0]))
 		UpdaterCheckForUpdate();
@@ -1199,9 +1178,8 @@ InitRW(void)
 
 sk::EventStatus AppEventHandler(sk::Event e, void *param);
 
-// Wayland may apply a size set on a hidden window without a size callback
-// (or report it late), which leaves the UI laid out for the old size and
-// stretched over the window. Check the real size before drawing.
+// Wayland may apply a size set on a hidden window without a callback (or
+// late), leaving the UI laid out for the old size. Check the real size first.
 void
 SyncEditorWindowSize(void)
 {
@@ -1219,9 +1197,8 @@ SyncEditorWindowSize(void)
 #endif
 }
 
-// While the look button is held the cursor hides and stays where it was
-// pressed: the view turns by the mouse's motion (raw where the system offers
-// it), never stopped by the screen's edge, and the cursor is back on release.
+// While looking, the cursor is hidden and pinned where pressed: the view turns
+// by mouse motion (raw if available), unbounded by screen edges.
 void
 SetLookCursorLocked(bool locked)
 {
@@ -1229,7 +1206,7 @@ SetLookCursorLocked(bool locked)
 	static int savedX, savedY;
 	if(locked == isLocked){
 #if defined(_WIN32) && defined(RW_D3D9)
-		// No disabled cursor mode here: put it back after every frame's turn.
+		// No disabled cursor mode here: warp it back after every frame.
 		if(locked){
 			sk::SetMousePosition(savedX, savedY);
 			CPad::tempMouseState.x = CPad::newMouseState.x = savedX;
@@ -1246,8 +1223,7 @@ SetLookCursorLocked(bool locked)
 #ifdef LIBRW_GLFW
 	GLFWwindow *window = engineOpenParams.window ? *engineOpenParams.window : nil;
 	if(window){
-		// GLFW reports the motion as an unbounded virtual position and puts
-		// the cursor back itself when it is enabled again.
+		// GLFW reports unbounded virtual motion and restores the cursor when re-enabled.
 		glfwSetInputMode(window, GLFW_CURSOR, locked ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 #ifdef GLFW_RAW_MOUSE_MOTION
 		if(glfwRawMouseMotionSupported())
@@ -1269,7 +1245,6 @@ SetLookCursorLocked(bool locked)
 	}
 #endif
 	if(!locked){
-		// Where it was pressed, also for ImGui and a script's mouse.
 		sk::MouseState ms = {};
 		ms.posx = savedX;
 		ms.posy = savedY;
@@ -1295,14 +1270,14 @@ AppEventHandler(sk::Event e, void *param)
 	switch(e){
 	case INITIALIZE:
 #if defined(LIBRW_GLFW) && defined(__linux__) && defined(GLFW_PLATFORM_X11)
-		// Tests run in their own Xvfb: with Wayland available GLFW would
-		// prefer it and open on the user's desktop instead.
+		// Tests run in their own Xvfb: with Wayland available GLFW would open on the
+		// user's desktop instead.
 		if(getenv("HAUMEA_TEST_XVFB") && strcmp(getenv("HAUMEA_TEST_XVFB"), "1") == 0)
 			glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
 #endif
 #if defined(LIBRW_GLFW) && defined(GLFW_WAYLAND_LIBDECOR)
-		// Our own title bar draws the frame; without libdecor GLFW keeps the
-		// window's xdg_toplevel, which moving and resizing need (titlebar.cpp).
+		// Our title bar draws the frame; without libdecor GLFW keeps the
+		// xdg_toplevel that moving and resizing need (titlebar.cpp).
 		if(TitleBarOwned())
 			glfwInitHint(GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR);
 #endif
@@ -1329,17 +1304,17 @@ AppEventHandler(sk::Event e, void *param)
 			ApplyInitialEditorWindowState();
 		return EVENTPROCESSED;
 	case RWTERMINATE:
-		MultiplayerLeave();	// tells the others, takes the router's forward away
+		MultiplayerLeave();	// notifies peers, removes the router port forward
 		DiscordPresenceShutdown();
 #if defined(_WIN32) && defined(RW_D3D9)
 		ImGui_ImplRW_Shutdown();
 #endif
-		return EVENTNOTPROCESSED; // skeleton terminates librw after the GUI releases its device
+		return EVENTNOTPROCESSED;	// skeleton terminates librw after the GUI releases its device
 	case PLUGINATTACH:
 		return attachPlugins() ? EVENTPROCESSED : EVENTERROR;
 	case KEYDOWN: {
-		// A fly key can start looking after RMB was armed over the gizmo.
-		// Otherwise the key was swallowed before the camera could start.
+		// A fly key can start looking after RMB was armed over the gizmo; otherwise
+		// the key is swallowed before the camera starts.
 		int key = *(int*)param;
 		int lookButton = gBrushMode && gCameraLookButton == 1 ? 3 : gCameraLookButton;
 		bool flyKey = key == 'W' || key == 'A' || key == 'S' || key == 'D' || key == 'Q' || key == 'E';
@@ -1355,10 +1330,9 @@ AppEventHandler(sk::Event e, void *param)
 		return EVENTPROCESSED;
 	case MOUSEBTN:
 		ms = (MouseState*)param;
-		// The gizmo (which ImGui counts as capturing the mouse) takes only
-		// the left button, so the right one still looks around on it. Over a
-		// panel: no new presses, but a button held since a press in the view
-		// stays held (looking around goes on).
+		// The gizmo (which ImGui counts as capturing) only takes the left button, so
+		// RMB still looks around over it. Over a panel: no new presses, but a button
+		// held since a press in the view stays held.
 		if(gGizmoHovered)
 			CPad::tempMouseState.btns = (CPad::tempMouseState.btns & ms->buttons) | (ms->buttons & ~1u);
 		else if(input && input->WantCaptureMouse)
@@ -1409,13 +1383,11 @@ AppEventHandler(sk::Event e, void *param)
 	}
 	case IDLE:
 		UiScriptTick();	// --ui-script: this frame's scripted input
-		ModelMetaTick();	// the browser filters' polygons and textures, a little a frame
+		ModelMetaTick();	// browser filter polygons/textures, a little per frame
 		SyncEditorInputState();
 		UpdateEditorWindowState();
-		// A UI script counts frames, so it gets the same time per frame
-		// whatever the load: ImGui's double-click (set_item), key repeat and
-		// hover timers, toasts and camera speed stop depending on how fast
-		// the machine is.
+		// UI scripts count frames, so use a fixed step: double-click, key repeat,
+		// hover timers, toasts and camera speed then don't depend on machine speed.
 		timeStep = UiScriptActive() ? 1.0f/60.0f : *(float*)param;
 		Idle();
 		return EVENTPROCESSED;

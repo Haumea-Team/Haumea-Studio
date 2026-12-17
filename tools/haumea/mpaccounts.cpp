@@ -80,7 +80,7 @@ readWhole(const std::string &path, std::string *out)
 	return true;
 }
 
-// Private to the server's user: these files hold what lets one in.
+// Owner-only: these files hold credentials.
 static bool
 writePrivate(const std::string &path, const std::string &bytes)
 {
@@ -156,7 +156,7 @@ MpAccounts::open(const std::string &folder, std::string *error)
 	mFolder = folder;
 	makeFolder(folder);
 	makeFolder(roomsFolder());
-	// The secrets are made once and kept.
+	// Secrets are made once and kept.
 	std::string bytes;
 	if(readWhole(folder + "/secret.key", &bytes) && bytes.size() == sizeof(mSecret))
 		memcpy(mSecret, bytes.data(), sizeof(mSecret));
@@ -356,7 +356,7 @@ MpAccounts::all(void) const
 std::string
 MpAccounts::invite(int role, int uses, int days, const std::string &by)
 {
-	// Easy to read out: no 0/O or 1/l.
+	// No 0/O or 1/l.
 	static const char letters[] = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 	uint8_t random[24];
 	MpRandom(random, sizeof(random));

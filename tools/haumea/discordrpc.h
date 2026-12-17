@@ -10,8 +10,8 @@ namespace DiscordRPC
 enum class Workspace { Map, TextDraws, Code };
 enum class Status { Disabled, Waiting, Connected };
 std::vector<std::string> Endpoints();
-// Local IPC only. Connection/retry/IO run off the rendering thread. The
-// injectable endpoints and intervals let tests use a private fake Discord.
+// Local IPC only; connect/retry/IO run off the render thread. Injectable
+// endpoints and intervals let tests use a fake Discord.
 class Client
 {
       public:

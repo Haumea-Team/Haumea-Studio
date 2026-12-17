@@ -17,7 +17,7 @@ namespace WaterLevel
 
 static int ms_nNoOfWaterLevels;
 static float ms_aWaterZs[48];
-static CRect ms_aWaterRects[48];	// Seems to be unused
+static CRect ms_aWaterRects[48];	// seems unused
 static uint8 aWaterBlockList[64][64];
 static uint8 aWaterFineBlockList[128][128];
 
@@ -32,14 +32,10 @@ int numWaterQuads;
 WaterTri waterTris[NUMWATERTRIS];
 int numWaterTris;
 
-// Game engine limits (what the game actually supports)
+// What the game actually supports
 #define SA_MAX_QUADS 301
 #define SA_MAX_TRIS 6
 #define SA_MAX_VERTICES 1021
-
-// Editor state
-
-// Accessor API
 
 void
 InitialiseWaterpro(void)
@@ -85,7 +81,6 @@ InitialiseWater(void)
 			&v[3].pos.x, &v[3].pos.y, &v[3].pos.z, &v[3].speed.x, &v[3].speed.y, &v[3].waveunk, &v[3].waveheight,
 			&flags);
 		if(nfields == 28 || nfields == 29){
-			// quad
 			if(numWaterVertices+4 > NUMWATERVERTICES ||
 			   numWaterQuads+1 > NUMWATERQUADS){
 				log("warning: too much water (%d vertices, %d quads, %d tris)\n",
@@ -109,7 +104,6 @@ InitialiseWater(void)
 					numWaterVertices, numWaterQuads, numWaterTris);
 				continue;
 			}
-			// triangle
 			WaterTri *t = &waterTris[numWaterTris++];
 			t->indices[0] = numWaterVertices++;
 			t->indices[1] = numWaterVertices++;
@@ -253,10 +247,9 @@ RenderOneFlatLargeWaterPoly(float x, float y, float z, rw::RGBA const &color)
 	TempIndexBuffer[TempBufferIndicesStored++] = i+3;
 }
 
-// The texture repeats every 32 units. Binding a raster gives it the wrap
-// mode of whatever was drawn last (and librw's GL3 address state only takes
-// with no raster bound), so with something clamped before it the water
-// clamped too: the sea past the map's edge was one flat colour.
+// Tiles every 32 units. Set wrap explicitly: a bound raster inherits the last
+// draw's wrap mode (librw GL3 address state only applies with no raster bound),
+// and a clamped one made the sea past the map edge one flat colour.
 static void
 BindWaterTexture(void)
 {
@@ -287,7 +280,6 @@ RenderWaterpro(void)
 	float x, y, z;
 
 	rw::Sphere sph;
-	// Small polys
 	sph.radius = sqrt(WATERSMALLSECTORSZX*WATERSMALLSECTORSZX*2.0f)/2.0f;
 	for(i = 0; i < 128; i++)
 		for(j = 0; j < 128; j++){
@@ -302,32 +294,13 @@ RenderWaterpro(void)
 			if(TheCamera.m_rwcam->frustumTestSphere(&sph) != rw::Camera::SPHEREOUTSIDE)
 				RenderOneFlatSmallWaterPoly(x, y, z, color);
 		}
-
-/*
-	// Large polys
-	sph.radius = sqrt(WATERSECTORSZX*WATERSECTORSZX*2.0f)/2.0f;
-	for(i = 0; i < 64; i++)
-		for(j = 0; j < 64; j++){
-			if(aWaterBlockList[i][j] & 0x80)
-				continue;
-			x = WATERSECTORSZX*i + WATERSTARTX;
-			y = WATERSECTORSZY*j + WATERSTARTY;
-			z = ms_aWaterZs[aWaterBlockList[i][j]];
-			sph.center.x = x + WATERSECTORSZX/2;
-			sph.center.y = y + WATERSECTORSZY/2;
-			sph.center.z = z;
-			if(Scene.camera->frustumTestSphere(&sph) != rw::Camera::SPHEREOUTSIDE)
-				RenderOneFlatLargeWaterPoly(x, y, z, color);
-		}
-*/
 	RenderAndEmptyRenderBuffer();
 }
 
 static const float uvscale = 1/32.0f;
 
-// This is an editor-only backdrop for the larger SA-MP workspace. It is not
-// added to water.dat: GTA SA's native water loader only supports coordinates
-// in the smaller ±3,000 range below.
+// Editor-only backdrop for the larger SA-MP world. Not added to water.dat: SA's
+// water loader only supports the ±3,000 range.
 static void
 RenderEditorWaterQuad(float x0, float y0, float x1, float y1, float z,
                       rw::RGBA const &color)
@@ -337,8 +310,7 @@ RenderEditorWaterQuad(float x0, float y0, float x1, float y1, float z,
 		RenderAndEmptyRenderBuffer();
 
 	int i = TempBufferVerticesStored;
-	// From a corner on the texture's 32-unit grid, so it lines up with the
-	// native water while the values stay small.
+	// Start on the texture's 32-unit grid so it lines up with native water, values small.
 	float ox = floorf(x0/32.0f)*32.0f, oy = floorf(y0/32.0f)*32.0f;
 	float u0 = (x0-ox)*uvscale;
 	float u1 = (x1-ox)*uvscale;
@@ -369,8 +341,7 @@ RenderEditorWaterQuad(float x0, float y0, float x1, float y1, float z,
 	TempVertexBuffer[i + 3].setV(v0);
 	TempVertexBuffer[i + 3].setColor(color.red, color.green, color.blue, color.alpha);
 
-	// The corners go round the quad (unlike water.dat's grid order), so
-	// split it along the 0-2 diagonal.
+	// Corners go round the quad (unlike water.dat's grid order): split along 0-2.
 	TempBufferVerticesStored += 4;
 	TempIndexBuffer[TempBufferIndicesStored++] = i+0;
 	TempIndexBuffer[TempBufferIndicesStored++] = i+1;
@@ -380,7 +351,7 @@ RenderEditorWaterQuad(float x0, float y0, float x1, float y1, float z,
 	TempIndexBuffer[TempBufferIndicesStored++] = i+3;
 }
 
-// z on the triangle a b c at x, y, when x, y is inside it seen from above.
+// z on triangle abc at x, y if inside it seen from above.
 static bool
 heightOnTriangle(const rw::V3d &a, const rw::V3d &b, const rw::V3d &c, float x, float y, float *z)
 {
@@ -401,7 +372,7 @@ GetWaterHeight(float x, float y, float *z)
 {
 	if(params.water != GAME_SA)
 		return false;
-	// water.dat's quads are v0 v1 along one edge, v2 v3 along the other.
+	// water.dat quads: v0 v1 along one edge, v2 v3 along the other.
 	for(int i = 0; i < numWaterQuads; i++){
 		const int *n = waterQuads[i].indices;
 		const rw::V3d &a = waterVertices[n[0]].pos, &b = waterVertices[n[1]].pos;
@@ -414,7 +385,7 @@ GetWaterHeight(float x, float y, float *z)
 		if(heightOnTriangle(waterVertices[n[0]].pos, waterVertices[n[1]].pos, waterVertices[n[2]].pos, x, y, z))
 			return true;
 	}
-	// Beyond water.dat's area the sea goes on, at sea level.
+	// Beyond water.dat the sea continues at sea level.
 	if(fabsf(x) >= SA_GAME_WATER_BOUND || fabsf(y) >= SA_GAME_WATER_BOUND){
 		*z = 0.0f;
 		return true;
@@ -422,10 +393,9 @@ GetWaterHeight(float x, float y, float *z)
 	return false;
 }
 
-// Part of the sea past the map, as tiles in reach of the camera. Fog is
-// worked out at the corners, so one quad thousands of units wide took the fog
-// of its far corners across all of it, the sky's colour; tiles the size of
-// water.dat's keep it to the distance.
+// Sea past the map, as tiles near the camera. Fog is computed per vertex, so a
+// huge quad took its far corners' fog (sky colour) everywhere; water.dat-sized
+// tiles keep it right.
 static void
 RenderEditorWaterRect(float x0, float y0, float x1, float y1, float z, rw::RGBA const &color)
 {
@@ -436,7 +406,7 @@ RenderEditorWaterRect(float x0, float y0, float x1, float y1, float z, rw::RGBA 
 	float ay = std::max(y0, cam.y - reach), by = std::min(y1, cam.y + reach);
 	if(ax >= bx || ay >= by)
 		return;
-	// The grid is fixed to the world, so tiles do not swim as the camera moves.
+	// Grid fixed to the world so tiles don't swim with the camera.
 	ax = std::max(x0, x0 + floorf((ax - x0) / tile) * tile);
 	ay = std::max(y0, y0 + floorf((ay - y0) / tile) * tile);
 	rw::Sphere sph;
@@ -462,11 +432,10 @@ RenderEditorWaterExtension(void)
 	rw::convColor(&color, &Timecycle::currentColours.water);
 	const float outer = (float)SA_MP_WORLD_BOUND;
 	const float inner = (float)SA_GAME_WATER_BOUND;
-	// Sea level, like the native water. The ring starts where water.dat has
-	// to stop, so the two never overlap and cannot z-fight.
+	// Sea level, starting where water.dat stops so they never overlap or z-fight.
 	const float z = 0.0f;
 
-	// Four sides and four corners form a ring around the native ±3,000 area.
+	// Ring of four sides and four corners around the native ±3,000 area.
 	RenderEditorWaterRect(-outer, -inner, -inner, inner, z, color);
 	RenderEditorWaterRect(inner, -inner, outer, inner, z, color);
 	RenderEditorWaterRect(-inner, -outer, inner, -inner, z, color);
@@ -477,11 +446,9 @@ RenderEditorWaterExtension(void)
 	RenderEditorWaterRect(inner, inner, outer, outer, z, color);
 }
 
-// water.dat's quads are v0 v1 along one edge and v2 v3 along the other, some
-// of them thousands of units long. Fog is worked out at the corners, so one
-// that long took the fog of its far ends across all of it: a light strip
-// across the sea (the bay west of the Gant Bridge). Drawn as cells of about
-// WATER_CELL, it keeps to the distance.
+// Some water.dat quads are thousands of units long; per-vertex fog then
+// spreads the far ends' fog across them (a light strip west of the Gant
+// Bridge). Drawing cells of about WATER_CELL fixes that.
 static const float WATER_CELL = 125.0f;
 
 static void

@@ -28,10 +28,10 @@
 #include <unistd.h>
 #endif
 
-// See telemetry.h. The state lives in <config>/telemetry.txt:
-//   consent yes|no        (no line: not asked yet)
+// State in <config>/telemetry.txt:
+//   consent yes|no        (absent: not asked yet)
 //   uid <32 hex>          (only while consent is yes)
-//   last_sent YYYY-MM-DD  (the UTC day of the last 2xx answer)
+//   last_sent YYYY-MM-DD  (UTC day of the last 2xx)
 
 static const char *DEFAULT_URL = "https://telemetry.itsneufox.xyz/haumea/telemetry/ping";
 static const char *PRIVACY_URL = "https://telemetry.itsneufox.xyz/privacy";
@@ -106,8 +106,8 @@ save(void)
 #endif
 }
 
-// Builds before 1.0 kept a default-on ID in %LOCALAPPDATA%\Haumea; it goes,
-// so nothing from then is ever sent.
+// Pre-1.0 builds kept a default-on ID in %LOCALAPPDATA%\Haumea; delete it so
+// nothing from then is ever sent.
 static void
 forgetOldWindowsId(void)
 {
@@ -142,7 +142,7 @@ randomUid(std::string *out)
 	}
 #endif
 	if(!ok)
-		return false;	// no ID from a weak source: nothing is sent
+		return false;	// no ID from a weak source
 	char hex[33];
 	for(int i = 0; i < 16; i++)
 		snprintf(hex + i * 2, 3, "%02x", bytes[i]);
@@ -199,8 +199,7 @@ hasArgument(const char *name)
 	return false;
 }
 
-// Why nothing may be sent from this run, or nil. N_(): logged in English,
-// shown with _().
+// Why nothing may be sent this run, or nil. N_(): logged in English, shown with _().
 static const char*
 blockedBecause(void)
 {
@@ -218,7 +217,7 @@ blockedBecause(void)
 	return nil;
 }
 
-// ---- The POST: the HTTP status, or 0 without an answer ----
+// ---- POST: HTTP status, or 0 without an answer ----
 
 #ifdef _WIN32
 static int
@@ -259,7 +258,7 @@ httpPost(const std::string &url, const std::string &body)
 	return (int)status;
 }
 #else
-// curl, as the updater uses it; the body goes on its stdin, not its command line.
+// Body on stdin, not the command line.
 static int
 httpPost(const std::string &url, const std::string &body)
 {
@@ -359,7 +358,7 @@ sendThread(void *arg)
 }
 #endif
 
-// Records a finished send, on the main thread, which owns the state.
+// Main thread only: it owns the state.
 static void
 collectResult(void)
 {
@@ -441,7 +440,7 @@ TelemetrySetEnabled(bool enabled)
 	load();
 	gConsent = enabled ? TELEMETRY_YES : TELEMETRY_NO;
 	if(!enabled){
-		gUid.clear();	// a new ID if it is ever turned on again
+		gUid.clear();	// new ID if ever re-enabled
 		gLastSent.clear();
 	}
 	save();
@@ -464,7 +463,6 @@ TelemetryDrawConsent(void)
 		return;
 	gQuestionShown = true;
 	ImGui::Spacing();
-	// A quiet card tinted with the accent, not a box that shouts.
 	ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(accent.x, accent.y, accent.z, 0.10f));
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 6.0f);
@@ -472,7 +470,6 @@ TelemetryDrawConsent(void)
 	ImGui::TextWrapped(_("Help count Haumea Studio's users? Once a day it would send a random install ID, "
 		"the version, the channel and the operating system: nothing about you, your computer or your maps."));
 	ImGui::Spacing();
-	// The answer as one row of equal buttons, the yes in the accent.
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
 	ImVec2 third(floorf((ImGui::GetContentRegionAvail().x - spacing * 2) / 3), 0);
 	ImVec4 fill = UiAccentFill();
@@ -501,7 +498,7 @@ void
 TelemetryStartScreenClosed(void)
 {
 	if(gQuestionShown && TelemetryGetConsent() == TELEMETRY_UNASKED)
-		TelemetrySetEnabled(false);	// not answered: no
+		TelemetrySetEnabled(false);	// unanswered means no
 	gQuestionShown = false;
 }
 

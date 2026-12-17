@@ -33,7 +33,7 @@ void
 ConvertXboxGeometry(Atomic *atm)
 {
 	Geometry *geo = atm->geometry;
-	// This shouldn't happen, but better check
+	// shouldn't happen, but check
 	if((geo->flags & Geometry::PRELIT) == 0)
 		return;
 
@@ -56,9 +56,8 @@ ConvertXboxGeometry(Atomic *atm)
 		geo->flags &= ~Geometry::NORMALS;
 	}
 
-	// Move extranormals to normals?
-	// But then we may have to reallocate the Geometry
-	// Better handle in the instanceCB
+	// TODO? move extranormals to normals (may need to reallocate the Geometry);
+	// handled in the instanceCB for now
 }
 
 // similar to GTA code, some useless stuff
@@ -105,7 +104,7 @@ IsBuildingPipeAttached(rw::Atomic *atm)
 		   id == gta::PDS_PS2_CustomBuildingEnvMap_AtmPipeID ||
 		   id == gta::PDS_PS2_CustomBuildingDNEnvMap_AtmPipeID ||
 		   id == gta::PDS_PS2_CustomBuildingUVA_AtmPipeID ||
-		   // this one is not checked by the game for some reason:
+		      // the game doesn't check this one:
 		   id == gta::PDS_PS2_CustomBuildingDNUVA_AtmPipeID)
 			return true;
 	}
@@ -145,7 +144,7 @@ SetupBuildingPipe(rw::Atomic *atm)
 	   id == gta::RSPIPE_XBOX_CustomBuildingEnvMap_PipeID ||
 	   id == gta::RSPIPE_XBOX_CustomBuildingDNEnvMap_PipeID)
 		ConvertXboxGeometry(atm);
-	// Just do the PC thing for now
+	// PC behaviour only for now
 	if(gta::getExtraVertColors(atm) && atm->geometry->colors){
 		atm->pipeline = buildingDNPipe;
 		gta::setPipelineID(atm, gta::RSPIPE_PC_CustomBuildingDN_PipeID);

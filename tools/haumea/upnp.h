@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Opening the multiplayer port on the router (UPnP IGD), so people join a
-// session hosted from the editor over the internet without forwarding it by
-// hand. Everything happens on a thread of its own; the window shows the state.
+// Opens the multiplayer port on the router (UPnP IGD) so others can join over
+// the internet without manual forwarding. Runs on its own thread.
 #pragma once
 #include <string>
 
 enum UpnpState {
 	UPNP_OFF,
 	UPNP_WORKING,	// finding the router, asking it
-	UPNP_OPEN,	// forwarded: others join at UpnpExternalAddress()
-	UPNP_FAILED,	// no router that does UPnP, or it said no (UpnpError())
+	UPNP_OPEN,	// others join at UpnpExternalAddress()
+	UPNP_FAILED,	// no UPnP router, or it refused (UpnpError())
 };
 
-void UpnpOpenPort(int port);	// TCP port, to this computer; renewed while open
-void UpnpClosePort(void);	// takes the forward away again (waits a moment for the router)
+void UpnpOpenPort(int port);	// TCP, to this computer; renewed while open
+void UpnpClosePort(void);	// waits briefly for the router
 int GetUpnpState(void);
-std::string UpnpExternalAddress(void);	// the router's internet address, when it says
+std::string UpnpExternalAddress(void);	// router's internet address, once known
 std::string UpnpError(void);

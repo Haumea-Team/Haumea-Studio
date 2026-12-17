@@ -13,7 +13,7 @@
 
 namespace {
 
-// A range in the model's own unit; 0 on a side means no limit there.
+// In the model's own unit; 0 on a side means no limit.
 struct Range
 {
 	float lo, hi;
@@ -44,15 +44,15 @@ struct Filters
 	std::string ide;
 	int collision = 0;	// 1 with, 2 without
 	bool twoSided = false;
-	int lod = 0;	// 1 full detail only, 2 far versions only
+	int lod = 0;	// 1 full detail only, 2 LODs only
 	int hasLod = 0;	// 1 has one, 2 has none
-	unsigned types = 0;	// any of these
+	unsigned types = 0;
 	int hour = -1;	// timed models shown at this hour
 	std::string txd, texture;
 	unsigned cities = 0;	// placed in any of these
 	bool notPlaced = false;
 	std::set<int> zones;	// placed in any of these
-	unsigned mine = 0;	// any of these
+	unsigned mine = 0;
 	int sort = SORT_ID;
 	bool descending = false;
 };
@@ -131,7 +131,7 @@ timedAt(const ModelMeta &m, int hour)
 {
 	if(!m.timed)
 		return false;
-	// On from timeOn up to timeOff, across midnight when it wraps.
+	// Wraps across midnight.
 	return m.timeOn <= m.timeOff ? hour >= m.timeOn && hour < m.timeOff : hour >= m.timeOn || hour < m.timeOff;
 }
 
@@ -167,7 +167,7 @@ passes(const Filters &f, int id)
 	}
 	if(f.hour >= 0 && !timedAt(m, f.hour)) return false;
 	if(!f.txd.empty() && !hasText(m.txdName, f.txd)) return false;
-	// Not read yet: left out until it is.
+	// Not read yet: excluded until it is.
 	if(f.polygons.on() && (m.polygons < 0 || !f.polygons.pass((float)m.polygons))) return false;
 	if(f.materials.on() && (m.materials < 0 || !f.materials.pass((float)m.materials))) return false;
 	if(!f.texture.empty() && (m.polygons < 0 || !ModelHasTextureContaining(id, f.texture.c_str()))) return false;
@@ -194,7 +194,7 @@ rangeText(const Range &r)
 	char text[64];
 	snprintf(text, sizeof(text), "%s-%s", r.lo > 0.0f ? std::to_string(r.lo).c_str() : "",
 		r.hi > 0.0f ? std::to_string(r.hi).c_str() : "");
-	// Trim the trailing zeros std::to_string leaves.
+	// Trim std::to_string's trailing zeros.
 	std::string s = text, out;
 	for(size_t i = 0; i < s.size(); i++){
 		out += s[i];
@@ -390,7 +390,6 @@ parseFilters(const char *text, Filters *f, std::string *error)
 
 // ---- The panel ----
 
-// The removable chips for what is on, each with what clears it.
 struct Chip { std::string label; std::function<void(Filters&)> clear; };
 
 std::string
@@ -452,9 +451,8 @@ activeChips(const Filters &f)
 	return chips;
 }
 
-// Wraps the next small button onto a new line when it would pass right, the
-// edge of the line (the cursor's x plus the width available, taken before
-// the first button).
+// Wraps the next small button when it would pass right (cursor x plus the
+// available width, taken before the first button).
 void
 flowSameLine(const char *label, bool first, float right)
 {
@@ -476,7 +474,6 @@ rangeInputs(const char *label, Range &r, float step)
 {
 	ImGui::PushID(label);
 	bool changed = false;
-	// The name in the left column, the minimum and the maximum sharing the rest.
 	char id[256];
 	UiFieldLabel(label, id, sizeof(id));
 	float w = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
@@ -509,7 +506,7 @@ bitCheckbox(const char *label, unsigned &bits, int bit)
 		bits = on ? bits | 1u << bit : bits & ~(1u << bit);
 }
 
-// The quick chips: one click each, a second click turns it off again.
+// Quick chips: a second click turns one off.
 struct Quick { const char *label; std::function<bool(const Filters&)> on; std::function<void(Filters&, bool)> set; };
 
 std::vector<Quick>
@@ -545,7 +542,6 @@ quickChips(void)
 	};
 }
 
-// How many models the world places in each city, and in each zone.
 void
 placeCounts(std::vector<int> &cities, std::vector<int> &zones)
 {
@@ -579,7 +575,6 @@ uiWhereUsed(Filters &f)
 		char label[96];
 		snprintf(label, sizeof(label), "%s (%d)", _(GetModelCityName(c)), cities[c]);
 		bitCheckbox(label, f.cities, c);
-		// The city's zones, by name, as a second level.
 		std::vector<int> mine;
 		for(int z = 0; z < NumMetaZones(); z++)
 			if(GetMetaZoneCity(z) == c) mine.push_back(z);
@@ -610,8 +605,6 @@ void
 uiPresets(void)
 {
 	static char name[48];
-	// One row: the presets to load, the name to save under, save and delete
-	// at the row's right end.
 	float button = ImGui::GetFrameHeight(), spacing = ImGui::GetStyle().ItemSpacing.x;
 	ImGui::SetNextItemWidth(floorf((ImGui::GetContentRegionAvail().x - (button + spacing) * 2 - spacing) * 0.45f));
 	if(ImGui::BeginCombo("##presets", _("Presets"))){
@@ -738,7 +731,6 @@ uiObjectFiltersButton(float width)
 	char label[96];
 	filtersButtonLabel(label, sizeof(label));
 	bool hiding = !activeChips(gFilters).empty();
-	// Open: the accent wash, like a ribbon toggle; hiding models: warning text.
 	bool open = gFiltersOpen;
 	if(open) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
 	if(hiding) ImGui::PushStyleColor(ImGuiCol_Text, UiSemanticColor(UI_COLOR_WARNING));
@@ -756,7 +748,6 @@ uiObjectFiltersPanel(void)
 	std::vector<Chip> chips = activeChips(f);
 	bool open = gFiltersOpen;
 
-	// What is on, always in view: click a chip to remove it.
 	if(!chips.empty()){
 		bool first = true;
 		float right = lineRight();
@@ -777,7 +768,6 @@ uiObjectFiltersPanel(void)
 		return;
 
 	ImGui::PushID("object_filters");
-	// One click each.
 	bool first = true;
 	float right = lineRight();
 	for(const Quick &q : quickChips()){
@@ -806,7 +796,6 @@ uiObjectFiltersPanel(void)
 		ImGui::TreePop();
 	}
 	if(ImGui::TreeNode(L("Collision and detail"))){
-		// Three choices each: rows with their name on the left.
 		const char *collisions[] = { _("Any collision"), _("Has collision"), _("None") };
 		UiCombo(L("Collision"), &f.collision, collisions, 3);
 		const char *details[] = { _("Any detail"), _("Full detail"), _("Far versions (LOD)") };
@@ -848,7 +837,6 @@ uiObjectFiltersPanel(void)
 		ImGui::TreePop();
 	}
 
-	// Sort, and presets.
 	ImGui::Spacing();
 	if(UiBeginCombo(L("Sort by"), _(kSortNames[f.sort]))){
 		for(int s = 0; s < NUM_OBJECT_SORTS; s++)
@@ -928,7 +916,7 @@ FilterModels(const char *text, const char *name, std::vector<int> &out, std::str
 			out.push_back(id);
 	}
 	Filters saved = gFilters;
-	gFilters = f;	// the sort reads the chosen order from here
+	gFilters = f;	// the sort reads the order from here
 	SortObjectResults(out.data(), (int)out.size());
 	gFilters = saved;
 	return (int)out.size();

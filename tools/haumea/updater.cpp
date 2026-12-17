@@ -28,21 +28,19 @@
 #include <unistd.h>
 #endif
 
-// The flow: a background check reads this channel's releases; a newer one
-// shows the banner. Update now (or "download automatically") fetches
-// SHA256SUMS and this platform's bundle, checks the bundle's sha256, unpacks
-// it into <config>/update/staged and checks every file against its MANIFEST.
-// The next start (or Restart now) installs it before any window opens:
-// UpdateInstall moves only manifest files, keeping the old ones for Roll back.
+// Flow: a background check reads this channel's releases; a newer one shows the
+// banner. Update fetches SHA256SUMS and this platform's bundle, verifies its
+// sha256, unpacks into <config>/update/staged and checks every file against
+// MANIFEST. The next start installs it before any window opens, moving only
+// manifest files and keeping the old ones for Roll back.
 // Integrity, not authenticity (see updatecore.cpp).
 
 // ---- Settings ----
 
 static bool gUpdateCheckAuto = true;
 static bool gUpdateDownloadAuto = false;
-// Which releases to follow: "production" (everyone) or "beta" (opt-in: the
-// newest of beta and production). A beta build starts on beta; every other
-// build (production, a local or CI "dev" one) on production.
+// "production" or "beta" (opt-in: newest of beta and production). Beta builds
+// default to beta; everything else (including local/CI "dev") to production.
 static char gUpdateChannel[32];
 static const char *buildChannel(void);
 
@@ -69,8 +67,8 @@ followedChannels(bool beta)
 	return { "production" };
 }
 
-// This build's own channel: a release's, or "dev" (a main push) / "pr" (a pull
-// request) for CI artifacts. HAUMEA_UPDATE_BUILD stands in for it in tests.
+// A release's channel, or "dev" (main push) / "pr" (pull request) for CI
+// artifacts. HAUMEA_UPDATE_BUILD overrides it in tests.
 static const char*
 buildChannel(void)
 {
@@ -78,8 +76,7 @@ buildChannel(void)
 	return test && test[0] ? test : HAUMEA_CHANNEL;
 }
 
-// A CI artifact, not a release: it updates to the official releases, the
-// official build of its own commit (the same version) included.
+// CI artifact: updates to official releases, including its own commit's (same version).
 static bool
 unofficialBuild(void)
 {
@@ -95,8 +92,7 @@ UpdaterParseSetting(const char *key, const char *value)
 	else if(strcmp(key, "update_download") == 0)
 		gUpdateDownloadAuto = atoi(value) != 0;
 	else if(strcmp(key, "update_channel") == 0)
-		// Only production and beta exist; any older channel name means
-		// production.
+		// Only production and beta exist; any other name means production.
 		snprintf(gUpdateChannel, sizeof(gUpdateChannel), "%s", strcmp(value, "beta") == 0 ? "beta" : "production");
 	else if(strcmp(key, "update_skip") == 0)
 		snprintf(gUpdateSkip, sizeof(gUpdateSkip), "%s", value);
@@ -135,8 +131,7 @@ installDir(void)
 	return slash == std::string::npos ? std::string(".") : path.substr(0, slash);
 }
 
-// Why this install can only be told about updates, or "" when it can update.
-// N_(): it is also written to the notice file; shown with _().
+// "" when it can update. N_(): also written to the notice file; shown with _().
 static const char*
 notifyOnlyReason(const std::string &dir)
 {
@@ -155,8 +150,7 @@ notifyOnlyReason(const std::string &dir)
 	return "";
 }
 
-// The test suite points the updater at a local release server; nothing else
-// may use plain http.
+// Only the test suite's local release server may use plain http.
 static const char*
 testServer(void)
 {
@@ -238,7 +232,7 @@ httpFetch(const std::string &url, const std::string &outPath, std::string *error
 	bool ok = false;
 	DWORD status = 0, statusSize = sizeof(status);
 	if(request){
-		// GitHub sends release assets through a redirect (https to https).
+		// GitHub serves release assets via an https redirect.
 		DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
 		WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof(policy));
 		ok = WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
@@ -281,8 +275,8 @@ httpFetch(const std::string &url, const std::string &outPath, std::string *error
 	return ok;
 }
 #else
-// curl, run as a program: every Linux and macOS install has it, and it
-// handles proxies and certificates the way the system does.
+// curl as a program: present on every Linux and macOS, and it handles proxies
+// and certificates the system's way.
 static bool
 httpFetch(const std::string &url, const std::string &outPath, std::string *error)
 {
@@ -364,7 +358,7 @@ enum UpdateStatus {
 	UPD_FAILED,
 };
 
-// Releases larger than this, unpacked, are refused.
+// Unpacked size limit.
 static const size_t MAX_UNPACKED_BYTES = (size_t)1024 * 1024 * 1024;
 
 static int
@@ -391,8 +385,7 @@ moveDir(const std::string &src, const std::string &dst)
 #endif
 }
 
-// Download this platform's bundle, check it against SHA256SUMS, unpack it
-// and check it against its MANIFEST, then make it work/staged.
+// Bundle -> SHA256SUMS check -> unpack -> MANIFEST check -> work/staged.
 static bool
 downloadAndStage(const std::string &work, const UpdateRelease &rel, bool goBack, std::string *error,
 	bool *badChecksum)
@@ -449,9 +442,7 @@ downloadAndStage(const std::string &work, const UpdateRelease &rel, bool goBack,
 			return false;
 		}
 	}
-	// What the next start needs to know: the version and its notes.
-	// What the next start needs to know: the version, its page, and whether
-	// it may be older than the running one (Go back to Production).
+	// For the next start: version, page, and whether it may be older (Go back to Production).
 	if(!UpdateWriteFile(unpacked + "/.haumea-release",
 			rel.version + "\n" + rel.pageUrl + "\n" + (goBack ? "go-back\n" : "")) ||
 	   !UpdateWriteFile(unpacked + "/.haumea-notes", rel.body)){
@@ -490,9 +481,8 @@ hasArg(const char *arg)
 	return false;
 }
 
-// Only an interactive start looks for, downloads or installs updates: never
-// the tests, UI scripts, round trips or CI. The one exception is a UI script
-// run against a test release server (test_updater.py drives the banner).
+// Only interactive starts check, download or install: never tests, UI scripts,
+// round trips or CI, except a UI script against a test server (test_updater.py).
 static bool
 updatesAllowed(void)
 {
@@ -504,7 +494,7 @@ updatesAllowed(void)
 		!hasArg("--textdraw-roundtrip") && !hasArg("--pawn-roundtrip");
 }
 
-// What stops Restart now (the update then waits for the next start), or nil.
+// What blocks Restart now (the update waits for next start), or nil.
 static const char*
 restartBlocker(void)
 {
@@ -521,7 +511,7 @@ restartBlocker(void)
 
 // ---- After a restart: what the previous run did ----
 
-// <config>/update/notice, written before the restart, read once:
+// <config>/update/notice, written before restart, read once:
 //   updated <new> <old>, then "local <path>" lines (files kept as .local)
 //   rolledback <from> <to>
 //   failed <message>
@@ -563,7 +553,7 @@ readNotice(void)
 			gNoticeError = rest;
 		}
 	}
-	// An "updated" notice is only this version's (not a stale one).
+	// Ignore a stale "updated" notice from another version.
 	if(gNoticeKind == "updated" && gNoticeVersion != HaumeaFullVersion())
 		gNoticeKind.clear();
 	if(gNoticeKind == "updated")
@@ -575,8 +565,7 @@ readNotice(void)
 void
 UpdaterInstallStaged(void)
 {
-	// Never from a UI script, even against a test server: installing ends in
-	// starting a new editor.
+	// Never from a UI script, even against a test server: installing restarts the editor.
 	if(!updatesAllowed() || UiScriptActive() || hasArg("--ui-script"))
 		return;
 	std::string staged = updateDir() + "/staged";
@@ -585,8 +574,8 @@ UpdaterInstallStaged(void)
 	bool goBack = false;
 	std::string version = stagedVersion(staged, &goBack);
 	HaumeaVersion v;
-	// Never older than this one, unless the user asked to go back; the same
-	// version only replaces a CI artifact (its commit's official build).
+	// Never older unless going back; the same version only replaces a CI artifact
+	// (its commit's official build).
 	int cmp = ParseHaumeaVersion(version.c_str(), &v) ? CompareHaumeaVersion(v, HaumeaCurrentVersion()) : 0;
 	if((cmp == 0 && !unofficialBuild() && !goBack) || (cmp < 0 && !goBack)){
 		UpdateRemoveTree(staged);
@@ -609,7 +598,6 @@ UpdaterInstallStaged(void)
 		log("Update to %s failed: %s\n", version.c_str(), error.c_str());
 		return;
 	}
-	// The version Roll back returns to.
 	UpdateWriteFile(dir + "/.haumea-previous/VERSION", std::string(HaumeaFullVersion()) + "\n");
 	std::string notice = "updated " + version + " " + HaumeaFullVersion() + "\n";
 	for(const std::string &p : result.keptLocal)
@@ -633,19 +621,19 @@ previousVersion(void)
 
 // ---- The background check and download ----
 
-// The worker writes the strings, then publishes them by setting gStatus;
-// the GUI reads them only after seeing that status. One worker at a time.
+// The worker writes the strings, then publishes them via gStatus; the GUI reads
+// them only after seeing that status. One worker at a time.
 static std::atomic<int> gStatus(UPD_IDLE);
 static std::atomic<bool> gWorking(false);
 static UpdateRelease gRelease;
 static std::string gError;
-static const char *gNotifyOnly = "";	// a literal from notifyOnlyReason, or ""
-static bool gManualCheck;		// Help > Check for updates: also say "up to date"
+static const char *gNotifyOnly = "";	// literal from notifyOnlyReason, or ""
+static bool gManualCheck;		// Help > Check for updates: also report "up to date"
 static bool gBannerHidden;		// Later
 static bool gShowWhatsNew;
-static bool gGoingBack;			// Go back to the latest Production: may be older
-static bool gDrawingInline;			// inside UpdaterDrawInline
-static bool gWhatsNewInline;		// its What's new, for the caller to draw
+static bool gGoingBack;			// Go back to latest Production: may be older
+static bool gDrawingInline;
+static bool gWhatsNewInline;		// caller draws What's new
 
 static void
 downloadWorker(void)
@@ -654,7 +642,7 @@ downloadWorker(void)
 	bool badChecksum;
 	bool ok = downloadAndStage(updateDir(), gRelease, gGoingBack, &error, &badChecksum);
 	gError = error;
-	// Free for the next job before the GUI can see this status and act on it.
+	// Free before the GUI can see this status and act on it.
 	gWorking = false;
 	gStatus = ok ? UPD_READY : UPD_FAILED;
 }
@@ -664,7 +652,7 @@ checkWorker(void)
 {
 	UpdateRelease rel;
 	std::string error;
-	// Going back takes the newest release of what it follows, even an older one.
+	// Going back takes the newest release of the channel, even an older one.
 	int status = gGoingBack ?
 		checkReleases(updateDir(), followedChannels(followsBeta()), HaumeaCurrentVersion(), "", true, &rel, &error) :
 		checkReleases(updateDir(), followedChannels(followsBeta()), HaumeaCurrentVersion(), gUpdateSkip, false,
@@ -674,7 +662,7 @@ checkWorker(void)
 	gNotifyOnly = status == UPD_AVAILABLE ? notifyOnlyReason(installDir()) : "";
 	if(status == UPD_AVAILABLE && !gNotifyOnly[0] && UpdateBundleName() && !rel.Find(UpdateBundleName()))
 		gNotifyOnly = N_("This release has no download for this platform.");
-	// Already downloaded (the banner was put off with Later last time).
+	// Already downloaded (put off with Later last time).
 	if(status == UPD_AVAILABLE && stagedVersion(updateDir() + "/staged") == rel.version){
 		gWorking = false;
 		gStatus = UPD_READY;
@@ -701,8 +689,7 @@ startCheck(bool manual)
 	startThread(checkWorker);
 }
 
-// Preferences > Updates: a beta build switched back to Production gets the
-// newest production release now, older or not.
+// A beta build switched back to Production gets the newest production release now, older or not.
 static void
 startGoBack(void)
 {
@@ -731,8 +718,7 @@ UpdaterCheckForUpdate(void)
 	if(!updatesAllowed())
 		return;
 	readNotice();
-	// The first start of a new version: bring Namaka's install up to the
-	// wheel this version ships (it runs in the background, offline when it can).
+	// First start of a new version: update Namaka to the wheel it ships (background, offline when possible).
 	if(gNoticeKind == "updated" && NamakaInstalled() && NamakaUpdateAvailable())
 		NamakaUpdateAfterEditorUpdate();
 	if(gUpdateCheckAuto)
@@ -758,7 +744,6 @@ rollBack(void)
 		Toast(TOAST_SELECTION, _("Couldn't roll back: %s"), error.c_str());
 		return;
 	}
-	// Don't offer the version just left again.
 	snprintf(gUpdateSkip, sizeof(gUpdateSkip), "%s", from.c_str());
 	SaveEditorSettingsNow();
 	writeNotice("rolledback " + from + " " + to + "\n");
@@ -768,7 +753,7 @@ rollBack(void)
 
 // ---- GUI ----
 
-// The release the notes are for, and its page when it has one.
+// And its page, when it has one.
 static const std::string &
 whatsNewVersion(void)
 {
@@ -791,7 +776,6 @@ whatsNewNotes(void)
 		ImGui::TextWrapped("%s", notes.c_str());
 }
 
-// The notes and, under them, a link to the release page (the start screen's block).
 static void
 whatsNewBody(void)
 {
@@ -800,7 +784,6 @@ whatsNewBody(void)
 		ImGui::TextLinkOpenURL(_("Release page"), gRelease.pageUrl.c_str());
 }
 
-// Read what a release changed: the notes filling the window, its page at the foot.
 static void
 whatsNewWindow(void)
 {
@@ -822,8 +805,8 @@ whatsNewWindow(void)
 	ImGui::End();
 }
 
-// What's new: its own window, or, in the start screen's inline block, a flag
-// the caller reads to draw UpdaterDrawWhatsNewInline under it.
+// Own window, or inline in the start screen: then a flag tells the caller to
+// draw UpdaterDrawWhatsNewInline.
 static void
 whatsNewButton(const ImVec2 &size = ImVec2(0, 0))
 {
@@ -835,7 +818,6 @@ whatsNewButton(const ImVec2 &size = ImVec2(0, 0))
 	}
 }
 
-// The width of each of n equal buttons sharing the row.
 static ImVec2
 rowButton(int n)
 {
@@ -843,7 +825,6 @@ rowButton(int n)
 	return ImVec2(floorf((ImGui::GetContentRegionAvail().x - spacing * (n - 1)) / n), 0);
 }
 
-// The one main action: a solid accent button with white text.
 static bool
 accentButton(const char *label, const ImVec2 &size)
 {
@@ -869,7 +850,7 @@ bannerBegin(const char *id)
 		ImGuiWindowFlags_NoFocusOnAppearing);
 }
 
-// After an update or a roll back: once, until dismissed.
+// After an update or roll back: once, until dismissed.
 static void
 noticeContents(void)
 {
@@ -883,8 +864,7 @@ noticeContents(void)
 	}else{
 		ImGui::TextWrapped(TI(ICON_FA_TRIANGLE_EXCLAMATION, "The update wasn't installed: %s"), gNoticeError.c_str());
 	}
-	// What's new beside OK after an update; else OK alone, full width.
-	// (Not UiFooterButton: the start screen draws this inline, mid-window.)
+	// Not UiFooterButton: the start screen draws this inline, mid-window.
 	ImGui::PushID("updater_notice");
 	if(gNoticeKind == "updated"){
 		ImGui::Spacing();
@@ -898,7 +878,7 @@ noticeContents(void)
 	ImGui::PopID();
 }
 
-// The banner's text and buttons, in the floating banner or the start screen.
+// Floating banner or the start screen.
 static void
 bannerContents(int status)
 {
@@ -909,8 +889,8 @@ bannerContents(int status)
 		if(gNotifyOnly[0])
 			ImGui::TextDisabled("%s", _(gNotifyOnly));
 		ImGui::Spacing();
-		// What's new and Skip on top; along the foot Later, then the main
-		// action at the right: Update now, or the release page when it can't.
+		// What's new and Skip on top; Later then the main action (Update now, or the
+		// release page when it can't) along the foot.
 		ImVec2 half = rowButton(2);
 		whatsNewButton(half);
 		ImGui::SameLine();
@@ -946,7 +926,6 @@ bannerContents(int status)
 	}else if(status == UPD_READY){
 		const char *blocker = restartBlocker();
 		ImGui::Spacing();
-		// Later, then the main action at the right.
 		ImVec2 half = rowButton(2);
 		if(ImGui::Button(_("Later"), half))
 			gBannerHidden = true;
@@ -972,8 +951,7 @@ bannerContents(int status)
 	}
 }
 
-// The release banner is up: a newer version is available, downloading,
-// ready, or failed to download.
+// Available, downloading, ready, or failed.
 static bool
 releaseNews(int status)
 {
@@ -1026,8 +1004,8 @@ UpdaterDrawGui(void)
 		gStatus = UPD_IDLE;
 		return;
 	}
-	// The start screen is a modal that would dim the banner and take its
-	// clicks: it draws UpdaterDrawInline() itself.
+	// The start screen is a modal that would dim the banner and take its clicks: it
+	// draws UpdaterDrawInline() itself.
 	if(StartScreenOpen())
 		return;
 	if(!gNoticeKind.empty()){
@@ -1065,7 +1043,7 @@ UpdaterHelpMenuItems(void)
 	}
 }
 
-// On the same line, at the row's right end when there's room, for a button.
+// Same line, right-aligned when there's room.
 static void
 rightEnd(float right, const char *button)
 {
@@ -1079,7 +1057,6 @@ void
 UpdaterPreferences(void)
 {
 	bool changed = false;
-	// The channel as a row: its name on the left, the two choices on the right.
 	defaultChannel();
 	int beta = followsBeta() ? 1 : 0;
 	char channelId[64];
@@ -1091,16 +1068,15 @@ UpdaterPreferences(void)
 	ImGui::SetItemTooltip(_("New features before everyone else, and sometimes new bugs.\n"
 		"You get the newest of Beta and Production."));
 	snprintf(gUpdateChannel, sizeof(gUpdateChannel), "%s", beta ? "beta" : "production");
-	// A CI artifact updates to the next official release; a PR build (whose
-	// build number can run ahead of main's) can also switch to the latest one
-	// now, even an older one.
+	// A CI artifact updates to the next official release; a PR build (whose build
+	// number can run ahead of main's) can also switch to the latest now, even older.
 	bool pr = strcmp(buildChannel(), "pr") == 0;
 	bool backToProduction = !beta && strcmp(buildChannel(), "beta") == 0;
 	ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 	if(unofficialBuild())
 		ImGui::TextWrapped(_("This is %s, not an official release: it updates to the next official release."),
 			pr ? _("a PR build") : _("a Dev build"));
-	// A beta build back on Production is never downgraded on its own.
+	// A beta build back on Production is never downgraded automatically.
 	if(backToProduction)
 		ImGui::TextWrapped(_("You'll move to Production with the next production release newer than %s."),
 			HaumeaFullVersion());
@@ -1119,7 +1095,6 @@ UpdaterPreferences(void)
 	changed |= UiCheckbox(_("Download updates automatically"), &gUpdateDownloadAuto);
 	ImGui::SetItemTooltip(_("Downloads in the background; the update still installs only when Haumea restarts."));
 	ImGui::Spacing();
-	// The version and a skipped one as quiet lines, each action at the row's right end.
 	float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
 	if(gUpdateSkip[0]){
 		ImGui::AlignTextToFramePadding();
@@ -1167,12 +1142,10 @@ writeReport(const char *path, const std::string &result, const std::string &fiel
 }
 
 //   --update-check <work dir> <report.json>
-//       Check HAUMEA_UPDATE_URL (else GitHub) and, for a newer release,
-//       download, verify and stage it in <work dir>/staged. The version to
-//       compare with, the channel and the skipped version come from
+//       Check HAUMEA_UPDATE_URL (else GitHub); stage a newer release in <work dir>/staged.
 //       HAUMEA_UPDATE_CURRENT, HAUMEA_UPDATE_CHANNEL (production or beta) and
-//       HAUMEA_UPDATE_SKIP when set; HAUMEA_UPDATE_GO_BACK=1 takes the newest
-//       production release even if it's older (Go back to Production). result: up_to_date, offline, staged, bad_checksum, error.
+//       HAUMEA_UPDATE_SKIP override the inputs; HAUMEA_UPDATE_GO_BACK=1 takes the
+//       newest production even if older. result: up_to_date, offline, staged, bad_checksum, error.
 //   --update-install <staged dir> <install dir> <report.json>
 //   --update-rollback <install dir> <report.json>
 int

@@ -1,7 +1,6 @@
 #pragma once
 
-// The Asset Browser's categories (categories.cpp): Haumea's own, filed at
-// load from the game's files. CAT(id, name, parent): parents come first.
+// Asset Browser categories (categories.cpp). CAT(id, name, parent): parents first.
 #define CATEGORY_LIST \
 	CAT(CAT_NATURE_ROOT, N_("Nature"), -1) \
 	CAT(CAT_TREES, N_("Trees"), CAT_NATURE_ROOT) \
@@ -95,8 +94,8 @@ extern const int NUM_OBJ_CATEGORIES;
 #define SAMP_CATEGORY_UNCAT CAT_SAMP_OTHER
 #define CUSTOM_MODELS_CATEGORY CAT_CUSTOM
 
-// The category rules for one model (SA-MP's models get their own branch).
+// SA-MP models get their own branch.
 int ClassifyObjectCategory(int id, bool samp);
-// --dump-categories: id, name, TXD, IDE file and category path of every model
-// (tab-separated); returns how many.
+// --dump-categories: id, name, TXD, IDE file and category path per model,
+// tab-separated; returns the count.
 int DumpObjectCategories(const char *path);

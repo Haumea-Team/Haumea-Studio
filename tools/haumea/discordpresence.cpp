@@ -13,8 +13,8 @@ namespace
 {
 bool enabled = true;
 std::unique_ptr<DiscordRPC::Client> client;
-// Every automatic test/CLI run stays off the real user's Discord. Tests of
-// the protocol construct the independent client against private IPC sockets.
+// Automated test/CLI runs never touch the user's Discord; protocol tests use
+// their own client on private IPC sockets.
 bool allowed()
 {
 	return !IsAutomatedRun() && !getenv("HAUMEA_NO_DISCORD");
@@ -61,7 +61,7 @@ bool DiscordPresenceLoadSetting(const char *key, const char *value)
 {
 	if (strcmp(key, "discord_presence"))
 		return false;
-	// Settings use the same 0/1 convention as the other privacy preferences.
+	// 0/1, like the other privacy settings.
 	char *end = nullptr;
 	long n = strtol(value, &end, 10);
 	if (end != value && (n == 0 || n == 1))

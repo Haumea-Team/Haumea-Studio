@@ -543,8 +543,7 @@ Node writeInstance(ObjectInst *inst, const std::string &handle)
 		node.set("parent", documentId(GetInstanceByID(p.attachParent)));
 	node.set("npc-vehicle", documentId(GetInstanceByID(p.npcVehicle)));
 	node.set("lod", documentId(inst->m_lod));
-	// Unchanged world geometry may only carry editor visibility. Its
-	// default properties need no verbose copy of every element's fields.
+	// Unchanged world geometry may only carry editor visibility; skip default properties.
 	if (inst->m_pawnProperties || !IsPawnWorldObject(inst))
 		writeProperties(node.add("properties"), p);
 	if (inst->m_isVehicle) {
@@ -727,8 +726,7 @@ void CaptureMapXMLExport(const std::vector<ObjectInst *> &objects,
 	};
 	std::vector<ObjectInst *> ordered = objects;
 	std::unordered_set<ObjectInst *> included(ordered.begin(), ordered.end());
-	// Visibility may apply to the entire GTA world after Isolate; use a set
-	// so collecting these overrides stays linear in the size of the scene.
+	// After Isolate visibility may cover the whole GTA world: use a set to stay linear.
 	if (!selectedOnly) {
 		for (CPtrNode *p = instances.first; p; p = p->next) {
 			ObjectInst *inst = (ObjectInst *)p->item;
@@ -753,7 +751,7 @@ void CaptureMapXMLExport(const std::vector<ObjectInst *> &objects,
 	Node &scene = captured.add("scene");
 	for (ObjectInst *inst : ordered) {
 		auto h = handles.find(inst);
-		// The shared "objectid" names many objects: those are matched by position.
+		// The shared "objectid" names many objects: match those by position.
 		Node object = writeInstance(inst, h == handles.end() || h->second == "objectid" ? "" : h->second);
 		for (const char *ref : {"parent", "npc-vehicle", "lod"}) {
 			double id = 0;
@@ -959,8 +957,8 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 	std::unordered_set<ObjectInst *> usedWorld;
 	for (const Instance &saved : objects) {
 		ObjectInst *target = nil;
-		// A removed world building or unchanged reference LOD emits no create
-		// call. It must not consume a newly placed object of the same model.
+		// Removed buildings and unchanged reference LODs emit no create call, so they
+		// must not consume a newly placed object of the same model.
 		bool activeMaterial = std::any_of(saved.materials.begin(), saved.materials.end(), [](const auto &m) {
 			return m.second.active || m.second.textEnabled;
 		});
@@ -984,8 +982,8 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 					break;
 				}
 			}
-		// The matching Pawn hash makes this snapshot authoritative. A user may
-		// have edited the XML itself, including a position that has no handle.
+		// A matching Pawn hash makes this snapshot authoritative; the user may have
+		// edited the XML itself, even a position with no handle.
 		if (runtime && !target && sameRevision && !saved.world)
 			for (auto candidate = byModel[saved.model].rbegin(); candidate != byModel[saved.model].rend();
 			     ++candidate) {
@@ -1024,8 +1022,8 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 					}
 				}
 			if (world && sameRevision) {
-				// The Pawn contains a removal plus a replacement; the XML can restore
-				// the original world instance directly and avoids a second replacement.
+				// Pawn has a removal plus a replacement; restore the original world instance
+				// directly instead of replacing twice.
 				if (target) {
 					RemoveInstFromSectors(target);
 					target->Deselect();
@@ -1062,7 +1060,7 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 		ObjectPawnProperties props = *GetObjectPawnProperties(target);
 		if (sameRevision) {
 			props = saved.properties;
-			// References belong to this XML document, not to a previous process.
+			// References belong to this XML document, not a previous process.
 			props.attachParent = saved.playerTarget ? PAWN_ATTACH_PLAYER : saved.parent ? 0 : -1;
 			props.npcVehicle = saved.vehicle ? 0 : -1;
 			target->m_area = saved.area;
@@ -1117,8 +1115,8 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 				}
 			}
 		}
-		// Runtime-only shadows of world replacements and generated radar zones
-		// are removed before the import's single paste undo record is made.
+		// Remove runtime-only shadows of world replacements and generated radar zones
+		// before the import's single paste undo record.
 		for (ObjectInst *inst : imported)
 			if (!used.count(inst)) {
 				RemoveInstFromSectors(inst);

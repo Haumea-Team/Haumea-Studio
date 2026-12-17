@@ -12,10 +12,9 @@
 #include <map>
 #include <algorithm>
 
-// Skins are drawn with the building pipeline like everything else, which
-// keeps picking, highlights and outlines working. An animated skin gets a
-// private copy of its geometry, and each frame its vertices are skinned on
-// the CPU from the original bind pose and the animated bone frames.
+// Skins use the building pipeline so picking, highlights and outlines work. An
+// animated skin gets a private geometry copy, CPU-skinned each frame from the
+// original bind pose.
 
 rw::Geometry *CloneInstanceGeometry(rw::Geometry *source);
 
@@ -46,9 +45,9 @@ struct AnimClip
 struct AnimLibrary
 {
 	char name[32];
-	// Where the IFP is: a loose file, or an entry of anim/anim.img.
+	// A loose file, or an entry of anim/anim.img.
 	std::string file;
-	uint32 offset, size;	// bytes; size 0 = the whole file
+	uint32 offset, size;	// size 0 = whole file
 	bool attempted;
 	std::vector<AnimClip> clips;
 };
@@ -105,8 +104,7 @@ indexLibraries(void)
 	log("Animation: %d libraries\n", (int)gLibraries.size());
 }
 
-// ANP3, the format of SA's PC animations: compressed rotations (and root
-// translations) per bone.
+// ANP3 (SA PC): compressed rotations and root translations per bone.
 bool
 parseIfp(const std::vector<uint8> &data, std::vector<AnimClip> &clips)
 {
@@ -144,7 +142,7 @@ parseIfp(const std::vector<uint8> &data, std::vector<AnimClip> &clips)
 				if(!read(q, 8) || !read(&t, 2) || (track.hasTranslation && !read(p, 6)))
 					return false;
 				AnimKey key;
-				// Used as stored, like the game (only ANPK files are conjugated).
+				// Used as stored, like the game (only ANPK is conjugated).
 				key.rotation = rw::makeQuat(q[3] / 4096.0f, q[0] / 4096.0f, q[1] / 4096.0f, q[2] / 4096.0f);
 				float len = sqrtf(key.rotation.x*key.rotation.x + key.rotation.y*key.rotation.y +
 					key.rotation.z*key.rotation.z + key.rotation.w*key.rotation.w);
@@ -223,8 +221,7 @@ sampleTrack(const AnimTrack &track, float time, rw::Quat *rotation, rw::V3d *tra
 	*translation = keys.back().translation;
 }
 
-// Original (bind pose) vertices of each skin geometry, from before
-// objectdef.cpp stood it upright.
+// Bind-pose vertices, from before objectdef.cpp stood the skin upright.
 struct BindPose
 {
 	std::vector<rw::V3d> vertices, normals;
@@ -238,22 +235,21 @@ struct AnimatedInstance
 	bool loop, lockX, lockY, freeze;
 	int timeMs;
 	float time;
-	// What the pose was built for; rebuilt when the instance's clump changes.
+	// Rebuilt when the instance's clump changes.
 	rw::Clump *clump;
-	uint32 serial;	// the instance's m_rwObjectSerial when the pose was built
+	uint32 serial;	// m_rwObjectSerial at build time
 	rw::Atomic *atomic;
-	rw::Geometry *baseGeometry;	// the model's (upright) geometry
+	rw::Geometry *baseGeometry;	// the model's upright geometry
 	rw::Geometry *posed;		// this instance's copy
 	rw::HAnimHierarchy *hier;
 	std::vector<rw::Matrix> baseLocal;
 	std::vector<int> trackForNode;
 	std::vector<int> stanceTrackForNode;	// PED/IDLE_stance under the clip
-	bool rest;	// no animation of its own: the idle stance's first frame, posed once
+	bool rest;	// no own animation: idle stance's first frame, posed once
 	bool posedOnce;
 };
 std::map<int32, AnimatedInstance> gAnimated;	// by ObjectInst::m_id
 
-// The skinned atomic of a ped clump.
 rw::Atomic*
 skinnedAtomic(rw::Clump *clump)
 {
@@ -265,15 +261,15 @@ skinnedAtomic(rw::Clump *clump)
 	return nil;
 }
 
-// The pose's clump is still the instance's: the parts it points at are alive.
-// Its address alone can't tell (a new clump can take a freed one's place).
+// The pose's clump is still the instance's. The address alone can't tell: a
+// new clump can reuse a freed one's address.
 bool
 poseIsLive(const ObjectInst *inst, const AnimatedInstance &a)
 {
 	return inst && a.clump && (rw::Clump*)inst->m_rwObject == a.clump && inst->m_rwObjectSerial == a.serial;
 }
 
-// restoreGeometry writes into the clump: only when poseIsLive.
+// Only when poseIsLive: writes into the clump.
 void
 releasePose(AnimatedInstance &a, bool restoreGeometry)
 {
@@ -292,7 +288,7 @@ releasePose(AnimatedInstance &a, bool restoreGeometry)
 	a.hier = nil;
 }
 
-// The standing pose every animation plays on top of, as in the game.
+// The base stance animations play on top of, as in the game.
 const AnimClip*
 stanceClip(void)
 {
@@ -326,7 +322,6 @@ mapTracks(rw::HAnimHierarchy *hier, const AnimClip *clip, std::vector<int> &trac
 	}
 }
 
-// Connects the animation to the instance's current clump.
 bool
 buildPose(ObjectInst *inst, AnimatedInstance &a)
 {
@@ -365,17 +360,15 @@ buildPose(ObjectInst *inst, AnimatedInstance &a)
 	return true;
 }
 
-// Where in the clip to show the pose, from the time since it started; -1
-// when the animation has ended and the skin is back in the idle stance.
-// The editor replays animations that end, after a pause, so their pose
-// stays visible.
+// Clip time from time since start; -1 once ended (back in idle stance). Ended
+// animations replay after a pause so their pose stays visible.
 float
 clipTime(const AnimatedInstance &a, float duration)
 {
 	if(duration <= 0.0f)
 		return 0.0f;
 	auto at = [&](float t){ return a.loop ? fmodf(t, duration) : std::min(t, duration); };
-	// How long it plays: ApplyAnimation's time, or once without looping.
+	// ApplyAnimation's time, or once without looping.
 	float playFor = a.timeMs > 0 ? a.timeMs / 1000.0f : (a.loop ? -1.0f : duration);
 	if(playFor < 0.0f)
 		return at(a.time);
@@ -397,7 +390,7 @@ pose(AnimatedInstance &a)
 		return;
 	float t = clip ? clipTime(a, clip->duration) : 0.0f;
 	if(t < 0.0f)
-		clip = nil;	// ended: back in the idle stance
+		clip = nil;	// ended: idle stance
 	float st = stance && stance->duration > 0.0f && !a.rest ? fmodf(a.time, stance->duration) : 0.0f;
 	rw::HAnimHierarchy *hier = a.hier;
 	for(int i = 0; i < hier->numNodes; i++){
@@ -422,7 +415,7 @@ pose(AnimatedInstance &a)
 			local.rotate(rotation, rw::COMBINEREPLACE);
 			local.pos = position;
 			if(tr.hasTranslation){
-				// Root motion stays in place unless lockX/lockY let it move.
+				// Root motion stays in place unless lockX/lockY.
 				rw::V3d start = tr.keys[0].translation;
 				if(!a.lockX) translation.x = start.x;
 				if(!a.lockY) translation.y = start.y;
@@ -433,7 +426,7 @@ pose(AnimatedInstance &a)
 		frame->updateObjects();
 	}
 
-	// Skin the bind pose with the posed bones, into the atomic's space.
+	// Skin the bind pose into the atomic's space.
 	rw::Geometry *base = a.baseGeometry;
 	rw::Skin *skin = rw::Skin::get(base);
 	const BindPose &bind = gBindPoses[base];
@@ -610,7 +603,7 @@ SetInstanceAnimation(ObjectInst *inst, const char *lib, const char *name,
 		a.time = 0.0f;
 	a.timeMs = timeMs > 0 ? timeMs : 0;
 	if(!same)
-		a.posed = nil;	// built on the next update, once the clump exists
+		a.posed = nil;	// built next update, once the clump exists
 	return true;
 }
 
@@ -662,14 +655,14 @@ AnimUpdate(float timeStep)
 		AnimatedInstance &a = it->second;
 		ObjectInst *inst = GetInstanceByID(it->first);
 		if(inst == nil){
-			// Deleted for good: its clump went with it.
+			// Deleted: its clump went with it.
 			if(a.posed)
 				a.posed->destroy();
 			it = gAnimated.erase(it);
 			continue;
 		}
 		if(!poseIsLive(inst, a)){
-			// The model changed or was reloaded; the old clump is gone.
+			// Model changed or reloaded; the old clump is gone.
 			if(a.posed)
 				a.posed->destroy();
 			a.posed = nil;
@@ -686,8 +679,8 @@ AnimUpdate(float timeStep)
 		++it;
 	}
 
-	// Skins without an animation of their own stand in the idle stance,
-	// posed once (checked twice a second so new skins pick it up).
+	// Skins without their own animation stand in the idle stance, posed once
+	// (rechecked twice a second for new skins).
 	static float scan;
 	scan -= timeStep;
 	if(scan > 0.0f)

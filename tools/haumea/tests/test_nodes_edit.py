@@ -221,7 +221,7 @@ def nodes_source():
     code += between(source, 'static rw::V3d\ngetNodePosition', 'static rw::V3d\ngetPedWanderOffset')
     code += between(source, 'static bool\nparseAreaData', 'static bool\nloadAreaFromSource')
     code += between(source, 'static void\nbuildAreaFileData', 'static void\ndrawNodeSphere')
-    code += between(source, '// ---- Editing for the open.mp Nodes tool', '// Absolute, with forward slashes')
+    code += between(source, '// ---- Editing for the open.mp Nodes tool', 'static std::string\nresolveFolderPath')
     code = code.replace('static int getNaviOppositeLanes(const DiskCarPathLink &link);\n', '')
     code = code.replace('static int getNaviSameLanes(const DiskCarPathLink &link);\n', '')
     return code

@@ -2,10 +2,9 @@
 #pragma once
 void MapCleanupPanel();
 int MapCleanupDuplicateCount();
-// The duplicate scan without the panel, for Namaka: copies of an object at
-// the same place (within tolerance metres) and turn; strict also wants the
-// same settings and materials. select leaves the copies selected; remove
-// deletes them (one undo step). Returns how many copies; groups and
-// protectedCount (objects other things depend on, never touched) are optional.
+// Duplicate scan for Namaka: copies at the same place (within tolerance metres)
+// and rotation; strict also needs same settings and materials. select selects,
+// remove deletes (one undo step). Returns the copy count. protectedCount:
+// objects others depend on, never touched. groups and protectedCount optional.
 int MapCleanupDuplicates(float tolerance, bool onlySelected, bool strict, bool remove,
 	int *groupCount = nullptr, int *protectedOut = nullptr);

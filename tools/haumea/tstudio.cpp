@@ -23,9 +23,8 @@
 
 // ---- Texture Studio's texture list ----
 
-// The server's own copy, where Texture Studio installs it, wins over the
-// bundled one: a .db saved with another Texture Studio version numbers its
-// textures by that version's list.
+// The server's own copy wins over the bundled one: a .db numbers textures by
+// its Texture Studio version's list.
 static const char *tstudioListPaths[] = {
 	"filterscripts/tstudio/alltextures.pwn",
 	"qawno/include/tstudio/alltextures.pwn",
@@ -51,7 +50,7 @@ TStudioTextureList(int *count, std::string *source)
 {
 	static std::string loadedFrom;
 	static long long loadedTime = -1;
-	static std::vector<std::string> strings;	// what the workspace list points into
+	static std::vector<std::string> strings;	// the workspace list points into these
 	static std::vector<TStudioTexture> workspaceList;
 	std::string found;
 	for(const char *rel : tstudioListPaths){
@@ -89,7 +88,7 @@ TStudioTextureList(int *count, std::string *source)
 					rows.push_back({ model, { txd, tex } });
 			}
 			fclose(f);
-			// Too short to be the list (an unrelated file): use the bundled one.
+			// Too short (an unrelated file): use the bundled list.
 			if(rows.size() > 1000){
 				strings.reserve(rows.size() * 2);
 				for(auto &r : rows){
@@ -111,10 +110,9 @@ TStudioTextureList(int *count, std::string *source)
 	return tstudioTextures;
 }
 
-// Texture Studio maps (scriptfiles/tstudio/SavedMaps/*.db) are SQLite files.
-// They are read here without SQLite itself: only reading is needed, and the
-// tables are small. Each map is turned into the Pawn calls Texture Studio's
-// own export writes and handed to the Pawn importer.
+// Texture Studio maps (scriptfiles/tstudio/SavedMaps/*.db) are SQLite, read
+// here without SQLite (read-only, small tables). Each becomes the Pawn calls
+// Texture Studio's export writes and goes to the Pawn importer.
 
 namespace {
 
@@ -146,7 +144,7 @@ struct SqlTable
 				return (int)c;
 		return -1;
 	}
-	// A row's value, or a null one for columns added after the row was written.
+	// Null for columns added after the row was written.
 	const SqlValue &get(const std::vector<SqlValue> &row, const char *name) const {
 		static const SqlValue none = { SqlValue::NUL, 0, 0.0, std::string() };
 		int c = column(name);
@@ -250,7 +248,7 @@ SqliteFile::open(const char *path, std::string &error)
 	return true;
 }
 
-// A table-leaf cell's record, following overflow pages.
+// Table-leaf cell record, following overflow pages.
 bool
 SqliteFile::payload(const uint8 *cell, const uint8 *end, std::string &out)
 {
@@ -357,7 +355,6 @@ SqliteFile::decode(const std::string &record, std::vector<SqlValue> &out)
 	}
 }
 
-// Column names from a CREATE TABLE statement, in order.
 static void
 columnsFromSql(const std::string &sql, std::vector<std::string> &columns)
 {
@@ -415,9 +412,9 @@ SqliteFile::table(const char *name, SqlTable &out)
 
 // ---- Texture Studio ----
 
-// SQLitei's DB::TYPE_ARRAY: a 4 byte length (7 bits per byte, including the
-// header itself), then one byte per small value (10xxxxxx, 11xxxxxx when
-// negative) or 01xxxxxx groups of 6 bits ending with a byte that has 0x80.
+// SQLitei's DB::TYPE_ARRAY: 4-byte length (7 bits per byte, counting the
+// header), then one byte per small value (10xxxxxx, 11xxxxxx negative) or
+// 01xxxxxx 6-bit groups ending with a byte that has 0x80.
 static std::vector<int32>
 decompressArray(const std::string &bytes, size_t count)
 {
@@ -453,8 +450,7 @@ static const char *tstudioFonts[] = {
 static void
 appendQuoted(std::string &out, const std::string &text)
 {
-	// Texture Studio exports its text between quotes as stored, so escapes
-	// typed into it (\n) keep working; only quotes need escaping.
+	// Texture Studio exports text as stored, so typed escapes (\n) still work; only quotes are escaped.
 	out += '"';
 	for(size_t i = 0; i < text.size(); i++){
 		if(text[i] == '"') out += "\\\"";
@@ -510,7 +506,6 @@ BuildTextureStudioPawn(const char *path, std::string &source, std::string &error
 			removed.get(row, "zPos").number(), removed.get(row, "Range").number(0.25));
 	}
 
-	// Objects in their Texture Studio order.
 	std::vector<size_t> order(objects.rows.size());
 	for(size_t r = 0; r < order.size(); r++)
 		order[r] = r;
@@ -607,14 +602,12 @@ ImportTextureStudioMap(const char *path, int *numSkipped)
 }
 
 // ---- Writing Texture Studio maps ----
-//
-// Texture Studio (filterscripts/tstudio) loads a map with SELECT * and reads
-// each column by its position, so the tables are made with its own CREATE
-// TABLE statements, column for column (tsmain.pwn, vehicles.pwn; version 1.9d).
+// Texture Studio loads with SELECT * and reads columns by position, so tables use
+// its own CREATE TABLE statements verbatim (tsmain.pwn, vehicles.pwn; 1.9d).
 
 namespace {
 
-const int TSTUDIO_VERSION = 0x00010904;	// TS_VERSION, 1.9d: from 1.9 on, a map skips its upgrades
+const int TSTUDIO_VERSION = 0x00010904;	// TS_VERSION 1.9d: from 1.9 on, a map skips its upgrades
 const int TSTUDIO_MAX_OBJECTS = 10000;	// MAX_TEXTURE_OBJECTS; IndexID is the slot
 const int TSTUDIO_MAX_CARS = 1000;	// MAX_EDIT_CARS
 const int TSTUDIO_MAX_REMOVALS = 1000;	// MAX_REMOVE_BUILDING
@@ -641,11 +634,10 @@ const char *tstudioSchema =
 	"Author TEXT DEFAULT 'Creator', SpawnX REAL DEFAULT 0.0, SpawnY REAL DEFAULT 0.0, "
 	"SpawnZ REAL DEFAULT 0.0, Interior INTEGER DEFAULT -1, VirtualWorld INTEGER DEFAULT -1);";
 
-// SQLitei's DB::CompressArray, byte for byte (the inverse of decompressArray):
-// a 4 byte length with bit 7 set in each byte, then each value in one byte
-// (10xxxxxx, 11xxxxxx negative) or in 6 bit groups from the top, 01xxxxxx,
-// the last one 11xxxxxx. Zero bytes pad it to whole cells. No byte before the
-// padding is 0: Texture Studio reads it back as a string.
+// SQLitei's DB::CompressArray byte for byte (inverse of decompressArray): 4-byte
+// length with bit 7 set per byte, then each value in one byte (10xxxxxx,
+// 11xxxxxx negative) or 6-bit groups from the top, 01xxxxxx, the last 11xxxxxx.
+// Zero-padded to whole cells; no byte before the padding is 0 (read back as a string).
 std::string
 compressArray(const int32 *values, int count)
 {
@@ -693,8 +685,8 @@ lowercase(const char *s)
 	return out;
 }
 
-// Text as Texture Studio keeps it: Windows-1252, a line break as the two
-// characters \n (its FixText turns them back), at most `limit` bytes.
+// Texture Studio text: Windows-1252, line breaks as literal \n (FixText restores
+// them), at most `limit` bytes.
 std::string
 tstudioText(const char *utf8, size_t limit, bool *cut)
 {
@@ -710,7 +702,7 @@ tstudioText(const char *utf8, size_t limit, bool *cut)
 	}
 	if(out.size() > limit){
 		out.resize(limit);
-		// Not half an escape at the end.
+		// Don't end on half an escape.
 		if(!out.empty() && out.back() == '\\')
 			out.pop_back();
 		*cut = true;
@@ -718,8 +710,8 @@ tstudioText(const char *utf8, size_t limit, bool *cut)
 	return out;
 }
 
-// Group names as Texture Studio's numbers: "Group 5" (how imports name
-// them) stays 5, other names take the free numbers from 1 in order.
+// Group names to Texture Studio numbers: "Group 5" (as imports name them)
+// stays 5; other names take free numbers from 1 in order.
 class GroupNumbers
 {
 public:
@@ -803,7 +795,7 @@ ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport
 		error = std::string("could not create the folder: ") + strerror(errno);
 		return -1;
 	}
-	// The recording player moves elements without marking them; put them back first.
+	// The recording player moves elements without marking them; restore them first.
 	RecPlayerStopAll();
 	NpcPreviewStopAll();
 
@@ -833,7 +825,7 @@ ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport
 			report.otherElements++;
 			continue;
 		}
-		// A changed or deleted GTA building: removed, and placed again unless deleted.
+		// Changed or deleted GTA building: removed, and placed again unless deleted.
 		if(IsPawnWorldObject(inst)){
 			if(!(inst->m_isDeleted && InsidePawnAreaRemoval(inst)))
 				removals.push_back({ inst->m_objectId, inst->m_origTranslation.x,
@@ -857,7 +849,7 @@ ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport
 		removals.resize(TSTUDIO_MAX_REMOVALS);
 	}
 
-	// Texture Studio has one world and interior for the whole map.
+	// Texture Studio has one world and interior per map.
 	int world = -1, interior = -1;
 	if(!objects.empty()){
 		world = GetObjectPawnProperties(objects[0])->virtualWorld;
@@ -914,7 +906,7 @@ ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport
 				const ObjectMaterialOverride *m = GetObjectMaterialOverride(inst, slot);
 				if(m == nil)
 					continue;
-				// Only one call per slot survives in game, and text wins.
+				// Only one call per slot survives in game; text wins.
 				if(m->textEnabled){
 					if(m->text[0] == '\0')
 						continue;
@@ -1021,7 +1013,7 @@ ExportTextureStudioMap(const char *path, std::string &error, TStudioExportReport
 		Statement insert(db, "INSERT INTO `Vehicles` VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
 		if(!insert.ok())
 			return fail("could not write vehicles");
-		// No attached objects (Texture Studio's -1), and their offsets.
+		// No attached objects (Texture Studio's -1) and zero offsets.
 		int32 noObjects[TSTUDIO_CAR_OBJECTS], zeros[TSTUDIO_CAR_OBJECTS] = {};
 		for(int i = 0; i < TSTUDIO_CAR_OBJECTS; i++)
 			noObjects[i] = -1;

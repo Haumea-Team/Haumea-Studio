@@ -41,25 +41,24 @@
 #endif
 #endif
 #ifdef _MSC_VER
-#define pclose _pclose	// record_stop and finish close the (Linux-only) ffmpeg pipe
+#define pclose _pclose	// record_stop closes the (Linux-only) ffmpeg pipe
 #endif
 #ifndef _WIN32
 #include <unistd.h>
 #endif
 
-// --ui-script <file>: drives the editor through its own input layer, for
-// tests where no input tool can reach the window (Wayland, CI). Events go in
-// through sk::EventHandler, so they reach ImGui, CPad and the shortcuts the
-// way real ones do. ImGui items are found by window and label through ImGui's
-// test-engine hooks. Exits with 0 when every assert passed, else 1.
+// --ui-script <file>: drives the editor through its own input layer, for tests
+// where no input tool reaches the window (Wayland, CI). Events go through
+// sk::EventHandler like real ones; items are found by window and label via
+// ImGui's test-engine hooks. Exit code 0 if every assert passed, else 1.
 //
-// One command per line ('#' starts a comment; quote arguments with spaces):
+// One command per line ('#' comments; quote arguments with spaces):
 //   assert work_area_top < 30    viewport height reserved above the workspace
 //   assert item_count "Code" == 1 visible controls with this label
 //   assert rendered.map_model 3555 == 1  visible map instances of a model
 //   assert rendered.lod_overlaps == 0    visible LODs covering visible children
 //   assert render_far_clip < 1000        current weather/editor far clip
-//   assert new_dot textdraws == 1         the TextDraws (or code) button's "new" dot
+//   assert new_dot textdraws == 1         the TextDraws (or code) "new" dot
 //   wait N                      frames
 //   wait_until <assert>         up to 600 frames
 //   key Ctrl+Shift+H            press and release a chord
@@ -71,25 +70,25 @@
 //   wheel N
 //   click_object N|model=M [right] [jitter]  a map object, where it is on screen
 //   camera X Y Z TX TY TZ / mark_camera
-//   click_item 'Window' 'Label' [N] [right]   '*' for any window; N: the Nth match, -1 the last
+//   click_item 'Window' 'Label' [N] [right]   '*' for any window; N: Nth match, -1 last
 //   hover_item 'Window' 'Label'
 //   set_item 'Window' 'Label' "text" [N] [tab] [ctrl] types into a field ('Colour/##X' = red)
 //   close_popup                         clicks an empty stretch of the top bar
-//   reopen                              opens the map file again
+//   reopen                              reopens the map file
 //   click_world X Y Z [shift|right]    looks at a world point and clicks it
-//   scroll_until 'Window' 'Label'      scrolls the window until the item shows ('*': the open popup)
+//   scroll_until 'Window' 'Label'      scrolls until the item shows ('*': the open popup)
 //   dump_items [filter]                 lists what ImGui drew last frame
 //   drag_item 'Window' 'Label' DX DY [N]
 //   drag_item_to 'Window' 'Label' 'Window' 'Label'   drops one item on another
 //   type "text"
-//   clipboard "text"            what a paste will get
-//   open <map.pwn>              opens a map as File > Open would
-//   $NAME / ${NAME} in arguments: environment variables, and $UI_CONFIG_DIR (the config folder)
-//   record_start <file.mp4> / record_stop   every frame between, as 30 fps video (Linux)
-//   record_pause / record_resume            leave the frames between out
-//   time H M                                 the time of day (a frame)
-//   mark NAME / hold_for SECONDS               log the recorded frame a part starts at; wait until it is that long
-//   grab <file.png> ['Window']   the frame, or just that window (its title without the icon)
+//   clipboard "text"            what a paste gets
+//   open <map.pwn>              opens a map as File > Open
+//   $NAME / ${NAME} in arguments: environment variables, plus $UI_CONFIG_DIR (config folder)
+//   record_start <file.mp4> / record_stop   frames between, as 30 fps video (Linux)
+//   record_pause / record_resume            skip the frames between
+//   time H M                                 time of day
+//   mark NAME / hold_for SECONDS               log the frame a part starts at; wait until it is that long
+//   grab <file.png> ['Window']   the frame, or one window (title without the icon)
 //   assert <what> [op value]    see uiAssert below
 //   log "text" / fail "text" / exit
 
@@ -100,19 +99,19 @@ static int gFails, gPasses;
 static int gFrame;
 static FILE *gLog;
 
-// ---- Items seen through the test-engine hooks ----
+// ---- Items from the test-engine hooks ----
 
 struct UiItem {
-	// seed: the ID stack top, to match items ImGui gives no label (closed combos);
-	// parent and grand: the two below it, for parts of a widget ('Colour/##X', 'Size/#1')
+	// seed: ID stack top, for unlabelled items (closed combos);
+	// parent, grand: the two below, for widget parts ('Colour/##X', 'Size/#1')
 	ImGuiID id, seed, parent, grand;
-	ImRect bb, clip;	// clip: the visible part of its window when it was drawn
+	ImRect bb, clip;	// clip: visible part of its window
 	std::string window, rootWindow, label, rawLabel;
 	std::string windowName, rootWindowName;	// with any "##" ID
 };
 static std::vector<UiItem> gItems, gPrevItems;
 static std::map<ImGuiID, size_t> gItemIndex;
-// Tabs report their labels before ItemAdd; keep those labels for the later hook.
+// Tabs report labels before ItemAdd; keep them for the later hook.
 static std::map<ImGuiID, std::string> gItemLabels;
 
 static std::string
@@ -180,12 +179,10 @@ ImGuiTestEngine_FindItemDebugLabel(ImGuiContext*, ImGuiID)
 	return nil;
 }
 
-// Text without leading icon glyphs and spaces.
 static std::string
 plainLabel(const std::string &s)
 {
-	// Font Awesome uses private-use characters. Other UTF-8 characters can
-	// be the words themselves (Chinese, or an accented first letter).
+	// Icons are private-use characters; other UTF-8 may be words (Chinese, accents).
 	size_t i = 0;
 	while(i < s.size()){
 		unsigned char ch = (unsigned char)s[i];
@@ -202,18 +199,17 @@ plainLabel(const std::string &s)
 	return s.substr(i);
 }
 
-// Scripts name things in English in every language: a window or item matches
-// by the text shown, by the English ID L() puts after the last "###", or by
-// the text translated. part: the name may be part of it.
+// Scripts name things in English: matches the shown text, the English ID after
+// L()'s last "###", or the translation. part: substring match.
 static bool
 nameMatches(const std::string &raw, const std::string &name, bool part)
 {
 	size_t hash = raw.rfind("###");
 	std::string shown = visibleTitle(raw.c_str());
-	if(name.empty())	// '': an item with no text of its own
+	if(name.empty())	// '': an item with no text
 		return plainLabel(shown).empty();
 	std::string id = hash == std::string::npos ? "" : raw.substr(hash + 3);
-	// Translate() caches by pointer: give it one lasting copy per name.
+	// Translate() caches by pointer: one lasting copy per name.
 	static std::set<std::string> asked;
 	std::string names[2] = { name, Translate(asked.insert(name).first->c_str()) };
 	for(const std::string &n : names){
@@ -225,7 +221,7 @@ nameMatches(const std::string &raw, const std::string &name, bool part)
 			std::string plain = plainLabel(*t);
 			if(*t == n || plain == n || (part && plain.find(n) != std::string::npos))
 				return true;
-			// UiSection/UiHeading show the name in capitals (ASCII toupper).
+			// UiSection/UiHeading show names in ASCII capitals.
 			std::string caps = plainLabel(n);
 			for(char &ch : caps)
 				if((unsigned char)ch < 0x80) ch = (char)toupper((unsigned char)ch);
@@ -248,9 +244,8 @@ windowMatches(const UiItem &item, const std::string &window)
 		return true;
 	if(nameMatches(item.windowName, window, true) || nameMatches(item.rootWindowName, window, true))
 		return true;
-	// Older names scripts use: the TextDraw editor's one window is now its
-	// Layers and Properties panels, and its commands and the Code editor's
-	// are on the ribbon (##EditorCommands).
+	// Old names: the TextDraw window is now Layers and Properties panels; its and
+	// the Code editor's commands are on the ribbon (##EditorCommands).
 	auto rootIs = [&](const char *id){ return item.rootWindowName.find(id) != std::string::npos; };
 	if(window == "TextDraws")
 		return rootIs("###textdraws") || rootIs("###td_properties") || rootIs("##EditorCommands");
@@ -261,8 +256,7 @@ windowMatches(const UiItem &item, const std::string &window)
 
 static const UiItem *findItem(const std::string &window, const std::string &label, int nth = 1);
 
-// The ID label gets under seed: the label hashed, or "###label" for an
-// L()/LI() label, whose ID is the English text in every language.
+// label hashed under seed, or "###label" for L()/LI() (English ID in every language).
 static bool
 hashesTo(ImGuiID id, const std::string &label, ImGuiID seed)
 {
@@ -270,15 +264,15 @@ hashesTo(ImGuiID id, const std::string &label, ImGuiID seed)
 		ImHashStr(("###" + label).c_str(), 0, seed) == id;
 }
 
-// An item ImGui labels before it is added (a tab) has only its ID.
+// A tab is labelled before it is added, so it only has its ID.
 static bool
 idIs(const UiItem &it, const std::string &label)
 {
 	return hashesTo(it.id, label, it.seed);
 }
 
-// 'Widget/part': a part of a widget that pushes its label as an ID, like a
-// colour channel ('Colour/##X') or a DragFloat2 component ('Size (X, Y)/#1').
+// 'Widget/part': a widget that pushes its label as an ID ('Colour/##X',
+// 'Size (X, Y)/#1').
 static const UiItem*
 findPart(const std::string &window, const std::string &widget, const std::string &part, int nth)
 {
@@ -297,7 +291,7 @@ findPart(const std::string &window, const std::string &widget, const std::string
 			match = (hashesTo(it.seed, widget, it.parent) &&
 				(it.rawLabel == part || nameMatches(it.rawLabel, part, false) ||
 				 (it.label.empty() && idIs(it, part)))) ||
-				// A field one ID deeper: InputInt("##value") inside PushID("Colour 1").
+				// One ID deeper: InputInt("##value") inside PushID("Colour 1").
 				(it.rawLabel == part && hashesTo(it.parent, widget, it.grand));
 		if(match && ++seen == nth)
 			return &it;
@@ -307,8 +301,6 @@ findPart(const std::string &window, const std::string &widget, const std::string
 
 static const UiItem *findItemAsIs(const std::string &window, const std::string &label, int nth);
 
-// Scripts name items in English; in another language, the item's translation
-// matches too, so one script drives every language.
 static const UiItem*
 findItem(const std::string &window, const std::string &label, int nth)
 {
@@ -322,8 +314,7 @@ findItem(const std::string &window, const std::string &label, int nth)
 static const UiItem*
 findItemAsIs(const std::string &window, const std::string &label, int nth)
 {
-	// '*' with a popup open: the popup's items first (its list), not a
-	// control of the same name behind it.
+	// '*' with a popup open: popup items first, not a same-named control behind.
 	if(window == "*" && gPopupPass.empty()){
 		ImGuiContext &g = *GImGui;
 		if(g.OpenPopupStack.Size > 0 && g.OpenPopupStack.back().Window){
@@ -341,12 +332,12 @@ findItemAsIs(const std::string &window, const std::string &label, int nth)
 			return part;
 	}
 	const UiItem *contains = nil;
-	// A label starting with "##" is an ID: matched against the raw label.
+	// "##..." is an ID, matched against the raw label.
 	if(label.compare(0, 2, "##") == 0){
 		int seen = 0;
 		for(size_t i = 0; i < gPrevItems.size(); i++){
 			const UiItem &it = gPrevItems[i];
-			// The whole ID: '##tile' is not '##tile_size'.
+			// Whole ID: '##tile' is not '##tile_size'.
 			size_t at = it.rawLabel.find(label), end = at + label.size();
 			bool named = it.label.empty() && it.rawLabel.empty() ?
 				idIs(it, label) :
@@ -356,7 +347,7 @@ findItemAsIs(const std::string &window, const std::string &label, int nth)
 		}
 		return nil;
 	}
-	// A negative N counts from the last one drawn.
+	// Negative N counts from the last.
 	if(nth > 1 || nth < 0){
 		std::vector<const UiItem*> matches;
 		for(size_t i = 0; i < gPrevItems.size(); i++){
@@ -374,15 +365,13 @@ findItemAsIs(const std::string &window, const std::string &label, int nth)
 		if(!windowMatches(it, window))
 			continue;
 		if(it.label.empty()){
-			// No text of its own: its ID, hashed, or the English name after
-			// its "###" (a field whose name a row shows beside it, UiFieldLabel).
+			// No text: its hashed ID or the English name after "###" (UiFieldLabel).
 			if(idIs(it, label) || (!it.rawLabel.empty() && nameMatches(it.rawLabel, label, false)))
 				return &it;
 			continue;
 		}
 		if(nameMatches(it.rawLabel, label, false)){
-			// Window diagnostics cover the whole panel. Prefer its dock tab
-			// (or another actual control) when a script clicks a panel's name.
+			// Window diagnostics cover the whole panel; prefer its dock tab or a real control.
 			if(it.id != ImHashStr(it.windowName.c_str()))
 				return &it;
 			contains = &it;
@@ -411,7 +400,7 @@ say(const char *fmt, ...)
 	}
 }
 
-// After a failed lookup: what the script could have clicked, to see why.
+// After a failed lookup: list what could have matched.
 static void
 dumpSeen(const std::string &window)
 {
@@ -486,8 +475,7 @@ keyFromName(std::string name)
 }
 
 #if defined(_WIN32) && defined(RW_D3D9)
-// d3d9: ImGui takes its input from Win32 messages, not from sk events, so the
-// script's keys and mouse go to ImGui directly as well.
+// d3d9: ImGui reads Win32 messages, not sk events, so feed it directly too.
 #define UI_FEED_IMGUI
 static ImGuiKey
 imguiKey(int key)
@@ -549,10 +537,9 @@ feedImGui(sk::Event e, void *param)
 }
 #endif
 
-// While a script runs, input comes only from it: the X server still sends
-// pointer events (a window mapping under the pointer, at times that vary
-// with load), and one landing between a hover and an assert moved the mouse
-// off the item. AppEventHandler drops those (UiScriptDropsEvent).
+// While a script runs, input comes only from it: X still sends pointer events
+// (window mapping under the pointer) that could move the mouse off an item
+// between hover and assert. AppEventHandler drops them (UiScriptDropsEvent).
 static bool gSending;
 
 static void
@@ -601,7 +588,7 @@ buttonBit(const std::string &b)
 
 // ---- Script ----
 
-// $NAME and ${NAME} become environment variables (the test runner's paths).
+// $NAME / ${NAME} from the environment (the test runner's paths).
 static std::string
 expand(const std::string &in)
 {
@@ -644,7 +631,7 @@ tokens(const std::string &line)
 			i++;
 		}else
 			while(i < line.size() && !isspace((unsigned char)line[i])) t += line[i++];
-		// Variables after the quotes: a Windows path's backslashes stay as they are.
+		// Expanded after unquoting so Windows backslashes survive.
 		out.push_back(expand(t));
 	}
 	return out;
@@ -692,7 +679,7 @@ coordinate(const std::string &s, bool vertical)
 		}
 		return -1000;
 	}
-	// td:320 is that far across (or down) TextDraw mode's canvas; tdruler, on its ruler.
+	// td:320 is canvas units across TextDraw mode's canvas; tdruler, on its ruler.
 	if(s.compare(0, 3, "td:") == 0)
 		return (int)(TextDrawCanvasToScreen((float)atof(s.c_str() + 3), vertical, false) + 0.5f);
 	if(s == "tdruler")
@@ -700,7 +687,6 @@ coordinate(const std::string &s, bool vertical)
 	return atoi(s.c_str());
 }
 
-// Chord "Ctrl+Shift+H": the modifiers and the key.
 static bool
 parseChord(const std::string &text, std::vector<int> &keys)
 {
@@ -709,7 +695,7 @@ parseChord(const std::string &text, std::vector<int> &keys)
 	std::string t = text;
 	while(start <= t.size()){
 		size_t plus = t.find('+', start);
-		// A trailing "+" is the plus key itself ("Ctrl++" or "Num+").
+		// Trailing "+" is the plus key ("Ctrl++", "Num+").
 		if(plus == t.size() - 1 && plus > start && (t[plus-1] == '+' || t[plus-1] == 'm'))
 			plus = std::string::npos;
 		std::string part = t.substr(start, plus == std::string::npos ? std::string::npos : plus - start);
@@ -728,7 +714,6 @@ parseChord(const std::string &text, std::vector<int> &keys)
 	return !keys.empty();
 }
 
-// A shortcut-table action by id ("duplicate") or name ("Duplicate").
 static bool
 shortcutChordText(const std::string &name, std::string &chord)
 {
@@ -804,7 +789,6 @@ windowOpen(const std::string &title)
 	return false;
 }
 
-// The map's objects in the map's order.
 static std::vector<ObjectInst*>
 mapObjectsInOrder(void)
 {
@@ -817,9 +801,8 @@ mapObjectsInOrder(void)
 	return objs;
 }
 
-// The basis the game gives an object rotated by rx, ry, rz degrees (SA-MP's
-// SetObjectRot is opcode 0453 -> CPlaceable::SetOrientation ->
-// CMatrix::SetRotate, gta-reversed Core/Matrix.cpp): R = Rz * Rx * Ry.
+// The game's basis for rx, ry, rz (SetObjectRot -> CPlaceable::SetOrientation
+// -> CMatrix::SetRotate, gta-reversed Core/Matrix.cpp): R = Rz * Rx * Ry.
 static void
 gameObjectBasis(float rx, float ry, float rz, rw::V3d *right, rw::V3d *up, rw::V3d *at)
 {
@@ -830,7 +813,6 @@ gameObjectBasis(float rx, float ry, float rz, rw::V3d *right, rw::V3d *up, rw::V
 	*at = { cz*sy + sz*sx*cy, sz*sy - cz*sx*cy, cy*cx };
 }
 
-// keycast_contains / keycast_lacks "text": what the pressed-keys overlay shows now.
 static bool
 keycastAssert(const std::string &what, const std::string &text, std::string &why, bool *result)
 {
@@ -843,9 +825,9 @@ keycastAssert(const std::string &what, const std::string &text, std::string &why
 	return true;
 }
 
-// Exercise the same geometry-copy path used by animated skins and per-instance
-// vehicle materials under an unrelated scene dictionary. This catches lookups
-// and disk reads that the final material replacement would otherwise hide.
+// Exercise the geometry-copy path (animated skins, per-instance vehicle
+// materials) under an unrelated scene TXD, to catch lookups the final
+// material replacement would hide.
 rw::Geometry *CloneInstanceGeometry(rw::Geometry *source);
 static rw::Texture *(*gCloneProbeFind)(const char *name);
 static rw::Texture *(*gCloneProbeRead)(const char *name, const char *mask);
@@ -919,7 +901,7 @@ checkGeometryCloneTextures(ObjectInst *inst, std::string &why)
 		bool ok = true;
 		for(int pass = 0; pass < 2 && ok; pass++){
 			if(pass == 1){
-				// Also protect the source from same-name textures in the scene.
+				// Also guard the source against same-name textures in the scene.
 				rw::Texture *collision = rw::Texture::create(nil);
 				memcpy(collision->name, textures.front()->name, sizeof(collision->name));
 				decoy->add(collision);
@@ -962,24 +944,24 @@ checkGeometryCloneTextures(ObjectInst *inst, std::string &why)
 }
 
 // assert objects|selected|textdraws|textdraw_zoom|radar_zones <op> N
-// assert textdraws_selected|getting_started|removed <op> N   (removed: GTA buildings the map removes)
+// assert textdraws_selected|getting_started|removed <op> N   (removed: GTA buildings removed)
 // assert selected.model|selected.x|selected.y|selected.z <op> N
 // assert selected.texture <slot> "name"
 // assert pawn_contains "text" [streamer]   (and pawn_lacks)
-// assert pawn_count "text" <op> N             (occurrences in the native Pawn)
+// assert pawn_count "text" <op> N             (occurrences in native Pawn)
 // assert toast_contains "text"
-// assert keycast_contains "text"   (and keycast_lacks: what the pressed-keys overlay shows now)
+// assert keycast_contains "text"   (and keycast_lacks: the pressed-keys overlay now)
 // assert file_contains <path> "text"   (and file_lacks)
 // assert window "Title"     / no_window "Title"
 // assert window_docked|window_x|window_y|window_width|window_height "Title" <op> N
 // assert textdraw_canvas_right <op> N
 // assert item 'Window' 'Label'   / no_item
-// assert item_fully_visible 'Window' 'Label'   (bounds stay inside the clip rectangle)
+// assert item_fully_visible 'Window' 'Label'   (inside the clip rectangle)
 // assert hidden|player_view_hidden|fov|ui_scale|camera_moved <op> N   (camera_moved: metres since mark_camera)
-// assert camera_target.x|y|z <op> N   (the point the camera looks at)
+// assert camera_target.x|y|z <op> N   (the look-at point)
 // assert camera_position.x|y|z <op> N
-// assert train.cars|train.off_track|train.N.x|y|z|model <op> N   (the selected engine's train in game)
-// assert drawn_rotation N|selected RX RY RZ   (the map's Nth object, from 0, is drawn as CreateObject rotates it)
+// assert train.cars|train.off_track|train.N.x|y|z|model <op> N   (selected engine's train in game)
+// assert drawn_rotation N|selected RX RY RZ   (Nth map object, from 0, drawn as CreateObject rotates it)
 static bool
 uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 {
@@ -1005,16 +987,14 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		return compare(gEnableFog ? 1 : 0, arg(1), atof(arg(2).c_str()));
 	}
 	if(what == "new_dot"){
-		// new_dot textdraws|code <op> <n>: 1 while that editor's "new" dot shows.
+		// new_dot textdraws|code <op> <n>: 1 while that "new" dot shows.
 		int shown = WorkspaceNewDotShown(arg(1) == "code" ? 1 : 0) ? 1 : 0;
 		why = "new_dot " + arg(1) + " is " + std::to_string(shown);
 		return compare(shown, arg(2), atof(arg(3).c_str()));
 	}
 	if(what == "missing_catalog_glyphs"){
-		// Baked at start-up, not just loadable: the renderer can't add glyphs
-		// later, so one ImGui loads on demand would still draw blank. A glyph
-		// counts when a source of the UI font both covers it in the ranges it
-		// was baked with and has it.
+		// Baked at start-up, not just loadable: glyphs can't be added later. Counts
+		// if a UI font source both covers it in its baked ranges and has it.
 		std::vector<unsigned int> codepoints;
 		I18nCatalogCodepoints(codepoints);
 		ImFontAtlas *atlas = ImGui::GetIO().Fonts;
@@ -1098,7 +1078,7 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		double v = 0;
 		if(what == "objects") v = countObjects();
 		else if(what == "selected") v = countSelected();
-		else if(what == "removed"){	// GTA buildings removed (RemoveBuildingForPlayer)
+		else if(what == "removed"){	// RemoveBuildingForPlayer
 			for(CPtrNode *p=instances.first;p;p=p->next){ObjectInst *i=(ObjectInst*)p->item; if(i->m_isDeleted && IsPawnWorldObject(i)) v++;}
 		}
 		else if(what == "selected_world"){for(CPtrNode *p=selection.first;p;p=p->next)if(IsPawnWorldObject((ObjectInst*)p->item))v++;}
@@ -1118,8 +1098,8 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		return compare(v, arg(1), want);
 	}
 	if(what == "train.cars" || what.compare(0, 6, "train.") == 0){
-		// train.cars (how many the selected engine makes), train.N.x|y|z
-		// (car N where the client puts it), train.off_track
+		// train.cars (cars the selected engine makes), train.N.x|y|z (car N where
+		// the client puts it), train.off_track
 		if(sel == nil){ why = "nothing selected"; return false; }
 		TrainCar cars[TRAIN_MAX_CARS];
 		float off = 0.0f;
@@ -1200,8 +1180,7 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		return gGizmoHovered;
 	}
 	if(what == "proxy_draws"){
-		// Labels, sounds, map icons, gang zones and path points drawn with a
-		// model this frame instead of their editor icon (should be 0).
+		// Elements drawn with a model this frame instead of their editor icon (should be 0).
 		double v = GetElementProxyModelDraws();
 		why = "proxy_draws is " + std::to_string((int)v);
 		return compare(v, arg(1), atof(arg(2).c_str()));
@@ -1224,7 +1203,7 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 					v++;
 		}else if(what == "fov") v = TheCamera.m_fov;
 		else if(what == "ui_scale") v = GetUiScale();
-		else if(what == "camera_up.z") v = TheCamera.m_localup.z;	// the picture's up: below 0 is upside down
+		else if(what == "camera_up.z") v = TheCamera.m_localup.z;	// below 0 is upside down
 		else if(what == "camera_pitch"){
 			rw::V3d d = rw::sub(TheCamera.m_target, TheCamera.m_position);
 			v = atan2(d.z, sqrt(d.x * d.x + d.y * d.y)) * 180.0 / 3.14159265358979;
@@ -1340,11 +1319,11 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		why = found ? "found" : "not found";
 		return what == "pawn_contains" || what == "xml_contains" ? found : !found;
 	}
-	if(what == "multiplayer_lobby"){	// signed in to a server with rooms, picking one
+	if(what == "multiplayer_lobby"){	// signed in, picking a room
 		why = "multiplayer state " + std::to_string(GetMultiplayerState());
 		return GetMultiplayerState() == MP_LOBBY;
 	}
-	if(what == "multiplayer_ready"){	// in a session, with someone else in it
+	if(what == "multiplayer_ready"){	// in a session with someone else
 		why = "multiplayer state " + std::to_string(GetMultiplayerState()) + ", " +
 			std::to_string(GetMultiplayerPeerCount()) + " others";
 		return (GetMultiplayerState() == MP_JOINED || GetMultiplayerState() == MP_HOSTING) && GetMultiplayerPeerCount() > 0;
@@ -1379,8 +1358,8 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		return false;
 	}
 	if(what == "clipped_items"){
-		// clipped_items <op> <n>: labelled items on screen whose box runs past the
-		// side of their window (a label that grew, in a language with longer words).
+		// clipped_items <op> <n>: labelled items whose box overflows their window
+		// (labels that grew in a longer language).
 		int count = 0;
 		for(const UiItem &it : gPrevItems){
 			if(it.label.empty() || it.clip.GetWidth() <= 0 || it.bb.GetWidth() <= 0)
@@ -1451,18 +1430,16 @@ static int gScrollFrames;
 static std::vector<std::string> gWaitUntil;
 static int gWaitUntilFrames;
 static std::string gGrabPath, gGrabWindow;
-// HAUMEA_UI_SCRIPT_PRESENT=1, for recording: a drawn cursor that glides to
-// where it goes next instead of jumping there.
+// HAUMEA_UI_SCRIPT_PRESENT=1, for recordings: a drawn cursor that glides instead of jumping.
 static bool gPresent;
-// record_start: every frame after it goes to ffmpeg, as video at 30 fps,
-// until record_stop (or the end).
+// record_start: frames go to ffmpeg at 30 fps until record_stop (or the end).
 static FILE *gRecord;
 static int gRecordW, gRecordH;
-static bool gRecordPaused;	// record_pause / record_resume: frames not kept
-static int gRecordFrames, gMarkFrame;	// frames recorded; where the last mark was
+static bool gRecordPaused;
+static int gRecordFrames, gMarkFrame;	// frames recorded; frame of the last mark
 static int gDragItemDx, gDragItemDy;
 static bool gDragItem;
-static std::string gDragToWindow, gDragToLabel;	// drag_item_to: the item to drop on
+static std::string gDragToWindow, gDragToLabel;	// drag_item_to target
 
 static bool
 runStep(const Step &s)
@@ -1525,7 +1502,6 @@ addChord(const std::vector<int> &keys)
 
 static void finish(void);
 
-// Turns the next script line into steps, or runs it at once.
 static void
 nextCommand(void)
 {
@@ -1616,8 +1592,7 @@ nextCommand(void)
 			s.type = Step::ITEM;
 			s.window = a[1];
 			s.label = a[2];
-			// An optional number picks the Nth item with that label
-			// (after dx dy for drag_item).
+			// Optional N picks the Nth match (after dx dy for drag_item).
 			for(size_t k = cmd == "drag_item" ? 5 : 3; k < a.size(); k++)
 				if(isdigit((unsigned char)a[k][0]) || (a[k][0] == '-' && isdigit((unsigned char)a[k][1])))
 					s.nth = atoi(a[k].c_str());
@@ -1648,9 +1623,8 @@ nextCommand(void)
 			gDragToLabel = a[4];
 			return;
 		}else if(cmd == "set_item" && a.size() >= 4){
-			// set_item 'Window' 'Label' "text" [N] [tab]: double-click the field,
-			// select all, type, Enter (Tab instead for a multiline field, where
-			// Enter is a new line). Works for text, number, drag and colour fields.
+			// set_item: double-click, select all, type, Enter (Tab for multiline, where
+			// Enter is a newline). Works for text, number, drag and colour fields.
 			Step s = {};
 			s.type = Step::ITEM;
 			s.window = a[1];
@@ -1681,8 +1655,7 @@ nextCommand(void)
 			addChord({ tab ? sk::KEY_TAB : sk::KEY_ENTER });
 			return;
 		}else if(cmd == "close_popup"){
-			// Click an empty stretch of the top bar: closes an open combo or
-			// menu. Not its right end: our own title bar's Close is there.
+			// Empty top-bar stretch closes combos/menus. Not the right end: our Close is there.
 			ImGuiIO &io = ImGui::GetIO();
 			addStep(Step::MOVE, (int)(io.DisplaySize.x * 0.78f), 6);
 			addStep(Step::NOP);
@@ -1691,7 +1664,6 @@ nextCommand(void)
 			addStep(Step::NOP);
 			return;
 		}else if(cmd == "reopen"){
-			// Open the map file again, as saved.
 			std::string path = GetPawnMapPath();
 			if(path.empty() || !OpenPawnMapFile(path.c_str())){
 				say("line %d: FAIL could not reopen '%s'", (int)gLine, path.c_str());
@@ -1700,8 +1672,7 @@ nextCommand(void)
 			gWaitFrames = 2;
 			return;
 		}else if(cmd == "click_object" && a.size() >= 2){
-			// The Nth object of the map (from 0), clicked where it is on screen.
-			// click_object N (newest first) or click_object model=M
+			// click_object N (map order from 0, newest first) or model=M.
 			bool byModel = a[1].compare(0, 6, "model=") == 0;
 			int want = atoi(a[1].c_str() + (byModel ? 6 : 0)), n = 0;
 			ObjectInst *target = nil;
@@ -1718,13 +1689,13 @@ nextCommand(void)
 				continue;
 			}
 			if(!gObjectFramed){
-				// Look at it from close by first, so nothing stands in front.
+				// Look from close by first so nothing is in front.
 				ObjectDef *obj = GetObjectDef(target->m_objectId);
 				float r = obj && obj->m_colModel ? std::max(obj->m_colModel->boundingSphere.radius, 1.0f) : 2.0f;
 				TheCamera.m_target = target->m_translation;
 				TheCamera.m_position = rw::add(target->m_translation, rw::V3d{ -1.6f * r, -1.6f * r, 1.4f * r });
 				gObjectFramed = true;
-				gLine--;	// run this line again once the view has moved
+				gLine--;	// retry once the view has moved
 				gWaitFrames = 3;
 				return;
 			}
@@ -1750,8 +1721,7 @@ nextCommand(void)
 			addStep(Step::NOP);
 			return;
 		}else if(cmd == "click_world" && a.size() >= 4){
-			// click_world X Y Z [shift|right]: look at the point from close by, then click it,
-			// to place an element or pick what is there.
+			// click_world: look at the point from close by, then click it.
 			rw::V3d p = { (float)atof(a[1].c_str()), (float)atof(a[2].c_str()), (float)atof(a[3].c_str()) };
 			if(!gObjectFramed){
 				TheCamera.m_target = p;
@@ -1787,7 +1757,6 @@ nextCommand(void)
 			gScrollFrames = 120;
 			return;
 		}else if(cmd == "dump_items"){
-			// What ImGui drew last frame, for writing scripts.
 			std::string filter = a.size() > 1 ? a[1] : "";
 			for(size_t i = 0; i < gPrevItems.size(); i++){
 				const UiItem &it = gPrevItems[i];
@@ -1797,8 +1766,7 @@ nextCommand(void)
 			}
 			continue;
 		}else if(cmd == "dump_matrices" && a.size() >= 2){
-			// dump_matrices PATH: the matrix each map object is drawn with, in
-			// the map's order: model, then right, up, at and pos.
+			// dump_matrices PATH: per map object, in map order: model, right, up, at, pos.
 			std::vector<ObjectInst*> objs = mapObjectsInOrder();
 			FILE *f = fopen(a[1].c_str(), "w");
 			if(f == nil){
@@ -1819,10 +1787,9 @@ nextCommand(void)
 			gMarkedCamera = TheCamera.m_position;
 			continue;
 		}else if(cmd == "camera" && a.size() >= 7){
-			// camera X Y Z TX TY TZ: look at a spot, for click_object.
 			TheCamera.m_position = { (float)atof(a[1].c_str()), (float)atof(a[2].c_str()), (float)atof(a[3].c_str()) };
 			TheCamera.m_target = { (float)atof(a[4].c_str()), (float)atof(a[5].c_str()), (float)atof(a[6].c_str()) };
-			gWaitFrames = gPresent ? 1 : 3;	// recording: a camera move a frame
+			gWaitFrames = gPresent ? 1 : 3;	// recording: one camera move per frame
 			return;
 		}else if(cmd == "clipboard" && a.size() >= 2){
 			ImGui::SetClipboardText(a[1].c_str());
@@ -1852,8 +1819,8 @@ nextCommand(void)
 					"ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r 30 -i - "
 					"-vf vflip -c:v libx264 -preset ultrafast -crf 12 -pix_fmt yuv420p '%s'",
 					gRecordW, gRecordH, a[1].c_str());
-				// "e": close-on-exec, or a child it starts (the test server) keeps
-				// ffmpeg's input open and record_stop never returns.
+				// "e" (close-on-exec): otherwise a child (the test server) keeps ffmpeg's
+				// input open and record_stop hangs.
 				gRecord = popen(command, "we");
 				say("recording to %s (%dx%d)", a[1].c_str(), gRecordW, gRecordH);
 			}
@@ -1863,18 +1830,15 @@ nextCommand(void)
 #endif
 			continue;
 		}else if(cmd == "time" && a.size() >= 3){
-			// time H M: the editor's time of day, a frame.
 			currentHour = ((atoi(a[1].c_str()) % 24) + 24) % 24;
 			currentMinute = ((atoi(a[2].c_str()) % 60) + 60) % 60;
 			gWaitFrames = 1;
 			return;
 		}else if(cmd == "mark" && a.size() >= 2){
-			// mark NAME: the recorded frame this part starts at.
 			gMarkFrame = gRecordFrames;
 			say("mark %s frame %d", a[1].c_str(), gRecordFrames);
 			continue;
 		}else if(cmd == "hold_for" && a.size() >= 2){
-			// hold_for SECONDS: until this part has filled that much of the video.
 			gWaitFrames = std::max(0, gMarkFrame + (int)(atof(a[1].c_str()) * 30.0 + 0.5) - gRecordFrames);
 			if(gWaitFrames > 0)
 				return;
@@ -1934,16 +1898,15 @@ finish(void)
 		fclose(gLog);
 	fflush(stdout);
 	CrashReportsShutdown();	// a finished script is a clean exit, not a crash
-	// Skip shutdown: nothing of a test run should be saved.
+	// Skip shutdown: a test run must save nothing.
 	_exit(gFails ? 1 : 0);
 }
 
 static bool
 privateConfig(void)
 {
-	// Only with a config folder of its own: a script must never change the
-	// user's settings, recent maps or shortcuts. HAUMEA_CONFIG_DIR names one
-	// directly (Windows and Wine, which don't use XDG_CONFIG_HOME).
+	// Only with its own config folder: a script must never touch the user's
+	// settings. HAUMEA_CONFIG_DIR names one (Windows/Wine ignore XDG_CONFIG_HOME).
 	const char *own = getenv("HAUMEA_CONFIG_DIR");
 	if(own && own[0])
 		return true;
@@ -1966,8 +1929,7 @@ void
 UiScriptRestateMouse(void)
 {
 #ifdef UI_FEED_IMGUI
-	// Win32's backend polls the real cursor each frame when it gets no mouse
-	// messages; the last position given wins.
+	// Win32's backend polls the real cursor when it gets no mouse messages; last position wins.
 	if(gActive)
 		ImGui::GetIO().AddMousePosEvent((float)gMouseX, (float)gMouseY);
 #endif
@@ -1999,10 +1961,10 @@ UiScriptInit(void)
 		gLines.push_back(line);
 	}
 	fclose(f);
-	// The log goes to the current folder, not next to the script in the source tree.
+	// Log to the current folder, not beside the script in the source tree.
 	const char *base = strrchr(path, '/');
 	gLog = fopen((std::string(base ? base + 1 : path) + ".log").c_str(), "w");
-	// $UI_CONFIG_DIR: the editor's own config folder, wherever the platform keeps it.
+	// $UI_CONFIG_DIR: the editor's config folder, wherever the platform keeps it.
 #ifdef _WIN32
 	_putenv_s("UI_CONFIG_DIR", GetConfigDir());
 #else
@@ -2061,8 +2023,7 @@ UiScriptTick(void)
 		return;
 	}
 	if(!gScrollLabel.empty()){
-		// scroll_until: down a step a frame until the item is drawn whole,
-		// not cut off by the window's edge where a click would miss it.
+		// scroll_until: a step per frame until the item is whole, not clipped where a click would miss.
 		const UiItem *target = findItem(gScrollWindow, gScrollLabel);
 		if(target && target->clip.Contains(target->bb)){
 			gScrollLabel.clear();
@@ -2080,7 +2041,7 @@ UiScriptTick(void)
 			}
 			for(int i = 0; i < g.Windows.Size; i++){
 				ImGuiWindow *w = g.Windows[i];
-				// At the bottom already: back to the top, as it may be above.
+				// At the bottom already: wrap to the top.
 				if(w->WasActive && !plainLabel(visibleTitle(w->Name)).empty() &&
 				   nameMatches(w->Name, gScrollWindow, true))
 					ImGui::SetScrollY(w, w->ScrollMax.y > 0.0f && w->Scroll.y >= w->ScrollMax.y - 0.5f ?
@@ -2101,21 +2062,18 @@ UiScriptTick(void)
 			return;
 	}
 	if(gStep < gSteps.size()){
-		// An item still being laid out (a tab just opened, a list filling)
-		// gets up to a second to show up before the lookup fails.
+		// Items still being laid out (new tab, filling list) get up to a second.
 		static int itemWait;
 		const Step &next = gSteps[gStep];
 		if(next.type == Step::ITEM && itemWait < 60 &&
 		   findItem(next.window, next.label, next.nth ? next.nth : 1) == nil){
-			// Not drawn yet: after a short wait, scroll the named panel down a
-			// step every few frames, in case it is below the panel's fold
-			// (inside a child area that is out of view, so not laid out).
+			// Not drawn yet: scroll the named panel down every few frames, in case it is
+			// below the fold (in an out-of-view child, so not laid out).
 			if(itemWait >= 10 && itemWait % 4 == 0 && next.window != "*"){
 				ImGuiContext &g = *GImGui;
 				for(int i = 0; i < g.Windows.Size; i++){
 					ImGuiWindow *w = g.Windows[i];
-					// Docked panels count as child windows in ImGui: match by name only.
-					// At the bottom already: back to the top, as it may be above.
+					// Docked panels are child windows in ImGui: match by name. At the bottom: wrap to top.
 					if(w->WasActive && nameMatches(w->Name, next.window, true))
 						ImGui::SetScrollY(w, w->ScrollMax.y > 0.0f && w->Scroll.y >= w->ScrollMax.y - 0.5f ?
 							0.0f : std::min(w->Scroll.y + 80.0f, w->ScrollMax.y));
@@ -2124,12 +2082,10 @@ UiScriptTick(void)
 			itemWait++;
 			return;
 		}
-		// An item scrolled out of its panel's view would be clicked through
-		// to whatever is there instead: scroll it into view first, as a
-		// person would. A few frames at most.
+		// A click on an item scrolled out of view would hit whatever is there; scroll it in first.
 		if(next.type == Step::ITEM && itemWait < 60){
 			const UiItem *target = findItem(next.window, next.label, next.nth ? next.nth : 1);
-			// Only up and down: a row a few pixels too wide can't be scrolled to.
+			// Vertical only: a slightly too wide row can't be scrolled to.
 			if(target && (target->bb.Min.y < target->clip.Min.y - 0.5f || target->bb.Max.y > target->clip.Max.y + 0.5f)){
 				ImGuiContext &g = *GImGui;
 				for(int i = 0; i < g.Windows.Size; i++){
@@ -2155,8 +2111,7 @@ UiScriptTick(void)
 				tx = item ? (int)((item->bb.Min.x + item->bb.Max.x) * 0.5f) : gMouseX;
 				ty = item ? (int)((item->bb.Min.y + item->bb.Max.y) * 0.5f) : gMouseY;
 			}
-			// An ease-out glide, a fifth of the way a frame; a drag's own
-			// short steps go straight through.
+			// Ease-out glide, a fifth of the way per frame; drag steps go straight.
 			float dx = (float)(tx - gMouseX), dy = (float)(ty - gMouseY);
 			if(gButtons == 0 && dx*dx + dy*dy > 9.0f){
 				float f = 0.36f;
@@ -2171,11 +2126,10 @@ UiScriptTick(void)
 			gSteps.clear();
 			gStep = 0;
 		}else if(gSteps[gStep].type == Step::ITEM && gDragItem){
-			// drag_item: press on the item, move by the offset, let go.
 			gDragItem = false;
 			int x = gMouseX, y = gMouseY;
 			if(!gDragToLabel.empty()){
-				// drag_item_to: the offset to the other item's middle.
+				// drag_item_to: offset to the other item's middle.
 				const UiItem *to = findItem(gDragToWindow, gDragToLabel);
 				if(to == nil){
 					say("line %d: FAIL no item '%s' in window '%s' to drop on", (int)gLine,
@@ -2194,8 +2148,7 @@ UiScriptTick(void)
 				m.x = x + gDragItemDx * f / 10; m.y = y + gDragItemDy * f / 10;
 				rest.push_back(m);
 			}
-			// Rest over the drop point a few frames: ImGui drops on what was
-			// hovered before the button went up.
+			// Rest over the drop point: ImGui drops on what was hovered before release.
 			for(int f = 0; f < 3; f++)
 				rest.push_back(rest.back());
 			Step u = {}; u.type = Step::UP; u.value = 1; rest.push_back(u);
@@ -2208,7 +2161,6 @@ UiScriptTick(void)
 	nextCommand();
 }
 
-// After the frame is drawn: frame grabs.
 void
 UiScriptAfterRender(void)
 {
@@ -2229,7 +2181,6 @@ UiScriptAfterRender(void)
 	glGetIntegerv(GL_VIEWPORT, vp);
 	int x0 = 0, y0 = 0, w = vp[2], h = vp[3];
 	if(!gGrabWindow.empty()){
-		// The first visible window whose title (past its icon) is the name.
 		ImGuiWindow *found = nil;
 		for(ImGuiWindow *win : ImGui::GetCurrentContext()->Windows){
 			// Docked windows count as child windows too.

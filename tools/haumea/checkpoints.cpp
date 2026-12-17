@@ -7,19 +7,16 @@
 #include <string>
 #include <vector>
 
-// Checkpoints drawn the way the SA-MP client shows them, with the game's own
-// marker models as C3dMarkers places them (gta-reversed Checkpoint.cpp,
-// 3dMarkers.cpp, TheScripts.cpp; ariane-a9's notes in HANDOFF):
-// - a player checkpoint: the cylinder (1317) scaled by its size, red at alpha
-//   76, pulsing every 2.048 s by 10%, sunk by size/20;
-// - race checkpoints 0-2: the same cylinder as a tall tube (1.5, 1.5 and 30
-//   times the size), alpha 128, 0.5 m down; type 0 adds the diamond (1559)
-//   3 m up pointing at the next one, black and then (255, 64, 64) at 0.8 of
-//   that; type 1 the finishFlag sprite (particle.txd) 3 m up;
-// - air checkpoints 3-8: the hoop (1316) scaled by the size, facing the next
-//   one, alpha 96, moving as types 5-8 do.
-// A missing model (the synthetic test game) falls back to meshes made here.
-// The colour-coded pick pass draws the same shapes in the element's id colour.
+// Checkpoints as the SA-MP client shows them, using the game's marker models
+// placed like C3dMarkers (gta-reversed Checkpoint.cpp, 3dMarkers.cpp, TheScripts.cpp):
+// - player checkpoint: cylinder 1317 scaled by size, red alpha 76, pulsing 10%
+//   every 2.048 s, sunk by size/20;
+// - race 0-2: the cylinder as a tall tube (1.5, 1.5, 30 x size), alpha 128,
+//   0.5 m down; type 0 adds diamond 1559 3 m up pointing at the next, black then
+//   (255,64,64) at 0.8 scale; type 1 the finishFlag sprite (particle.txd) 3 m up;
+// - air 3-8: hoop 1316 scaled by size, facing the next, alpha 96, types 5-8 animate.
+// Missing models (synthetic test game) fall back to generated meshes. The pick
+// pass draws the same shapes in the id colour.
 
 static const rw::RGBA CP_RED = { 255, 0, 0, 255 };
 
@@ -91,7 +88,7 @@ withAlpha(rw::RGBA c, int alpha)
 
 static const int SEGMENTS = 32;
 
-// An open cylinder on the ground, opaque-ish at the bottom and gone at the top.
+// Open cylinder, opaque-ish at the bottom, fading out at the top.
 static void
 cylinder(rw::V3d base, float radius, float height, rw::RGBA colour, bool solid)
 {
@@ -106,11 +103,11 @@ cylinder(rw::V3d base, float radius, float height, rw::RGBA colour, bool solid)
 	}
 }
 
-// A hoop (torus) standing upright, its hole facing along dir.
+// Upright torus, hole facing along dir.
 static void
 hoop(rw::V3d centre, rw::V3d dir, float radius, float thickness, rw::RGBA colour)
 {
-	// The ring's plane: perpendicular to dir (kept horizontal-free of roll).
+	// Ring plane perpendicular to dir, no roll.
 	rw::V3d up = { 0.0f, 0.0f, 1.0f };
 	rw::V3d side = { dir.y, -dir.x, 0.0f };
 	float sideLength = sqrtf(side.x * side.x + side.y * side.y);
@@ -126,7 +123,7 @@ hoop(rw::V3d centre, rw::V3d dir, float radius, float thickness, rw::RGBA colour
 			float b0 = (float)t / tube * 2.0f * (float)M_PI;
 			float b1 = (float)(t + 1) / tube * 2.0f * (float)M_PI;
 			auto point = [&](float a, float b){
-				// Around the ring (a) in the side/up plane, and around the tube (b).
+				// a: around the ring in the side/up plane; b: around the tube.
 				rw::V3d ring = { side.x * cosf(a) + up.x * sinf(a), side.y * cosf(a) + up.y * sinf(a),
 					side.z * cosf(a) + up.z * sinf(a) };
 				float r = radius + thickness * cosf(b);
@@ -139,8 +136,7 @@ hoop(rw::V3d centre, rw::V3d dir, float radius, float thickness, rw::RGBA colour
 	}
 }
 
-// An arrow pointing along dir: the shaft-and-head shape twice, crossed (once
-// level, once upright), so it reads from any side as the game's arrow does.
+// Two crossed arrow shapes (level and upright) so it reads from any side, like the game's.
 static void
 arrow(rw::V3d centre, rw::V3d dir, float length, rw::RGBA colour)
 {
@@ -161,7 +157,7 @@ arrow(rw::V3d centre, rw::V3d dir, float length, rw::RGBA colour)
 	}
 }
 
-// The chequered finish flag on a pole, facing the camera's side of dir.
+// Faces the camera's side of dir.
 static void
 finishFlag(rw::V3d foot, float height, rw::V3d facing)
 {
@@ -185,7 +181,7 @@ finishFlag(rw::V3d foot, float height, rw::V3d facing)
 		}
 }
 
-// ---- The game's models ----
+// ---- Game models ----
 
 enum { MODEL_CYLINDER, MODEL_HOOP, MODEL_DIAMOND, NUM_MODELS };
 struct MarkerModel { int id; rw::Atomic *atomic; rw::Clump *clump; bool tried; };
@@ -203,7 +199,7 @@ model(int which)
 	return m->atomic || m->clump ? m : nil;
 }
 
-// Position, a model z axis (GTA's "up") and a scale along x, y and z.
+// Model z axis is GTA's "up"; scale per axis.
 static rw::Matrix
 placement(rw::V3d pos, rw::V3d zAxis, rw::V3d scale)
 {
@@ -225,9 +221,8 @@ placement(rw::V3d pos, rw::V3d zAxis, rw::V3d scale)
 	return m;
 }
 
-// The model in one flat colour, as the game modulates its material colour:
-// blended in the world pass; in the pick pass (gta::renderColourCoded) the
-// colour-code pipeline draws the id colour solid by itself.
+// Flat colour, as the game modulates material colour. In the pick pass
+// (gta::renderColourCoded) the colour-code pipeline draws the id colour itself.
 static void
 drawModel(MarkerModel *m, const rw::Matrix &matrix, rw::RGBA colour)
 {
@@ -248,7 +243,6 @@ drawModel(MarkerModel *m, const rw::Matrix &matrix, rw::RGBA colour)
 			RenderAtomicTinted(rw::Atomic::fromClump(lnk), colour);
 }
 
-// The finishFlag sprite, facing the camera.
 static rw::Texture*
 finishFlagTexture(void)
 {
@@ -296,7 +290,7 @@ flagSprite(rw::V3d centre, float half, rw::RGBA tint)
 
 // ---- Race preview ----
 
-// One player's way round a race, as haumea_races.inc runs it.
+// One player's run through a race, as haumea_races.inc does it.
 struct RaceSimulation
 {
 	int count = 0, target = -1, mode = SAMP_RACE_POINT_TO_POINT, laps = 1, lap = 1;
@@ -360,8 +354,7 @@ int RacePreviewLap(void) { return gPreview.lap; }
 int RacePreviewLaps(void) { return gPreview.laps; }
 int RacePreviewCount(void) { return gPreview.count; }
 
-// The previewed race's checkpoint for inst: -1 if it isn't the target, the
-// type to show if it is, and where the one after it is.
+// -1 unless inst is the preview's target; else the type to show and the next position.
 static int
 previewTypeFor(const ObjectInst *inst, const std::vector<ObjectInst*> &race, rw::V3d *next, bool *hasNext)
 {
@@ -377,12 +370,12 @@ previewTypeFor(const ObjectInst *inst, const std::vector<ObjectInst*> &race, rw:
 
 // ---- Checkpoints ----
 
-// While previewing a race: the shown checkpoint's type and the one after it.
+// Race preview: the shown checkpoint's type and its next.
 static int gDrawType = -1;
 static bool gDrawHasNext;
 static rw::V3d gDrawNext;
 
-// Where a race checkpoint points: at the next one, or north for the last.
+// The next checkpoint, or north for the last.
 static rw::V3d
 pointing(const ObjectInst *inst)
 {
@@ -402,7 +395,7 @@ pulse(float time, float period, float amount)
 	return 1.0f + amount * sinf(time / period * 2.0f * (float)M_PI);
 }
 
-// The model, or the made-here shape when the game has no such model.
+// Falls back to a generated shape when the game lacks the model.
 static void
 cylinderShape(rw::V3d base, float radius, float height, rw::RGBA colour, bool picking)
 {
@@ -437,13 +430,13 @@ DrawCheckpointMarker(const ObjectInst *inst, float time, const rw::RGBA *pickCol
 	auto colour = [&](int alpha){ return picking ? *pickColour : withAlpha(CP_RED, alpha); };
 
 	if(type < 0){
-		// A player checkpoint: the cylinder, pulsing, a little sunk.
+		// Player checkpoint.
 		float s = size * pulse(time, 2.048f, 0.1f);
 		cylinderShape({ at.x, at.y, at.z - size / 20.0f }, s, s, colour(76), picking);
 		return;
 	}
 	if(type <= 2){
-		// A tall tube; in the pick pass only its foot, so it doesn't hide what's behind.
+		// Tall tube; in the pick pass only its foot, so it doesn't hide what's behind.
 		float s = 1.5f * size * pulse(time, 1.024f, 0.075f);
 		cylinderShape({ at.x, at.y, at.z - 0.5f }, s, picking ? 2.0f * s : 20.0f * s, colour(128), picking);
 		if(picking)
@@ -468,17 +461,17 @@ DrawCheckpointMarker(const ObjectInst *inst, float time, const rw::RGBA *pickCol
 		return;
 	}
 
-	// Air: the hoop facing the next checkpoint.
+	// Air: hoop facing the next checkpoint.
 	rw::V3d fwd = pointing(inst);
 	rw::V3d centre = at;
 	switch(type){
-	case 5: {	// its facing wobbles from side to side
+	case 5: {	// facing wobbles side to side
 		rw::V3d side = { -fwd.y, fwd.x, 0.0f };
 		float w = 0.5f * sinf(time / 0.66f * 2.0f * (float)M_PI);
 		fwd = { fwd.x + side.x * w, fwd.y + side.y * w, fwd.z };
 		break;
 	}
-	case 6: {	// four hoops spread along the way, fading, then gone for a moment
+	case 6: {	// four fading hoops along the way, then a pause
 		float cycle = fmodf(time, 1.5f) / 1.5f;
 		if(cycle < 0.85f){
 			float multi = 0.75f * cycle / 0.85f;
@@ -493,10 +486,10 @@ DrawCheckpointMarker(const ObjectInst *inst, float time, const rw::RGBA *pickCol
 			hoopShape(at, fwd, size, colour(96));
 		return;
 	}
-	case 7:	// bobs up and down 0.2 m
+	case 7:	// bobs 0.2 m
 		centre.z += 0.2f * sinf(time / 2.0f * 2.0f * (float)M_PI);
 		break;
-	case 8:	// sinks (towards the player, in game), then starts again
+	case 8:	// sinks (towards the player in game), then restarts
 		centre.z -= fmodf(time, 3.0f) / 3.0f * 2.0f;
 		break;
 	}
@@ -531,8 +524,7 @@ renderMarkers(float time, bool picking)
 			continue;
 		rw::RGBA id = { (uint8)(inst->m_id & 0xFF), (uint8)(inst->m_id >> 8 & 0xFF), (uint8)(inst->m_id >> 16 & 0xFF), 255 };
 		gDrawType = -1;
-		// A previewed race shows only the checkpoint to reach; the rest can
-		// still be picked.
+		// A previewed race shows only the next checkpoint; the rest stay pickable.
 		if(!previewed.empty() && std::find(previewed.begin(), previewed.end(), inst) != previewed.end()){
 			gDrawType = previewTypeFor(inst, previewed, &gDrawNext, &gDrawHasNext);
 			if(gDrawType < 0 && !picking)

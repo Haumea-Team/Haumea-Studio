@@ -98,8 +98,7 @@ AddDebugLine(float x1, float y1, float z1, float x2, float y2, float z2, rw::RGB
 
 void RenderLine(rw::V3d v1, rw::V3d v2, rw::RGBA c1, rw::RGBA c2) { AddDebugLine(v1.x, v1.y, v1.z, v2.x, v2.y, v2.z, c1, c2); }
 
-// Draws world-space segments (pairs of points) now, with whatever depth and
-// blend states the caller has set, instead of queueing them.
+// Draws immediately with the caller's depth and blend states, not queued.
 void
 RenderLinesNow(const rw::V3d *points, int numPoints, rw::RGBA col)
 {
@@ -199,8 +198,8 @@ RenderWireSphere(CSphere *sphere, rw::RGBA col, rw::Matrix *xform)
 	if(xform)
 		rw::V3d::transformPoints(&c, &c, 1, xform);
 	verts[0] = verts[1] = verts[2] = verts[3] = verts[4] = verts[5] = c;
-	verts[0].z += sphere->radius;	// top
-	verts[1].z -= sphere->radius;	// bottom
+	verts[0].z += sphere->radius;
+	verts[1].z -= sphere->radius;
 	verts[2].x += sphere->radius;
 	verts[3].x -= sphere->radius;
 	verts[4].y += sphere->radius;

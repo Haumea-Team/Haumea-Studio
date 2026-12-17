@@ -17,11 +17,9 @@ ClampCameraFov(float fov)
 
 CCamera TheCamera;
 
-// librw's Camera::setFOV widens the view with the window's shape faster than
-// the window widens: at 32:9 it is some 160 degrees across, and at 90 degrees
-// FOV, or past about 4:1, over 180, which turns the picture and the sky inside
-// out. Up to 16:9 keep its view; wider, keep the 16:9 view's height and only
-// widen it, as the game's widescreen fixes do.
+// librw's setFOV widens faster than the window: at 32:9 it's ~160 degrees, and
+// at 90 FOV or past ~4:1 over 180, flipping the picture. Up to 16:9 keep it;
+// wider, keep the 16:9 height and only widen, like the game's widescreen fixes.
 void
 SetCameraFov(rw::Camera *cam, float fov, float aspect)
 {
@@ -30,7 +28,7 @@ SetCameraFov(rw::Camera *cam, float fov, float aspect)
 		cam->setFOV(fov, aspect);
 		return;
 	}
-	// librw's view window at 16:9: tan of the half width, over 16:9.
+	// librw's 16:9 view window: tan of half width, over 16:9.
 	float half = 2.0f*atanf(tanf(fov*PI/720.0f) * wide*0.75f);
 	float height = tanf(half)/wide;
 	rw::V2d v;
@@ -65,17 +63,13 @@ CCamera::Process(void)
 	m_mouseDir = add(m_mouseDir, m_at);
 //	m_mouseDir = normalize(m_mouseDir);
 
-	// Mouse
-	// The look button is configurable. A stationary click is still handled by
-	// the active editor tool, so RMB can provide look-on-drag and deselect-on-click.
-	// LMB remains reserved for painting while the brush tool is active; in that
-	// one case the brush falls back to RMB for camera look.
+	// Mouse. A stationary click goes to the active tool, so RMB can look on drag
+	// and deselect on click. The brush owns LMB, so it falls back to RMB for look.
 	int lookButton = gCameraLookButton;
 	if(gBrushMode && lookButton == 1)
 		lookButton = 3;
 	bool lookBlockedByTool = gRectSelectActive || gObjectDragActive;
-	// Arm on press, then start looking only after a small drag or a fly key.
-	// Locking the cursor immediately made ordinary right-clicks unreliable.
+	// Arm on press; look only after a small drag or a fly key, so plain right-clicks work.
 	static bool looking, lookArmed;
 	static int lookStartX, lookStartY;
 	if(!CPad::IsMButtonDown(lookButton)){
@@ -109,7 +103,7 @@ CCamera::Process(void)
 		}
 	}
 	SetLookCursorLocked(looking);
-	// roughly 3ds max controls
+	// Roughly 3ds Max controls.
 	if(!blockMouse && lookButton != 2 && CPad::IsMButtonDown(2)){
 		if(CPad::IsAltDown() && CPad::IsCtrlDown()){
 			float dy = (CPad::oldMouseState.y - CPad::newMouseState.y);
@@ -126,14 +120,11 @@ CCamera::Process(void)
 		}
 	}
 
-	// Keyboard: W/A/S/D fly only while looking (the look button, RMB by default,
-	// held), as in Unity and Unreal, and Q/E go down and up; on their own they
-	// are shortcuts. Not with
-	// Ctrl (Ctrl+D duplicates, Ctrl+S saves), nor while ImGui has the keyboard
-	// (a key held into a field). Alt (slow) and Shift (fast) still fly.
+	// W/A/S/D and Q/E fly only while the look button is held (as in Unity/Unreal);
+	// otherwise they're shortcuts. Not with Ctrl (Ctrl+D, Ctrl+S) or while ImGui has
+	// the keyboard. Alt (slow) and Shift (fast) still fly.
 	bool flyKeys = looking && !CPad::IsCtrlDown() && !io.WantCaptureKeyboard && !io.WantTextInput;
-	// A hold spent flying is not a click: releasing it doesn't open the
-	// viewport menu or stop placing.
+	// A hold spent flying isn't a click: no viewport menu, placing continues.
 	if(flyKeys && (CPad::IsKeyDown('W') || CPad::IsKeyDown('A') || CPad::IsKeyDown('S') || CPad::IsKeyDown('D') ||
 	               CPad::IsKeyDown('Q') || CPad::IsKeyDown('E')))
 		CPad::CancelClick();
@@ -144,8 +135,7 @@ CCamera::Process(void)
 
 	static float speed = 0.0f;
 	static float sidespeed = 0.0f;
-	// Accelerating, the fly speed (Ctrl+Shift +/-) sets how fast it builds up
-	// and how fast it gets; 2 is the default.
+	// Fly speed (Ctrl+Shift +/-) scales acceleration and top speed; 2 is the default.
 	float accel = 0.1f * gFlySpeed / 2.0f, maxSpeed = 70.0f * gFlySpeed / 2.0f;
 	static bool wasFlyAcceleration = gFlyAcceleration;
 	if(wasFlyAcceleration != gFlyAcceleration){
@@ -183,7 +173,7 @@ CCamera::Process(void)
 	if(sidespeed < -maxSpeed) sidespeed = -maxSpeed;
 	pan(sidespeed*scl*flyMul, 0.0f);
 
-	// Straight up and down in the world, whichever way the camera looks.
+	// World vertical, whatever the camera's direction.
 	static float upspeed = 0.0f;
 	if(gFlyAcceleration){
 		if(flyKey('E'))
@@ -206,7 +196,6 @@ CCamera::Process(void)
 
 
 
-	// Pad
 	CPad *pad = CPad::GetPad(0);
 	sensitivity = 1.0f;
 	if(pad->NewState.r2){
@@ -256,8 +245,7 @@ CCamera::update(void)
 			if(length(dir) < 0.0001f)
 				dir = m_at;
 			m_at = normalize(dir);
-			// A view set straight up or down (Go to Coordinates, a saved camera) has
-			// no horizon to lean on: take the up from the last heading, never flip.
+			// Straight up/down has no horizon: take up from the last heading, never flip.
 			V3d lookUp = m_up;
 			if(fabsf(m_at.z) > 0.9999f){
 				lookUp = { m_localup.x, m_localup.y, 0.0f };
@@ -288,9 +276,8 @@ CCamera::getHeading(void)
 	return m_localup.z < 0.0f ? a-PI : a;
 }
 
-// The view turned by yaw around the world's up, then raised by pitch, but
-// never past straight up or down: beyond that the picture would turn upside
-// down. Returns the new view direction (as long as dir) and sets the up vectors.
+// Yaw around world up, then pitch, clamped short of straight up/down so the
+// picture never flips. Returns the new direction (length of dir), sets the ups.
 static const float MAX_ELEVATION = 89.0f * 3.14159265f / 180.0f;
 
 static V3d
@@ -304,7 +291,7 @@ turnedView(V3d dir, float yaw, float pitch, V3d *localup, V3d *up)
 	V3d flat = { dir.x, dir.y, 0.0f };
 	float flatLength = rw::length(flat);
 	if(flatLength < 1e-5f){
-		// Looking exactly down or up: the heading comes from the up vector.
+		// Looking exactly up/down: heading from the up vector.
 		flat = { localup->x, localup->y, 0.0f };
 		flat = rotate(flat, Quat::rotation(yaw, zaxis));
 		if(dir.z > 0.0f)
@@ -397,13 +384,12 @@ CCamera::distanceToTarget(void)
 	return length(sub(m_position, m_target));
 }
 
-// calculate minimum distance to a sphere at the target
-// so the whole sphere is visible
+// Minimum distance for a sphere at the target to be fully visible.
 float
 CCamera::minDistToSphere(float r)
 {
 	float t = min(m_rwcam->viewWindow.x, m_rwcam->viewWindow.y);
-	float a = atan(t);	// half FOV angle
+	float a = atan(t);	// half FOV
 	return r/sin(a);
 }
 

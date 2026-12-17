@@ -13,7 +13,7 @@
 #include <windows.h>
 #endif
 
-// Hi'iaka: the native Pawn document, independent of the map serializer.
+// Hi'iaka: the native Pawn document, separate from the map serializer.
 namespace
 {
 TextEditor editor;
@@ -194,7 +194,7 @@ void generate()
 		error = _("Could not generate Pawn code.");
 		return;
 	}
-	// BuildPawnCode returns UTF-8; encoding is applied only when saving.
+	// BuildPawnCode returns UTF-8; encoding applies only on save.
 	encoding = GetPawnTextEncoding();
 	setDocument(code, true);
 	sourceSeq = GetLatestChangeSeq();
@@ -296,13 +296,12 @@ void perform(int action)
 		chooseFile(false);
 	}
 }
-// The width a button with this label takes.
 float buttonWidth(const char *label)
 {
 	return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 }
 
-// A dialog's main action: the theme's accent, white text.
+// Accent colour, white text.
 bool accentButton(const char *label)
 {
 	ImVec4 fill = UiAccentFill();
@@ -315,8 +314,7 @@ bool accentButton(const char *label)
 	return pressed;
 }
 
-// Moves to where these buttons end flush with the dialog's right edge: on the
-// same line as what came before (sameLine), else on a line of their own.
+// Right-aligns these buttons, on the current line if sameLine, else a new one.
 void dialogRightEnd(const char *const *labels, int n, bool sameLine = true)
 {
 	float spacing = ImGui::GetStyle().ItemSpacing.x, width = spacing * (n - 1);
@@ -330,8 +328,7 @@ void dialogRightEnd(const char *const *labels, int n, bool sameLine = true)
 }
 } // namespace
 
-// For Namaka (agentbridge.cpp): the same document the editor shows, with
-// the editor's own checks. Replacing or reloading it discards unsaved text,
+// For Namaka (agentbridge.cpp). Replacing or reloading discards unsaved text,
 // so the bridge asks first.
 const std::string &PawnEditorAgentText(void)
 {
@@ -485,7 +482,7 @@ void PawnEditorSetEncoding(int enc)
 	if (enc == (int)encoding)
 		return;
 	encoding = (PawnTextEncoding)enc;
-	// Keep Haumea's optional encoding header consistent with the written bytes.
+	// Keep the optional encoding header in sync with the written bytes.
 	const std::string prefix = "// Text encoding: ";
 	size_t header = text.find(prefix);
 	if (header != std::string::npos && (header == 0 || text[header - 1] == '\n')) {
@@ -519,8 +516,7 @@ void PawnEditorDraw(void)
 	ImGui::Begin("###PawnIDE", nullptr,
 		     ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
 			 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking);
-	// Its commands are on the ribbon (PawnEditorSetFormat and the rest below).
-	// Over the code: why it no longer follows the map, or what went wrong.
+	// Commands live on the ribbon. Above the code: why it stopped following the map, or the error.
 	if (!followMap && mapChanged())
 		ImGui::TextDisabled("%s", _("Map changed. Refresh from map to generate its latest code."));
 	if (!error.empty()) {
@@ -544,7 +540,7 @@ void PawnEditorDraw(void)
 			scheduleDraft();
 		}
 	}
-	// The status line: the cursor's place and whether the code is saved.
+	// Status line: cursor position and saved state.
 	const auto pos = editor.GetMainCursorPosition();
 	ImGui::TextDisabled(_("Pawn | Line %d, column %d | %s"), (int)pos.line + 1, (int)pos.index + 1,
 			    dirty() ? _("Unsaved changes") : _("Saved"));
@@ -552,8 +548,7 @@ void PawnEditorDraw(void)
 	    (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeySuper) && ImGui::IsKeyPressed(ImGuiKey_S))
 		PawnEditorRequest(ImGui::GetIO().KeyShift ? PAWN_EDITOR_SAVE_AS : PAWN_EDITOR_SAVE);
 
-	// Replacing an edited document: the question, Discard at the left, Cancel
-	// and Save (the accent) at the right.
+	// Replacing an edited document: Discard left, Cancel and Save right.
 	const float fs = ImGui::GetFontSize();
 	if (pending >= 0)
 		ImGui::OpenPopup(_("Unsaved code"));
@@ -588,8 +583,7 @@ void PawnEditorDraw(void)
 		ImGui::EndPopup();
 	}
 
-	// Saving or opening a script: the path (Browse at its end), replacing a
-	// file when it asks, then Cancel and Save/Open at the right.
+	// Save/Open: path with Browse, overwrite confirmation, Cancel and Save/Open.
 	if (fileDialog >= 0)
 		ImGui::OpenPopup(_("Script file"));
 	ImGui::SetNextWindowSizeConstraints(ImVec2(fs * 34.0f, 0.0f), ImVec2(fs * 34.0f, FLT_MAX));
@@ -610,7 +604,7 @@ void PawnEditorDraw(void)
 				char picked[2048] = {};
 				if (PickPawnFile(picked, sizeof(picked), saving, dialogPath)) {
 					snprintf(dialogPath, sizeof(dialogPath), "%s", picked);
-					overwriteConfirmed = saving; // Native save dialogs already confirm replacement.
+					overwriteConfirmed = saving; // native save dialogs already confirm
 				}
 			}
 		}

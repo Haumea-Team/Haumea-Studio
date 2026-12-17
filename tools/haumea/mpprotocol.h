@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Multiplayer editing's wire format, shared by the editor (multiplayer.cpp)
-// and the relay (mprelay.cpp) that the editor runs to host and haumea-server
-// runs on its own. Nothing here knows the editor: the relay keeps elements as
-// the bytes the editors send, reading only their ElementHead.
+// Multiplayer wire format, shared by the editor (multiplayer.cpp) and the relay
+// (mprelay.cpp, also run standalone as haumea-server). The relay stores elements
+// as opaque bytes and reads only their ElementHead.
 //
-// A session: every editor connects to the relay. The first one into an empty
-// session seeds it with its map; everyone after gets the relay's copy. The
-// relay puts every change in one order and sends it to all, the sender too.
+// The first editor into an empty session seeds it with its map; later ones get
+// the relay's copy. The relay orders all changes and echoes them to everyone,
+// sender included.
 //
-// The connection is encrypted (Monocypher): the relay sends a fresh X25519
-// key and the salt of its password key (Argon2id), the editor answers with
-// its own fresh key, and both make two XChaCha20-Poly1305 keys from the
-// shared secret keyed with the password key. Everything after is sealed, so
-// someone watching sees neither the map nor anything to try passwords on;
-// a wrong password shows as the editor's first sealed frame not opening.
+// Encryption (Monocypher): the relay sends a fresh X25519 key and its Argon2id
+// password salt, the editor replies with its own key, and both derive two
+// XChaCha20-Poly1305 keys from the shared secret keyed with the password key.
+// An eavesdropper sees neither the map nor anything to brute-force; a wrong
+// password shows as the editor's first sealed frame failing to open.
 #pragma once
 #ifdef _WIN32
 #include <winsock2.h>
@@ -60,76 +58,75 @@ static const MpSocket MP_NO_SOCKET = -1;
 #endif
 
 enum {
-	MSG_HELLO = 1,	// editor, the first sealed frame: who it is
-	MSG_WELCOME,	// relay: the editor's peer id; the session follows, or the editor seeds it
-	MSG_REJECT,	// relay: why not, then it closes
-	MSG_ELEMENT,	// an element's state, after the peer that changed it
-	MSG_PRESENCE,	// a peer's name, camera and selection
+	MSG_HELLO = 1,	// editor, first sealed frame
+	MSG_WELCOME,	// relay: the peer id; then the session follows, or the editor seeds it
+	MSG_REJECT,	// relay: reason, then close
+	MSG_ELEMENT,	// origin peer, then element state
+	MSG_PRESENCE,	// name, camera, selection
 	MSG_PEER_LEFT,
-	MSG_SNAPSHOT_DONE,	// relay: the whole session was sent
-	MSG_CHANNEL,	// one of the map's lists (MP_CHANNEL_*), whole, after the peer that changed it
-	MSG_SEED_DONE,	// editor: its whole map was sent into the empty session
-	MSG_FILE,	// a file a channel names (a custom model's DFF or TXD): its key, then its bytes
-	MSG_CHALLENGE,	// relay, plain: magic, protocol, password salt, its X25519 key, whether the password ignores case
-	MSG_KEY,	// editor, plain: its X25519 key; sealed from here on
-	MSG_CHAT,	// editor: what it says; relay: who said it, when and from where (peer 0: the session itself)
+	MSG_SNAPSHOT_DONE,
+	MSG_CHANNEL,	// origin peer, then a whole MP_CHANNEL_* list
+	MSG_SEED_DONE,
+	MSG_FILE,	// a file a channel names (custom DFF/TXD): key, then bytes
+	MSG_CHALLENGE,	// relay, plain: magic, protocol, salt, X25519 key, case-insensitive password flag
+	MSG_KEY,	// editor, plain: X25519 key; sealed from here on
+	MSG_CHAT,	// editor: text; relay: sender, time, origin (peer 0: the session)
 	MSG_MAP_FILE,	// editor: the map as Pawn, for a relay that keeps it (--maps-dir, --map-out)
-	MSG_SAVE_REQUEST,	// relay: send the map as Pawn now (its autosave)
-	MSG_REPLACE,	// editor: its own map becomes everyone's (with the admin password, if the relay has one)
-	MSG_RESET,	// relay: the session's map is being replaced: the new one follows
-	// Protocol 5: accounts, rooms, roles, the server's identity, ping.
-	MSG_LOGIN,	// editor, plain, first: how it signs in (MP_LOGIN_*), under what name, a nonce
-	MSG_ROOMS,	// relay: the rooms there are, to one in the lobby
-	MSG_ENTER,	// editor in the lobby: a room to go into (and its lock's password)
-	MSG_ADMIN,	// editor: an admin action (MP_ADMIN_*)
-	MSG_ADMIN_REPLY,	// relay: how it went, and what it made (an invite's code)
-	MSG_NOTICE,	// relay: something to tell this editor (a viewer's edit wasn't kept)
-	MSG_PING,	// editor: any bytes; the relay sends them straight back
+	MSG_SAVE_REQUEST,	// relay: send MSG_MAP_FILE now (autosave)
+	MSG_REPLACE,	// editor: replace the session's map with ours (admin password if set)
+	MSG_RESET,	// relay: the map is being replaced, new one follows
+	// Protocol 5: accounts, rooms, roles, server identity, ping.
+	MSG_LOGIN,	// editor, plain, first: MP_LOGIN_* method, name, nonce
+	MSG_ROOMS,	// relay -> lobby
+	MSG_ENTER,	// lobby -> relay: room (and its lock password)
+	MSG_ADMIN,	// MP_ADMIN_*
+	MSG_ADMIN_REPLY,	// result, and what it made (an invite code)
+	MSG_NOTICE,	// relay: e.g. a viewer's edit was dropped
+	MSG_PING,	// echoed back by the relay
 	MSG_PONG,
 };
-// How an editor signs in (MSG_LOGIN).
+// MSG_LOGIN methods.
 enum {
-	MP_LOGIN_CODE,	// the session's code or the server's one password (an editor hosting)
-	MP_LOGIN_ACCOUNT,	// an account's name and password
-	MP_LOGIN_INVITE,	// an invite: its id as the name, its secret as the password; names an account
-	MP_LOGIN_AGENT,	// an agent token an account got for its agents (MP_ADMIN_AGENT_TOKEN)
+	MP_LOGIN_CODE,	// session code or the server's single password (editor hosting)
+	MP_LOGIN_ACCOUNT,
+	MP_LOGIN_INVITE,	// invite id as name, secret as password; names an account
+	MP_LOGIN_AGENT,	// token from MP_ADMIN_AGENT_TOKEN
 };
 enum {
-	MP_ADMIN_INVITE = 1,	// role, uses, days: the code
-	MP_ADMIN_SET_ROLE,	// account, role ("" for none: back to its own), room ("" for everywhere)
+	MP_ADMIN_INVITE = 1,	// role, uses, days -> code
+	MP_ADMIN_SET_ROLE,	// account, role ("" resets), room ("" = everywhere)
 	MP_ADMIN_KICK,	// peer
-	MP_ADMIN_LOCK,	// password ("" unlocks): this room
+	MP_ADMIN_LOCK,	// password ("" unlocks) for this room
 	MP_ADMIN_DELETE_ROOM,	// room
-	MP_ADMIN_USERS,	// the accounts, a line each
-	MP_ADMIN_AGENTS,	// what agents may do in this room: "builder", "viewer" or "none"
-	MP_ADMIN_AGENT_TOKEN,	// a token for this account's agents (a day, at most its own role)
-	MP_ADMIN_ROOMS,	// the room list again
+	MP_ADMIN_USERS,	// one account per line
+	MP_ADMIN_AGENTS,	// agent rights in this room: "builder", "viewer" or "none"
+	MP_ADMIN_AGENT_TOKEN,	// valid a day, at most the account's own role
+	MP_ADMIN_ROOMS,
 };
 static const size_t MP_NONCE_LEN = 16;
-static const char MP_IDENTITY_CONTEXT[] = "HMMP-ID1";	// what the server signs, before the rest
-// What a relay offers, in MSG_WELCOME after the session's name.
+static const char MP_IDENTITY_CONTEXT[] = "HMMP-ID1";	// prefix of what the server signs
+// Relay capabilities, in MSG_WELCOME after the session name.
 enum {
-	MP_OFFERS_MAPS = 1,	// keeps the map as Pawn when it's saved
-	MP_OFFERS_REPLACE = 2,	// lets a map replace the session's
-	MP_REPLACE_NEEDS_ADMIN = 4,	// only with the admin password
+	MP_OFFERS_MAPS = 1,	// keeps saved maps as Pawn
+	MP_OFFERS_REPLACE = 2,
+	MP_REPLACE_NEEDS_ADMIN = 4,
 };
-static const size_t MP_MAX_CHAT = 1000;	// bytes of one message
-static const int MP_CHAT_HISTORY = 200;	// messages a joining editor gets
+static const size_t MP_MAX_CHAT = 1000;	// bytes per message
+static const int MP_CHAT_HISTORY = 200;	// messages sent to a joiner
 static const size_t MP_MAX_MAP_FILE = 64 << 20;
-// The map's own lists, each sent whole when it changes.
-// Joining editors get the ones before MP_CHANNEL_AFTER_ELEMENTS before the
-// elements, which need them.
+// Map lists, each sent whole on change. Joiners get those before
+// MP_CHANNEL_AFTER_ELEMENTS first, since elements depend on them.
 enum {
-	MP_CHANNEL_META = 1,	// the Pawn format and text encoding
-	MP_CHANNEL_CUSTOM_MODELS,	// 0.3.DL models: their files, then artconfig.txt lines
+	MP_CHANNEL_META = 1,	// Pawn format and text encoding
+	MP_CHANNEL_CUSTOM_MODELS,	// 0.3.DL models: files, then artconfig.txt lines
 	MP_CHANNEL_AFTER_ELEMENTS,
-	MP_CHANNEL_TEXTDRAWS = MP_CHANNEL_AFTER_ELEMENTS,	// the map's textdraws, as editor XML
+	MP_CHANNEL_TEXTDRAWS = MP_CHANNEL_AFTER_ELEMENTS,	// editor XML
 	MP_CHANNEL_REMOVALS,	// RemoveBuildingForPlayer(-1, ...) spheres
-	MP_CHANNEL_RADAR_ART,	// radar art layers
-	MP_CHANNEL_TEXTDRAW_FILE,	// the TextDraw editor's file, as editor XML
-	MP_CHANNEL_PINS,	// alignment pins and guides, as editor XML
-	MP_CHANNEL_LAYOUT_PATHS,	// 3D paths, as editor XML with element ids for their objects
-	MP_CHANNEL_NODES,	// the Nodes tool's 64 areas, one channel each: NODES<area>.DAT
+	MP_CHANNEL_RADAR_ART,
+	MP_CHANNEL_TEXTDRAW_FILE,	// editor XML
+	MP_CHANNEL_PINS,	// alignment pins and guides, editor XML
+	MP_CHANNEL_LAYOUT_PATHS,	// editor XML with element ids for their objects
+	MP_CHANNEL_NODES,	// one channel per area (64): NODES<area>.DAT
 	MP_CHANNEL_COUNT = MP_CHANNEL_NODES + 64
 };
 static const uint8_t MSG_COMPRESSED = 0x80;
@@ -145,19 +142,19 @@ static const double MP_TIMEOUT = 30.0;
 static const double MP_CONNECT_TIMEOUT = 10.0;
 static const int MP_DEFAULT_PORT_NUMBER = 7790;
 enum { MP_NAME_LEN = 32, MP_PASSWORD_LEN = 64 };
-// Element ids: the creating peer's id in the top bits, its own count below.
+// Element ids: creating peer id in the top bits, its counter below.
 static const int MP_PEER_SHIFT = 22;
 static const uint32_t MP_ELEMENT_MASK = (1u << MP_PEER_SHIFT) - 1;
 static const uint32_t MP_MAX_PEER_ID = (1u << (32 - MP_PEER_SHIFT)) - 1;
 
-// An element's state starts with this; the rest only the editors read.
+// Every element's state starts with this; the rest is editor-only.
 struct MpElementHead
 {
 	double degrees[3];	// the map file's own rotation numbers
 	uint32_t element, lod, attachParent, npcVehicle;	// element ids, 0 for none
 	int32_t model, area;
-	int32_t iplIndex, imageIndex, binInstIndex;	// a GTA building: where the game has it
-	uint32_t flags, materials, fileLength;	// fileLength: the building's IPL name follows
+	int32_t iplIndex, imageIndex, binInstIndex;	// GTA building location in game files
+	uint32_t flags, materials, fileLength;	// fileLength: length of the IPL name that follows
 	float position[3], rotation[4], sourceRotation[4];
 };
 enum {
@@ -239,9 +236,7 @@ MpTuneSocket(MpSocket socket)
 }
 
 /*
- * Frames: a u32 size, a type byte, the payload. Large payloads are LZO
- * compressed (the properties are mostly empty text): then the payload is
- * the unpacked size and the packed bytes.
+ * Records
  */
 
 template <typename T> static inline void
@@ -277,9 +272,9 @@ MpLzoReady(void)
 	return ready == 1;
 }
 
-// A record: a type byte, the payload. Large payloads are LZO compressed (the
-// properties are mostly empty text): then the payload is the unpacked size
-// and the packed bytes. MpQueue sends it in an envelope.
+// Record: type byte + payload. Payloads >= 256 bytes are LZO compressed (mostly
+// empty text), then the payload is the unpacked size + packed bytes. MpQueue
+// wraps it in an envelope.
 static inline std::string
 MpMakeFrame(uint8_t type, const std::string &payload)
 {
@@ -300,7 +295,7 @@ MpMakeFrame(uint8_t type, const std::string &payload)
 	return (char)type + body;
 }
 
-// A payload after the peer it came from (MSG_ELEMENT, MSG_CHANNEL).
+// Origin peer + payload (MSG_ELEMENT, MSG_CHANNEL).
 static inline std::string
 MpFromPeer(uint32_t origin, const std::string &payload)
 {
@@ -318,7 +313,7 @@ MpChannelPayload(uint32_t origin, uint8_t channel, const std::string &data)
 	return out + data;
 }
 
-// A file's key: what its bytes hash to (FNV-1a, 64 bits) and its size.
+// FNV-1a 64 of the bytes, plus the size.
 static inline std::string
 MpFileKey(const char *data, size_t size)
 {
@@ -340,7 +335,7 @@ MpFilePayload(const std::string &key, const std::string &bytes)
 	return out + key + bytes;
 }
 
-// The key must be the bytes': a file is never stored under someone else's.
+// Rejects a key that doesn't match the bytes, so no file is stored under another's key.
 static inline bool
 MpReadFilePayload(const std::string &payload, std::string *key, std::string *bytes)
 {
@@ -364,13 +359,13 @@ MpRandom(uint8_t *out, size_t size)
 #else
 	for(size_t at = 0; at < size; at += 256)
 		if(getentropy(out + at, (std::min)(size - at, (size_t)256)) != 0)
-			abort();	// no randomness: no keys worth having
+			abort();	// no randomness, no usable keys
 #endif
 }
 
 enum { MP_SALT_LEN = 16, MP_KEY_LEN = 32 };
 
-// What a password is to the key schedule; slow on purpose (Argon2id, 16 MB).
+// Argon2id, 16 MB: slow on purpose.
 static inline void
 MpPasswordKey(const std::string &password, const uint8_t salt[MP_SALT_LEN], uint8_t key[MP_KEY_LEN])
 {
@@ -385,17 +380,17 @@ struct MpConnection
 {
 	MpSocket socket = MP_NO_SOCKET;
 	std::string in, out;
-	uint32_t peer = 0;	// 0 until its hello was accepted
+	uint32_t peer = 0;	// 0 until hello accepted
 	char name[MP_NAME_LEN] = {};
 	char address[64] = {};
 	double heard = 0.0;
-	bool closing = false;	// close once the rest was sent (a rejection)
+	bool closing = false;	// close after flushing (a rejection)
 	// Our X25519 key for this connection, then the two sealing keys.
 	uint8_t secret[MP_KEY_LEN] = {}, publicKey[MP_KEY_LEN] = {};
 	bool sealed = false;
-	bool unopened = false;	// a sealed frame didn't open: a wrong password, or tampering
+	bool unopened = false;	// a sealed frame failed: wrong password or tampering
 	uint8_t sendKey[MP_KEY_LEN] = {}, receiveKey[MP_KEY_LEN] = {};
-	uint64_t sent = 0, received = 0;	// the nonces
+	uint64_t sent = 0, received = 0;	// nonces
 };
 
 static inline void
@@ -405,7 +400,6 @@ MpNewKeyPair(MpConnection &c)
 	crypto_x25519_public_key(c.publicKey, c.secret);
 }
 
-// Both ends: the relay's and the editor's public keys, the password key.
 static inline void
 MpSeal(MpConnection &c, bool relay, const uint8_t relayKey[MP_KEY_LEN], const uint8_t editorKey[MP_KEY_LEN],
 	const uint8_t passwordKey[MP_KEY_LEN])
@@ -433,8 +427,8 @@ MpNonce(uint64_t count, uint8_t nonce[24])
 }
 
 /*
- * Envelopes: a u32 size, then 0 and a record, or 1, a MAC and the sealed
- * record. Only the handshake and a refusal go unsealed.
+ * Envelopes: u32 size, then 0 + record, or 1 + MAC + sealed record. Only the
+ * handshake and a refusal are unsealed.
  */
 
 static inline void
@@ -507,9 +501,8 @@ MpUnpack(const char *data, size_t size, MpFrame *frame)
 		(unsigned char*)&frame->payload[0], &out, nullptr) == LZO_E_OK && out == unpacked;
 }
 
-// Reads what has arrived; false when the connection is gone or misbehaves
-// (c.unopened: a sealed frame that didn't open). Unsealed frames after the
-// handshake can only be refusals.
+// False when the connection is gone or misbehaves (c.unopened: a sealed frame
+// failed to open). After the handshake, unsealed frames may only be refusals.
 static inline bool
 MpReceive(MpConnection &c, std::vector<MpFrame> &frames)
 {
@@ -523,7 +516,7 @@ MpReceive(MpConnection &c, std::vector<MpFrame> &frames)
 			total += n;
 			continue;
 		}
-		// Closed: what came before still counts (a rejection's reason).
+		// Closed: data already received still counts (a rejection's reason).
 		open = n < 0 && MpWouldBlock();
 		break;
 	}
@@ -560,7 +553,7 @@ MpReceive(MpConnection &c, std::vector<MpFrame> &frames)
 		frames.push_back(std::move(frame));
 		at += 4 + size;
 		if(keying)
-			break;	// what follows is sealed with what this sets up: the next call reads it
+			break;	// what follows uses the keys this sets up; read it next call
 	}
 	c.in.erase(0, at);
 	return open;

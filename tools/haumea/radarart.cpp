@@ -14,11 +14,10 @@
 #include <unordered_map>
 #include <vector>
 
-// Radar art: the objects seen from above, as gang zones. Each object's
-// mesh (or its collision: triangles, boxes, spheres; its bounding box
-// without any) is rasterised into a grid of square cells, keeping the highest surface in
-// each cell and the object it belongs to. The cells get their colour, and
-// runs of one colour are merged greedily into rectangles, one gang zone each.
+// Radar art: objects seen from above, as gang zones. Each object's mesh (else its
+// collision, else its bounding box) is rasterised into square cells keeping the
+// highest surface and its object. Cells are coloured, then same-colour runs are
+// merged greedily into rectangles, one gang zone each.
 
 enum {
 	MAX_RADAR_CELLS = 4000000,	// 2000 x 2000
@@ -73,14 +72,13 @@ collectSources(const RadarArtParams &params, std::vector<ObjectInst*> &out)
 
 // ---- footprints ---------------------------------------------------------------
 
-// What the game's radar draws a surface as, and its colour there: black
-// roads, white buildings, grey paved ground, dark red railways (LongWayDrivers'
-// minimap terrains, picked from the radar tiles).
+// How the radar draws a surface: black roads, white buildings, grey paving, dark
+// red rail (LongWayDrivers' minimap terrains, picked from the radar tiles).
 enum RadarClass : uint8 {
 	TERRAIN_NONE, TERRAIN_WATER, TERRAIN_ROAD, TERRAIN_RAIL, TERRAIN_SAND, TERRAIN_DIRT,
 	TERRAIN_DESERT, TERRAIN_ROCK, TERRAIN_GRASS, TERRAIN_FIELD,
 	TERRAIN_FOREST, TERRAIN_PAVED, TERRAIN_BUILDING, TERRAIN_SNOW, NUM_RADAR_CLASSES,
-	TERRAIN_HIDDEN = 0xFF,	// an invisible material: not drawn, so not on the radar
+	TERRAIN_HIDDEN = 0xFF,	// invisible material: not on the radar
 };
 static const uint32 radarPalette[NUM_RADAR_CLASSES] = {
 	0x9F9C9F,	// none: as paved
@@ -96,10 +94,10 @@ static const uint32 radarPalette[NUM_RADAR_CLASSES] = {
 	0x3A6929,	// forest (dark grass)
 	0x9F9C9F,	// paved
 	0xFEFBFF,	// building
-	0xE4E8EC,	// snow: whiter than the ground, greyer than the buildings
+	0xE4E8EC,	// snow: whiter than ground, greyer than buildings
 };
 
-// eSurfaceType (gta-reversed): the collision's material.
+// From eSurfaceType (gta-reversed).
 static uint8
 surfaceClass(int surface)
 {
@@ -127,8 +125,7 @@ surfaceClass(int surface)
 	return TERRAIN_NONE;
 }
 
-// A material by its model, TXD and texture names, as LongWayDrivers'
-// minimap_autogen.py does it: the first group with a word in them.
+// By model, TXD and texture names, as LongWayDrivers' minimap_autogen.py: the first group with a matching word.
 static uint8
 nameClass(const char *model, const char *txd, const char *texture)
 {
@@ -141,7 +138,7 @@ nameClass(const char *model, const char *txd, const char *texture)
 		{ TERRAIN_SNOW, { "snow", "ice_", "frost" } },
 		{ TERRAIN_SAND, { "sand", "beach" } },
 		{ TERRAIN_ROCK, { "rock", "cliff", "stone", "boulder", "mount" } },
-		// The radar draws no trees or bushes, only the ground under them.
+		// The radar shows the ground under trees and bushes, not them.
 		{ TERRAIN_HIDDEN, { "tree", "pine", "leaf", "leaves", "bush", "hedge", "foliage", "palm", "branch", "shrub", "bark", "trunk" } },
 		{ TERRAIN_FOREST, { "forest", "woodland" } },
 		{ TERRAIN_GRASS, { "grass", "lawn", "meadow", "turf" } },
@@ -166,7 +163,7 @@ nameClass(const char *model, const char *txd, const char *texture)
 struct Tri {
 	rw::V3d v[3];
 	uint8 cls = TERRAIN_NONE;
-	uint8 mat = 0xFF;	// the geometry's material: the Pawn material slot
+	uint8 mat = 0xFF;	// Pawn material slot
 };
 
 static void
@@ -212,8 +209,7 @@ addGeometry(std::vector<Tri> &tris, rw::Geometry *geo, const rw::Matrix *m, Obje
 	}
 }
 
-// The model's triangles as drawn: its most detailed atomic, or every atomic
-// of a clump where its frames put them.
+// Triangles as drawn: the most detailed atomic, or every atomic of a clump placed by its frames.
 static void
 addMesh(std::vector<Tri> &tris, ObjectDef *obj)
 {
@@ -235,7 +231,7 @@ addMesh(std::vector<Tri> &tris, ObjectDef *obj)
 				addGeometry(tris, atomic->geometry, nil, obj);
 				continue;
 			}
-			// The atomic's frame relative to the clump's.
+			// Relative to the clump's frame.
 			rw::Matrix m = *frame->getLTM();
 			if(root){
 				rw::Matrix ltm = m;
@@ -246,8 +242,7 @@ addMesh(std::vector<Tri> &tris, ObjectDef *obj)
 	}
 }
 
-// What most of a model's collision is, by area seen from above: for the
-// mesh triangles whose names say nothing.
+// Dominant collision material by top-down area, for mesh triangles whose names say nothing.
 static uint8
 collisionClass(ObjectDef *obj)
 {
@@ -274,8 +269,7 @@ collisionClass(ObjectDef *obj)
 	return (uint8)best;
 }
 
-// A model's footprint in its own frame: its mesh or its collision, else its
-// collision bounding box, else its mesh's box.
+// In model space: mesh or collision, else the collision bounding box, else the mesh's box.
 static const std::vector<Tri> &
 modelFootprint(int model, int shape)
 {
@@ -310,7 +304,7 @@ modelFootprint(int model, int shape)
 		for(int i = 0; i < col->numBoxes; i++)
 			addBox(tris, col->boxes[i].box.min, col->boxes[i].box.max, surfaceClass(col->boxes[i].surface));
 		for(int i = 0; i < col->numSpheres; i++){
-			// The top of the sphere as an octagon.
+			// Sphere top as an octagon.
 			const CSphere &s = col->spheres[i].sph;
 			rw::V3d top = { s.center.x, s.center.y, s.center.z + s.radius };
 			for(int k = 0; k < 8; k++){
@@ -371,7 +365,7 @@ addRGB(double sum[4], uint32 rgb, double weight)
 	sum[3] += weight;
 }
 
-// The colours of DXT blocks: 1, 3 or 5 (alpha blocks first for 3 and 5).
+// DXT1, 3 or 5 (alpha blocks first for 3 and 5).
 static void
 sumDxt(const uint8 *data, int size, int dxt, double sum[4])
 {
@@ -395,8 +389,7 @@ sumDxt(const uint8 *data, int size, int dxt, double sum[4])
 	}
 }
 
-// The average colour of a texture, read from its smallest level of at least
-// 4x4 pixels; false when its format isn't readable here.
+// Average from the smallest mip of at least 4x4; false for unreadable formats.
 static bool
 rasterColour(rw::Raster *raster, uint32 *out)
 {
@@ -484,8 +477,7 @@ textureColour(rw::Texture *texture, uint32 fallback)
 	return c;
 }
 
-// A model's colour from above: its materials' textures (times their
-// colour), weighted by the area of the upward-facing triangles that use them.
+// Material textures times their colour, weighted by the area of upward-facing triangles using them.
 static uint32
 modelColour(int model, uint32 fallback)
 {
@@ -509,7 +501,7 @@ modelColour(int model, uint32 fallback)
 			const rw::V3d *v = geo->morphTargets[0].vertices;
 			rw::V3d n = cross(sub(v[t.v[1]], v[t.v[0]]), sub(v[t.v[2]], v[t.v[0]]));
 			if(n.z > 0.0f)
-				weight[t.matId] += n.z;	// twice the area seen from above
+				weight[t.matId] += n.z;	// twice the top-down area
 		}
 		double total = 0.0;
 		for(size_t m = 0; m < weight.size(); m++)
@@ -535,7 +527,6 @@ modelColour(int model, uint32 fallback)
 	return colour;
 }
 
-// Distinct, radar-friendly colours for groups.
 static uint32
 groupColour(const char *group, uint32 fallback)
 {
@@ -551,8 +542,7 @@ groupColour(const char *group, uint32 fallback)
 	return palette[hash % (sizeof(palette)/sizeof(palette[0]))];
 }
 
-// k-means over the colours, weighted by how many cells have each; the
-// first centres are the most common colours.
+// k-means weighted by cell count; initial centres are the most common colours.
 static void
 quantise(std::vector<uint32> &cellColour, const std::vector<bool> &filled, int k)
 {
@@ -626,7 +616,6 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 		return false;
 	}
 
-	// Each source's footprint in the world, and the bounds of them all.
 	std::vector<std::vector<Tri>> world(sources.size());
 	rw::V3d mn = { 1e30f, 1e30f, 1e30f }, mx = { -1e30f, -1e30f, -1e30f };
 	for(size_t s = 0; s < sources.size(); s++){
@@ -636,8 +625,7 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 			continue;
 		}
 		rw::Matrix m = basisOf(sources[s]->m_rotation);
-		// SetObjectMaterial: a slot's texture says what the surface is now
-		// (snow, road, an invisible texture...).
+		// SetObjectMaterial: a slot's texture overrides the surface (snow, road, invisible...).
 		uint8 slotClass[MAX_PAWN_MATERIALS];
 		std::fill(std::begin(slotClass), std::end(slotClass), (uint8)TERRAIN_NONE);
 		for(int k = 0; k < MAX_PAWN_MATERIALS; k++){
@@ -647,8 +635,7 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 		}
 		world[s].resize(local.size());
 		for(size_t t = 0; t < local.size(); t++){
-			// A road stays a road (black, or brown when dirt) under snow or any
-			// other texture, as on the radar; only an invisible one hides it.
+			// A road stays a road (black, or brown for dirt) under any texture, as on the radar; only invisible hides it.
 			uint8 own = local[t].cls, over = local[t].mat < MAX_PAWN_MATERIALS ? slotClass[local[t].mat] : TERRAIN_NONE;
 			bool road = own == TERRAIN_ROAD || own == TERRAIN_RAIL;
 			world[s][t].cls = over == TERRAIN_NONE || (road && over != TERRAIN_HIDDEN && over != TERRAIN_DIRT) ? own : over;
@@ -665,7 +652,7 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 		return false;
 	}
 	float cs = params.cellSize;
-	// Cells line up with multiples of the cell size, so art made in parts meets.
+	// Cells align to multiples of the cell size so art made in parts meets.
 	float x0 = floorf(mn.x / cs) * cs, y0 = floorf(mn.y / cs) * cs;
 	long long cols = (long long)ceilf((mx.x - x0) / cs) + 1, rows = (long long)ceilf((mx.y - y0) / cs) + 1;
 	if(cols * rows > MAX_RADAR_CELLS){
@@ -694,14 +681,14 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 			const rw::V3d &a = t.v[0], &b = t.v[1], &c = t.v[2];
 			float area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
 			if(fabsf(area) < 1e-6f)
-				continue;	// a wall seen edge on
+				continue;	// wall seen edge on
 			int cx0 = std::max(0, (int)floorf((std::min(a.x, std::min(b.x, c.x)) - x0) / cs));
 			int cx1 = std::min((int)cols - 1, (int)floorf((std::max(a.x, std::max(b.x, c.x)) - x0) / cs));
 			int cy0 = std::max(0, (int)floorf((std::min(a.y, std::min(b.y, c.y)) - y0) / cs));
 			int cy1 = std::min((int)rows - 1, (int)floorf((std::max(a.y, std::max(b.y, c.y)) - y0) / cs));
 			for(int cy = cy0; cy <= cy1; cy++)
 				for(int cx = cx0; cx <= cx1; cx++){
-					// The cell's centre, by barycentric weights.
+					// Cell centre via barycentric weights.
 					float px = x0 + (cx + 0.5f) * cs, py = y0 + (cy + 0.5f) * cs;
 					float w0 = ((b.x - px) * (c.y - py) - (c.x - px) * (b.y - py)) / area;
 					float w1 = ((c.x - px) * (a.y - py) - (a.x - px) * (c.y - py)) / area;
@@ -719,7 +706,6 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 		}
 	}
 
-	// Colours.
 	std::vector<bool> filled(numCells);
 	std::vector<uint32> colour(numCells, 0);
 	float zmin = 1e30f, zmax = -1e30f;
@@ -733,7 +719,7 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 	for(size_t i = 0; i < numCells; i++){
 		filled[i] = owner[i] >= 0;
 		if(filled[i] && params.aboveWater){
-			// Under the water the radar shows the water, not the object.
+			// Underwater the radar shows water, not the object.
 			float wz;
 			size_t cx = i % (size_t)cols, cy = i / (size_t)cols;
 			if(WaterLevel::GetWaterHeight(x0 + (cx + 0.5f) * cs, y0 + (cy + 0.5f) * cs, &wz) && top[i] < wz)
@@ -752,7 +738,7 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 	}
 	if(params.colourMode == RADAR_COLOUR_TEXTURE)
 		quantise(colour, filled, clamp(params.numColours, 1, 64));
-	// The radar's colours are flat; its roads have black edges.
+	// Radar colours are flat; its roads have black edges.
 	bool radar = params.colourMode == RADAR_COLOUR_RADAR;
 	int levels = clamp(params.heightLevels, 2, 16);
 	if(params.heightShading && !radar && zmax - zmin > 0.5f)
@@ -780,8 +766,7 @@ RadarArtBuild(const RadarArtParams &params, RadarArtResult *result, std::string 
 		colour.swap(outlined);
 	}
 
-	// Greedy rectangles: the longest run of one colour along a row, then as
-	// many rows up as repeat it exactly.
+	// Greedy rectangles: the longest same-colour run in a row, extended up while rows repeat it exactly.
 	uint32 alpha = (uint32)clamp(params.alpha, 0, 255);
 	std::vector<bool> used(numCells);
 	for(long long cy = 0; cy < rows; cy++)
@@ -822,8 +807,7 @@ RadarArtFitCellSize(const RadarArtParams &params, int maxZones, float *cellSize,
 		if(error) *error = N_("fit to at least one zone");
 		return false;
 	}
-	// Fewer, bigger cells make fewer zones (nearly always), so search the
-	// cell size on a log scale and keep the smallest that fits.
+	// Bigger cells nearly always give fewer zones: search cell size on a log scale, keep the smallest that fits.
 	RadarArtParams p = params;
 	RadarArtResult r;
 	std::string why;
@@ -847,8 +831,7 @@ RadarArtFitCellSize(const RadarArtParams &params, int maxZones, float *cellSize,
 		if(error) *error = N_("no cell size gets it down to that many zones");
 		return false;
 	}
-	// Rounded up to 0.1 m; the grid then lines up differently, so check it
-	// still fits and nudge it up if not.
+	// Round up to 0.1 m; that shifts the grid, so recheck it fits and nudge up if not.
 	float cs = ceilf(best * 10.0f) / 10.0f;
 	for(int i = 0; i < 50; i++, cs += 0.1f){
 		p.cellSize = cs;
@@ -861,13 +844,11 @@ RadarArtFitCellSize(const RadarArtParams &params, int maxZones, float *cellSize,
 	return true;
 }
 
-// ---- applying -------------------------------------------------------------------
-
 // ---- the map's layers -------------------------------------------------------------
 
 static std::vector<RadarArtLayer> gLayers;
 static bool gLayersIn3D;
-static int gLayersVersion;	// the 3D batch is rebuilt when it changes
+static int gLayersVersion;	// rebuilds the 3D batch when changed
 
 const std::vector<RadarArtLayer> &
 GetRadarArtLayers(void)
@@ -915,7 +896,7 @@ RestoreRadarArtLayers(const std::shared_ptr<void> &snapshot)
 		setLayers(*(const std::vector<RadarArtLayer>*)snapshot.get());
 }
 
-// Above any id the map hands out, so they sort after the map's own zones.
+// Above any map id, so these sort after the map's own zones.
 static const int32 STAND_IN_ID = 0x40000000;
 
 void
@@ -973,7 +954,7 @@ SetRadarArtLayersShownIn3D(bool on)
 	gLayersIn3D = on;
 }
 
-// Every zone as a flat quad a little over its top, in one batch.
+// Every zone as a flat quad just above its top, in one batch.
 void
 RenderRadarArtLayers(void)
 {
@@ -1008,7 +989,7 @@ RenderRadarArtLayers(void)
 	rw::SetRenderState(rw::VERTEXALPHA, 1);
 	rw::SetRenderState(rw::ZWRITEENABLE, 0);
 	rw::SetRenderState(rw::CULLMODE, rw::CULLNONE);
-	// 16-bit indices: at most 16384 quads a batch.
+	// 16-bit indices: at most 16384 quads per batch.
 	for(size_t first = 0; first < verts.size(); first += 16384 * 4){
 		int n = (int)std::min(verts.size() - first, (size_t)16384 * 4);
 		rw::im3d::Transform(&verts[first], n, nil, rw::im3d::EVERYTHING);
@@ -1018,7 +999,7 @@ RenderRadarArtLayers(void)
 	rw::SetRenderState(rw::ZWRITEENABLE, 1);
 }
 
-// Map Objects: a row for each layer above the map's objects.
+// Map Objects: a row per layer above the map's objects.
 void
 RadarArtLayersOutliner(void)
 {
@@ -1029,7 +1010,6 @@ RadarArtLayersOutliner(void)
 	for(size_t i = 0; i < gLayers.size(); i++){
 		const RadarArtLayer &l = gLayers[i];
 		ImGui::PushID((int)i);
-		// The layer's name and size, its show and delete buttons at the row's right end.
 		float button = ImGui::GetFrameHeight(), spacing = ImGui::GetStyle().ItemSpacing.x;
 		float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
 		char text[192];
@@ -1087,7 +1067,7 @@ RadarArtApply(const RadarArtParams &params, std::string *error)
 		layers.erase(std::remove_if(layers.begin(), layers.end(), [&](const RadarArtLayer &l){
 			return strcmp(l.group, params.outGroup) == 0;
 		}), layers.end());
-		// Gang zone elements in that group, from before radar art had layers.
+		// Legacy: gang zones in that group from before radar art had layers.
 		std::vector<ObjectInst*> old;
 		for(CPtrNode *p = instances.first; p; p = p->next){
 			ObjectInst *inst = (ObjectInst*)p->item;
@@ -1185,7 +1165,7 @@ rebuildIfNeeded(void)
 		gChangedAt = -1.0;
 		return;
 	}
-	// Wait for the sliders to settle: building can take a moment.
+	// Wait for the sliders to settle: building can take a while.
 	double now = ImGui::GetTime();
 	if(gChangedAt < 0.0)
 		gChangedAt = now;
@@ -1235,7 +1215,7 @@ RadarArtPanel(void)
 		gParamsReady = true;
 	}
 	if(!UiSection(LI(ICON_FA_SQUARE, "Radar art from objects"))){
-		gHaveResult = false;	// built again when opened
+		gHaveResult = false;	// rebuilt when opened
 		return;
 	}
 	ImGui::PushID("radar_art");
@@ -1274,7 +1254,6 @@ RadarArtPanel(void)
 	ImGui::SetItemTooltip(_("The art's pixel size. Smaller cells follow the shapes more\n"
 		"closely and take more gang zones."));
 	p.cellSize = clamp(p.cellSize, 0.5f, 1000.0f);
-	// The zone count to fit, its button filling the rest of the row.
 	ImGui::SetNextItemWidth(ImGui::GetFontSize() * 5.0f);
 	ImGui::InputInt("##fit_to", &gFitTo, 0);
 	gFitTo = clamp(gFitTo, 1, (int)MAX_RADAR_ZONES);
@@ -1347,7 +1326,6 @@ RadarArtPanel(void)
 	rebuildIfNeeded();
 	ImGui::Spacing();
 	ImGui::Spacing();
-	// The result as quiet lines, then preview and the one main action.
 	if(!gError.empty()){
 		ImGui::PushStyleColor(ImGuiCol_Text, UiSemanticColor(UI_COLOR_ERROR));
 		ImGui::TextWrapped("%s", gError.c_str());

@@ -6,7 +6,7 @@
 #include "imgui_internal.h"
 
 #ifdef small
-#undef small	// rpcndr.h (through windows.h) defines it as char; vterm.h has a field by that name
+#undef small	// rpcndr.h (via windows.h) defines it as char; vterm.h has a field by that name
 #endif
 #include <vterm.h>
 
@@ -32,7 +32,7 @@ extern char **environ;
 #endif
 
 /*
- * The shell's side: a pseudo-terminal and the process on it.
+ * Shell side: a pseudo-terminal and its process.
  */
 
 namespace {
@@ -40,7 +40,7 @@ namespace {
 static const int MAX_SCROLLBACK = 5000;
 
 #ifdef _WIN32
-// ConPTY (Windows 10 1809 and later), looked up so the editor still starts on older ones.
+// ConPTY (Windows 10 1809+), looked up at runtime so older Windows still starts.
 typedef void *ConPty;
 typedef HRESULT (WINAPI *CreatePseudoConsoleFn)(COORD, HANDLE, HANDLE, DWORD, ConPty*);
 typedef HRESULT (WINAPI *ResizePseudoConsoleFn)(ConPty, COORD);
@@ -110,7 +110,7 @@ struct Pty
 		if(!PeekNamedPipe(output, nil, 0, nil, &ready, nil))
 			return -1;
 		if(ready == 0){
-			// ConPTY keeps its pipe open after the shell has gone.
+			// ConPTY keeps its pipe open after the shell exits.
 			if(WaitForSingleObject(process, 0) == WAIT_OBJECT_0)
 				return -1;
 			return 0;
@@ -179,7 +179,7 @@ struct Pty
 		size.ws_row = (unsigned short)rows;
 		ioctl(master, TIOCSWINSZ, &size);
 
-		// Made before fork: between fork and exec only async-signal-safe calls.
+		// Built before fork: only async-signal-safe calls between fork and exec.
 		const char *shell = getenv("SHELL");
 		if(shell == nil || shell[0] != '/' || access(shell, X_OK) != 0)
 			shell = "/bin/sh";
@@ -194,7 +194,7 @@ struct Pty
 		variables.push_back("TERM=xterm-256color");
 		variables.push_back("COLORTERM=truecolor");
 		variables.push_back("TERM_PROGRAM=haumea");
-		// A Namaka MCP server of any AI client started here finds this editor.
+		// Lets a Namaka MCP server started from this shell find this editor.
 		const char *socketPath = AgentBridgeSocketPath();
 		if(socketPath && socketPath[0]){
 			variables.erase(std::remove_if(variables.begin(), variables.end(), [](const std::string &v){
@@ -207,7 +207,7 @@ struct Pty
 			envp.push_back(&v[0]);
 		envp.push_back(nil);
 		const char *base = strrchr(shellPath.c_str(), '/');
-		std::string login = std::string("-") + (base ? base + 1 : shellPath.c_str());	// a login shell, as terminals start
+		std::string login = std::string("-") + (base ? base + 1 : shellPath.c_str());	// login shell, as terminals start
 		char *argv[] = { &login[0], nil };
 		long maxFiles = sysconf(_SC_OPEN_MAX);
 		if(maxFiles < 0 || maxFiles > 4096)
@@ -228,7 +228,7 @@ struct Pty
 			dup2(slave, 0);
 			dup2(slave, 1);
 			dup2(slave, 2);
-			// The editor's sockets and files aren't the shell's.
+			// Don't leak the editor's fds to the shell.
 			for(int fd = 3; fd < maxFiles; fd++)
 				close(fd);
 			(void)masterFd;
@@ -251,7 +251,7 @@ struct Pty
 			return (int)got;
 		if(got < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
 			return 0;
-		return -1;	// EIO on Linux: nobody holds the other end now
+		return -1;	// EIO on Linux: the other end is closed
 	}
 	int write(const char *data, int size)	// bytes taken
 	{
@@ -265,7 +265,7 @@ struct Pty
 		winsize size = {};
 		size.ws_col = (unsigned short)cols;
 		size.ws_row = (unsigned short)rows;
-		ioctl(master, TIOCSWINSZ, &size);	// and the kernel tells the program (SIGWINCH)
+		ioctl(master, TIOCSWINSZ, &size);	// the kernel sends SIGWINCH
 	}
 	void finish(void)
 	{
@@ -278,11 +278,11 @@ struct Pty
 	void stop(void)
 	{
 		if(master >= 0)
-			close(master);	// a hangup for all on it
+			close(master);	// hangup for everything on it
 		master = -1;
 		if(child > 0){
 			kill(-child, SIGHUP);
-			// A moment to go, then it doesn't get to outlive the editor or linger as a zombie.
+			// Brief grace period, then kill so it can't outlive the editor or linger as a zombie.
 			for(int i = 0; i < 20; i++){
 				if(waitpid(child, nil, WNOHANG) != 0){
 					child = -1;
@@ -299,7 +299,7 @@ struct Pty
 #endif
 
 /*
- * The screen: libvterm, and the lines scrolled off the top of it.
+ * Screen: libvterm plus scrollback.
  */
 
 struct Mark { int line, col; };
@@ -312,10 +312,10 @@ struct Terminal
 	int cols = 0, rows = 0;
 	bool running = false, ended = false;
 	std::string failure;
-	std::string pendingOutput;	// typed, and not taken by the pipe yet
+	std::string pendingOutput;	// typed, not yet taken by the pipe
 
 	std::deque<std::vector<VTermScreenCell>> scrollback;
-	int scrollUp = 0;	// lines above the live screen we are looking at
+	int scrollUp = 0;	// lines above the live screen being viewed
 	VTermPos cursor = {0, 0};
 	bool cursorVisible = true, altScreen = false;
 	int mouseMode = VTERM_PROP_MOUSE_NONE;
@@ -355,17 +355,17 @@ onProperty(VTermProp prop, VTermValue *value, void *)
 static int
 onPushLine(int cols, const VTermScreenCell *cells, void *)
 {
-	// Without the blanks at its end: most lines are short, and there are thousands.
+	// Trailing blanks dropped: most lines are short and there are thousands.
 	int used = cols;
 	while(used > 0 && cells[used - 1].chars[0] == 0 && VTERM_COLOR_IS_DEFAULT_BG(&cells[used - 1].bg))
 		used--;
 	gTerm.scrollback.emplace_back(cells, cells + used);
 	if((int)gTerm.scrollback.size() > MAX_SCROLLBACK){
 		gTerm.scrollback.pop_front();
-		gTerm.hasSelection = false;	// its lines just moved up by one
+		gTerm.hasSelection = false;	// its lines just moved up one
 	}
 	else if(gTerm.scrollUp > 0)
-		gTerm.scrollUp++;	// what we are reading stays where it is
+		gTerm.scrollUp++;	// keep the viewed text in place
 	return 1;
 }
 
@@ -399,7 +399,7 @@ startTerminal(int cols, int rows, const char *folder)
 	static bool registered;
 	if(!registered){
 		registered = true;
-		atexit(stopTerminal);	// it goes with the editor
+		atexit(stopTerminal);
 	}
 	if(gTerm.vt)
 		vterm_free(gTerm.vt);
@@ -442,14 +442,14 @@ startTerminal(int cols, int rows, const char *folder)
 		gTerm.ended = true;
 }
 
-// Every frame: what it printed, and what we typed.
+// Every frame: read output, send input.
 static void
 pumpTerminal(void)
 {
 	if(!gTerm.running)
 		return;
 	static char buffer[65536];
-	// A flood of output mustn't hold the editor's frame.
+	// Cap per frame so a flood of output can't stall the editor.
 	for(int i = 0; i < 16; i++){
 		int got = gTerm.pty.read(buffer, sizeof(buffer));
 		if(got < 0){
@@ -512,7 +512,7 @@ appendUtf8(std::string &out, uint32_t c)
 	}
 }
 
-// The text of lines from..to (as seen, wide letters once), without trailing blanks.
+// As seen (wide letters once), without trailing blanks.
 static std::string
 textBetween(Mark from, Mark to)
 {
@@ -523,7 +523,7 @@ textBetween(Mark from, Mark to)
 		int last = line == to.line ? to.col : gTerm.cols - 1;
 		for(int col = first; col <= last && col < gTerm.cols; col++){
 			VTermScreenCell cell = cellAt(line, col);
-			if(cell.chars[0] == (uint32_t)-1)	// the second half of a wide letter
+			if(cell.chars[0] == (uint32_t)-1)	// second half of a wide letter
 				continue;
 			if(cell.chars[0] == 0)
 				text += ' ';
@@ -569,8 +569,7 @@ pasteClipboard(void)
 	const char *text = ImGui::GetClipboardText();
 	if(text == nil || !gTerm.running)
 		return;
-	// Marked as a paste for programs that asked (bracketed paste), so a pasted
-	// newline isn't taken as pressing Enter.
+	// Bracketed paste when the program asked, so a pasted newline isn't Enter.
 	vterm_keyboard_start_paste(gTerm.vt);
 	const unsigned char *p = (const unsigned char*)text;
 	while(*p){
@@ -611,7 +610,7 @@ handleKeyboard(void)
 		{ ImGuiKey_PageDown, VTERM_KEY_PAGEDOWN },
 	};
 	bool typed = false;
-	// Scrollback from the keyboard, as other terminals have it.
+	// Shift+PageUp/Down scrollback, as other terminals.
 	if(io.KeyShift && !gTerm.altScreen && ImGui::IsKeyPressed(ImGuiKey_PageUp, true)){
 		gTerm.scrollUp = std::min(gTerm.scrollUp + gTerm.rows - 1, (int)gTerm.scrollback.size());
 		mod = VTERM_MOD_NONE;
@@ -631,7 +630,7 @@ handleKeyboard(void)
 			}
 	}
 	if(io.KeyCtrl && io.KeyShift){
-		// Ctrl+C and Ctrl+V belong to the program, as in other terminals.
+		// Ctrl+C and Ctrl+V go to the program, as in other terminals.
 		if(ImGui::IsKeyPressed(ImGuiKey_C, false))
 			copySelection();
 		if(ImGui::IsKeyPressed(ImGuiKey_V, false))
@@ -676,7 +675,7 @@ handleMouse(ImVec2 origin, float cellWidth, float cellHeight, bool hovered)
 	row = std::max(0, std::min(row, gTerm.rows - 1));
 	VTermModifier mod = modifiers();
 
-	// What asked for the mouse gets it; Shift keeps it ours, as in other terminals.
+	// The program gets the mouse if it asked; Shift keeps it ours, as in other terminals.
 	bool program = gTerm.mouseMode != VTERM_PROP_MOUSE_NONE && !io.KeyShift;
 	if(program){
 		if(hovered || gTerm.mouseForwarded){
@@ -702,7 +701,7 @@ handleMouse(ImVec2 origin, float cellWidth, float cellHeight, bool hovered)
 		if(lines == 0)
 			lines = io.MouseWheel > 0.0f ? 1 : -1;
 		if(gTerm.altScreen){
-			// A full-screen program without the mouse scrolls with the arrows.
+			// Full-screen programs without mouse mode scroll by arrow keys.
 			for(int i = 0; i < abs(lines); i++)
 				vterm_keyboard_key(gTerm.vt, lines > 0 ? VTERM_KEY_UP : VTERM_KEY_DOWN, VTERM_MOD_NONE);
 		}else
@@ -724,13 +723,13 @@ handleMouse(ImVec2 origin, float cellWidth, float cellHeight, bool hovered)
 }
 
 /*
- * What fonts don't have or can't join up: line drawing, blocks, Braille (the
- * spinners) and the marks command-line tools like. Drawn from the cell.
+ * Drawn by hand, as fonts lack or can't join them: box drawing, blocks,
+ * Braille (spinners) and common CLI marks.
  */
 
 struct CellBox { float x, y, w, h; };
 
-// A line from the cell's centre: up, right, down, left. Weight 1 light, 2 heavy, 3 double.
+// From the cell's centre: up, right, down, left. Weight 1 light, 2 heavy, 3 double.
 static void
 drawArms(ImDrawList *draw, const CellBox &b, ImU32 colour, const unsigned char *arms)
 {
@@ -750,7 +749,7 @@ drawArms(ImDrawList *draw, const CellBox &b, ImU32 colour, const unsigned char *
 	}
 }
 
-// False if it isn't one of ours, and a font should draw it.
+// False if a font should draw it.
 static bool
 drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 {
@@ -765,7 +764,7 @@ drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 		{ 0x255A, {3,3,0,0} }, { 0x255D, {3,0,0,3} }, { 0x2560, {3,3,3,0} }, { 0x2563, {3,0,3,3} },
 		{ 0x2566, {0,3,3,3} }, { 0x2569, {3,3,0,3} }, { 0x256C, {3,3,3,3} },
 		{ 0x2574, {0,0,0,1} }, { 0x2575, {1,0,0,0} }, { 0x2576, {0,1,0,0} }, { 0x2577, {0,0,1,0} },
-		{ 0x23BF, {1,1,0,0} },	// the bottom-left corner tools use for a result under a line
+		{ 0x23BF, {1,1,0,0} },	// bottom-left corner tools put under a line
 	};
 	for(const auto &line : lines)
 		if(line.c == c){
@@ -775,12 +774,10 @@ drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 	float cx = floorf(b.x + b.w * .5f) + .5f, cy = floorf(b.y + b.h * .5f) + .5f;
 	float right = b.x + b.w, bottom = b.y + b.h;
 	switch(c){
-	// Rounded corners.
 	case 0x256D: draw->AddBezierQuadratic(ImVec2(cx, bottom), ImVec2(cx, cy), ImVec2(right, cy), colour, 1.0f); return true;
 	case 0x256E: draw->AddBezierQuadratic(ImVec2(b.x, cy), ImVec2(cx, cy), ImVec2(cx, bottom), colour, 1.0f); return true;
 	case 0x256F: draw->AddBezierQuadratic(ImVec2(cx, b.y), ImVec2(cx, cy), ImVec2(b.x, cy), colour, 1.0f); return true;
 	case 0x2570: draw->AddBezierQuadratic(ImVec2(cx, b.y), ImVec2(cx, cy), ImVec2(right, cy), colour, 1.0f); return true;
-	// Dashes.
 	case 0x2504: case 0x2505: case 0x2508: case 0x2509: case 0x254C: case 0x254D:
 		for(int i = 0; i < 3; i++)
 			draw->AddLine(ImVec2(b.x + b.w * (i + .15f) / 3, cy), ImVec2(b.x + b.w * (i + .75f) / 3, cy), colour);
@@ -789,7 +786,6 @@ drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 		for(int i = 0; i < 3; i++)
 			draw->AddLine(ImVec2(cx, b.y + b.h * (i + .15f) / 3), ImVec2(cx, b.y + b.h * (i + .75f) / 3), colour);
 		return true;
-	// Marks.
 	case 0x2713: case 0x2714:
 		draw->AddLine(ImVec2(b.x + b.w * .12f, cy), ImVec2(b.x + b.w * .4f, b.y + b.h * .72f), colour, 1.6f);
 		draw->AddLine(ImVec2(b.x + b.w * .4f, b.y + b.h * .72f), ImVec2(b.x + b.w * .9f, b.y + b.h * .25f), colour, 1.6f);
@@ -798,14 +794,14 @@ drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 		draw->AddLine(ImVec2(b.x + b.w * .15f, b.y + b.h * .3f), ImVec2(b.x + b.w * .85f, b.y + b.h * .72f), colour, 1.6f);
 		draw->AddLine(ImVec2(b.x + b.w * .85f, b.y + b.h * .3f), ImVec2(b.x + b.w * .15f, b.y + b.h * .72f), colour, 1.6f);
 		return true;
-	case 0x276F:	// a prompt's chevron
+	case 0x276F:	// prompt chevron
 		draw->AddLine(ImVec2(b.x + b.w * .25f, b.y + b.h * .25f), ImVec2(b.x + b.w * .8f, cy), colour, 2.0f);
 		draw->AddLine(ImVec2(b.x + b.w * .8f, cy), ImVec2(b.x + b.w * .25f, b.y + b.h * .75f), colour, 2.0f);
 		return true;
-	case 0x23FA:	// a record dot
+	case 0x23FA:	// record dot
 		draw->AddCircleFilled(ImVec2(cx, cy), b.w * .36f, colour);
 		return true;
-	case 0x2722: case 0x2733: case 0x2736: case 0x273B: case 0x273D:{	// the stars of "working on it"
+	case 0x2722: case 0x2733: case 0x2736: case 0x273B: case 0x273D:{	// "working on it" stars
 		float r = b.w * .46f;
 		for(int i = 0; i < 3; i++){
 			float a = (float)i * 3.14159265f / 3.0f + 1.5707963f;
@@ -815,7 +811,6 @@ drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 		return true;
 	}
 	}
-	// Blocks.
 	if(c >= 0x2580 && c <= 0x259F){
 		auto fill = [&](float x0, float y0, float x1, float y1, ImU32 col){
 			draw->AddRectFilled(ImVec2(b.x + b.w * x0, b.y + b.h * y0), ImVec2(b.x + b.w * x1, b.y + b.h * y1), col);
@@ -831,7 +826,7 @@ drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 		else if(c == 0x2594) fill(0, 0, 1, .125f, colour);
 		else if(c == 0x2595) fill(.875f, 0, 1, 1, colour);
 		else{
-			// Quadrants: which of top left, top right, bottom left, bottom right.
+			// Quadrants: top left, top right, bottom left, bottom right bits.
 			static const unsigned char quads[] = { 4, 8, 1, 13, 9, 7, 11, 2, 6, 14 };	// 2596-259F
 			unsigned q = quads[c - 0x2596];
 			if(q & 1) fill(0, 0, .5f, .5f, colour);
@@ -853,8 +848,8 @@ drawDrawn(ImDrawList *draw, uint32_t c, const CellBox &b, ImU32 colour)
 	return false;
 }
 
-// The terminal's face, or the interface's for what only that has (Chinese,
-// when Haumea runs in it), else the missing-letter mark.
+// The terminal's face, else the UI's for what only it has (Chinese, when Haumea
+// runs in it), else the missing-glyph mark.
 static void
 drawLetter(ImDrawList *draw, const VTermScreenCell &cell, ImVec2 at, float cellWidth, int width, float size, ImU32 colour)
 {
@@ -871,7 +866,7 @@ drawLetter(ImDrawList *draw, const VTermScreenCell &cell, ImVec2 at, float cellW
 		}
 	}
 	draw->AddText(font, size, at, colour, text.c_str());
-	if(cell.attrs.bold)	// no bold of its own at this size
+	if(cell.attrs.bold)	// no bold face at this size
 		draw->AddText(font, size, ImVec2(at.x + 0.5f, at.y), colour, text.c_str());
 }
 
@@ -943,8 +938,7 @@ drawScreen(ImDrawList *draw, ImVec2 origin, float cellWidth, float cellHeight, b
 
 } // namespace
 
-// A shell beside the map: type into it like any terminal; when it ends,
-// start another.
+// A shell beside the map; a new one starts when it ends.
 void
 DrawTerminalWindow(bool *open, const char *folder)
 {
@@ -997,8 +991,8 @@ DrawTerminalWindow(bool *open, const char *folder)
 	if(gTerm.vt){
 		if(gTerm.running){
 			if(focused){
-				// The editor's shortcuts leave it alone, and the pressed-keys
-				// overlay treats it as typing: it never shows in a recording.
+				// Editor shortcuts leave it alone, and the pressed-keys overlay treats it as
+				// typing so it never shows in a recording.
 				ImGui::SetNextFrameWantCaptureKeyboard(true);
 				ImGui::GetCurrentContext()->WantTextInputNextFrame = 1;
 				handleKeyboard();
@@ -1020,8 +1014,7 @@ DrawTerminalWindow(bool *open, const char *folder)
 			ImGui::EndPopup();
 		}
 	}
-	// Once the shell has ended, one row under the screen: why, and the
-	// way to start another at its right end.
+	// After the shell ends: one row below with why, and a restart button.
 	if(gTerm.ended){
 		float x = ImGui::GetCursorPosX(), rowWidth = ImGui::GetContentRegionAvail().x;
 		float buttonWidth = ImGui::CalcTextSize(L("Start again"), nil, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;

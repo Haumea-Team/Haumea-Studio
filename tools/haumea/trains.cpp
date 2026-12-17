@@ -15,19 +15,18 @@ namespace {
 
 struct TrackNode
 {
-	float x, y, z;	// as the game keeps them: int16 eighths of a metre
-	float rail;	// distance from the first node: uint16 thirds of a metre
+	float x, y, z;	// stored as int16 eighths of a metre
+	float rail;	// from the first node: uint16 thirds of a metre
 };
 
 struct Track
 {
 	std::vector<TrackNode> nodes;
-	float total;	// the loop's length, back to the first node
+	float total;	// loop length, back to the first node
 };
 
-// The order InitTrains loads them in, which is the track id. Under SA-MP a
-// train only ever sticks to tracks.dat or tracks3.dat (the user's finding in
-// game; the patch isn't in reSA-MP's source yet), so tracks2.dat and
+// InitTrains' load order = track id. Under SA-MP a train only sticks to tracks.dat
+// or tracks3.dat (found in game; not in reSA-MP's source yet), so tracks2.dat and
 // tracks4.dat (ids 2 and 3) stay empty.
 const char *trackFiles[] = {
 	"data/Paths/tracks.dat",
@@ -41,7 +40,7 @@ bool tracksLoaded;
 struct CarShape
 {
 	bool known;
-	float length;	// the bounding box along y
+	float length;	// bounding box along y
 	float minZ;
 	float suspensionLowerLimit;
 };
@@ -49,7 +48,7 @@ std::unordered_map<int, CarShape> carShapes;
 std::unordered_map<std::string, float> lowerLimits;	// handling.cfg, by handling id
 std::unordered_map<int, std::string> handlingIds;	// vehicles.ide, by model
 
-// ftol: the x87 conversion GTA uses, truncating towards zero.
+// ftol: GTA's x87 conversion, truncating towards zero.
 int
 truncate(float v)
 {
@@ -83,8 +82,7 @@ loadTrack(int id)
 		track.nodes.push_back(node);
 	}
 	fclose(f);
-	// The distance is the flat (x, y) length of the segments, each node
-	// keeping it as a uint16 of thirds of a metre; the last segment closes the loop.
+	// Flat (x, y) segment lengths, stored per node as uint16 thirds of a metre; the last segment closes the loop.
 	float distance = 0.0f;
 	int n = (int)track.nodes.size();
 	for(int i = 0; i < n; i++){
@@ -117,8 +115,7 @@ loadHandling(void)
 				continue;
 			char id[64];
 			float v[23];
-			// B..P (14 numbers), the drive and engine letters, then S..e:
-			// the suspension lower limit (e) is the last of those.
+			// B..P (14 numbers), drive and engine letters, then S..e: suspension lower limit (e) is last.
 			int got = sscanf(line, "%63s %f %f %f %f %f %f %f %f %f %f %f %f %f %f %*s %*s %f %f %f %f %f %f %f %f %f",
 				id, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8], &v[9], &v[10], &v[11], &v[12],
 				&v[13], &v[14], &v[15], &v[16], &v[17], &v[18], &v[19], &v[20], &v[21], &v[22]);
@@ -129,7 +126,7 @@ loadHandling(void)
 	}
 }
 
-// The car's bounding box: its collision's, as GTA uses, or else its model's.
+// The collision's bounding box, as GTA uses, else the model's.
 const CarShape&
 carShape(int model)
 {
@@ -183,7 +180,7 @@ carShape(int model)
 	return shape;
 }
 
-// CTrain::FindClosestTrackNode: the nearest node (3D) on any track.
+// CTrain::FindClosestTrackNode: nearest node (3D) on any track.
 int
 closestNode(rw::V3d p, int *trackId)
 {
@@ -203,7 +200,7 @@ closestNode(rw::V3d p, int *trackId)
 	return node;
 }
 
-// The point on the track rail metres from its first node.
+// The point rail metres along the track from its first node.
 rw::V3d
 pointOnTrack(const Track &track, float rail, int *nodeHint)
 {
@@ -259,7 +256,7 @@ IsTrainModel(int model)
 int
 GetTrainCarModels(int engineModel, int *models)
 {
-	// CTrain::CreateMissionTrain's types 5, 3 and 9 (the table at 0x8D44F8).
+	// CTrain::CreateMissionTrain's types 5, 3 and 9 (table at 0x8D44F8).
 	int carriage = engineModel == 538 ? 570 : engineModel == 537 ? 569 : -1;
 	if(!IsTrainEngineModel(engineModel))
 		return 0;
@@ -318,9 +315,8 @@ normalizeDegrees(float angle)
 float
 TrainImportAngle(float angle)
 {
-	// Haumea keeps angles as rotations; written back they come out in
-	// [0, 360). A train's angle only says which way it runs, so keep that:
-	// -90 (not over 180) becomes 90, not 270.
+	// Angles are stored as rotations and written back in [0, 360). A train's angle
+	// only gives its direction, so keep that: -90 becomes 90, not 270.
 	float a = normalizeDegrees(angle);
 	if(TrainAngleIsClockwise(angle) != TrainAngleIsClockwise(a))
 		a = TrainAngleIsClockwise(angle) ? a + 180.0f : a - 180.0f;
@@ -355,9 +351,8 @@ ComputeTrainCars(int engineModel, rw::V3d position, float angle, TrainCar *cars,
 	int n = (int)track.nodes.size();
 	bool clockwise = TrainAngleIsClockwise(angle);
 
-	// CreateMissionTrain starts the engine at the nearest node, then (a
-	// mission train) FindPositionOnTrackFromCoors moves it to the first
-	// segment within 3 m (flat) whose span covers the point, centred on it.
+	// CreateMissionTrain starts at the nearest node, then FindPositionOnTrackFromCoors
+	// moves it to the first segment within 3 m (flat) spanning the point, centred on it.
 	float rail = track.nodes[node].rail;
 	for(int i = 0; i < n; i++){
 		const TrackNode &a = track.nodes[i], &b = track.nodes[(i + 1) % n];
@@ -370,7 +365,7 @@ ComputeTrainCars(int engineModel, rw::V3d position, float angle, TrainCar *cars,
 			continue;
 		float qx = a.x + dx * t - position.x, qy = a.y + dy * t - position.y;
 		if(sqrtf(qx * qx + qy * qy) < 3.0f){
-			// Node i+1's distance, the first node's 0 on the closing segment, as in the game.
+			// On the closing segment the next distance is the first node's 0, as in the game.
 			rail = a.rail + t * (b.rail - a.rail) - carShape(models[0]).length * 0.5f;
 			if(rail < 0.0f)
 				rail += track.total;
@@ -378,9 +373,8 @@ ComputeTrainCars(int engineModel, rw::V3d position, float angle, TrainCar *cars,
 		}
 	}
 
-	// Each carriage follows the one before (ProcessControl: its rail is the
-	// previous car's plus m_fLength): back by its own length when clockwise,
-	// else on by the previous car's.
+	// ProcessControl: each car's rail is the previous one's plus m_fLength: back by
+	// its own length when clockwise, else on by the previous car's.
 	float rails[TRAIN_MAX_CARS];
 	rails[0] = rail;
 	for(int c = 1; c < numCars; c++){
@@ -388,9 +382,8 @@ ComputeTrainCars(int engineModel, rw::V3d position, float angle, TrainCar *cars,
 		rails[c] = wrapRail(track, rails[c - 1] + step);
 	}
 
-	// ProcessControl: the car stands between the track points at its rail
-	// and its length further on, raised by its suspension, facing along the
-	// track, the other way unless clockwise.
+	// ProcessControl: between the track points at its rail and rail + length, raised
+	// by its suspension, facing along the track (reversed unless clockwise).
 	int hint = 0;
 	for(int c = 0; c < numCars; c++){
 		const CarShape &shape = carShape(models[c]);
@@ -438,7 +431,7 @@ TrainCarMatrix(const TrainCar &car, rw::Matrix *matrix)
 	right = rw::normalize(right);
 	matrix->setIdentity();
 	matrix->right = right;
-	matrix->up = forward;	// GTA's vehicles face +y
+	matrix->up = forward;	// GTA vehicles face +y
 	matrix->at = rw::normalize(rw::cross(right, forward));
 	matrix->pos = car.position;
 	matrix->flags = rw::Matrix::TYPEORTHONORMAL;
@@ -471,8 +464,7 @@ destroyCarriage(ObjectInst *car)
 	delete car;
 }
 
-// A carriage drawn with the engine: never in the map's instance list, so
-// it isn't saved, listed or picked by itself; it picks as the engine.
+// Never in the map's instance list, so not saved, listed or picked alone; picks as the engine.
 ObjectInst*
 makeCarriage(const ObjectInst *engine, int model)
 {
@@ -515,8 +507,7 @@ placeFrame(void *rwObject, const rw::Matrix &matrix)
 
 } // namespace
 
-// Called by RenderInst for an engine: puts it on the track and returns the
-// carriages to draw after it.
+// From RenderInst for an engine: puts it on the track, returns the carriages to draw after.
 int
 UpdateTrainVisual(ObjectInst *engine, ObjectInst **carriages)
 {

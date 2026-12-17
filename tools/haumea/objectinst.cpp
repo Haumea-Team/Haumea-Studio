@@ -38,8 +38,8 @@
 #endif
 #include <unordered_map>
 #include <unordered_set>
-static void RemoveInstsFromSectors(const std::unordered_set<ObjectInst*> &insts);	// one pass over the sectors
-static std::unordered_map<int32, ObjectInst*> instancesById;	// GetInstanceByID; every instance made, retired ones too
+static void RemoveInstsFromSectors(const std::unordered_set<ObjectInst*> &insts);
+static std::unordered_map<int32, ObjectInst*> instancesById;	// every instance made, retired ones too
 #include <utility>
 #include <vector>
 
@@ -785,9 +785,8 @@ resolveInstanceLod(ObjectInst *inst)
 	   sameIplFamily(inst, inst->m_lod))
 		return inst->m_lod;
 
-	// A family save temporarily rewrites LOD pointers. If a previous operation
-	// left only the local IPL index behind, recover the pointer before Delete or
-	// Undelete decides whether the paired LOD must follow the HD instance.
+	// A family save temporarily rewrites LOD pointers; recover the pointer from
+	// the local IPL index before Delete/Undelete decides whether the LOD follows.
 	ObjectInst *resolved = nil;
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *candidate = (ObjectInst*)p->item;
@@ -809,8 +808,8 @@ resolveInstanceLod(ObjectInst *inst)
 static bool
 instanceReferencesLod(ObjectInst *inst, ObjectInst *lodInst)
 {
-	// LOD indices address the parent text IPL, never a streamed instance.
-	// Streamed objects can otherwise alias text index zero and delete its children.
+	// LOD indices address the parent text IPL, never a streamed instance (streamed
+	// objects can alias text index 0 and delete its children).
 	if(inst == nil || lodInst == nil || inst == lodInst || lodInst->m_imageIndex >= 0)
 		return false;
 	return inst->m_lodId >= 0 &&
@@ -837,10 +836,9 @@ countLiveLodChildren(ObjectInst *lodInst, ObjectInst *ignoreInst)
 	return count;
 }
 
-// CFileLoader::LoadObjectInstance (gta-reversed FileLoader.cpp) sets only the
-// heading when the IPL quaternion has |x| and |y| at most 0.05, unless the
-// instance is "don't stream" and tilted on both axes. Script objects get the
-// whole rotation (SET_OBJECT_ROTATION, CMatrix::SetRotate).
+// CFileLoader::LoadObjectInstance keeps only the heading when the IPL quaternion
+// has |x|,|y| <= 0.05, unless the instance is "don't stream" and tilted on both
+// axes. Script objects get the full rotation (CMatrix::SetRotate).
 void
 BuildInstanceMatrix(rw::Matrix *matrix, const rw::Quat &rotation, const rw::V3d &translation, bool iplRotation)
 {
@@ -865,8 +863,8 @@ BuildInstanceMatrix(rw::Matrix *matrix, const rw::Quat &rotation, const rw::V3d 
 void
 ObjectInst::UpdateMatrix(void)
 {
-	// Outside an IPL document an edited world object is exported as
-	// RemoveBuildingForPlayer plus CreateObject, so it is drawn as one.
+	// Outside an IPL document an edited world object exports as
+	// RemoveBuildingForPlayer + CreateObject, so draw it as one.
 	bool ipl = m_iplRotation && (IsIplMapDocumentOpen() || !PawnObjectNeedsExport(this));
 	BuildInstanceMatrix(&m_matrix, m_rotation, m_translation, ipl);
 	const ObjectPawnProperties *properties = GetObjectPawnProperties(this);
@@ -937,17 +935,16 @@ InitObjectMaterialOverride(ObjectMaterialOverride *material, int sourceModel)
 	material->textColor = { 255, 255, 255, 255 };
 	material->backgroundColor = { 0, 0, 0, 0 };
 	material->alignment = 0;
-	material->materialSize = 90; // OBJECT_MATERIAL_SIZE_256x128
+	material->materialSize = 90;
 	strncpy(material->font, "Arial", sizeof(material->font)-1);
 }
 
 static void copyMaterialUVAnimationState(rw::Material *dst,
 	const rw::Material *src);
 
-// A geometry round trip recreates temporary materials before the live
-// materials are cloned below. Its texture names must never be resolved through
-// the current map TXD or image files. Keep those temporary handles private;
-// the final material clones retain the original textures and plugin state.
+// A geometry round trip recreates temporary materials; never resolve their
+// texture names via the current map TXD or image files. The final clones keep
+// the original textures and plugin state.
 static std::vector<rw::Texture*> *gGeometryReadTextures;
 
 static rw::Texture*
@@ -1008,15 +1005,13 @@ cloneGeometryForMaterial(rw::Geometry *source)
 	if(source == nil)
 		return nil;
 
-	// Geometry::streamGetSize() is the payload size. streamWrite() also
-	// writes the outer ID_GEOMETRY chunk header, so leave room for it and
-	// start streamRead() after that header. Without this, every clone runs
-	// out of the memory stream and overrides are discarded.
+	// streamGetSize() is the payload size but streamWrite() also writes the outer
+	// ID_GEOMETRY header: leave room for it and start streamRead() after it, or
+	// every clone runs out of stream and overrides are lost.
 	uint32 oldFlags = source->flags;
 	if(oldFlags & rw::Geometry::NATIVE)
-		// Some render backends keep the editable arrays around after creating
-		// native data. Serialize those arrays into the private copy instead of
-		// carrying the backend-only NATIVE representation across.
+		// Some backends keep the editable arrays after instancing: serialize those,
+		// not the backend-only NATIVE data.
 		source->flags &= ~rw::Geometry::NATIVE;
 	uint32 payloadSize = source->streamGetSize();
 	if(oldFlags & rw::Geometry::NATIVE)
@@ -1044,11 +1039,9 @@ cloneGeometryForMaterial(rw::Geometry *source)
 	if(geometry == nil)
 		return nil;
 
-	// The geometry stream stores UV animation references by name. Reading the
-	// stream here happens outside the DFF load scope, so there may be no active
-	// UV animation dictionary and librw will create a dummy animation instead.
-	// Material::clone() copies the live plugin state (including UVAnim and
-	// MatFX), which is what SA-MP preserves when it swaps in its text texture.
+	// UV animations are stored by name and we are outside the DFF load scope, so
+	// librw makes a dummy animation. Material::clone() copies the live UVAnim/MatFX
+	// state instead, which is what SA-MP keeps when it swaps in its text texture.
 	if(geometry->matList.numMaterials != source->matList.numMaterials){
 		geometry->destroy();
 		return nil;
@@ -1065,11 +1058,9 @@ cloneGeometryForMaterial(rw::Geometry *source)
 		copyMaterialUVAnimationState(material, base);
 		rw::Material *old = geometry->matList.materials[i];
 		geometry->matList.materials[i] = material;
-		// The mesh header stores material pointers separately from the material
-		// list.  streamRead() has already connected those pointers to the
-		// materials it created, so update them before releasing the old object.
-		// Leaving one of them dangling makes the renderer dereference freed
-		// material/texture data on the first frame after an edit.
+		// The mesh header holds its own material pointers, already pointing at the
+		// materials streamRead() created. Remap them before releasing the old ones or
+		// the renderer reads freed material data on the next frame.
 		if(old && geometry->meshHeader){
 			rw::Mesh *mesh = geometry->meshHeader->getMeshes();
 			for(uint32 j = 0; j < geometry->meshHeader->numMeshes; j++)
@@ -1095,10 +1086,8 @@ copyMaterialUVAnimationState(rw::Material *dst, const rw::Material *src)
 	if(dst == nil || src == nil)
 		return;
 
-	// librw's material plugin copy duplicates the interpolators, but its UV
-	// matrix pointers are deliberately not copied.  A material override uses
-	// exactly this clone path, so make the private material a complete copy of
-	// the currently displayed animation state before changing its texture.
+	// librw's plugin copy duplicates interpolators but not the UV matrix pointers;
+	// copy the currently displayed animation state before changing the texture.
 	rw::Material *source = const_cast<rw::Material*>(src);
 	rw::UVAnim *srcAnim = PLUGINOFFSET(rw::UVAnim, source, rw::uvAnimOffset);
 	rw::UVAnim *dstAnim = PLUGINOFFSET(rw::UVAnim, dst, rw::uvAnimOffset);
@@ -1167,10 +1156,8 @@ createMaterialTextTexture(const ObjectMaterialOverride &material)
 	}
 	strncpy(texture->name, "haumea_material_text", sizeof(texture->name)-1);
 	texture->setFilter(rw::Texture::LINEAR);
-	// SA-MP's generated material textures use the normal RenderWare default
-	// addressing (wrap).  DanceFloor1/2, for example, have UVs below zero;
-	// clamping the generated texture leaves those faces sampling its transparent
-	// border, so text appears to work only on the first face.
+	// SA-MP's material textures use RW's default wrap addressing. Clamping breaks
+	// models with UVs below zero (DanceFloor1/2): text shows only on the first face.
 	texture->setAddressU(rw::Texture::WRAP);
 	texture->setAddressV(rw::Texture::WRAP);
 	return texture;
@@ -1183,8 +1170,7 @@ getMaterialTextTexture(const ObjectMaterialOverride &material)
 		if(sameMaterialText(generatedMaterialTextures[i].material, material))
 			return generatedMaterialTextures[i].texture;
 
-	// Drop generated textures that are no longer referenced by a geometry.
-	// The cache itself owns the one remaining reference.
+	// Drop textures no geometry references; the cache holds the last reference.
 	for(size_t i = 0; i < generatedMaterialTextures.size(); ){
 		GeneratedMaterialTexture &entry = generatedMaterialTextures[i];
 		if(entry.texture && entry.texture->refCount == 1){
@@ -1193,9 +1179,8 @@ getMaterialTextTexture(const ObjectMaterialOverride &material)
 		}else
 			i++;
 	}
-	// Every distinct text (its string, font, size, colours) is one texture, kept while any object
-	// in the map uses it. Big imported maps reach several hundred (RoadLife's LV: 583), and every
-	// text past the cap rendered blank, background and all.
+	// One texture per distinct text (string, font, size, colours). Big imported
+	// maps reach several hundred (RoadLife's LV: 583); text past the cap is blank.
 	if(generatedMaterialTextures.size() >= 2048)
 		return nil;
 
@@ -1215,8 +1200,8 @@ GetObjectMaterialTextPreview(const ObjectMaterialOverride &material)
 	return getMaterialTextTexture(material);
 }
 
-// SetObjectMaterial with model ID 0 assigns SA-MP's "blanktex" (a plain white
-// texture from SAMP/blanktex.txd) regardless of the TXD and texture names.
+// Model ID 0 means SA-MP's "blanktex" (SAMP/blanktex.txd) whatever the TXD
+// and texture names.
 static rw::Texture*
 getBlankMaterialTexture(void)
 {
@@ -1249,9 +1234,8 @@ materialColorIsSet(const rw::RGBA &color)
 	return color.red || color.green || color.blue || color.alpha;
 }
 
-// Which SA-MP call the slot currently represents. The client keeps one
-// texture per slot, so a later SetObjectMaterialText replaces a
-// SetObjectMaterial and vice versa; the editor stores both but uses one.
+// The client keeps one texture per slot, so SetObjectMaterialText and
+// SetObjectMaterial replace each other; we store both but use one.
 enum MaterialSlotKind
 {
 	MATERIAL_SLOT_ORIGINAL,
@@ -1265,13 +1249,13 @@ materialSlotKind(const ObjectMaterialOverride *material)
 	if(material == nil)
 		return MATERIAL_SLOT_ORIGINAL;
 	if(material->textEnabled)
-		// SetObjectMaterialText with an empty string is rejected by the client.
+		// The client rejects SetObjectMaterialText with an empty string.
 		return material->text[0] ? MATERIAL_SLOT_TEXT : MATERIAL_SLOT_ORIGINAL;
 	if(!material->active)
 		return MATERIAL_SLOT_ORIGINAL;
 	int model = material->hasTexture ? material->sourceModel : -1;
-	// SetObjectMaterialInObjectRuntime returns before touching the slot when a
-	// positive model ID has no model info.
+	// SetObjectMaterialInObjectRuntime bails out when a positive model ID has no
+	// model info.
 	if(model > 0 && GetObjectDef(model) == nil)
 		return MATERIAL_SLOT_ORIGINAL;
 	return MATERIAL_SLOT_TEXTURE;
@@ -1284,10 +1268,9 @@ materialSlotSetsColor(const ObjectMaterialOverride *material)
 	       materialColorIsSet(material->color);
 }
 
-// The client drops prelighting from a geometry while any of its first 16
-// materials has a material colour: it sets rpGEOMETRYMODULATEMATERIALCOLOR,
-// clears rpGEOMETRYPRELIT and forces surface properties to 1/0/1. That is
-// why recoloured objects lose their baked shading and glow at night.
+// The client drops prelighting while any of the first 16 materials has a
+// colour: sets MODULATEMATERIALCOLOR, clears PRELIT, forces surface props to
+// 1/0/1. Recoloured objects lose baked shading and night glow.
 static bool
 geometryKeepsPrelight(rw::Geometry *base, const ObjectMaterialOverride *overrides)
 {
@@ -1302,8 +1285,8 @@ geometryKeepsPrelight(rw::Geometry *base, const ObjectMaterialOverride *override
 	return true;
 }
 
-// Prelight flags only take effect when a geometry is instanced, so changing
-// them needs a fresh private copy rather than an edit of the live one.
+// Prelight flags apply only at instancing, so changing them needs a fresh
+// private copy.
 static bool
 privateGeometryMatchesPrelight(rw::Geometry *geometry, rw::Geometry *base,
 	const ObjectMaterialOverride *overrides)
@@ -1343,10 +1326,8 @@ applyMaterialOverridesToGeometry(rw::Geometry *geometry, rw::Geometry *baseGeome
 {
 	if(geometry == nil)
 		return;
-	// The client sets rpGEOMETRYMODULATEMATERIALCOLOR whenever a slot has a
-	// colour, prelit or not; without it the colour is ignored and the texture
-	// shows unmultiplied (an orange leaf texture stays orange instead of the
-	// green the colour makes of it).
+	// The client sets MODULATEMATERIALCOLOR whenever a slot has a colour, prelit
+	// or not; without it the texture shows unmultiplied.
 	bool colourSet = false;
 	for(int i = 0; i < geometry->matList.numMaterials && i < MAX_PAWN_MATERIALS; i++)
 		if(overrides && materialSlotSetsColor(&overrides[i]))
@@ -1369,8 +1350,8 @@ applyMaterialOverridesToGeometry(rw::Geometry *geometry, rw::Geometry *baseGeome
 			break;
 
 		case MATERIAL_SLOT_TEXT: {
-			// The text call stores no material colour, so the model's own
-			// colour still modulates the generated texture.
+			// The text call stores no material colour, so the model's own colour still
+			// modulates the text texture.
 			rw::Texture *textTexture = getMaterialTextTexture(*override);
 			if(textTexture)
 				dst->setTexture(textTexture);
@@ -1382,9 +1363,8 @@ applyMaterialOverridesToGeometry(rw::Geometry *geometry, rw::Geometry *baseGeome
 			if(model == 0)
 				dst->setTexture(getBlankMaterialTexture());
 			else if(model > 0 && (override->txdSlot >= 0 || IsCustomModel(model))){
-				// The model ID only makes the client load its TXD; the texture
-				// is looked up by TXD name. A miss leaves the original texture.
-				// A custom model's TXD has no stock name: its own is used.
+				// The model ID only makes the client load its TXD; the texture is looked up by
+				// TXD name and a miss keeps the original. Custom models use their own TXD.
 				int txdSlot = override->txdSlot;
 				ObjectDef *source = IsCustomModel(model) ? GetObjectDef(model) : nil;
 				if(source){
@@ -1415,8 +1395,8 @@ applyMaterialOverridesToClump(rw::Clump *clump, rw::Clump *baseClump,
 {
 	if(clump == nil)
 		return;
-	// The client walks every atomic and applies material index N to the Nth
-	// material of each atomic's own geometry.
+	// The client applies material index N to the Nth material of every atomic's
+	// geometry.
 	rw::LLLink *baseLink = baseClump ? baseClump->atomics.link.next : nil;
 	FORLIST(lnk, clump->atomics){
 		rw::Atomic *atomic = rw::Atomic::fromClump(lnk);
@@ -1432,8 +1412,7 @@ applyMaterialOverridesToClump(rw::Clump *clump, rw::Clump *baseClump,
 void
 RefreshMaterialTextTextures(void)
 {
-	// Release the cache's references; materials keep theirs until they are
-	// reapplied below with freshly rendered textures.
+	// Release the cache's references; materials keep theirs until re-rendered below.
 	for(size_t i = 0; i < generatedMaterialTextures.size(); i++)
 		if(generatedMaterialTextures[i].texture)
 			generatedMaterialTextures[i].texture->destroy();
@@ -1496,7 +1475,7 @@ normalizeObjectMaterialOverride(ObjectMaterialOverride *material)
 		material->fontSize = 255;
 	if(material->materialSize < 10 || material->materialSize > 140 ||
 	   material->materialSize % 10 != 0)
-		material->materialSize = 90; // OBJECT_MATERIAL_SIZE_256x128
+		material->materialSize = 90;
 	if(material->alignment < 0)
 		material->alignment = 0;
 	if(material->alignment > 2)
@@ -1533,8 +1512,8 @@ SetObjectMaterialOverride(ObjectInst *inst, int slot,
 		releaseObjectMaterialOverrides(inst);
 }
 
-// Shows a material on the instance without changing the map, for hover
-// previews; passing the material saved before puts it back.
+// Hover preview: shows a material without changing the map; pass the saved
+// material to restore.
 void
 PreviewObjectMaterialOverride(ObjectInst *inst, int slot, const ObjectMaterialOverride &material)
 {
@@ -1569,11 +1548,10 @@ static void updateRwFrameForInst(ObjectInst *inst);
  */
 
 static bool gAttachmentListDirty = true;
-// Bumped where an instance is added or its properties (its element kind)
-// change, as gAttachmentListDirty is: GetSampElementInsts rebuilds on it.
+// Bumped like gAttachmentListDirty; GetSampElementInsts rebuilds on change.
 static uint32 gElementListGeneration = 1;
 static bool gAttachmentWorkspaceActive;
-static bool gAttachmentWorkspaceSelectionPending;	// retarget an open workspace to the new selection
+static bool gAttachmentWorkspaceSelectionPending;
 static bool gAttachmentWorkspaceVoid;
 static bool gAttachmentWorkspacePlayerMode;
 static int gAttachmentWorkspacePlayerSkin = 1;
@@ -1695,7 +1673,6 @@ FindNpcByName(const char *name, const ObjectInst *except)
 	return nil;
 }
 
-// base, then base_2, base_3... with no other NPC in the map using it.
 void
 MakeUniqueNpcName(const char *base, char *out, size_t outSize)
 {
@@ -1718,7 +1695,6 @@ MakeUniqueNpcName(const char *base, char *out, size_t outSize)
 	snprintf(out, outSize, "%s", candidate);
 }
 
-// The dynamic area whose Pawn variable is name, or nil.
 ObjectInst*
 FindAreaByName(const char *name)
 {
@@ -1734,7 +1710,6 @@ FindAreaByName(const char *name)
 	return nil;
 }
 
-// base (or "area"), then base_2, base_3... used by no instance's variable yet.
 void
 MakeUniqueAreaName(const char *base, char *out, size_t outSize)
 {
@@ -1756,7 +1731,7 @@ MakeUniqueAreaName(const char *base, char *out, size_t outSize)
 	snprintf(out, outSize, "%s", candidate);
 }
 
-// Kinds the streamer can show only inside a dynamic area (they take areaid).
+// Kinds the streamer shows only inside a dynamic area (they take areaid).
 bool
 SampElementTakesArea(int kind)
 {
@@ -1779,7 +1754,6 @@ GetSpawnPathName(void)
 	return spawnPathName;
 }
 
-// Checkpoints placed next: plain ones, or the end of this race.
 static char spawnRaceName[PAWN_OBJECT_NAME_LEN];
 
 void
@@ -1797,8 +1771,7 @@ GetSpawnRaceName(void)
 	return spawnRaceName;
 }
 
-// Every path's points in order, rebuilt when the map changes: the viewport
-// draws the paths every frame and should not scan the whole map for each.
+// Cached per map change: the viewport draws paths every frame.
 static const std::map<std::string, std::vector<ObjectInst*>>&
 npcPaths(void)
 {
@@ -1843,7 +1816,6 @@ GetNpcPathNames(std::vector<std::string> &out)
 		out.push_back(path.first);
 }
 
-// The order after the last point of a path, so new points go on its end.
 static int
 nextPathOrder(const char *pathName)
 {
@@ -1872,7 +1844,6 @@ GetRaceCheckpoints(const char *raceName, std::vector<ObjectInst*> &out)
 	});
 }
 
-// The checkpoint after this one in its race, or nil for the last.
 ObjectInst*
 GetNextRaceCheckpoint(const ObjectInst *inst)
 {
@@ -2057,7 +2028,7 @@ normalizeObjectPawnProperties(ObjectPawnProperties *properties)
 	properties->npcMoveType = clamp(properties->npcMoveType, 0, 5);
 	if(properties->npcMoveSpeed < 0.0f)
 		properties->npcMoveSpeed = -1.0f;
-	// NPCs are players: they are in one world, 0 by default.
+	// NPCs are players: one world, 0 by default.
 	if(properties->elementKind == SAMP_ELEMENT_NPC && properties->virtualWorld < 0)
 		properties->virtualWorld = 0;
 	for(int i = 0; i < PAWN_CLASS_WEAPONS; i++){
@@ -2066,8 +2037,8 @@ normalizeObjectPawnProperties(ObjectPawnProperties *properties)
 		if(properties->classWeapons[i] == 0)
 			properties->classAmmo[i] = 0;
 	}
-	// Only map objects can be attached. Player attachments use the negative
-	// PAWN_ATTACH_PLAYER target; ordinary object/vehicle links use an instance ID.
+	// Only map objects attach. Players use the negative PAWN_ATTACH_PLAYER target;
+	// objects/vehicles use an instance ID.
 	if(properties->elementKind != SAMP_ELEMENT_OBJECT)
 		properties->attachParent = -1;
 	if(properties->attachParent < PAWN_ATTACH_PLAYER)
@@ -2088,12 +2059,11 @@ normalizeObjectPawnProperties(ObjectPawnProperties *properties)
 	}
 	if(properties->elementKind != SAMP_ELEMENT_PATHPOINT && properties->elementKind != SAMP_ELEMENT_NPC)
 		properties->pathName[0] = '\0';
-	// Repeating is for an NPC that walks a path.
 	properties->npcPathRepeat = clamp(properties->npcPathRepeat, (int)NPC_PATH_ONCE, (int)NPC_PATH_BACK_AND_FORTH);
 	if(properties->elementKind != SAMP_ELEMENT_NPC || !properties->pathName[0] ||
 	   properties->npcRecording[0] || properties->npcPlaysNode)
 		properties->npcPathRepeat = NPC_PATH_ONCE;
-	// Only free-standing objects move: an attached one goes with its parent.
+	// An attached object moves with its parent.
 	if(properties->elementKind != SAMP_ELEMENT_OBJECT || properties->attachParent != -1)
 		properties->moveEnabled = false;
 	if(properties->moveEnabled){
@@ -2118,8 +2088,8 @@ normalizeObjectPawnProperties(ObjectPawnProperties *properties)
 		properties->gateCloseDelay = 0;
 		properties->gateSilent = false;
 	}else{
-		// One KEY_* bit (KEY_ACTION 1 ... KEY_CTRL_BACK 262144; 32768 is
-		// none); the horn is KEY_CROUCH, read from a driver.
+		// One KEY_* bit (KEY_ACTION 1 ... KEY_CTRL_BACK 262144; 32768 is none); the
+		// horn is KEY_CROUCH, read from a driver.
 		int key = properties->gateKey;
 		bool oneKey = key > 0 && key <= 262144 && key != 32768 && (key & (key - 1)) == 0;
 		properties->gateKey = properties->moveTrigger == MOVE_ON_HORN ? 2 : oneKey ? key : (int)GATE_DEFAULT_KEY;
@@ -2169,7 +2139,6 @@ SetObjectPawnProperties(ObjectInst *inst, const ObjectPawnProperties &properties
 		*inst->m_pawnProperties = normalized;
 	}
 	if(attachmentChanged)
-		// Snap to the (new) offset on the next attachment update.
 		inst->m_attachApplied = false;
 	if(memcmp(&old.attachScale, &normalized.attachScale, sizeof(rw::V3d)) != 0){
 		inst->UpdateMatrix();
@@ -2190,7 +2159,7 @@ SetObjectPawnProperties(ObjectInst *inst, const ObjectPawnProperties &properties
 		UndoRecordProperties(inst, old);
 	StampChangeSeq(inst);
 	inst->m_isDirty = true;
-	// A renamed area keeps its items (undo restores each one by its own record).
+	// A renamed area keeps its items (undo restores each by its own record).
 	if(recordUndo && normalized.elementKind == SAMP_ELEMENT_AREA && old.elementKind == SAMP_ELEMENT_AREA &&
 	   old.name[0] && normalized.name[0] && strcmp(old.name, normalized.name) != 0)
 		for(CPtrNode *p = instances.first; p; p = p->next){
@@ -2203,8 +2172,7 @@ SetObjectPawnProperties(ObjectInst *inst, const ObjectPawnProperties &properties
 		}
 }
 
-// Plays the actor's or NPC's animation in the viewport, or stops it. An NPC
-// in a vehicle without one of its own sits, as the driver or a passenger.
+// An NPC in a vehicle without its own animation sits as driver or passenger.
 void
 ApplyInstanceAnimation(ObjectInst *inst)
 {
@@ -2234,9 +2202,8 @@ findSeatFrameCB(rw::Frame *frame, void *data)
 	return frame;
 }
 
-// Where a seat is in the vehicle's own space: the model's ped_frontseat or
-// ped_backseat dummy, as the game seats peds, mirrored to the left for the
-// driver and the back left seat. False when the model has no such dummy.
+// Seat position in vehicle space from the ped_frontseat/ped_backseat dummy, as
+// the game seats peds; mirrored left for driver and back left. False if missing.
 static bool
 vehicleSeatOffset(ObjectInst *vehicle, int seat, rw::V3d *out)
 {
@@ -2257,16 +2224,13 @@ vehicleSeatOffset(ObjectInst *vehicle, int seat, rw::V3d *out)
 	return true;
 }
 
-// Seats NPCs that are in a vehicle, once per frame so they ride along with a
-// vehicle being moved or playing a recording. Like a preview, it does not
-// mark the map changed.
+// Per frame so NPCs ride along with moved or replaying vehicles. Does not mark
+// the map changed.
 void
 UpdateNpcVehicleSeats(void)
 {
 	static std::unordered_set<int32> seated;
-	// The NPCs, found again when an instance is added or an edit is made, and
-	// every 30 frames in case a change didn't say so; not every instance of the
-	// world and the map walked each frame.
+	// Refreshed on add/edit and every 30 frames as a fallback.
 	static std::vector<ObjectInst*> npcs;
 	static size_t listedCount = (size_t)-1;
 	static uint32 listedSeq;
@@ -2295,8 +2259,7 @@ UpdateNpcVehicleSeats(void)
 		}
 		if(vehicle == nil || NpcPreviewIsActive(npc))
 			continue;
-		// The model's seat dummy; without one, left or right of the middle,
-		// front or back, from the vehicle's collision box.
+		// No seat dummy: estimate from the vehicle's collision box.
 		ObjectDef *def = GetObjectDef(vehicle->m_objectId);
 		rw::V3d boxMin = { -1.0f, -2.2f, -0.6f }, boxMax = { 1.0f, 2.2f, 0.8f };
 		if(def && def->m_colModel){
@@ -2310,8 +2273,7 @@ UpdateNpcVehicleSeats(void)
 			-0.05f
 		};
 		vehicleSeatOffset(vehicle, seat, &local);
-		// The vehicle's matrix, not its quaternion: instance quaternions use the
-		// IPL (conjugate) convention.
+		// Use the matrix: instance quaternions use the IPL (conjugate) convention.
 		rw::V3d pos;
 		rw::V3d::transformPoints(&pos, &local, 1, &vehicle->m_matrix);
 		if(npc->m_translation.x == pos.x && npc->m_translation.y == pos.y && npc->m_translation.z == pos.z &&
@@ -2331,7 +2293,6 @@ UpdateNpcVehicleSeats(void)
 	}
 }
 
-// The vehicle an NPC sits in, or nil when it is on foot or the vehicle is gone.
 ObjectInst*
 GetNpcVehicle(const ObjectInst *npc)
 {
@@ -2382,7 +2343,7 @@ IsPlayerAttachedObject(const ObjectInst *inst)
 static int
 playerBoneNodeId(int sampBone)
 {
-	// SA-MP's bone numbers mapped to the GTA HAnim node IDs used by skin DFFs.
+	// SA-MP bone numbers -> GTA HAnim node IDs in skin DFFs.
 	static const int nodes[] = {
 		-1, 3, 5, 32, 22, 34, 24, 41, 51, 43, 53, 52, 42, 33, 23, 31, 21, 4, 8
 	};
@@ -2431,7 +2392,7 @@ nextPlayerAttachmentSlot(int32 parentId, int skin, const ObjectInst *except)
 		bool samePlayer = properties->attachParent == parentId ||
 			properties->attachParent == PAWN_ATTACH_PLAYER;
 		if(parentId == PAWN_ATTACH_PLAYER)
-			samePlayer = true; // this slot is emitted for every player skin
+			samePlayer = true; // emitted for every player skin
 		else if(classTarget)
 			samePlayer = samePlayer ||
 				((otherKind == SAMP_ELEMENT_CLASS || otherKind == SAMP_ELEMENT_NPC) &&
@@ -2449,7 +2410,7 @@ nextPlayerAttachmentSlot(int32 parentId, int skin, const ObjectInst *except)
 	return -1;
 }
 
-// Rendered basis of an instance (rows are the rotated X/Y/Z axes).
+// Rows are the rotated X/Y/Z axes.
 static rw::Matrix
 attachmentBasis(const rw::Quat &stored)
 {
@@ -2470,10 +2431,9 @@ basisApplyInverse(const rw::Matrix &m, const rw::V3d &v)
 	return { dot(v, m.right), dot(v, m.up), dot(v, m.at) };
 }
 
-// GTA's CPhysical::PositionAttachedEntity: the attached matrix is the
-// parent's matrix times SetRotate(offset rotation), positioned at the
-// parent-space offset. Without rotation sync the offset rotation is used as
-// the world rotation.
+// CPhysical::PositionAttachedEntity: parent matrix * SetRotate(offset rot),
+// at the parent-space offset. Without rotation sync the offset rotation is the
+// world rotation.
 static void
 computeAttachedTransform(const ObjectInst *parent, const ObjectPawnProperties &properties,
 	rw::V3d *position, rw::Quat *rotation)
@@ -2595,9 +2555,7 @@ BeginAttachmentTargetPick(void)
 	gAttachmentTargetPickBone = properties->attachBone >= 1 && properties->attachBone <= 18 ?
 		properties->attachBone : 2;
 	gAttachmentTargetPickScale = properties->attachScale;
-	// The direct viewport picker works with the real map targets. Close the
-	// optional preview workspace so its synthetic player never appears beside
-	// the NPC or vehicle being picked.
+	// Close the preview workspace so its fake player doesn't show beside the pick.
 	CloseAttachmentWorkspace();
 	gAttachmentTargetPickActive = true;
 	Toast(TOAST_SELECTION,
@@ -2662,8 +2620,8 @@ RebaseObjectAttachment(ObjectInst *child)
 	ObjectInst *parent = GetAttachParent(child);
 	if(parent == nil)
 		return false;
-	// Recalculate only the offset. Bone, slot, scale and colours belong to
-	// the existing attachment and must survive a parent being recentered.
+	// Only the offset changes; bone, slot, scale and colours must survive a
+	// parent being recentered.
 	ObjectPawnProperties properties = *GetObjectPawnProperties(child);
 	computeAttachmentOffset(parent, child, &properties);
 	SetObjectPawnProperties(child, properties);
@@ -2681,7 +2639,7 @@ AttachObjectToPlayer(ObjectInst *child, int previewSkin, bool recordUndo)
 		return false;
 	ObjectPawnProperties properties = *GetObjectPawnProperties(child);
 	properties.attachParent = PAWN_ATTACH_PLAYER;
-	properties.attachBone = 2;	// Head, a useful starting point for a new accessory.
+	properties.attachBone = 2;	// Head
 	properties.attachSlot = slot;
 	properties.attachOffset = { 0.0f, 0.0f, 0.0f };
 	properties.attachRotation = { 0.0f, 0.0f, 0.0f };
@@ -2716,8 +2674,7 @@ transformDiffers(const rw::V3d &aPos, const rw::Quat &aRot, const rw::V3d &bPos,
 void
 UpdateObjectAttachments(void)
 {
-	// Instances are never freed, so the cached pointers stay valid; the list
-	// is rebuilt when properties change or instances are added.
+	// Instances are never freed, so cached pointers stay valid.
 	static std::vector<ObjectInst*> children;
 	if(gAttachmentListDirty){
 		children.clear();
@@ -2747,7 +2704,6 @@ UpdateObjectAttachments(void)
 			if(child->m_attachApplied &&
 			   transformDiffers(child->m_translation, child->m_rotation,
 				child->m_attachAppliedPos, child->m_attachAppliedRot)){
-				// The object itself was moved: keep it there, relative to its parent.
 				computeAttachmentOffset(parent, child, properties);
 			}else{
 				rw::V3d position;
@@ -2782,9 +2738,8 @@ ObjectInst::SetBaseGeometry(rw::Geometry *geometry)
 		return;
 	rw::Atomic *atomic = (rw::Atomic*)m_rwObject;
 
-	// A distance/LOD change can replace the base geometry. Discard the old
-	// private copy before switching, otherwise its pointer would be stale after
-	// Atomic::setGeometry releases it.
+	// A distance/LOD change can replace the base geometry: discard the private copy
+	// first, or its pointer is stale after Atomic::setGeometry releases it.
 	if(m_materialCustomGeometry && atomic->geometry == m_materialCustomGeometry &&
 	   m_materialBaseGeometry != geometry){
 		m_materialCustomGeometry = nil;
@@ -2800,21 +2755,17 @@ ObjectInst::SetBaseGeometry(rw::Geometry *geometry)
 		RefreshMaterialOverrides();
 }
 
-// A geometry whose prelighting a material colour removed can't go through
-// the building pipeline, which colours vertices only from prelighting and
-// would leave it lit by the ambient alone: the default pipeline lights it,
-// with the directional light, as the game lights objects. The switch only
-// happens with a fresh private copy (or the return to the base geometry), so
-// a geometry is never instanced by one pipeline and drawn by the other.
+// A geometry that lost its prelighting can't use the building pipeline (it
+// colours only from prelighting, leaving ambient only): use the default lit
+// pipeline, as the game does. Switch only with a fresh copy, so a geometry is
+// never instanced by one pipeline and drawn by the other.
 static void
 setMaterialPipeline(rw::Atomic *atomic, bool privateCopy)
 {
 	if(atomic == nil || atomic->geometry == nil)
 		return;
-	// Only a private copy can lose its prelighting; a shared base geometry
-	// keeps the pipeline it was set up with (ObjectDef: lit when the model has
-	// no prelighting at all, the building pipeline otherwise).
-	// (A custom model is lit with its prelighting too: it stays lit.)
+	// Only a private copy can lose prelighting; shared geometry keeps the pipeline
+	// ObjectDef chose. Custom models with prelighting stay lit.
 	bool unlitModel = !(atomic->geometry->flags & rw::Geometry::PRELIT);
 	bool wasLit = atomic->renderCB == LitObjectRenderCB;
 	bool lit = privateCopy ? unlitModel || wasLit : wasLit;
@@ -2845,8 +2796,7 @@ ObjectInst::RefreshMaterialOverrides(void)
 
 bool gShowMaterialIndexes;
 
-// Show material indexes: each slot shows its number, white on green, as
-// Texture Studio paints them, so it is clear which part is which index.
+// Material index labels, white on green as Texture Studio paints them.
 static const ObjectMaterialOverride*
 materialIndexOverrides(void)
 {
@@ -2857,7 +2807,7 @@ materialIndexOverrides(void)
 		for(int i = 0; i < MAX_PAWN_MATERIALS; i++){
 			InitObjectMaterialOverride(&overrides[i], -1);
 			overrides[i].textEnabled = true;
-			// A grid of it: models often map only part of the texture.
+			// A grid: models often map only part of the texture.
 			snprintf(overrides[i].text, sizeof(overrides[i].text), "%d   %d   %d\n%d   %d   %d\n%d   %d   %d",
 				i, i, i, i, i, i, i, i, i);
 			overrides[i].fontSize = 56;
@@ -2871,8 +2821,6 @@ materialIndexOverrides(void)
 	return overrides;
 }
 
-// Every frame: the selected objects show their indexes while it is on, and
-// go back to their own materials when deselected or when it is turned off.
 void
 UpdateMaterialIndexView(void)
 {
@@ -2897,7 +2845,6 @@ ObjectInst::refreshMaterialGeometry(void)
 	ObjectDef *obj = GetObjectDef(m_objectId);
 	if(obj == nil || m_rwObject == nil)
 		return;
-	// Show material indexes puts its own overrides in the place of the real ones.
 	const ObjectMaterialOverride *overrides = m_showingMaterialIndexes ? materialIndexOverrides() : m_materialOverrides;
 	bool anyOverride = m_showingMaterialIndexes || HasObjectMaterialOverrides(this);
 
@@ -2946,10 +2893,9 @@ ObjectInst::refreshMaterialGeometry(void)
 		return;
 	}
 
-	// Clumps can contain several atomics. Keep their private geometries once
-	// created and restore their base material values when the last override is
-	// cleared; this avoids a dynamic vector in ObjectInst and keeps instances
-	// safely zero-initializable by the existing loader.
+	// Clumps can hold several atomics. Keep their private geometries and restore
+	// base material values when the last override clears; avoids a vector in
+	// ObjectInst so instances stay zero-initializable by the loader.
 	rw::Clump *clump = (rw::Clump*)m_rwObject;
 	rw::LLLink *baseLink = obj->m_clump ? obj->m_clump->atomics.link.next : nil;
 	FORLIST(lnk, clump->atomics){
@@ -3042,7 +2988,7 @@ ObjectInst::RefreshVehicleColors(void)
 		m_numVehicleColorRoles, m_vehicleColor1, m_vehicleColor2);
 }
 
-// Paintjobs and parts change the model itself, so it is built again.
+// Paintjobs and parts change the model itself, so rebuild it.
 void
 ObjectInst::RefreshVehicleUpgrades(void)
 {
@@ -3159,11 +3105,9 @@ ObjectInst::PreRender(void)
 	if(obj == nil)
 		return;
 	if(obj->m_type == ObjectDef::ATOMIC){
-		// Model materials are shared by ordinary instances, so update those
-		// once per frame. A material override owns a private geometry, however,
-		// and its copied UVAnim interpolators must advance independently. The
-		// model-level latch cannot be used for that instance or a text override
-		// can remain stuck at its initial UV frame.
+		// Model materials are shared and updated once per frame, but a private
+		// geometry's copied UVAnim interpolators must advance on their own, or a text
+		// override sticks at its first UV frame.
 		bool hasPrivateMaterials = m_materialCustomGeometry != nil;
 		if(obj->m_hasPreRendered && !hasPrivateMaterials)
 			return;
@@ -3200,8 +3144,8 @@ void
 ObjectInst::Select(void)
 {
 	if(!IsInstInIplMapDocument(this)){
-		// Direct clicks and rectangle/list selection all converge here. Rate-limit
-		// the explanation so a drag across many reference objects yields one toast.
+		// All selection paths end here; rate-limit so a drag over many locked
+		// references gives one toast.
 		static double lastLockedReferenceToast = -100.0;
 		double now = ImGui::GetTime();
 		if(now - lastLockedReferenceToast >= 1.0){
@@ -3220,8 +3164,7 @@ ObjectInst::Select(void)
 	m_selected = true;
 	m_selectSeq = ++selectSeq;
 	selection.InsertItem(this);
-	// An open Attachment Workspace follows the selection to another ped or
-	// vehicle; a closed one stays closed until asked for.
+	// An open Attachment Workspace follows the selection; a closed one stays closed.
 	if(isSA() && gAttachmentWorkspaceActive){
 		ObjectInst *target = m_isVehicle || IsPlayerAttachmentTarget(this) ? this : GetAttachParent(this);
 		if(target && (target->m_isVehicle || IsPlayerAttachmentTarget(target)))
@@ -3268,7 +3211,6 @@ ObjectInst::Delete(void)
 	   countLiveLodChildren(lodInst, this) == 0)
 		lodInst->Delete();
 
-	// If this IS a LOD, delete all HD buildings that reference it
 	CPtrNode *p;
 	for(p = instances.first; p; p = p->next){
 		ObjectInst *other = (ObjectInst*)p->item;
@@ -3287,12 +3229,10 @@ ObjectInst::Undelete(void)
 	if(m_imageIndex >= 0 && m_wasSavedDeleted)
 		m_isDirty = true;
 
-	// Also undelete the LOD pair
 	ObjectInst *lodInst = resolveInstanceLod(this);
 	if(lodInst && lodInst->m_isDeleted)
 		lodInst->Undelete();
 
-	// If this IS a LOD, undelete HD children
 	CPtrNode *p;
 	for(p = instances.first; p; p = p->next){
 		ObjectInst *other = (ObjectInst*)p->item;
@@ -3314,9 +3254,7 @@ setDeletedWithoutCascade(ObjectInst *inst, bool deleted)
 		inst->m_isDirty = true;
 }
 
-// Back to the unmodified game world: placed objects and vehicles are
-// removed, world objects get their original transform, materials and
-// properties back. Used by File > New and before opening a map.
+// Back to the unmodified game world. Used by File > New and before opening a map.
 static std::vector<PawnAreaRemoval> gAreaRemovals;
 
 const std::vector<PawnAreaRemoval>&
@@ -3355,7 +3293,6 @@ ResetPawnMap(void)
 {
 	SetPawnTextEncoding(PAWN_TEXT_CP1252);
 	int changed = 0;
-	// A new or reopened map has nothing left out yet.
 	ClearLastPawnImportReport();
 	ResetMapTextDraws();
 	ResetMapToolsLine();
@@ -3406,11 +3343,9 @@ ResetPawnMap(void)
 		}
 		inst->m_isDirty = false;
 	}
-	// The old map's elements, deleted above with no undo left to bring them
-	// back, leave the instance list and the sectors: every frame walks those,
-	// and each map opened added its whole object count again (six opens of a
-	// 15000-object map took an empty map to 7 fps). They stay allocated and
-	// found by id, so whatever still holds one sees a deleted instance.
+	// Remove the old map's deleted elements from the instance list and sectors,
+	// which every frame walks (six opens of a 15k-object map took an empty map to
+	// 7 fps). They stay allocated and findable by id, seen as deleted.
 	static CPtrList retired;
 	std::unordered_set<ObjectInst*> leaving;
 	CPtrNode *next;
@@ -3433,8 +3368,7 @@ ResetPawnMap(void)
 void
 DeleteSelected(void)
 {
-	// Collect all instances that will be deleted (including LOD cascades)
-	// First, gather the selected ones
+	// Gather the selection plus LOD cascades.
 	std::vector<ObjectInst*> toDelete;
 	bool capped = false;
 	CPtrNode *p, *next;
@@ -3453,8 +3387,8 @@ DeleteSelected(void)
 	if(capped)
 		Toast(TOAST_DELETE, _("Delete limited to first %d selected instance(s)"), MAX_BATCH_OBJECTS);
 
-	// Record the exact transition set. Undo must not recursively undelete an HD
-	// child that was already deleted before this action and shares the same LOD.
+	// Record the exact transition set: undo must not undelete an HD child that was
+	// already deleted and shares the LOD.
 	std::vector<ObjectInst*> previouslyLive;
 	for(p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
@@ -3482,9 +3416,7 @@ DeleteAllInstances(void)
 		ObjectInst *inst = (ObjectInst*)p->item;
 		if(inst == nil || inst->m_isDeleted || !IsInstInIplMapDocument(inst))
 			continue;
-		// Whole-map delete intentionally skips per-instance LOD cascade work.
-		// Every instance is being deleted in the same pass, so the recursive
-		// ObjectInst::Delete path only adds O(n^2) scans on large SA maps.
+		// Whole-map delete skips the per-instance LOD cascade (O(n^2) on large SA maps).
 		inst->m_isDeleted = true;
 		StampChangeSeq(inst);
 		inst->m_selected = false;
@@ -3498,8 +3430,8 @@ bool gPlaceMode;
 bool gPlaceRepeat;
 bool gPrefabPlaceMode;
 float gPrefabPlaceHeading;
-bool gPrefabPlaceRepeat;	// stay in placement after a click, as Shift does
-bool gPrefabPlaceAsGroup;	// put what is placed in a group named after the prefab
+bool gPrefabPlaceRepeat;
+bool gPrefabPlaceAsGroup;
 static int spawnObjectId = -1;
 static char prefabPlacePath[1024];
 static GameFile *customIplFile = nil;
@@ -3508,19 +3440,15 @@ static const char *CUSTOM_IMPORT_IDE_PATH = "data/maps/haumea/custom.ide";
 static const char *CUSTOM_IMPORT_IPL_PATH = "data/maps/haumea/custom.ipl";
 static char currentCustomIplPath[256] = "data\\maps\\custom.ipl";
 static char currentCustomIplSourcePath[1024];
-// Pawn/open.mp authoring never needs to register an editor placement IPL in
-// gta.dat. Keep this state false even when the editor is used without a game
-// installation or a Haumea plugin runtime.
+// Pawn/open.mp never needs an editor IPL in gta.dat; keep false even without a
+// game install or plugin runtime.
 static bool currentCustomIplAppendToDat = false;
 
 #define LOD_LOOKUP_SIZE 20000
 static int lodLookup[LOD_LOOKUP_SIZE];
 
-// Which LOD model goes with a building model, for placing and copying
-// buildings: read from the loaded world's own LOD links (the IPLs' LOD
-// indices), so it follows the user's game files. A model whose placements
-// use different LODs gets the one most of them use, or none without a
-// majority (the derricks, each with its own LOD).
+// LOD model for a building model, from the loaded world's IPL LOD links. Mixed
+// LODs take the majority one, or none (the derricks each have their own).
 void
 InitLodLookup(void)
 {
@@ -3581,10 +3509,10 @@ GetSampElementProxyModel(int kind)
 	case SAMP_ELEMENT_ACTOR:
 	case SAMP_ELEMENT_CLASS:
 	case SAMP_ELEMENT_NPC: return 7;	// male01; skin 0 (CJ) has no model file
-	case SAMP_ELEMENT_PATHPOINT: return 1559;	// diamond_3, the yellow marker
+	case SAMP_ELEMENT_PATHPOINT: return 1559;	// diamond_3
 	case SAMP_ELEMENT_SOUND: return 2232;	// MED_SPEAKER_4
 	case SAMP_ELEMENT_CHECKPOINT: return 1317;	// Cylinder, the game's marker
-	case SAMP_ELEMENT_AREA: return 1313;	// never drawn: an editor icon and its outline
+	case SAMP_ELEMENT_AREA: return 1313;	// never drawn: an editor icon and outline
 	}
 	return -1;
 }
@@ -3619,9 +3547,8 @@ GetSampElementKind(const ObjectInst *inst)
 const std::vector<ObjectInst*>&
 GetSampElementInsts(void)
 {
-	// Instances are never freed, so the cached pointers stay valid. Deleted
-	// ones stay listed (an undo brings them back without a rebuild); callers
-	// skip them.
+	// Instances are never freed, so cached pointers stay valid. Deleted ones stay
+	// listed (undo needs no rebuild); callers skip them.
 	static std::vector<ObjectInst*> elements;
 	static uint32 listedGeneration;
 	if(listedGeneration != gElementListGeneration){
@@ -3669,9 +3596,8 @@ destroyInstanceRwObject(ObjectInst *inst, ObjectDef *obj)
 		((rw::Clump*)inst->m_rwObject)->destroy();
 	inst->m_rwObject = nil;
 	inst->m_rwObjectSerial = NextRwObjectSerial();
-	// The material overrides' private geometry went with it. Left set, the
-	// next RW object's geometry can land at the same address and be taken
-	// for the private copy, which swaps in the freed base geometry.
+	// Otherwise the next RW object's geometry can land at the same address and be
+	// taken for the private copy, swapping in the freed base geometry.
 	inst->m_materialGeometryApplied = false;
 	inst->m_materialBaseGeometry = nil;
 	inst->m_materialCustomGeometry = nil;
@@ -3682,8 +3608,8 @@ ReloadModelsInPlace(const std::vector<int> &modelIds, const std::vector<int> &tx
 {
 	if(modelIds.empty() && txdSlots.empty())
 		return 0;
-	// Every model drawn with one of these TXDs is rebuilt too: its
-	// materials point at the old textures.
+	// Models using these TXDs are rebuilt too: their materials point at the old
+	// textures.
 	std::vector<int> ids = modelIds;
 	for(int slot : txdSlots)
 		for(int id = 0; id < NUMOBJECTDEFS; id++){
@@ -3702,8 +3628,8 @@ ReloadModelsInPlace(const std::vector<int> &modelIds, const std::vector<int> &tx
 			continue;
 		destroyInstanceRwObject(inst, obj);
 		if(inst->m_isDeleted)
-			continue;	// drawn again (from the new files) if it comes back
-		// Its bounds come from the collision, which may have changed.
+			continue;	// redrawn from the new files if it comes back
+		// Bounds come from the collision, which may have changed.
 		RemoveInstFromSectors(inst);
 		rebuilt.push_back(inst);
 	}
@@ -3959,8 +3885,7 @@ SetAttachmentWorkspaceCameraView(int view)
 void
 UpdateAttachmentWorkspace(void)
 {
-	// Selection helpers may visit a ped or vehicle in the middle of a range:
-	// retarget once the selection is complete.
+	// Selection helpers may visit a ped or vehicle mid-range: retarget once done.
 	if(gAttachmentWorkspaceSelectionPending){
 		gAttachmentWorkspaceSelectionPending = false;
 		if(gAttachmentWorkspaceActive && selection.first && selection.first->next == nil){
@@ -4044,8 +3969,8 @@ AttachmentWorkspaceShowsInstance(const ObjectInst *inst)
 	return false;
 }
 
-// Swaps the model drawing a pickup, actor or player class. Elements have no
-// LODs or material edits, so only the RW object and sector entry change.
+// Elements have no LODs or material edits: only the RW object and sector entry
+// change.
 static void
 setInstanceElementModel(ObjectInst *inst, int modelId)
 {
@@ -4074,9 +3999,8 @@ CanChangeInstanceModelId(ObjectInst *inst)
 	if(inst == nil || inst->m_isDeleted || inst->m_isVehicle ||
 	   GetSampElementKind(inst) != SAMP_ELEMENT_OBJECT || !IsInstInIplMapDocument(inst))
 		return false;
-	// A LOD of its own, in the map (a duplicated GTA building brings one):
-	// changing the model drops it (ChangeInstanceModelId). One from the
-	// game's files, or not found, keeps the model as it is.
+	// A map-owned LOD (from a duplicated GTA building) is dropped on model change
+	// (ChangeInstanceModelId); a game-file LOD is kept.
 	if(inst->m_lod != nil){
 		if(!inst->m_lod->m_isDeleted && !IsInstInIplMapDocument(inst->m_lod))
 			return false;
@@ -4109,8 +4033,7 @@ applyInstanceModelId(ObjectInst *inst, int editorModelId)
 	}
 	inst->m_animTime = 0.0f;
 	destroyInstanceRwObject(inst, old);
-	// Material overrides are cleared in the same undo group as the model swap.
-	// The private geometry pointers belong to the old rendered object.
+	// The private geometry pointers belong to the old RW object.
 	inst->m_materialGeometryApplied = false;
 	inst->m_materialBaseGeometry = nil;
 	inst->m_materialCustomGeometry = nil;
@@ -4145,8 +4068,8 @@ ChangeInstanceModelId(ObjectInst *inst, int editorModelId, bool recordUndo)
 
 	if(recordUndo)
 		UndoBeginGroup();
-	// Its LOD is the old model seen from afar: it goes (undoably), unless
-	// another object shares it. Delete() would take this object with it.
+	// Its LOD is the old model seen from afar: remove it (undoably) unless shared.
+	// Delete() would take this object with it.
 	if(ObjectInst *lod = inst->m_lod){
 		bool shared = false;
 		for(CPtrNode *p = instances.first; p && !shared; p = p->next){
@@ -4210,7 +4133,7 @@ InitSampElementProperties(ObjectPawnProperties *properties, int kind)
 		properties->mapIconStyle = 0;
 		break;
 	case SAMP_ELEMENT_NPC:
-		// NPC_Spawn's own defaults: full health, no armour, fists.
+		// NPC_Spawn's defaults: full health, no armour, fists.
 		properties->actorInvulnerable = false;
 		properties->actorHealth = 100.0f;
 		properties->virtualWorld = 0;
@@ -4248,7 +4171,6 @@ InitSampElementProperties(ObjectPawnProperties *properties, int kind)
 		}
 		break;
 	case SAMP_ELEMENT_AREA:
-		// A 10 m box, 5 m tall, named so items can be shown only inside it.
 		if(properties->areaRadius <= 0.0f)
 			properties->areaRadius = 10.0f;
 		if(properties->areaSize.x <= 0.0f || properties->areaSize.y <= 0.0f || properties->areaSize.z <= 0.0f){
@@ -4268,13 +4190,12 @@ SetCustomPlacementIpl(const char *logicalPath, const char *sourcePath, bool addT
 {
 	char normalizedLogical[256];
 	char resolvedSource[1024];
-	// Open Map owns the active placement target. Do not redirect inserts to the
-	// legacy custom placement file while editing a document.
+	// Open Map owns the placement target; don't redirect inserts to the legacy
+	// custom placement file.
 	if(IsIplMapDocumentOpen() &&
 	   (logicalPath == nil || !LogicalPathEquals(logicalPath, GetIplMapDocumentLogicalPath())))
 		return;
-	// Placement files are editor bookkeeping for Pawn/open.mp authoring. Never
-	// register one in the GTA data file, even if an old caller requests it.
+	// Never register an editor placement file in gta.dat.
 	addToDat = false;
 
 	if(logicalPath == nil || logicalPath[0] == '\0')
@@ -4312,9 +4233,8 @@ SetSpawnObjectId(int id)
 	spawnObjectId = id;
 	ObjectDef *spawnObj = GetObjectDef(id);
 	spawnElementKind = spawnObj && spawnObj->m_isPed ? SAMP_ELEMENT_ACTOR : SAMP_ELEMENT_OBJECT;
-	// Open Map owns the placement target for the duration of the document.
-	// Choosing a model in the Browser must not silently send new objects back
-	// to the legacy custom.ipl file.
+	// Open Map owns the placement target; the Browser must not send new objects
+	// back to the legacy custom.ipl.
 	if(IsIplMapDocumentOpen())
 		return;
 	ObjectDef *obj = GetObjectDef(id);
@@ -4359,7 +4279,6 @@ IplEntryExistsInDat(const char *datfile, const char *iplpath)
 	if(f == nil) return false;
 	char line[2048];
 	while(fgets(line, sizeof(line), f)){
-		// strip newline
 		char *p = line;
 		while(*p && *p != '\r' && *p != '\n') p++;
 		*p = '\0';
@@ -4544,11 +4463,9 @@ finalizeLinkedLod(ObjectInst *hdInst, ObjectInst *lodInst)
 	InsertInstIntoSectors(lodInst);
 }
 
-// Core spawn helper: creates HD (+ optional LOD), applies orientation,
-// selects the HD, and fills outInsts. Does NOT clear selection, does NOT
-// record undo, does NOT emit a toast — caller handles those so scatter/brush
-// can batch an entire stroke into one undo entry.
-// Returns the number of insts written to outInsts (1 or 2).
+// Creates HD (+ optional LOD), orients, selects HD, fills outInsts. No
+// selection clear, undo or toast, so scatter/brush can batch a stroke into one
+// undo. Returns the count written (1 or 2).
 int
 SpawnPlaceObjectNoUndo(rw::V3d position, const rw::Quat *orientation,
 	ObjectInst **outInsts, int outCapacity)
@@ -4563,7 +4480,6 @@ SpawnPlaceObjectNoUndo(rw::V3d position, const rw::Quat *orientation,
 
 	int lodObjId = -1;
 	if(spawnElementKind != SAMP_ELEMENT_OBJECT){
-		// Elements are single scripted entities without LODs.
 	}else if(isSA()){
 		if(spawnObjectId < LOD_LOOKUP_SIZE)
 			lodObjId = lodLookup[spawnObjectId];
@@ -4648,7 +4564,6 @@ GetPrefabPlacePath(void)
 
 // Asset Browser categories: categories.cpp
 
-// Favourites
 static bool favourites[NUMOBJECTDEFS];
 
 void
@@ -4692,7 +4607,6 @@ ToggleFavourite(int id)
 	SaveFavourites();
 }
 
-// Models the user placed most recently, newest first.
 static int recentObjects[MAX_RECENT_OBJECTS];
 static int numRecentObjects;
 
@@ -4721,8 +4635,8 @@ SaveRecentObjects(void)
 	fclose(f);
 }
 
-// Moves id to the front. Brush strokes place the same model over and over,
-// so the file is only written when the order changes.
+// Brush strokes place the same model repeatedly: write the file only when the
+// order changes.
 void
 NoteRecentObject(int id)
 {
@@ -4748,7 +4662,7 @@ GetRecentObjects(const int **ids)
 	return numRecentObjects;
 }
 
-// Diff viewer — monotonic change counter for chronological ordering
+// Diff viewer: monotonic change counter for ordering
 static uint32 gChangeSeqCounter = 0;
 
 uint32
@@ -4786,30 +4700,26 @@ GetQuaternionSimilarity(const rw::Quat &a, const rw::Quat &b)
 	return similarity < 1.0f ? similarity : 1.0f;
 }
 
-// Diff viewer — compute bitmask of changes since last save
 int
 GetInstanceDiffFlags(ObjectInst *inst)
 {
 	if(!inst->m_savedStateValid){
-		// Never saved — it's new (if not deleted)
 		if(!inst->m_isDeleted)
 			return DIFF_ADDED | (HasObjectMaterialOverrides(inst) ? DIFF_MATERIAL : 0) |
 				(inst->m_pawnProperties ? DIFF_PROPERTIES : 0);
-		return 0;	// created then deleted before save — ignore
+		return 0;	// created then deleted before save
 	}
 	if(inst->m_isDeleted && !inst->m_wasSavedDeleted)
 		return DIFF_DELETED;
 	if(inst->m_isDeleted)
-		return 0;	// was deleted at save, still deleted
+		return 0;
 
 	int flags = 0;
 	if(!inst->m_isDeleted && inst->m_wasSavedDeleted)
 		flags |= DIFF_RESTORED;
 	if(inst->m_objectId != inst->m_savedObjectId)
 		flags |= DIFF_MODEL;
-	// Position edits are stored directly, so any different component is a
-	// real change. A distance tolerance loses small inspector edits (even
-	// 0.001 can round just below that threshold in float storage).
+	// Exact compare: a distance tolerance misses small inspector edits.
 	if(inst->m_translation.x != inst->m_savedTranslation.x ||
 	   inst->m_translation.y != inst->m_savedTranslation.y ||
 	   inst->m_translation.z != inst->m_savedTranslation.z)
@@ -4831,10 +4741,8 @@ PawnObjectNeedsExport(const ObjectInst *inst)
 	if(inst->m_isVehicle)
 		return !inst->m_isDeleted;
 
-	// Scripted objects are already represented by Pawn calls, so every live
-	// scripted instance belongs in the export. Built-in world objects are
-	// reference geometry and only become exportable when the editor changed
-	// something Pawn cannot change in place.
+	// Scripted objects always export. World objects only export when changed in a
+	// way Pawn can't apply in place.
 	if(!IsPawnWorldObject((ObjectInst*)inst))
 		return true;
 
@@ -4857,7 +4765,7 @@ struct PrefabEntry {
 	ObjectMaterialOverride materials[MAX_PAWN_MATERIALS];
 	ObjectPawnProperties properties;
 	int attachParentIndex;	// local index within the prefab, or -1
-	int npcVehicleIndex;	// the vehicle an NPC sits in, local index, or -1
+	int npcVehicleIndex;	// local index, or -1
 	bool hasVehicle;
 	bool vehicleStatic;
 	int vehicleColor1, vehicleColor2, vehicleRespawnDelay, vehiclePaintjob;
@@ -4906,8 +4814,8 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 		count = maxEntries;
 	}
 
-	// Each object's own lines (props, element, material...) follow its record
-	// (ExportPrefabEx), so a line that isn't a record is kept for after them.
+	// Each object's extra lines follow its record (ExportPrefabEx); keep non-record
+	// lines for after them.
 	std::vector<std::string> extraLines;
 	int numEntries = 0;
 	while(numEntries < count && fgets(line, sizeof(line), f)){
@@ -4932,8 +4840,7 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 		}else
 			extraLines.push_back(line);
 	}
-	// Version 2 stores instance-local material edits after the object records.
-	// Version 1 files simply have no material lines and remain fully compatible.
+	// v2 adds material lines after the object records; v1 files have none.
 	if(version >= 2){
 		while(fgets(line, sizeof(line), f))
 			extraLines.push_back(line);
@@ -4965,7 +4872,7 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 				continue;
 			}
 			if(strcmp(type, "element") == 0){
-				// Written after the props line of the same object.
+				// Follows the props line of the same object.
 				char values[21][64];
 				int numValues = 0;
 				while(numValues < 21 && prefabNextToken(&cursor, values[numValues], sizeof(values[0])))
@@ -5002,7 +4909,7 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 				continue;
 			}
 			if(strcmp(type, "npc") == 0){
-				// Written after the element line of the same object.
+				// Follows the element line of the same object.
 				char armour[64], weapon[64], ammo[64];
 				if(!prefabNextToken(&cursor, token, sizeof(token)) ||
 				   !prefabParseIntToken(token, &objectIndex) ||
@@ -5204,7 +5111,7 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 			}
 			if(strcmp(type, "vehicle") == 0){
 				// vehicle <index> <static> <color1> <color2> <respawn> <paintjob + 1>
-				//     <component x16> "plate"
+				// <component x16> "plate"
 				int values[6 + VEHICLE_MOD_SLOTS];
 				bool valid = true;
 				for(int v = 0; valid && v < 6 + VEHICLE_MOD_SLOTS; v++)
@@ -5392,8 +5299,8 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 	return true;
 }
 
-// Keep preview passes isolated from the main scene camera. On GL3, endUpdate()
-// does not restore the framebuffer, viewport, matrices, or other device state.
+// Isolate preview passes from the main camera: on GL3 endUpdate() doesn't
+// restore framebuffer, viewport, matrices or other device state.
 rw::Texture *gPreviewTexture;
 static rw::Raster *previewColorRaster;
 static rw::Raster *previewDepthRaster;
@@ -5429,7 +5336,7 @@ static bool objectThumbnailInitFailed;
 struct PrefabThumbnailSlot
 {
 	char path[512];
-	time_t mtime;	// of the file when it was rendered; a newer file renders again
+	time_t mtime;	// file mtime at render; newer file re-renders
 	int checkedFrame;
 	bool ready;
 	bool failed;
@@ -5610,8 +5517,8 @@ setObjectPreviewError(char *error, size_t errorSize, const char *message)
 	error[errorSize - 1] = '\0';
 }
 
-// Centre and radius of a model's visible geometry. Collision spheres are often
-// much larger than the model, which left small or thin objects lost in previews.
+// Bounds of the visible geometry: collision spheres are often much larger,
+// leaving small or thin objects lost in previews.
 static bool
 previewGeometryBounds(rw::Atomic *atm, rw::Clump *clump, rw::V3d *center, float *radius, bool preciseVertices = false)
 {
@@ -5640,8 +5547,7 @@ previewGeometryBounds(rw::Atomic *atm, rw::Clump *clump, rw::V3d *center, float 
 			rw::Atomic *part = rw::Atomic::fromClump(lnk);
 			if(part->geometry && part->geometry->numMorphTargets > 0){
 				if(preciseVertices && part->geometry->morphTargets[0].vertices){
-					// A skin's sphere is deliberately generous for animation.
-					// Frame its actual posed vertices for a readable portrait.
+					// A skin's sphere is generous for animation; frame its posed vertices instead.
 					const rw::Matrix *matrix = part->getFrame()->getLTM();
 					for(int i = 0; i < part->geometry->numVertices; i++){
 						rw::V3d point;
@@ -5663,9 +5569,8 @@ previewGeometryBounds(rw::Atomic *atm, rw::Clump *clump, rw::V3d *center, float 
 	return true;
 }
 
-// Vehicle models carry placeholder paint (bright green/pink) that the game
-// replaces with car colours. Give the preview its own geometry and paint it
-// with the vehicle's default colours, as placed vehicles are.
+// Vehicle models carry placeholder paint (green/pink) the game replaces. Paint
+// a private copy with the default colours, as placed vehicles are.
 static void
 paintPreviewVehicle(ObjectDef *obj, rw::Clump *clump, int colour1 = -1, int colour2 = -1)
 {
@@ -5688,17 +5593,15 @@ paintPreviewVehicle(ObjectDef *obj, rw::Clump *clump, int colour1 = -1, int colo
 	rwFree(roles);
 }
 
-// Preview surfaces match the active theme (the RW camera texture is opaque).
+// Match the theme (the RW camera texture is opaque).
 static rw::RGBA
 previewBackground(void)
 {
 	return UiThemePreviewBackground();
 }
 
-// A preview's light: white ambient, except for a prelit model (its baked
-// shading drawn by the building pipeline, which adds the ambient to it),
-// whose prelighting is the light, as in the game. White on top of it washed
-// every such model out flat and too bright.
+// White ambient, except prelit models: the building pipeline adds ambient to
+// the baked shading, so white on top washes them out.
 static void
 setPreviewAmbient(rw::Atomic *atm)
 {
@@ -5736,7 +5639,7 @@ renderObjectToRaster(int objectId, rw::Raster *colorRaster, rw::Raster *depthRas
 		radius = obj->m_colModel->boundingSphere.radius;
 	}
 	if(radius < 0.25f) radius = 0.25f;
-	// Fire, smoke, fountains: the picture takes in where the particles go.
+	// Particle effects: frame where the particles go.
 	rw::V3d fxCentre;
 	float fxRadius;
 	bool particles = ParticlePreview::PreviewModelParticles(objectId, effects, &fxCentre, &fxRadius);
@@ -5745,7 +5648,6 @@ renderObjectToRaster(int objectId, rw::Raster *colorRaster, rw::Raster *depthRas
 			target = fxCentre;
 			radius = fxRadius;
 		}else{
-			// The sphere around both.
 			float d = length(sub(fxCentre, target));
 			if(d + fxRadius > radius){
 				float r = (radius + d + fxRadius) * 0.5f;
@@ -5762,13 +5664,12 @@ renderObjectToRaster(int objectId, rw::Raster *colorRaster, rw::Raster *depthRas
 		dist = radius * 2.5f;
 		eye = { target.x + dist*cosf(angle), target.y + dist*sinf(angle), target.z + dist*0.4f };
 	}else{
-		// The sphere just fits the 55 degree view at r / sin(27.5).
+		// Sphere fits the 55 degree view at r / sin(27.5).
 		dist = radius / 0.4617f * 1.02f;
 		rw::V3d viewDir = normalize(rw::V3d{ cosf(angle), sinf(angle), 0.45f });
 		eye = add(target, scale(viewDir, dist));
 	}
-	// UI camera textures use their historical inverted orientation. PNG readback
-	// has no UI UV transform and needs a world-up camera for upright asset views.
+	// UI camera textures are inverted; PNG readback has no UV flip, so use world-up.
 	rw::V3d up = { 0.0f, 0.0f, pngOrientation ? 1.0f : -1.0f };
 	rw::V3d dir = normalize(sub(target, eye));
 
@@ -5792,7 +5693,6 @@ renderObjectToRaster(int objectId, rw::Raster *colorRaster, rw::Raster *depthRas
 	camFrame->matrix.lookAt(dir, up);
 	camFrame->updateObjects();
 
-	// Editor thumbnails use a mid tone so dark and light models both read;
 	// PNG captures keep the background Namaka's previews were made with.
 	rw::RGBA clearCol = pngOrientation ? rw::RGBA{ 34, 34, 34, 255 } : previewBackground();
 	cam->clear(&clearCol, rw::Camera::CLEARIMAGE|rw::Camera::CLEARZ);
@@ -5801,8 +5701,7 @@ renderObjectToRaster(int objectId, rw::Raster *colorRaster, rw::Raster *depthRas
 	rw::SetRenderState(rw::FOGENABLE, 0);
 	rw::SetRenderState(rw::ZTESTENABLE, 1);
 	rw::SetRenderState(rw::ZWRITEENABLE, 1);
-	// One white ambient light, no directional one, and no culling, so the
-	// one-sided faces of wedges and panels show from either side.
+	// Ambient only and no culling, so one-sided faces show from either side.
 	uint32 oldCull = rw::GetRenderState(rw::CULLMODE);
 	rw::SetRenderState(rw::CULLMODE, rw::CULLNONE);
 	setPreviewAmbient(atm);
@@ -5828,14 +5727,13 @@ renderObjectToRaster(int objectId, rw::Raster *colorRaster, rw::Raster *depthRas
 	return true;
 }
 
-// A SA-MP model preview textdraw (TextDrawSetPreviewModel/Rot/VehCol): the
-// model turned by rot degrees, seen from its front, zoom bringing it closer.
+// SA-MP model preview textdraw (TextDrawSetPreviewModel/Rot/VehCol).
 bool
 RenderModelPreviewToRaster(int objectId, rw::V3d rot, float zoom, int colour1, int colour2,
 	rw::RGBA background, rw::Raster *colorRaster, rw::Raster *depthRaster)
 {
-	// The client draws these four as 18631 (a question mark), turned
-	// 180 about Z whatever the rotation (RenderStreamedModelPreviewToTextureSurface).
+	// The client draws these four as 18631 (a question mark), turned 180 about Z
+	// whatever the rotation (RenderStreamedModelPreviewToTextureSurface).
 	if(objectId == 1373 || objectId == 3118 || objectId == 3552 || objectId == 3553){
 		objectId = 18631;
 		rot.x = 0.0f; rot.y = 0.0f; rot.z = 180.0f;
@@ -5854,9 +5752,8 @@ RenderModelPreviewToRaster(int objectId, rw::V3d rot, float zoom, int colour1, i
 	paintPreviewVehicle(obj, clump, colour1, colour2);
 	// The client's preview scene (reSA-MP 0.3.7 InitializePreviewSceneResources,
 	// RenderStreamedModelPreviewToTextureSurface, RenderCharacterLikePreview...):
-	// a camera looking along -Y with a 0.5 view window, the model's collision
-	// sphere setting the distance, zoom moving it away, and the rotations
-	// turning the model about its own origin, Z first, then Y, then X.
+	// camera along -Y with a 0.5 view window, distance from the collision sphere,
+	// zoom moves it away, rotations about the model origin Z, then Y, then X.
 	rw::V3d center = { 0.0f, 0.0f, 0.0f };
 	float radius = 1.0f;
 	if(obj->m_colModel){
@@ -5864,11 +5761,10 @@ RenderModelPreviewToRaster(int objectId, rw::V3d rot, float zoom, int colour1, i
 		radius = obj->m_colModel->boundingSphere.radius;
 	}else
 		previewGeometryBounds(atm, clump, &center, &radius);
-	// Where each kind is put in front of the camera: a skin at a fixed
-	// distance (RenderModelPreviewToTextureSurface, 0.05 above the camera,
-	// skin 162 0.15), a vehicle by its size and the zoom, a plane by its size
-	// alone (RenderCharacterLikePreviewToTextureSurface), anything else by
-	// its collision sphere (RenderStreamedModelPreviewToTextureSurface).
+	// Placement per kind: skin at a fixed distance (RenderModelPreviewToTextureSurface,
+	// 0.05 above the camera, skin 162 0.15); vehicle by size and zoom; plane by size
+	// only (RenderCharacterLikePreviewToTextureSurface); else collision sphere
+	// (RenderStreamedModelPreviewToTextureSurface).
 	rw::V3d pos;
 	if(obj->m_isPed)
 		pos = { 0.0f, -2.25f * zoom, objectId == 162 ? 0.15f : 0.05f };
@@ -5912,8 +5808,7 @@ RenderModelPreviewToRaster(int objectId, rw::V3d rot, float zoom, int colour1, i
 	rw::SetRenderState(rw::FOGENABLE, 0);
 	rw::SetRenderState(rw::ZTESTENABLE, 1);
 	rw::SetRenderState(rw::ZWRITEENABLE, 1);
-	// One white ambient light, no directional one, and no culling, so the
-	// one-sided faces of wedges and panels show from either side.
+	// Ambient only and no culling, so one-sided faces show from either side.
 	uint32 oldCull = rw::GetRenderState(rw::CULLMODE);
 	rw::SetRenderState(rw::CULLMODE, rw::CULLNONE);
 	setPreviewAmbient(atm);
@@ -5957,7 +5852,7 @@ CaptureObjectPreviewPng(int objectId, const char *path, int size, float angle,
 		return false;
 	}
 	size = max(96, min(size, 1024));
-	// Explicit format bits are needed by Raster::toImage() on the GL3 backend.
+	// Raster::toImage() on GL3 needs explicit format bits.
 	rw::Raster *color = rw::Raster::create(size, size, 24,
 		rw::Raster::C888|rw::Raster::CAMERATEXTURE);
 	rw::Raster *depth = rw::Raster::create(size, size, 0, rw::Raster::ZBUFFER);
@@ -5969,8 +5864,8 @@ CaptureObjectPreviewPng(int objectId, const char *path, int size, float angle,
 		return false;
 	}
 
-	// Rendering borrows the shared preview camera; restore its thumbnail targets
-	// before releasing these temporary rasters.
+	// Restore the shared preview camera's thumbnail targets before releasing these
+	// temporary rasters.
 	rw::Camera *camera = getPreviewCamera();
 	rw::Raster *oldColor = camera ? camera->frameBuffer : nil;
 	rw::Raster *oldDepth = camera ? camera->zBuffer : nil;
@@ -5996,7 +5891,7 @@ CaptureObjectPreviewPng(int objectId, const char *path, int size, float angle,
 	return ok;
 }
 
-// One object of a thumbnail: a prefab's, or a map's for the start screen.
+// A prefab's object, or a map's for the start screen.
 struct ThumbnailObject
 {
 	int objectId;
@@ -6079,7 +5974,6 @@ renderPrefabToRaster(const char *path, rw::Raster *colorRaster, rw::Raster *dept
 	PrefabPreviewModel models[256];
 	int numModels = 0, numIcons = 0;
 	for(int i = 0; i < numEntries; i++){
-		// Labels, sounds and the like are drawn as editor icons, not models.
 		if(ElementKindUsesIcon(entries[i].elementKind)){
 			numIcons++;
 			continue;
@@ -6329,7 +6223,7 @@ GetPrefabThumbnailTexture(const char *path)
 		if(slot->path[0] != '\0' && strcmp(slot->path, path) == 0){
 			slot->lastUsed = ++prefabThumbnailUseSeq;
 			slot->lastRequestedFrame = requestFrame;
-			// Saved over since it was drawn: draw it again (checked once a second).
+			// File saved since drawn: redraw (checked once a second).
 			if(requestFrame - slot->checkedFrame > 60){
 				slot->checkedFrame = requestFrame;
 				struct stat st;
@@ -6414,7 +6308,6 @@ RenderPreviewObject(int objectId)
 		return;
 	}
 
-	// Clone model for preview (persistent, rebuilt when selection changes)
 	static rw::Atomic *previewAtm = nil;
 	static rw::Clump *previewClump = nil;
 	static int previewCloneId = -1;
@@ -6435,14 +6328,14 @@ RenderPreviewObject(int objectId)
 	}
 	if(previewAtm == nil && previewClump == nil) return;
 
-	// Camera setup: same framing as the browser thumbnails
+	// Same framing as the browser thumbnails.
 	rw::V3d target = { 0.0f, 0.0f, 0.0f };
 	float radius = 5.0f;
 	if(!previewGeometryBounds(previewAtm, previewClump, &target, &radius) && obj->m_colModel){
 		target = obj->m_colModel->boundingSphere.center;
 		radius = max(obj->m_colModel->boundingSphere.radius, 0.25f);
 	}
-	// The sphere just fits the 60 degree view at r / sin(30).
+	// Sphere fits the 60 degree view at r / sin(30).
 	float dist = radius / 0.5f * 1.02f;
 
 	static float angle = 0.0f;
@@ -6451,7 +6344,7 @@ RenderPreviewObject(int objectId)
 
 	rw::V3d viewDir = normalize(rw::V3d{ cosf(angle), sinf(angle), 0.45f });
 	rw::V3d eye = add(target, scale(viewDir, dist));
-	rw::V3d up = { 0.0f, 0.0f, -1.0f };  // negative Z because FBO is Y-flipped
+	rw::V3d up = { 0.0f, 0.0f, -1.0f };  // FBO is Y-flipped
 	rw::V3d dir = normalize(sub(target, eye));
 
 	rw::Camera *cam = getPreviewCamera();
@@ -6459,7 +6352,6 @@ RenderPreviewObject(int objectId)
 		return;
 	rw::Frame *camFrame = cam->getFrame();
 
-	// Set preview camera state
 	cam->frameBuffer = previewColorRaster;
 	cam->zBuffer = previewDepthRaster;
 	cam->setNearPlane(max(0.05f, dist - radius * 1.5f));
@@ -6477,8 +6369,7 @@ RenderPreviewObject(int objectId)
 	rw::SetRenderState(rw::FOGENABLE, 0);
 	rw::SetRenderState(rw::ZTESTENABLE, 1);
 	rw::SetRenderState(rw::ZWRITEENABLE, 1);
-	// One white ambient light, no directional one, and no culling, so the
-	// one-sided faces of wedges and panels show from either side.
+	// Ambient only and no culling, so one-sided faces show from either side.
 	uint32 oldCull = rw::GetRenderState(rw::CULLMODE);
 	rw::SetRenderState(rw::CULLMODE, rw::CULLNONE);
 	setPreviewAmbient(previewAtm);
@@ -6503,11 +6394,11 @@ RenderPreviewObject(int objectId)
 static std::vector<ObjectInst*> clipboard;
 static bool clipboardIsCut;
 
-// Undo/Redo system
+// Undo/Redo
 #define MAX_UNDO 128
 static UndoAction undoStack[MAX_UNDO];
-static int undoCount;	// number of actions in stack
-static int undoPos;	// current position (next undo)
+static int undoCount;
+static int undoPos;	// next undo
 
 void
 ResetUndoHistory(void)
@@ -6574,9 +6465,8 @@ UndoEndGroup(void)
 		undoCurrentGroup = 0;
 }
 
-// While one widget stays active (a drag, typing in a field), its edits
-// are one step: a new step for the same instance and kind updates the one
-// recorded since the widget became active instead of stacking up.
+// Edits while one widget stays active (drag, typing) coalesce into one step
+// per instance and kind.
 static ImGuiID undoCoalesceWidget;
 static int undoCoalesceStart;
 
@@ -6608,7 +6498,7 @@ coalesceUndo(UndoAction *a)
 	return false;
 }
 
-// Undo steps recorded so far: a group counts once.
+// A group counts once.
 static int undoStepsRecorded;
 static int undoLastPushedGroup;
 
@@ -6624,8 +6514,7 @@ MapHasUndoHistory(void)
 	return undoCount > 0;
 }
 
-// The history as the steps Undo takes (a group is one step), oldest first;
-// returns how many of them are done (the rest can be redone).
+// Oldest first, a group as one step; returns how many are done (rest redoable).
 int
 GetUndoHistory(std::vector<UndoHistoryStep> &steps)
 {
@@ -6635,7 +6524,6 @@ GetUndoHistory(std::vector<UndoHistoryStep> &steps)
 		const UndoAction &a = undoStack[i];
 		int objects = a.type == UNDO_DELETE ? a.numDeleted : a.type == UNDO_PASTE ? a.numPasted :
 			a.type == UNDO_TRANSFORM_BATCH ? a.numTransforms : 1;
-		// A batch that only moved (or only turned) things says so.
 		int type = a.type;
 		if(type == UNDO_TRANSFORM_BATCH){
 			int flags = 0;
@@ -6654,7 +6542,6 @@ GetUndoHistory(std::vector<UndoHistoryStep> &steps)
 	return done;
 }
 
-// Undo or redo until `done` steps of GetUndoHistory are done.
 void
 GoToUndoStep(int done)
 {
@@ -6673,12 +6560,10 @@ pushUndo(UndoAction *a)
 	if(a->group == 0 || a->group != undoLastPushedGroup)
 		undoStepsRecorded++;
 	undoLastPushedGroup = a->group;
-	// If we're not at the top, discard redo history
 	for(int i = undoPos; i < undoCount; i++)
 		undoStack[i] = UndoAction();
 	undoCount = undoPos;
 	if(undoCount >= MAX_UNDO){
-		// Shift everything down
 		for(int i = 1; i < MAX_UNDO; i++)
 			undoStack[i-1] = std::move(undoStack[i]);
 		undoStack[MAX_UNDO-1] = UndoAction();
@@ -6694,8 +6579,7 @@ pushUndo(UndoAction *a)
 		undoCoalesceStart = undoCount - 1;
 }
 
-// Takes out the steps forget() empties (it may also trim them), keeping the
-// rest in order.
+// Removes the steps forget() empties (it may also trim them), keeping order.
 template <typename Forget> static void
 forgetUndoSteps(Forget forget)
 {
@@ -6716,9 +6600,8 @@ forgetUndoSteps(Forget forget)
 	undoCoalesceWidget = 0;	// its indices may have moved
 }
 
-// Someone else changed inst (multiplayer): a step that would put it back
-// would throw their change away, so the steps lose it, and a step left with
-// nothing to do goes.
+// Someone else changed inst (multiplayer): drop it from the steps so undo
+// doesn't revert their change; empty steps go.
 void
 UndoForgetInstance(ObjectInst *inst)
 {
@@ -6754,8 +6637,8 @@ UndoForgetInstance(ObjectInst *inst)
 	});
 }
 
-// Someone else replaced a whole list (radar art, 3D paths): its steps are
-// snapshots of it, which would throw their change away.
+// Someone else replaced a whole list (radar art, 3D paths); its steps are
+// snapshots that would revert their change.
 void
 UndoForgetKind(int type)
 {
@@ -7130,7 +7013,7 @@ redoStep(void)
 	}
 }
 
-// Instances are never taken out of the list, so ids map to them for good.
+// Instances are never removed from the list, so ids map to them for good.
 
 ObjectInst*
 GetInstanceByID(int32 id)
@@ -7253,15 +7136,15 @@ cloneInstanceWithObjectId(ObjectInst *src, GameFile *dstFile, int iplIndex, rw::
 	inst->m_materialBaseGeometry = nil;
 	inst->m_materialCustomGeometry = nil;
 	if(src->m_pawnProperties){
-		// A copy keeps its group, comment and distances. Names are unique and
-		// a copy placed elsewhere would snap back onto its source's parent.
+		// A copy keeps group, comment and distances. Not name (unique) or parent (it
+		// would snap back onto the source's parent).
 		ObjectPawnProperties copy = *src->m_pawnProperties;
 		copy.name[0] = '\0';
 		copy.attachParent = -1;
 		copy.attachOffset = { 0.0f, 0.0f, 0.0f };
 		copy.attachRotation = { 0.0f, 0.0f, 0.0f };
 		copy.attachSyncRotation = true;
-		// Two NPCs cannot share a player name, or one seat.
+		// Two NPCs can't share a player name or a seat.
 		if(copy.elementKind == SAMP_ELEMENT_NPC){
 			MakeUniqueNpcName(copy.npcName, copy.npcName, sizeof(copy.npcName));
 			copy.npcVehicle = -1;
@@ -7303,9 +7186,8 @@ findPasteDestinationFile(ObjectInst *src)
 	if(src == nil)
 		return nil;
 
-	// A paste creates a new placement. Keep it out of the source map IPL so
-	// copying one original-map object does not force a full replacement export
-	// of that area's IPL.
+	// Keep pastes out of the source map IPL, or copying one original object forces
+	// a full replacement export of that IPL.
 	return GetOrCreateCurrentPlacementIplFile();
 }
 
@@ -7356,8 +7238,8 @@ findNearbyAssociatedLod(ObjectInst *src, int lodObjId)
 		}
 	}
 
-	// LOD pairs normally sit at the same placement. Keep the fallback close
-	// enough to avoid borrowing a repeated LOD model from another zone.
+	// LOD pairs normally share a placement; limit the fallback so a repeated LOD
+	// model isn't borrowed from another zone.
 	if(bestSameFamily && bestSameFamilyDistSq <= sq(250.0f))
 		return bestSameFamily;
 	if(bestAnyFamily && bestAnyFamilyDistSq <= sq(25.0f))
@@ -7457,8 +7339,7 @@ pasteClipboard(bool pasteInPlace)
 
 	std::vector<ObjectInst*> pasted;
 
-	// Deduplicate: skip LODs that are already the m_lod of another
-	// clipboard entry (they'll be auto-copied with their HD parent)
+	// Skip LODs that are another entry's m_lod: they come with their HD parent.
 	std::vector<ObjectInst*> toPaste;
 	std::unordered_set<ObjectInst*> lodsCopiedWithParent;
 	lodsCopiedWithParent.reserve(clipboard.size());
@@ -7503,7 +7384,7 @@ pasteClipboard(bool pasteInPlace)
 			maxIt = maxIplIndexByFile.insert(std::make_pair(dstFile, maxIplIndex)).first;
 		}
 
-		// Paste LOD first (if any) so we have its iplIndex for the HD's lodId
+		// LOD first, so its iplIndex is known for the HD's lodId.
 		ObjectInst *newLod = nil;
 		if(isSA() && srcLod && !srcLod->m_isDeleted){
 			newLod = cloneInstance(srcLod, dstFile, ++maxIt->second, offset);
@@ -7517,10 +7398,8 @@ pasteClipboard(bool pasteInPlace)
 			generatedLods++;
 		}
 
-		// Paste HD
 		ObjectInst *newHd = cloneInstance(src, dstFile, ++maxIt->second, offset);
 
-		// Link LOD
 		if(newLod)
 			finalizeLinkedLod(newHd, newLod);
 
@@ -7529,10 +7408,9 @@ pasteClipboard(bool pasteInPlace)
 		copies.push_back({ src, newHd });
 	}
 
-	// In place (Duplicate, Paste in Place) a copy stays where its source is,
-	// so it stays attached as its source is: to the copy of its parent when
-	// that was copied too, else to the same parent, with the same offset,
-	// bone and scale. A player attachment takes the next free slot.
+	// In place (Duplicate, Paste in Place) a copy stays attached like its source:
+	// to the copy of its parent if that was copied too, else the same parent, same
+	// offset/bone/scale. Player attachments take the next free slot.
 	if(pasteInPlace){
 		std::unordered_map<int32, int32> newId;
 		for(const std::pair<ObjectInst*, ObjectInst*> &c : copies)
@@ -7545,8 +7423,8 @@ pasteClipboard(bool pasteInPlace)
 			ObjectPawnProperties properties = *GetObjectPawnProperties(c.second);
 			std::unordered_map<int32, int32>::iterator parent = newId.find(from->attachParent);
 			properties.attachParent = parent != newId.end() ? parent->second : from->attachParent;
-			// A detached copy of a player's attachment has no place of its own
-			// (it sits at the world's origin): it goes where the camera looks.
+			// A detached copy of a player attachment would sit at the origin: put it where
+			// the camera looks.
 			bool onPlayer = from->attachBone >= 1 || from->attachParent == PAWN_ATTACH_PLAYER;
 			auto detach = [&](const char *why){
 				Toast(TOAST_SELECTION, "%s", why);
@@ -7670,7 +7548,6 @@ IsolateSelected(void)
 		ObjectInst *inst = (ObjectInst*)p->item;
 		if(inst->m_selected || inst->m_editorHidden || inst->m_isDeleted)
 			continue;
-		// Keep the LODs of what stays.
 		bool lodOfSelected = false;
 		for(CPtrNode *s = selection.first; s && !lodOfSelected; s = s->next)
 			lodOfSelected = ((ObjectInst*)s->item)->m_lod == inst;
@@ -7705,7 +7582,7 @@ ShowAllInstances(void)
 int
 CountHiddenInstances(void)
 {
-	// The status bar asks every frame; count again only after a change.
+	// The status bar asks every frame; recount only after a change.
 	static int hidden;
 	static uint32 countedSeq = 0xFFFFFFFFu;
 	if(!hiddenCountStale && countedSeq == GetLatestChangeSeq())
@@ -7724,7 +7601,6 @@ CountHiddenInstances(void)
 void
 FocusSelection(void)
 {
-	// A sphere around every selected object's bounding sphere.
 	rw::V3d lo = { 0.0f, 0.0f, 0.0f }, hi = lo;
 	bool any = false;
 	for(CPtrNode *p = selection.first; p; p = p->next){
@@ -7770,7 +7646,6 @@ ExportPrefab(const char *path)
 int
 ExportPrefabEx(const char *path, int origin, const char *tags)
 {
-	// Collect selected non-deleted instances + their LODs
 	ObjectInst *insts[256];
 	int numInsts = 0;
 	bool overflow = false;
@@ -7783,13 +7658,11 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 		insts[numInsts++] = inst;
 	}
 
-	// Auto-include linked LODs that weren't explicitly selected
 	int numExplicit = numInsts;
 	for(int i = 0; i < numExplicit; i++){
 		ObjectInst *lod = insts[i]->m_lod;
 		if(lod == nil || lod->m_isDeleted)
 			continue;
-		// Check if LOD is already in the list
 		bool found = false;
 		for(int j = 0; j < numInsts; j++){
 			if(insts[j] == lod){ found = true; break; }
@@ -7805,7 +7678,6 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 	if(overflow)
 		Toast(TOAST_SAVE, _("Prefab truncated at 256 instances (selection too large)"));
 
-	// Compute centroid
 	rw::V3d centroid = {0.0f, 0.0f, 0.0f};
 	for(int i = 0; i < numInsts; i++){
 		centroid.x += insts[i]->m_translation.x;
@@ -7816,22 +7688,18 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 	centroid.x *= invCount;
 	centroid.y *= invCount;
 	centroid.z *= invCount;
-	// Where the prefab is held when placed: the middle, the first object, or
-	// the middle at the lowest object, so it stands on the ground.
-	// The selection list keeps the newest first, so the first selected is last.
+	// Prefab origin. The selection list is newest first, so the first selected is
+	// last.
 	if(origin == PREFAB_ORIGIN_FIRST)
 		centroid = insts[numExplicit - 1]->m_translation;
 	else if(origin == PREFAB_ORIGIN_LOWEST)
-		// The bottom of the lowest model, not its origin: each model's origin
-		// sits its ground offset above where it touches the ground.
+		// Use the bottom of the lowest model, not its origin (origins sit above ground).
 		for(int i = 0; i < numInsts; i++){
 			float bottom = insts[i]->m_translation.z -
 				GetElementPlacementBaseOffset(GetSampElementKind(insts[i]), insts[i]->m_objectId);
 			centroid.z = i == 0 ? bottom : min(centroid.z, bottom);
 		}
 
-	// Build local index map for LOD references within the prefab
-	// insts[i] -> local index i, so we can resolve m_lod pointers
 	if(!EnsureParentDirectoriesForPath(path)){
 		log("ExportPrefab: failed to create parent directories for %s\n", path);
 		return 0;
@@ -7845,7 +7713,7 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 
 	fprintf(f, "HAUMEA_PREFAB 4\n");
 	fprintf(f, "game %d\n", (int)params.map);
-	// Before count, where older readers skip what they don't know.
+	// Before count, where older readers skip unknown lines.
 	if(tags && tags[0]){
 		fputs("tags ", f);
 		for(const char *t = tags; *t; t++)
@@ -7858,7 +7726,6 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 		ObjectInst *inst = insts[i];
 		ObjectDef *obj = GetObjectDef(inst->m_objectId);
 
-		// Resolve LOD reference as local index within this prefab
 		int lodRef = -1;
 		if(inst->m_lod){
 			for(int j = 0; j < numInsts; j++){
@@ -7925,8 +7792,8 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 		}
 		if(properties->elementKind != SAMP_ELEMENT_OBJECT){
 			// element <index> <kind> <pickup type> <skin> <invulnerable> <health>
-			//     <team> <weapon ammo x3> <zone x y color> <icon type color style>
-			//     <label color> <label LOS> "label text"
+			// <team> <weapon ammo x3> <zone x y color> <icon type color style>
+			// <label color> <label LOS> "label text"
 			fprintf(f, "element %d %d %d %d %d %.2f %d", i, properties->elementKind,
 				properties->pickupType, properties->elementModel,
 				properties->actorInvulnerable ? 1 : 0, properties->actorHealth,
@@ -7989,7 +7856,7 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 			fputc('\n', f);
 		}
 		if(properties->areaName[0]){
-			// inarea <index> "area": shown only inside that dynamic area
+			// inarea <index> "area"
 			fprintf(f, "inarea %d ", i);
 			pawnWriteQuotedString(f, properties->areaName);
 			fputc('\n', f);
@@ -8171,8 +8038,8 @@ pawnGetEulerRotation(const ObjectInst *inst)
 		return e;	// the file's numbers, unrounded: 89.999992 stays 89.999992
 	}
 	rw::V3d degrees = GetObjectRotationDegrees(inst->m_rotation);
-	// Snap float noise so files read 0.0/90.0 rather than -0.000000/90.000008,
-	// and write a half turn as 180: -180 and 180 alternated between saves.
+	// Snap float noise (0.0/90.0, not -0.000000/90.000008) and write a half turn as
+	// 180 (-180 and 180 alternated between saves).
 	float *axes[3] = { &degrees.x, &degrees.y, &degrees.z };
 	for(int i = 0; i < 3; i++){
 		float rounded = floorf(*axes[i] * 10000.0f + 0.5f) / 10000.0f;
@@ -8224,8 +8091,7 @@ IsPawnWorldObject(ObjectInst *inst)
 	return !pawnPathLooksCustom(inst->m_file->name);
 }
 
-// The map's own objects, the opposite of IsPawnWorldObject, cheap enough
-// for every instance every frame: a file's answer is kept.
+// Cheap enough for every instance every frame: a file's answer is cached.
 bool
 IsUserMapObject(ObjectInst *inst)
 {
@@ -8242,9 +8108,8 @@ IsUserMapObject(ObjectInst *inst)
 bool
 IsPawnObjectSelectable(ObjectInst *inst)
 {
-	// There is no separate Pawn editing layer. World objects stay selectable
-	// as reference geometry and can be changed; export decides whether a
-	// change needs a scripted replacement.
+	// No separate Pawn layer: world objects are editable reference geometry and
+	// export decides whether a change needs a scripted replacement.
 	return inst != nil;
 }
 
@@ -8258,8 +8123,7 @@ void
 SetPawnEditMode(bool enabled)
 {
 	(void)enabled;
-	// Kept as a compatibility entry point for older UI state/configuration.
-	// The open.mp workflow has one editing layer and never enters this mode.
+	// Compatibility entry point for old UI state; this mode is never entered.
 	gPawnEditMode = false;
 	gPawnWorldDeleteMode = false;
 }
@@ -8268,8 +8132,7 @@ void
 SetPawnWorldDeleteMode(bool enabled)
 {
 	(void)enabled;
-	// World deletion is handled by the normal Delete action and exported from
-	// the instance diff; it does not need a separate selection layer.
+	// World deletion goes through normal Delete and the instance diff.
 	gPawnWorldDeleteMode = false;
 }
 
@@ -8324,8 +8187,7 @@ pawnCollectInstances(bool selectedOnly, std::vector<ObjectInst*> &out, int *numS
 
 		if(selectedOnly){
 			bool selected = inst->m_selected;
-			// Delete() clears selection. Retain deleted world objects as Pawn
-			// removal entries so a deletion remains exportable.
+			// Delete() clears selection; keep deleted world objects as removal entries.
 			bool deletedWorld = worldObject && inst->m_isDeleted;
 			include = (selected || deletedWorld) && include;
 		}
@@ -8373,9 +8235,9 @@ pawnBuildFunctionPrefix(const char *path, char *prefix, size_t size)
 	prefix[used] = '\0';
 }
 
-// Weapon constants. The writer uses the first name for an ID, which is
-// SA-MP 0.3.7's spelling; open.mp also knows those. 0.3.7 has no name for
-// 0, 44 and 45, so a map that uses them defines the open.mp name itself.
+// The writer uses the first name per ID (SA-MP 0.3.7 spelling, open.mp knows
+// those too). 0.3.7 has no name for 0, 44 and 45, so maps using them define the
+// open.mp name.
 static const struct { const char *name; int value; } pawnWeaponNames[] = {
 	{ "WEAPON_FIST", 0 },
 	{ "WEAPON_BRASSKNUCKLE", 1 }, { "WEAPON_GOLFCLUB", 2 }, { "WEAPON_NITESTICK", 3 },
@@ -8451,8 +8313,8 @@ pawnColorFromInt(uint32 color)
 	return rgba;
 }
 
-// Named constants for tagged arguments: open.mp's includes warn about plain
-// numbers there, and SA-MP 0.3.7's define the same names.
+// open.mp's includes warn about plain numbers in tagged arguments; SA-MP 0.3.7
+// defines the same names.
 static void
 pawnWriteMaterialSize(FILE *f, int materialSize)
 {
@@ -8554,9 +8416,8 @@ pawnWriteMaterialCalls(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 	}
 }
 
-// A number for Pawn code: the fewest decimals (1 to 6) that read back as the
-// same value, so 899.65 stays 899.65 and not the float's 899.650024. Never
-// more digits than the %.6f it replaces, and always a float literal.
+// Fewest decimals (1-6) that read back as the same float, so 899.65 isn't
+// 899.650024. Never longer than %.6f, always a float literal.
 struct PawnNumberText { char s[64]; };
 
 static PawnNumberText
@@ -8577,7 +8438,7 @@ PawnNum(double v)
 	return out;
 }
 
-// The comment after a call: the model name, then Haumea's group and note.
+// Model name, then Haumea's group and note.
 static void
 pawnWriteTrailingTags(FILE *f, const char *name, const char *extra,
 	const ObjectPawnProperties *)
@@ -8596,7 +8457,6 @@ pawnWriteDistance(FILE *f, float distance, const char *defaultName)
 		fputs(defaultName, f);
 }
 
-// Gang zone extent as GangZoneCreate's minx, miny, maxx, maxy.
 static void
 pawnGangZoneBounds(const ObjectInst *inst, const ObjectPawnProperties *properties,
 	float *minX, float *minY, float *maxX, float *maxY)
@@ -8607,8 +8467,7 @@ pawnGangZoneBounds(const ObjectInst *inst, const ObjectPawnProperties *propertie
 	*maxY = inst->m_translation.y + properties->zoneSizeY * 0.5f;
 }
 
-// "lib", "name", delta, loop, lockX, lockY, freeze, time); and the line end.
-// The natives take bools; the streamer's ApplyDynamicActorAnimation ints.
+// The natives take bools; the streamer's ApplyDynamicActorAnimation takes ints.
 static void
 pawnWriteAnimationArgs(FILE *f, const ObjectPawnProperties *properties, bool bools)
 {
@@ -8621,13 +8480,11 @@ pawnWriteAnimationArgs(FILE *f, const ObjectPawnProperties *properties, bool boo
 		properties->animLockY ? t : n, properties->animFreeze ? t : n, properties->animTime);
 }
 
-// SA-MP elements other than objects and vehicles. Gang zones and native map
-// icons are per player, so their show calls go to <prefix>_ShowForPlayer.
-// Dynamic areas in the map being written: area variable name -> its handle.
+// Gang zones and native map icons are per player: their show calls go to
+// <prefix>_ShowForPlayer. Map of area variable name -> handle.
 static std::unordered_map<std::string, std::string> gPawnAreaHandles;
 
-// ", <area handle>" for a streamer item limited to an area that the map has
-// (its areaid argument), else nothing.
+// ", <area handle>" (the areaid argument) when the item's area exists, else nothing.
 static void
 pawnWriteAreaArg(FILE *f, const ObjectPawnProperties *properties)
 {
@@ -8644,8 +8501,7 @@ pawnHasArea(const ObjectPawnProperties *properties)
 	return properties->areaName[0] && gPawnAreaHandles.count(properties->areaName);
 }
 
-// The streamer's interiorid for an item: its interior, or -1 (every
-// interior) or 0 (only interior 0) as the map had it.
+// -1 is every interior, 0 only interior 0.
 static int
 pawnStreamerInterior(const ObjectInst *inst)
 {
@@ -8654,7 +8510,7 @@ pawnStreamerInterior(const ObjectInst *inst)
 	return GetObjectPawnProperties(inst)->interiorZeroOnly ? 0 : -1;
 }
 
-// CreateDynamicCircle .. CreateDynamicPolygon for a dynamic area (streamer only).
+// Streamer only.
 static void
 pawnWriteAreaCall(FILE *f, const ObjectInst *inst, const char *handle)
 {
@@ -8811,7 +8667,7 @@ pawnWriteElementCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 		break;
 	}
 	case SAMP_ELEMENT_CHECKPOINT:
-		// Only reached with the streamer, for plain checkpoints.
+		// Streamer only, plain checkpoints.
 		fprintf(f, "CreateDynamicCP(%s, %s, %s, %s, %d, %d, -1, ", PawnNum(p.x).s, PawnNum(p.y).s, PawnNum(p.z).s,
 			PawnNum(properties->cpSize).s, properties->virtualWorld, interior);
 		pawnWriteDistance(f, properties->streamDistance, "STREAMER_CP_SD");
@@ -8820,7 +8676,7 @@ pawnWriteElementCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 		pawnWriteTrailingTags(f, "checkpoint", "", properties);
 		break;
 	case SAMP_ELEMENT_MAPICON:
-		// Only reached with the streamer; native icons are set per player.
+		// Streamer only; native icons are per player.
 		fprintf(f, "CreateDynamicMapIcon(%s, %s, %s, %d, 0x%08X, %d, %d, -1, ",
 			PawnNum(p.x).s, PawnNum(p.y).s, PawnNum(p.z).s, properties->mapIconType, properties->mapIconColor,
 			properties->virtualWorld, interior);
@@ -8832,8 +8688,8 @@ pawnWriteElementCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 		pawnWriteTrailingTags(f, "mapicon", " [map icon]", properties);
 		break;
 	case SAMP_ELEMENT_NPC:
-		// open.mp only. NPC_Spawn resets health, armour and weapon, so the
-		// setters follow it. Natives and the streamer write the same calls.
+		// open.mp only. NPC_Spawn resets health, armour and weapon, so the setters
+		// follow it.
 		fputs("NPC_Create(", f);
 		pawnWriteQuotedString(f, properties->npcName);
 		fputs(");", f);
@@ -8864,7 +8720,6 @@ pawnWriteElementCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 	}
 }
 
-// Interiors, paintjobs, parts and plates are set on the vehicle's handle.
 static bool
 vehicleNeedsHandle(const ObjectInst *inst)
 {
@@ -8876,14 +8731,13 @@ vehicleNeedsHandle(const ObjectInst *inst)
 	return false;
 }
 
-// The variable shared by the objects that need one only for their materials.
+// Shared variable for objects that need one only for their materials.
 #define PAWN_SHARED_OBJECT_HANDLE "objectid"
 
 static void
 pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 	const char *handle)
 {
-	// A SetPlayerAttachedObject entry is a model/slot call, not a CreateObject.
 	if(IsPlayerAttachedObject(inst))
 		return;
 	if(GetSampElementKind(inst) != SAMP_ELEMENT_OBJECT){
@@ -8945,7 +8799,7 @@ pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 			PawnModelId(inst->m_objectId),
 			PawnNum(at.x).s, PawnNum(at.y).s, PawnNum(at.z).s,
 			PawnNum(e.x).s, PawnNum(e.y).s, PawnNum(e.z).s, properties->virtualWorld, interior);
-		// areaid comes after both distances, so an area writes them out.
+		// areaid comes after both distances, so an area forces them out.
 		if(properties->streamDistance > 0.0f || properties->drawDistance > 0.0f || pawnHasArea(properties)){
 			if(properties->streamDistance > 0.0f)
 				fprintf(f, ", %s", PawnNum(properties->streamDistance).s);
@@ -8982,10 +8836,9 @@ pawnWritePlayerAttachedObject(FILE *f, const ObjectInst *inst, const char *playe
 		properties->attachColor1, properties->attachColor2);
 }
 
-// The table behind <prefix>_AddSound and the code that plays each game
-// sound when a player walks in: a tick with IsPlayerInRangeOfPoint natively,
-// a dynamic sphere and its enter/leave callbacks with the streamer. Sound 0
-// stops the sound playing, for places that stop when the player walks out.
+// Backs <prefix>_AddSound: a tick with IsPlayerInRangeOfPoint natively, or a
+// dynamic sphere with enter/leave callbacks with the streamer. Sound 0 stops
+// the playing sound.
 static void
 pawnWriteSoundHelpers(FILE *f, const char *prefix, int count, PawnCodeFormat format)
 {
@@ -8994,8 +8847,8 @@ pawnWriteSoundHelpers(FILE *f, const char *prefix, int count, PawnCodeFormat for
 	fprintf(f, "static %s_soundId[%d], Float:%s_soundAt[%d][4], bool:%s_soundStop[%d], %s_numSounds;\n",
 		p, count, p, count, p, count, p);
 	if(streamer)
-		// Untagged, with _: casts: streamer.inc versions disagree on whether
-		// STREAMER_TAG_AREA includes the colon, and either spelling breaks one.
+		// Untagged with _: casts: streamer.inc versions disagree on whether
+		// STREAMER_TAG_AREA includes the colon.
 		fprintf(f, "static %s_soundArea[%d];\n\n", p, count);
 	else
 		fprintf(f, "static %s_soundPlace[%d][2], bool:%s_soundIn[MAX_PLAYERS][%d];\n\n", p, count, p, count);
@@ -9035,9 +8888,8 @@ pawnWriteSoundHelpers(FILE *f, const char *prefix, int count, PawnCodeFormat for
 	fputs("\t}\n}\n\n", f);
 }
 
-// The table behind <prefix>_MoveByPathRepeat: open.mp walks a path once,
-// so <prefix>_OnNPCFinishMovePath starts it again (the other way round for
-// back and forth) for the NPCs that repeat it.
+// open.mp walks a path once, so <prefix>_OnNPCFinishMovePath restarts it (or
+// reverses it) for repeating NPCs.
 static void
 pawnWriteNpcRepeatHelpers(FILE *f, const char *prefix, int count)
 {
@@ -9064,9 +8916,8 @@ pawnWriteNpcRepeatHelpers(FILE *f, const char *prefix, int count)
 	fputs("\t}\n\treturn false;\n}\n\n", f);
 }
 
-// Per-player gang zones (open.mp only): <prefix>_AddPlayerZone keeps them
-// and _ShowForPlayer makes them for each player. open.mp destroys a
-// player's zones when they leave.
+// Per-player gang zones (open.mp only). open.mp destroys a player's zones when
+// they leave.
 static void
 pawnWritePlayerZoneHelpers(FILE *f, const char *prefix, int count)
 {
@@ -9080,7 +8931,6 @@ pawnWritePlayerZoneHelpers(FILE *f, const char *prefix, int count)
 	fprintf(f, "\t%s_pzoneColour[i] = colour;\n}\n\n", p);
 }
 
-// The KEY_* constants a gate can wait for, by value.
 static const struct { int value; const char *name; } pawnGateKeys[] = {
 	{ 1, "KEY_ACTION" }, { 2, "KEY_CROUCH" }, { 4, "KEY_FIRE" }, { 8, "KEY_SPRINT" },
 	{ 16, "KEY_SECONDARY_ATTACK" }, { 32, "KEY_JUMP" }, { 64, "KEY_LOOK_RIGHT" }, { 128, "KEY_HANDBRAKE" },
@@ -9117,10 +8967,8 @@ isPawnGate(const ObjectInst *inst)
 		!IsPlayerAttachedObject(inst) && p->moveEnabled && p->moveTrigger != MOVE_ON_LOAD;
 }
 
-// Gates: <prefix>_AddGate keeps each one, as it is made, with where it
-// stands closed; <prefix>_Gates, called from OnPlayerKeyStateChange, opens a
-// closed one when its key is pressed near it (the horn: KEY_CROUCH from a
-// driver), and a timer takes it back once it has stood open.
+// <prefix>_Gates (from OnPlayerKeyStateChange) opens a closed gate when its key
+// is pressed nearby (horn: KEY_CROUCH from a driver); a timer closes it again.
 static void
 pawnWriteGateHelpers(FILE *f, const char *prefix, int count, bool streamer)
 {
@@ -9187,11 +9035,9 @@ pawnWriteGateHelpers(FILE *f, const char *prefix, int count, bool streamer)
 	fputs("\t}\n\treturn 1;\n}\n\n", f);
 }
 
-// Streamed gang zones (open.mp only, with the streamer): a streamer
-// rectangle for each STREAMED_ZONE_CELL cell of the grid. When a player
-// walks into one, <prefix>_ZoneUpdate makes their zones in the cell they
-// are in and the eight around it and destroys the rest, as LongWayDrivers'
-// minimap does.
+// Streamed gang zones (open.mp + streamer): one streamer rectangle per
+// STREAMED_ZONE_CELL. Entering one makes zones for that cell and its eight
+// neighbours and destroys the rest, like LongWayDrivers' minimap.
 static void
 pawnWriteStreamedZoneHelpers(FILE *f, const char *prefix, int count, const StreamedZoneGrid &grid)
 {
@@ -9201,8 +9047,7 @@ pawnWriteStreamedZoneHelpers(FILE *f, const char *prefix, int count, const Strea
 	float cell = STREAMED_ZONE_CELL;
 	fprintf(f, "static Float:%s_szoneAt[%d][4], %s_szoneColour[%d], %s_szoneCell[%d], %s_szoneNext[%d], %s_numSZones;\n",
 		p, count, p, count, p, count, p, count, p);
-	// Untagged areas with _: casts, as for sounds: streamer.inc versions
-	// disagree on STREAMER_TAG_AREA.
+	// Untagged areas with _: casts, as for sounds.
 	fprintf(f, "static %s_cellFirst[%d] = { -1, ... }, %s_cellArea[%d], bool:%s_cellsMade;\n", p, cells, p, cells, p);
 	fprintf(f, "static bool:%s_cellLoaded[MAX_PLAYERS][%d];\n", p, cells);
 	fprintf(f, "static %s_liveZone[MAX_PLAYERS][%d], %s_liveIndex[MAX_PLAYERS][%d], %s_numLive[MAX_PLAYERS];\n\n",
@@ -9232,7 +9077,7 @@ pawnWriteStreamedZoneHelpers(FILE *f, const char *prefix, int count, const Strea
 	fprintf(f, "\tnew Float:x, Float:y, Float:z;\n\tGetPlayerPos(playerid, x, y, z);\n");
 	fprintf(f, "\tnew col = floatround((x %c %.1f) / %.1f, floatround_floor), row = floatround((y %c %.1f) / %.1f, floatround_floor);\n",
 		grid.x0 < 0.0f ? '+' : '-', fabsf(grid.x0), cell, grid.y0 < 0.0f ? '+' : '-', fabsf(grid.y0), cell);
-	// Unload first, so the zones a player leaves make room for the new ones.
+	// Unload first, so zones left behind make room for new ones.
 	fprintf(f, "\tfor(new pass = 0; pass < 2; pass++){\n");
 	fprintf(f, "\t\tfor(new c = 0; c < sizeof %s_cellArea; c++){\n", p);
 	fprintf(f, "\t\t\tnew dx = c %% %d - col, dy = c / %d - row;\n", grid.cols, grid.cols);
@@ -9268,7 +9113,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 {
 	std::vector<ObjectInst*> insts;
 	pawnCollectInstances(selectedOnly, insts, numSkipped);
-	// The radar art layers' zones, written as the gang zones they become.
+	// Radar art zones, written as the gang zones they become.
 	struct StandIns {
 		std::vector<ObjectInst*> list;
 		~StandIns() { FreeRadarArtStandIns(list); }
@@ -9289,7 +9134,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 	for(size_t i = 0; i < insts.size(); i++)
 		if(pawnIsWorldObject(insts[i]) && !coveredByArea(insts[i]))
 			numWorldObjects++;
-	// Gang zones shown per player (open.mp) or streamed, by mode.
 	std::vector<ObjectInst*> playerZones, streamedZones;
 	for(size_t i = 0; i < insts.size(); i++){
 		if(insts[i]->m_isDeleted || GetSampElementKind(insts[i]) != SAMP_ELEMENT_GANGZONE)
@@ -9316,8 +9160,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 	fprintf(f, "// Unchanged world objects are omitted from this file.\n");
 	fprintf(f, "// A moved, rotated, deleted, or material-edited world object is exported\n");
 	fprintf(f, "// as RemoveBuildingForPlayer plus a scripted replacement when it is not deleted.\n");
-	// Sound places: streams start in _ShowForPlayer, game sounds play when
-	// a player walks in (a timer tick natively, area callbacks with the streamer).
+	// Streams start in _ShowForPlayer; game sounds play on entry.
 	std::vector<ObjectInst*> audioStreams, gameSounds;
 	for(size_t i = 0; i < insts.size(); i++)
 		if(!insts[i]->m_isDeleted && GetSampElementKind(insts[i]) == SAMP_ELEMENT_SOUND)
@@ -9357,7 +9200,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fprintf(f, "// Streamed gang zones need the streamer: call %s_ZoneArea(playerid, areaid) from\n"
 			"// OnPlayerEnterDynamicArea and OnPlayerLeaveDynamicArea, and %s_ZoneUpdate(playerid)\n"
 			"// from OnPlayerSpawn.\n", prefix, prefix);
-	// NPCs that walk their path again need the end-of-path callback.
+	// Repeating NPCs need the end-of-path callback.
 	int numRepeating = 0;
 	for(size_t i = 0; i < insts.size(); i++){
 		const ObjectPawnProperties *p = GetObjectPawnProperties(insts[i]);
@@ -9375,8 +9218,8 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fprintf(f, "// Gates open with a key or the horn: call %s_Gates(playerid, newkeys, oldkeys)\n"
 			"// from OnPlayerKeyStateChange.\n", prefix);
 	int numCheckpoints = 0;
-	// Playable races (haumea_races.inc), by name; their checkpoints are
-	// written for the include in either format, not as markers.
+	// Playable races (haumea_races.inc); their checkpoints are written for the
+	// include, not as markers.
 	std::vector<std::string> playableRaces;
 	for(size_t i = 0; i < insts.size(); i++){
 		if(insts[i]->m_isDeleted || GetSampElementKind(insts[i]) != SAMP_ELEMENT_CHECKPOINT)
@@ -9393,7 +9236,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fprintf(f, "// %d checkpoint(s) not written: map checkpoints need the streamer (natively a player\n"
 			"// has one checkpoint at a time, set with SetPlayerCheckpoint). Save as streamer code.\n",
 			numCheckpoints);
-	// The custom models the map uses: objects, skins, material textures.
 	std::vector<int> customModels;
 	auto noteCustom = [&customModels](int id){
 		if(IsCustomModel(id) && std::find(customModels.begin(), customModels.end(), id) == customModels.end())
@@ -9420,9 +9262,8 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 	}
 	if(!selectedOnly)
 		WriteTextDrawsPawnHeader(f, prefix);
-	// open.mp's own include declares the NPC natives. Without NPCs the map
-	// takes open.mp's include when there is one (its <a_samp> is a wrapper
-	// that warns) and SA-MP 0.3.7's a_samp otherwise.
+	// open.mp's include declares the NPC natives. Otherwise prefer open.mp's
+	// include when present (its <a_samp> wrapper warns), else 0.3.7's a_samp.
 	bool needsOpenMp = hasNpcs || !playerZones.empty() || !streamedZones.empty();
 	fprintf(f, needsOpenMp ? "\n#include <open.mp>\n" :
 		"\n#tryinclude <open.mp>\n#if !defined _INC_open_mp\n\t#include <a_samp>\n#endif\n");
@@ -9479,9 +9320,8 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fprintf(f, "}\n\n");
 	}
 
-	// Attachments whose parent is part of this export. Both objects need a
-	// variable, and the attach calls go last so every parent exists. Player
-	// bone slots do not create an object-pool handle.
+	// Both objects need a variable and the attach calls go last so every parent
+	// exists. Player bone slots need no object handle.
 	std::unordered_map<const ObjectInst*, const ObjectInst*> attachParents;
 	std::vector<ObjectInst*> playerAttachments;
 	std::unordered_set<const ObjectInst*> exported(insts.begin(), insts.end());
@@ -9503,7 +9343,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		if(parent && exported.count(parent))
 			attachParents[insts[i]] = parent;
 	}
-	// Vehicles an exported NPC sits in need a variable for NPC_PutInVehicle.
 	std::unordered_set<const ObjectInst*> npcVehicles;
 	for(size_t i = 0; i < insts.size(); i++){
 		ObjectInst *vehicle = insts[i]->m_isDeleted ? nil : GetNpcVehicle(insts[i]);
@@ -9524,7 +9363,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			needsHandle.insert(inst);
 		}
 
-	// Objects are written group by group, in order of first appearance.
+	// Grouped, in order of first appearance.
 	std::vector<std::string> groups;
 	for(size_t i = 0; i < insts.size(); i++){
 		std::string group = GetObjectPawnProperties(insts[i])->group;
@@ -9532,11 +9371,10 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			groups.push_back(group);
 	}
 	std::stable_sort(groups.begin(), groups.end(), [](const std::string &a, const std::string &b){
-		return a.empty() && !b.empty();	// ungrouped objects first
+		return a.empty() && !b.empty();	// ungrouped first
 	});
 
-	// Variables, in file order so generated names stay stable. Generated
-	// names count in write order, which reopening the file keeps.
+	// In file order so generated names stay stable across reopen.
 	std::unordered_map<const ObjectInst*, std::string> handles;
 	std::unordered_set<std::string> usedHandles;
 	int generatedHandles = 0;
@@ -9567,8 +9405,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			   (kind == SAMP_ELEMENT_CHECKPOINT &&
 			    (format != PAWN_CODE_STREAMER || properties->cpKind == SAMP_CHECKPOINT_RACE)) ||
 			   (kind == SAMP_ELEMENT_MAPICON && format != PAWN_CODE_STREAMER))
-				;	// AddPlayerClass and SetPlayerMapIcon return nothing to keep;
-					// path points are written with their path
+				;	// AddPlayerClass and SetPlayerMapIcon return nothing; path points are written with their path
 			else if(properties->name[0] && usedHandles.count(properties->name) == 0)
 				strncpy(handle, properties->name, sizeof(handle)-1);
 			else if(inst->m_isVehicle && (vehicleNeedsHandle(inst) || npcVehicles.count(inst) || needsHandle.count(inst)))
@@ -9581,8 +9418,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 				snprintf(handle, sizeof(handle), "%s_npc_%d", prefix, generatedHandles++);
 			else if(kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle && !IsPlayerAttachedObject(inst) &&
 				!needsHandle.count(inst) && !properties->name[0] && HasObjectMaterialOverrides(inst))
-				// Only its own material calls use it, right after: one shared
-				// "objectid", declared once at the top of the function.
+				// Used only by its own material calls right after: one shared "objectid".
 				strncpy(handle, PAWN_SHARED_OBJECT_HANDLE, sizeof(handle)-1);
 			else if(kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle && !IsPlayerAttachedObject(inst) &&
 				(HasObjectMaterialOverrides(inst) || needsHandle.count(inst) || properties->name[0]))
@@ -9614,8 +9450,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fputc('\n', f);
 	}
 
-	// NPC paths, by name, each point in its order. The path's variable is
-	// its name, unless an object already took that name.
+	// A path's variable is its name unless an object already took it.
 	std::vector<std::string> pathNames;
 	std::unordered_map<std::string, std::vector<ObjectInst*>> pathPoints;
 	for(size_t i = 0; i < insts.size(); i++){
@@ -9655,19 +9490,18 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		pawnWriteStreamedZoneHelpers(f, prefix, (int)streamedZones.size(), zoneGrid);
 
 	fprintf(f, "stock %s_CreateObjects()\n{\n", prefix);
-	// The objects that only need a variable for their own materials share one.
 	bool sharedHandle = false;
 	for(std::unordered_map<const ObjectInst*, std::string>::const_iterator it = handles.begin(); it != handles.end(); ++it)
 		if(it->second == PAWN_SHARED_OBJECT_HANDLE)
 			sharedHandle = true;
 	if(sharedHandle)
 		fprintf(f, "\tnew %s;\n\n", PAWN_SHARED_OBJECT_HANDLE);
-	// Its custom models first, registered in its own code as open.mp does it
-	// (those the server's artconfig.txt has are left out).
+	// Custom models registered in its own code, as open.mp does (minus those in
+	// the server's artconfig.txt).
 	std::string registrations = CustomModelRegistrations(customModels, "\t");
 	if(!registrations.empty())
 		fprintf(f, "\t// ---- custom models ----\n%s\n", registrations.c_str());
-	// Dynamic areas first (streamer only): items name them as their areaid.
+	// Dynamic areas first (streamer only): items reference them as areaid.
 	gPawnAreaHandles.clear();
 	std::vector<ObjectInst*> areas;
 	for(size_t i = 0; i < insts.size() && format == PAWN_CODE_STREAMER; i++)
@@ -9711,7 +9545,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		}
 		fputc('\n', f);
 	}
-	// Race checkpoints, race by race in order, each pointing at the next.
 	std::vector<std::string> raceNames;
 	std::unordered_map<std::string, std::vector<ObjectInst*>> races;
 	for(size_t i = 0; i < insts.size() && format == PAWN_CODE_STREAMER; i++){
@@ -9734,7 +9567,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			for(size_t j = 0; j < race.size(); j++){
 				const ObjectPawnProperties *properties = GetObjectPawnProperties(race[j]);
 				const rw::V3d &p = race[j]->m_translation;
-				rw::V3d next = { 0.0f, 0.0f, 0.0f };	// the last one points nowhere, a circuit's at the first
+				rw::V3d next = { 0.0f, 0.0f, 0.0f };	// the last points nowhere, a circuit's at the first
 				if(j + 1 < race.size())
 					next = race[j + 1]->m_translation;
 				else if(properties->cpRaceMode == SAMP_RACE_CIRCUIT && race.size() >= 2)
@@ -9787,7 +9620,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			if(kind == SAMP_ELEMENT_MAPICON && format != PAWN_CODE_STREAMER)
 				continue;	// written to _ShowForPlayer
 			if(kind == SAMP_ELEMENT_PATHPOINT || kind == SAMP_ELEMENT_AREA)
-				continue;	// written with its path, or with the areas, above
+				continue;	// written with its path, or with the areas
 			if(kind == SAMP_ELEMENT_CHECKPOINT &&
 			   (format != PAWN_CODE_STREAMER || properties->cpKind == SAMP_CHECKPOINT_RACE))
 				continue;	// streamer only; races are written above
@@ -9800,7 +9633,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 						inst->m_area > 0 ? inst->m_area : -1);
 					pawnWriteTrailingTags(f, "sound", "", properties);
 				}
-				continue;	// streams are written to _ShowForPlayer
+				continue;	// written to _ShowForPlayer
 			}
 			if(kind == SAMP_ELEMENT_GANGZONE && properties->zoneMode != SAMP_ZONE_GLOBAL){
 				float minX, minY, maxX, maxY;
@@ -9813,8 +9646,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			}
 			std::unordered_map<const ObjectInst*, std::string>::iterator it = handles.find(inst);
 			const char *handle = it != handles.end() ? it->second.c_str() : "";
-			// Calls with a variable (and what follows them) stand apart, with
-			// a blank line on each side; plain calls stay together.
+			// Calls with a variable get a blank line on each side; plain calls stay together.
 			bool block = handle[0] != '\0' && !IsPlayerAttachedObject(inst);
 			if((block && wroteCalls) || (!block && afterBlock))
 				fputc('\n', f);
@@ -9856,8 +9688,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
 			rw::V3d to = add(inst->m_translation, properties->moveOffset);
 			if(properties->moveTrigger != MOVE_ON_LOAD){
-				// A gate that only turns still moves a millimetre: MoveObject
-				// turns an object while it moves.
+				// MoveObject only turns an object while it moves, so a turn-only gate moves 1 mm.
 				if(length(properties->moveOffset) < 0.001f)
 					to.z += 0.001f;
 				rw::V3d r = properties->moveRotates ? properties->moveRotation :
@@ -9892,7 +9723,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			pawnWritePlayerAttachedObject(f, inst, handles[parent].c_str());
 		}
 	}
-	// NPCs get in their vehicles once both exist, before any recording starts.
+	// After both exist, before any recording starts.
 	bool vehicleHeader = false;
 	for(size_t i = 0; i < insts.size(); i++){
 		ObjectInst *inst = insts[i];
@@ -9908,7 +9739,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fprintf(f, "\tNPC_PutInVehicle(%s, %s, %d);\n", handles[inst].c_str(),
 			handles[vehicle].c_str(), properties->npcSeat);
 	}
-	// NPCs start walking once every NPC and path exists.
 	bool movementHeader = false;
 	static const char *moveTypes[] = {
 		"NPC_MOVE_TYPE_NONE", "NPC_MOVE_TYPE_WALK", "NPC_MOVE_TYPE_JOG",
@@ -9925,7 +9755,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			continue;
 		if(!movementHeader){
 			fputs("\n\t// ---- NPC movement ----\n", f);
-			// Every node file an NPC walks, opened once.
 			std::vector<int> nodes;
 			for(size_t j = 0; j < insts.size(); j++){
 				const ObjectPawnProperties *other = GetObjectPawnProperties(insts[j]);
@@ -9950,7 +9779,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			continue;
 		}
 		if(properties->npcPlaysNode){
-			// The node's current point is shared, so set it right before each NPC starts.
+			// The node's current point is shared: set it right before each NPC starts.
 			fprintf(f, "\tNPC_SetNodePoint(%d, %d);\n", properties->npcNode, properties->npcNodePoint);
 			fprintf(f, "\tNPC_PlayNode(%s, %d, %s, ", handles[inst].c_str(), properties->npcNode,
 				moveTypes[clamp(properties->npcMoveType, 0, 5)]);
@@ -9962,8 +9791,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 				properties->npcNodeSetAngle ? "true" : "false");
 			continue;
 		}
-		// A repeating NPC goes through the helper, which remembers it for
-		// <prefix>_OnNPCFinishMovePath.
 		if(properties->npcPathRepeat != NPC_PATH_ONCE)
 			fprintf(f, "\t%s_MoveByPathRepeat(%s, %s, %s, ", prefix, handles[inst].c_str(),
 				pathHandles[properties->pathName].c_str(), moveTypes[clamp(properties->npcMoveType, 0, 5)]);
@@ -10054,7 +9881,6 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 	return (int)insts.size();
 }
 
-// Moves src over dst in one step, replacing dst.
 static bool
 replaceFile(const char *src, const char *dst)
 {
@@ -10065,7 +9891,7 @@ replaceFile(const char *src, const char *dst)
 #endif
 }
 
-// What the Pawn writer works from, for the other exporters (tstudio.cpp).
+// For the other exporters (tstudio.cpp).
 bool
 ReplaceFileWith(const char *src, const char *dst)
 {
@@ -10178,32 +10004,28 @@ struct PawnImportEntry
 	int vehicleColor2;
 	int vehicleRespawnDelay;
 	char handle[64];
-	// SA-MP object properties
 	float drawDistance;
 	float streamDistance;
 	int world;
 	char group[PAWN_OBJECT_GROUP_LEN];
 	char note[PAWN_OBJECT_COMMENT_LEN];
 	bool radarArt;	// "// radar art": a zone of a radar art layer
-	// SA-MP elements: kind and settings, applied over the fields above.
 	int elementKind;
 	ObjectPawnProperties element;
-	// CreateDynamicRaceCP's next point, to find the race it belongs to.
+	// CreateDynamicRaceCP's next point, to find its race.
 	float cpNext[3];
-	// NPC_PutInVehicle: the vehicle's create entry plus one; 0 on foot, so a
-	// zeroed entry is on foot.
+	// NPC_PutInVehicle: vehicle's create entry + 1; 0 (zeroed) is on foot.
 	int npcVehicleEntry;
-	// A streamer item's areaid: the dynamic area's create entry plus one (the
-	// latest area with that variable before the item), 0 for none.
+	// Streamer areaid: the dynamic area's create entry + 1 (latest area with that
+	// variable before the item), 0 for none.
 	int areaEntry;
-	// MoveObject on its variable: where to, how fast, and the turn when all
-	// three angles are given (the client turns only then, reSA-MP
-	// MoveObjectRuntimeToTarget).
+	// MoveObject target and speed; the turn only when all three angles are given
+	// (the client turns only then, reSA-MP MoveObjectRuntimeToTarget).
 	bool moves;
 	float moveTo[3], moveRotation[3];
 	bool moveRotates;
 	float moveSpeed;
-	// <prefix>_AddGate on its variable: it makes that move on a key instead.
+	// <prefix>_AddGate: the move happens on a key instead.
 	int gateKey;	// 0: not a gate
 	float gateRange;
 	int gateCloseDelay;
@@ -10213,9 +10035,8 @@ struct PawnImportEntry
 static std::string pawnTrimString(const std::string &value);
 static bool pawnCharIsIdentifier(char c);
 
-// A streamer item's areaid: the argument at index (or a named ".areaid = x"),
-// when it names a dynamic area created before it: that entry plus one, else 0.
-// A name used for several areas means the latest one, as in the script.
+// The areaid argument at index (or ".areaid = x") naming an earlier dynamic
+// area: entry + 1, else 0. A reused name means the latest area, as in the script.
 static int
 pawnAreaEntryFor(const std::vector<std::string> &args, int index,
 	const std::map<std::string, int> &handleEntries, const std::vector<PawnImportEntry> &entries)
@@ -10245,7 +10066,6 @@ pawnAreaEntryFor(const std::vector<std::string> &args, int index,
 	return it->second + 1;
 }
 
-// Calls that change an element after it was created, by its variable:
 // SetActorVirtualWorld/Invulnerable/Health and GangZoneShowFor*'s colour.
 struct PawnElementSetterEntry
 {
@@ -10273,8 +10093,8 @@ struct PawnRemoveEntry
 	float radius;
 };
 
-// Calls on a vehicle's handle: LinkVehicleToInterior, ChangeVehiclePaintjob,
-// AddVehicleComponent and SetVehicleNumberPlate.
+// LinkVehicleToInterior, ChangeVehiclePaintjob, AddVehicleComponent,
+// SetVehicleNumberPlate.
 struct PawnVehicleInteriorEntry
 {
 	char target[64];
@@ -10329,8 +10149,7 @@ pawnTrimString(const std::string &value)
 	return value.substr(first, last-first);
 }
 
-// Numeric #defines and consts of the map being imported (pawnCollectNumericDefines),
-// so arguments such as BASE_Z + 2.5 import.
+// From pawnCollectNumericDefines, so arguments like BASE_Z + 2.5 import.
 static std::map<std::string, double> gPawnNumericDefines;
 
 struct PawnExpression
@@ -10464,9 +10283,8 @@ pawnEvaluateExpression(const std::string &text, double *out)
 	return expression.read(out);
 }
 
-// "#define NAME expr" and "const [Float:]NAME = expr;" whose value is a
-// number, in source order so later ones can use earlier ones. Variables
-// (new) aren't followed: their value depends on where the code runs.
+// In source order so later ones can use earlier ones. Variables (new) are
+// skipped: their value depends on where the code runs.
 static void
 pawnCollectNumericDefines(const std::string &source, std::map<std::string, double> &out)
 {
@@ -10550,7 +10368,6 @@ pawnParseDouble(const std::string &value, double *out)
 	double parsed = strtod(start, &end);
 	if(end != start)
 		while(*end && isspace((unsigned char)*end)) end++;
-	// Not a plain number: arithmetic or a named constant (BASE_Z + 2.5).
 	if((end == start || *end != '\0') && !pawnEvaluateExpression(token, &parsed))
 		return false;
 	if(!std::isfinite((float)parsed))
@@ -10612,7 +10429,6 @@ pawnParseUInt32(const std::string &value, uint32 *out)
 	return false;
 }
 
-// Drops a leading Pawn tag such as "OBJECT_MATERIAL_SIZE:" or "bool:".
 static std::string
 pawnStripTag(const std::string &value)
 {
@@ -10629,7 +10445,6 @@ pawnStripTag(const std::string &value)
 	return token;
 }
 
-// Integers in material calls, including the named constants scripts use.
 static bool
 pawnParseMaterialInt(const std::string &value, int *out)
 {
@@ -10666,9 +10481,8 @@ pawnParseMaterialColor(const std::string &value, uint32 *out)
 	return pawnParseUInt32(pawnStripTag(value), out);
 }
 
-// String #defines the importer resolves: the map's own, then the workspace's
-// sources and includes, where a gamemode keeps its colour macros
-// (#define LIGHTRED "{FF6347}"). Names it can't find are listed.
+// The map's own, then the workspace's sources and includes, where gamemodes
+// keep colour macros (#define LIGHTRED "{FF6347}"). Unresolved names are listed.
 static std::map<std::string, std::string> gPawnStringDefines;
 static std::vector<std::string> gPawnUnresolvedMacros;
 
@@ -10684,8 +10498,8 @@ pawnIsIdentifierChar(char c)
 	return isalnum((unsigned char)c) || c == '_' || c == '@';
 }
 
-// "#define NAME value" lines whose value is a string expression (quotes or
-// names); a name already known is kept, so the map's own wins.
+// String-valued "#define NAME value" lines; an already known name is kept, so
+// the map's own wins.
 static void
 pawnCollectStringDefines(const std::string &source, std::map<std::string, std::string> &out)
 {
@@ -10741,8 +10555,7 @@ pawnIsSourceFile(const std::string &name)
 	return ext == ".pwn" || ext == ".inc";
 }
 
-// The workspace's gamemodes, filterscripts and include folders, read once
-// per workspace.
+// Gamemodes, filterscripts and include folders, read once per workspace.
 static const std::map<std::string, std::string>&
 pawnWorkspaceDefines(void)
 {
@@ -10789,9 +10602,9 @@ pawnWorkspaceDefines(void)
 	return defines;
 }
 
-// A string expression: literals side by side (Pawn joins them) and names
-// that expand to more of the same. Unknown names are left out and listed;
-// at least one literal is needed, so a plain variable still isn't text.
+// Adjacent literals (Pawn joins them) and names expanding to more of the same.
+// Unknown names are listed and skipped; needs at least one literal, so a plain
+// variable isn't text.
 static bool
 pawnExpandStringExpression(const std::string &expr, std::string &out, int depth, bool *sawLiteral)
 {
@@ -10978,8 +10791,7 @@ pawnPositionInString(const std::string &source, size_t position)
 	return inString;
 }
 
-// pawnPositionInString for positions that only move forward: scans each
-// character once instead of from the start every time.
+// Forward-only pawnPositionInString: scans each character once.
 struct PawnStringScanner
 {
 	size_t at = 0;
@@ -11039,8 +10851,8 @@ pawnCaptureAssignment(const std::string &source, size_t callPosition, char *out,
 	out[outSize-1] = '\0';
 }
 
-// CreateDynamicPolygon's points: a literal "Float:{x, y, ...}", or an array
-// variable declared with one before the call. Returns x, y pairs.
+// A literal "Float:{x, y, ...}" or an array variable declared with one before
+// the call. Returns x, y pairs.
 static bool
 pawnParsePolygonPoints(const std::string &arg, const std::string &source, size_t before,
 	std::vector<float> &out)
@@ -11176,7 +10988,7 @@ pawnParseCall(const std::string &source, size_t openParen, size_t *afterCall,
 }
 
 // Reads Haumea's metadata from the comment after an object call:
-//   CreateObject(...); // model_name @group("Bridge") @note("text")
+// CreateObject(...); // model_name @group("Bridge") @note("text")
 static void
 pawnReadObjectTags(const std::string &rawSource, size_t afterCall, PawnImportEntry *entry)
 {
@@ -11211,7 +11023,7 @@ pawnReadObjectTags(const std::string &rawSource, size_t afterCall, PawnImportEnt
 	}
 }
 
-// Stream/draw distances, accepting the streamer's default constants.
+// Accepts the streamer's default constants.
 static bool
 pawnParseDistance(const std::string &value, float *out)
 {
@@ -11225,8 +11037,7 @@ pawnParseDistance(const std::string &value, float *out)
 	return pawnParseFloat(token, out);
 }
 
-// Integers in element calls: numbers, true/false and the a_samp constants
-// those calls take.
+// Numbers, true/false and the a_samp constants those calls take.
 static bool
 pawnParseElementInt(const std::string &value, int *out)
 {
@@ -11261,7 +11072,7 @@ pawnParseElementInt(const std::string &value, int *out)
 	return false;
 }
 
-// NPC_MOVE_TYPE_* by name or number; jog, the natives' default, otherwise.
+// Jog (the natives' default) otherwise.
 static int
 pawnParseMoveType(const std::string &value)
 {
@@ -11277,7 +11088,7 @@ pawnParseMoveType(const std::string &value)
 	return pawnParseElementInt(token, &moveType) ? moveType : 2;
 }
 
-// NPC_MOVE_SPEED_* by name or a speed; -1 (auto) otherwise.
+// -1 (auto) otherwise.
 static float
 pawnParseMoveSpeed(const std::string &value)
 {
@@ -11293,9 +11104,8 @@ pawnParseMoveSpeed(const std::string &value)
 	return pawnParseFloat(token, &speed) ? speed : -1.0f;
 }
 
-// Race checkpoints: Haumea tags each with @race("name") and writes a race
-// in order. Hand-written ones are chained by their next points instead: a
-// checkpoint no other one points at starts a race.
+// Haumea tags race checkpoints with @race("name") in order. Hand-written ones
+// are chained by next points: one nothing points at starts a race.
 static void
 pawnLinkRaceCheckpoints(std::vector<PawnImportEntry> &entries)
 {
@@ -11326,7 +11136,7 @@ pawnLinkRaceCheckpoints(std::vector<PawnImportEntry> &entries)
 		}
 	}
 	int raceNumber = 1;
-	// Starts first, then whatever is left (loops).
+	// Starts first, then the rest (loops).
 	for(int pass = 0; pass < 2; pass++)
 		for(size_t a = 0; a < n; a++){
 			if(done[a] || (pass == 0 && pointedAt[a]))
@@ -11354,11 +11164,11 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 	std::vector<PawnElementSetterEntry> &setters, int *numSkipped)
 {
 	const std::string source = pawnStripComments(rawSource);
-	// Handles refer to whichever object was assigned to them last, so
-	// Texture Studio's "tmpobjid = CreateObject(...)" chains resolve per object.
+	// Handles refer to the last object assigned, so Texture Studio's
+	// "tmpobjid = CreateObject(...)" chains resolve per object.
 	std::map<std::string, int> handleEntries;
 	std::map<std::string, int> npcPathPoints;	// points read so far, by path
-	// MapRace_Create calls by their raceid as written: the race's name and settings.
+	// MapRace_Create by raceid as written.
 	struct MapRaceImport { char name[PAWN_OBJECT_NAME_LEN]; int mode, laps, world, interior; };
 	std::map<std::string, MapRaceImport> mapRaces;
 	std::map<int, int> npcNodePoints;	// NPC_SetNodePoint so far, by node
@@ -11414,12 +11224,12 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		PAWN_CALL_NPC_PLAY_NODE,
 		PAWN_CALL_ANIMATION,	// ApplyActorAnimation, ApplyDynamicActorAnimation, NPC_ApplyAnimation
 		PAWN_CALL_AUDIO_STREAM,
-		PAWN_CALL_ADD_SOUND,	// Haumea_<map>_AddSound, generated with the map
-		PAWN_CALL_ADD_PLAYER_ZONE,	// Haumea_<map>_AddPlayerZone, generated with the map
-		PAWN_CALL_ADD_STREAMED_ZONE,	// Haumea_<map>_AddStreamedZone, generated with the map
-		PAWN_CALL_NPC_MOVE_REPEAT,	// Haumea_<map>_MoveByPathRepeat, generated with the map
+		PAWN_CALL_ADD_SOUND,	// Haumea_<map>_AddSound
+		PAWN_CALL_ADD_PLAYER_ZONE,	// Haumea_<map>_AddPlayerZone
+		PAWN_CALL_ADD_STREAMED_ZONE,	// Haumea_<map>_AddStreamedZone
+		PAWN_CALL_NPC_MOVE_REPEAT,	// Haumea_<map>_MoveByPathRepeat
 		PAWN_CALL_MOVE,	// MoveObject, MoveDynamicObject, MovePlayerObject
-		PAWN_CALL_ADD_GATE,	// Haumea_<map>_AddGate, generated with the map
+		PAWN_CALL_ADD_GATE,	// Haumea_<map>_AddGate
 		PAWN_CALL_MAPRACE_CREATE,	// haumea_races.inc
 		PAWN_CALL_MAPRACE_CHECKPOINT,
 	};
@@ -11471,7 +11281,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		{ "GangZoneShowForAll", 0, false, PAWN_CALL_GANGZONE_SHOW },
 		{ "CreateDynamicMapIcon", 0, true, PAWN_CALL_MAPICON },
 		{ "CreateDynamicRaceCP", 0, true, PAWN_CALL_RACE_CHECKPOINT },
-		{ "MapRace_Create", 0, false, PAWN_CALL_MAPRACE_CREATE },	// haumea_races.inc
+		{ "MapRace_Create", 0, false, PAWN_CALL_MAPRACE_CREATE },
 		{ "MapRace_AddCheckpoint", 0, false, PAWN_CALL_MAPRACE_CHECKPOINT },
 		{ "CreateDynamicCircle", 0, true, PAWN_CALL_AREA },
 		{ "CreateDynamicCylinder", 0, true, PAWN_CALL_AREA },
@@ -11482,12 +11292,12 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		{ "CreateDynamicPolygon", 0, true, PAWN_CALL_AREA },
 		{ "CreateDynamicCP", 0, true, PAWN_CALL_CHECKPOINT },
 		{ "SetPlayerMapIcon", 2, false, PAWN_CALL_MAPICON },	// playerid, iconid
-		// open.mp NPCs: NPC_Create gives the name, the setters the rest.
-		// Before NPC_Create: both start at the same position.
+		// open.mp NPCs: NPC_Create gives the name, the setters the rest. Before
+		// NPC_Create: both start at the same position.
 		{ "NPC_CreatePath", 0, false, PAWN_CALL_NPC_PATH },
 		{ "NPC_AddPointToPath", 0, false, PAWN_CALL_NPC_PATH_POINT },
 		{ "NPC_MoveByPath", 0, false, PAWN_CALL_NPC_MOVE_BY_PATH },
-		// Ex takes a loaded record ID, which a map cannot name; only this one.
+		// Ex takes a loaded record ID, which a map can't name.
 		{ "NPC_StartPlayback", 0, false, PAWN_CALL_NPC_START_PLAYBACK },
 		{ "NPC_PutInVehicle", 0, false, PAWN_CALL_NPC_PUT_IN_VEHICLE },
 		{ "NPC_OpenNode", 0, false, PAWN_CALL_NPC_OPEN_NODE },
@@ -11516,8 +11326,8 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		{ "_AddGate", 0, false, PAWN_CALL_ADD_GATE },
 	};
 
-	// Each name's next occurrence, searched again only once passed: a name
-	// the map never uses is looked for once, not once per call.
+	// Each name's next occurrence is searched again only once passed, so an unused
+	// name is searched once, not per call.
 	const size_t numCallNames = sizeof(callNames)/sizeof(callNames[0]);
 	std::vector<size_t> nextAt(numCallNames, 0);
 	std::vector<bool> searched(numCallNames, false);
@@ -11807,7 +11617,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		if(call->kind == PAWN_CALL_MATERIAL || call->kind == PAWN_CALL_MATERIAL_TEXT){
 			// SetObjectMaterial(obj, index, model, txd[], texture[], color = 0)
 			// SetObjectMaterialText(obj, text[], index = 0, size = 90, font[] = "Arial",
-			//     fontsize = 24, bold = 1, fontcolor = -1, backcolor = 0, align = 0)
+			// fontsize = 24, bold = 1, fontcolor = -1, backcolor = 0, align = 0)
 			// The streamer puts the index before the text:
 			// SetDynamicObjectMaterialText(obj, index, text[], size, ...)
 			bool isText = call->kind == PAWN_CALL_MATERIAL_TEXT;
@@ -12248,8 +12058,8 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 					*out = value;
 			};
 			bool valid = false;
-			// A call with variables for its place, like the editor's own sound
-			// helper's CreateDynamicSphere(x, y, z, radius...): code, not an element.
+			// Variables for its position (e.g. our sound helper's CreateDynamicSphere):
+			// code, not an element.
 			bool notAnElement = false;
 			switch(call->kind){
 			case PAWN_CALL_PICKUP:
@@ -12274,7 +12084,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			case PAWN_CALL_LABEL: {
 				// Create3DTextLabel(text[], color, x, y, z, DrawDistance, virtualworld, testLOS = 0)
 				// CreateDynamic3DTextLabel(text[], color, x, y, z, drawdistance, attachedplayer,
-				//     attachedvehicle, testlos, worldid, interiorid, playerid, streamdistance)
+				// attachedvehicle, testlos, worldid, interiorid, playerid, streamdistance)
 				entry.elementKind = SAMP_ELEMENT_LABEL;
 				entry.objectId = GetSampElementProxyModel(SAMP_ELEMENT_LABEL);
 				int testLOS = 0;
@@ -12307,7 +12117,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			case PAWN_CALL_ACTOR: {
 				// CreateActor(modelid, x, y, z, rotation)
 				// CreateDynamicActor(modelid, x, y, z, r, invulnerable = true, health = 100.0,
-				//     worldid, interiorid, playerid, streamdistance)
+				// worldid, interiorid, playerid, streamdistance)
 				entry.elementKind = SAMP_ELEMENT_ACTOR;
 				int invulnerable = 1;
 				el.actorHealth = 100.0f;
@@ -12381,7 +12191,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			case PAWN_CALL_MAPICON:
 				// SetPlayerMapIcon(playerid, iconid, x, y, z, markertype, color, style = MAPICON_LOCAL)
 				// CreateDynamicMapIcon(x, y, z, type, color, worldid, interiorid, playerid,
-				//     streamdistance, style = MAPICON_LOCAL)
+				// streamdistance, style = MAPICON_LOCAL)
 				entry.elementKind = SAMP_ELEMENT_MAPICON;
 				entry.objectId = GetSampElementProxyModel(SAMP_ELEMENT_MAPICON);
 				valid = n >= o + 5 &&
@@ -12400,7 +12210,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 				break;
 			case PAWN_CALL_AUDIO_STREAM: {
 				// PlayAudioStreamForPlayer(playerid, url[], x = 0.0, y = 0.0, z = 0.0,
-				//     distance = 50.0, usepos = false)
+				// distance = 50.0, usepos = false)
 				entry.elementKind = SAMP_ELEMENT_SOUND;
 				entry.objectId = GetSampElementProxyModel(SAMP_ELEMENT_SOUND);
 				el.soundKind = SAMP_SOUND_STREAM;
@@ -12475,7 +12285,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			}
 			case PAWN_CALL_RACE_CHECKPOINT:
 				// CreateDynamicRaceCP(type, x, y, z, nextx, nexty, nextz, size, worldid,
-				//     interiorid, playerid, streamdistance)
+				// interiorid, playerid, streamdistance)
 				entry.elementKind = SAMP_ELEMENT_CHECKPOINT;
 				el.cpKind = SAMP_CHECKPOINT_RACE;
 				valid = n >= o + 8 &&
@@ -12575,7 +12385,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 				if(numSkipped && !notAnElement) (*numSkipped)++;
 				continue;
 			}
-			// The item's areaid, by where it is in each streamer call.
+			// The areaid's position differs per streamer call.
 			if(call->streamer){
 				int areaAt = call->kind == PAWN_CALL_PICKUP ? 9 : call->kind == PAWN_CALL_LABEL ? 13 :
 					call->kind == PAWN_CALL_ACTOR ? 11 : call->kind == PAWN_CALL_CHECKPOINT ? 8 :
@@ -12649,8 +12459,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		entry.rz = (float)entry.sourceDegrees[2];
 		entry.objectId = EditorModelId(entry.objectId);	// 0.3.DL custom models
 		// Optional arguments are often script variables (Texture Studio writes
-		// "object_world, object_int"); those keep the defaults rather than
-		// dropping the object.
+		// "object_world, object_int"): keep the defaults instead of dropping the object.
 		int n = (int)args.size();
 		auto optionalInt = [&](int index, int *out){
 			int value;
@@ -12668,7 +12477,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			optionalDistance(8, &entry.drawDistance);
 		}else if(valid && call->streamer){
 			// CreateDynamicObject(model, x, y, z, rx, ry, rz, worldid, interiorid,
-			//     playerid, streamdistance, drawdistance, ...)
+			// playerid, streamdistance, drawdistance, ...)
 			optionalInt(7, &entry.world);
 			optionalInt(8, &entry.interior);
 			optionalDistance(10, &entry.streamDistance);
@@ -12681,8 +12490,8 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			if(numSkipped) (*numSkipped)++;
 			continue;
 		}
-		// An explicit 300.0 is STREAMER_OBJECT_SD's value, but stays as
-		// written: saving turned it into the constant, a noisy diff.
+		// An explicit 300.0 equals STREAMER_OBJECT_SD but stays as written, to avoid a
+		// noisy diff.
 		if(call->streamer && call->kind == PAWN_CALL_CREATE)
 			// ..., streamdistance, drawdistance, areaid, priority
 			entry.areaEntry = pawnAreaEntryFor(args, offset + 12, handleEntries, entries);
@@ -12730,8 +12539,7 @@ txdChainContains(int txdSlot, int wantedSlot)
 	return false;
 }
 
-// The messages are English for the agent and Map Check; the UI asks for them
-// translated.
+// English for the agent and Map Check; the UI translates them.
 static const char *
 materialTextureText(const char *english, bool translated)
 {
@@ -12821,8 +12629,8 @@ ImportPawnCode(const char *path, int *numSkipped)
 	return ImportPawnSource(source, path, numSkipped, true);
 }
 
-// A map's objects for its start-screen thumbnail: its largest ones, as
-// they would be placed. Other tools' maps get no thumbnail.
+// Start-screen thumbnail: the largest objects, as placed. Other tools' maps
+// get no thumbnail.
 static bool
 readMapThumbnailObjects(const char *path, std::vector<ThumbnailObject> &out)
 {
@@ -12873,7 +12681,6 @@ GetLastImportTextEncoding(void)
 	return gLastImportTextEncoding;
 }
 
-// Pawn source from anywhere (a file, a converted Texture Studio map);
 // path only names it in the log.
 int
 ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped, bool keepRotationNumbers)
@@ -12933,7 +12740,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 			"Saving writes the text without them too.", names.c_str());
 		report.notes.push_back(note);
 	}
-	// Textdraws now have their own file; a map's stay read-only until moved there.
+	// Textdraws have their own file; a map's stay read-only until moved there.
 	size_t previousTextDraws=GetMapTextDraws().size();
 	int numTextDraws = ImportTextDrawsFromSource(source, GetMapTextDraws());
 	if(numTextDraws > 0)
@@ -12950,8 +12757,8 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 		std::vector<bool> removalMatched(removals.size(), false);
 		for(size_t i = 0; i < removals.size(); i++){
 			const PawnRemoveEntry &removal = removals[i];
-			// Model -1: every building in the sphere, HD and LOD; kept as one
-			// area removal, exported as written.
+			// Model -1: every building in the sphere, HD and LOD; kept as one area
+			// removal, exported as written.
 			bool area = removal.objectId == -1;
 			if(area){
 				bool known = false;
@@ -12982,8 +12789,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 			}
 		}
 		if(!matches.empty()){
-			// RemoveBuildingForPlayer removes exactly the listed model, so no
-			// LOD/HD cascade here.
+			// RemoveBuildingForPlayer removes exactly the listed model: no LOD/HD cascade.
 			UndoRecordDelete(&matches[0], (int)matches.size());
 			for(size_t i = 0; i < matches.size(); i++)
 				setDeletedWithoutCascade(matches[i], true);
@@ -12998,8 +12804,8 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 
 	std::vector<ObjectInst*> created;
 	std::vector<ObjectInst*> createdForEntry(entries.size(), nil);
-	// Radar art's zones go back into layers, not into the map as elements;
-	// zones grouped "radar art" by an older Haumea too.
+	// Radar art zones go back into layers, not the map; includes zones grouped
+	// "radar art" by older versions.
 	std::vector<RadarArtLayer> radarLayers;
 	std::unordered_map<size_t, std::pair<size_t, size_t>> radarZoneForEntry;	// entry: layer, zone
 	int radarZones = 0;
@@ -13009,8 +12815,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 		int maxIdx = GetMaxIplIndexForFile(file);
 		for(size_t i = 0; i < entries.size(); i++){
 			PawnImportEntry &e = entries[i];
-			// An older Haumea's "radar art" zones join a layer too, unless they
-			// carry something a layer can't keep: a note or a hand-written name.
+			// Unless they carry something a layer can't keep: a note or a hand-written name.
 			bool generatedHandle = e.handle[0] == '\0' ||
 				(strncmp(e.handle, "Haumea_", 7) == 0 && strstr(e.handle, "_zone_"));
 			bool olderRadarArt = strcmp(e.group, "radar art") == 0 && e.note[0] == '\0' && generatedHandle;
@@ -13054,10 +12859,10 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 			}
 			rw::Quat rotation = pawnMakeStoredQuaternion(e.rx, e.ry, e.rz);
 			ObjectInst *inst = createSpawnedInstance(e.objectId, position, file, ++maxIdx, &rotation);
-			// Objects only: a class's, vehicle's or actor's heading is one
-			// number, written as the export always wrote it (270 as -90).
+			// Objects only: other headings are one number, written as the export always
+			// did (270 as -90).
 			if(keepRotationNumbers && e.elementKind == SAMP_ELEMENT_OBJECT && !e.isVehicle){
-				// -0.0 reads back as 0.0: never write it as -0.000000.
+				// -0.0 reads back as 0.0: never write -0.000000.
 				for(int k = 0; k < 3; k++)
 					inst->m_sourceDegrees[k] = e.sourceDegrees[k] + 0.0;
 				inst->m_sourceRotation = inst->m_rotation;
@@ -13087,8 +12892,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 				}
 				// Only native calls and streamer calls without one leave it at -1.
 				properties.interiorZeroOnly = e.interior == 0;
-				// Keep hand-written variable names; generated and temporary
-				// handles are recreated on export.
+				// Keep hand-written names; generated and temporary handles are recreated on export.
 				bool generated = strcmp(e.handle, "tmpobjid") == 0 || strcmp(e.handle, "objectid") == 0 ||
 					(strncmp(e.handle, "Haumea_", 7) == 0 &&
 					 (strstr(e.handle, "_obj_") || strstr(e.handle, "_zone_") ||
@@ -13109,7 +12913,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 					if(e.moveRotates)
 						properties.moveRotation = { e.moveRotation[0], e.moveRotation[1], e.moveRotation[2] };
 					if(e.gateKey > 0){
-						// The export moves a gate that only turns by a millimetre.
+						// The export moves a turn-only gate by a millimetre.
 						if(length(properties.moveOffset) < 0.0015f)
 							properties.moveOffset = { 0.0f, 0.0f, 0.0f };
 						properties.moveTrigger = e.gateKey == 2 ? MOVE_ON_HORN : MOVE_ON_KEY;
@@ -13125,9 +12929,8 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 			created.push_back(inst);
 		}
 	}
-	// Dynamic areas: each keeps its variable name, or gets one from it when an
-	// earlier area of the map took it (scripts reuse "areaid" in each block);
-	// items limited to an area then name their own area.
+	// Each area keeps its variable name, or gets a new one when an earlier area
+	// took it (scripts reuse "areaid"); its items follow.
 	for(size_t i = 0; i < entries.size(); i++){
 		ObjectInst *area = createdForEntry[i];
 		if(area == nil || entries[i].elementKind != SAMP_ELEMENT_AREA || GetObjectPawnProperties(area)->name[0])
@@ -13237,9 +13040,8 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 		}
 	}
 
-	// Material calls refer to the handles emitted by the exporter (or handles
-	// used by a hand-written Pawn file). Numeric runtime IDs are intentionally
-	// not guessed because they are not stable across server runs.
+	// Material calls refer to handles by name. Numeric runtime IDs aren't guessed:
+	// they aren't stable across server runs.
 	for(size_t i = 0; i < materials.size(); i++){
 		PawnMaterialImportEntry &materialEntry = materials[i];
 		ObjectInst *target = createdForEntry[materialEntry.entryIndex];
@@ -13248,8 +13050,8 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 			report.unresolvedLinks++;
 			continue;
 		}
-		// The entry already holds the parsed fields of both calls; only the
-		// later one is in effect in game, the other is kept for editing.
+		// Holds both calls' fields; only the later applies in game, the other is kept
+		// for editing.
 		ObjectMaterialOverride material = materialEntry.material;
 		material.active = materialEntry.hasMaterial;
 		material.textEnabled = materialEntry.hasText && materialEntry.textIsLast;
@@ -13272,7 +13074,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 		UndoRecordPaste(&created[0], (int)created.size());
 	}
 	if(!radarLayers.empty()){
-		// Added to the map's layers: a merge's zones join a layer of the same group.
+		// A merge's zones join a layer of the same group.
 		std::vector<RadarArtLayer> layers = GetRadarArtLayers();
 		for(const RadarArtLayer &in : radarLayers){
 			size_t l = 0;
@@ -13383,7 +13185,6 @@ ImportPrefabAt(const char *path, rw::V3d spawnPos)
 	return ImportPrefabAtEx(path, spawnPos, 0.0f, nil);
 }
 
-// A prefab entry turned by heading degrees about Z around the spawn point.
 static void
 prefabEntryPlace(const PrefabEntry *e, const rw::V3d &spawnPos, float heading, rw::V3d *pos, rw::Quat *rot)
 {
@@ -13398,8 +13199,7 @@ prefabEntryPlace(const PrefabEntry *e, const rw::V3d &spawnPos, float heading, r
 int
 ImportPrefabAtEx(const char *path, rw::V3d spawnPos, float heading, const char *group)
 {
-	// On the heap: 256 entries are about 2 MB, past the 1 MB a Windows
-	// thread's stack has (placing any prefab crashed there with a stack overflow).
+	// On the heap: 256 entries are ~2 MB, past a Windows thread's 1 MB stack.
 	std::vector<PrefabEntry> entryStore(256);
 	PrefabEntry *entries = entryStore.data();
 	int numEntries = 0;
@@ -13512,8 +13312,8 @@ ImportPrefabAtEx(const char *path, rw::V3d spawnPos, float heading, const char *
 			pasted[numPasted++] = inst;
 	}
 
-	// A dynamic area whose name the map already uses gets a new one, and the
-	// prefab's own items follow it there.
+	// A dynamic area whose name the map already uses is renamed; the prefab's items
+	// follow it.
 	std::map<std::string, std::string> renamedAreas;
 	for(int i = 0; i < numEntries; i++){
 		ObjectPawnProperties &properties = entries[i].properties;
@@ -13530,15 +13330,13 @@ ImportPrefabAtEx(const char *path, rw::V3d spawnPos, float heading, const char *
 		if(it != renamedAreas.end())
 			snprintf(entries[i].properties.areaName, sizeof(entries[i].properties.areaName), "%s", it->second.c_str());
 	}
-	// SA-MP properties and attachments within the prefab. Names stay unique,
-	// so a second copy of a named prefab gets automatic handles instead.
+	// Names stay unique, so a second copy of a named prefab gets automatic handles.
 	for(int i = 0; i < numEntries; i++){
 		if(created[i] == nil || created[i]->m_isVehicle)
 			continue;
 		ObjectPawnProperties properties = entries[i].properties;
 		if(properties.name[0] && FindObjectByPawnName(properties.name, created[i]))
 			properties.name[0] = '\0';
-		// A turned prefab turns where its objects move to.
 		if(properties.moveEnabled && heading != 0.0f){
 			float r = heading * (float)M_PI / 180.0f, c = cosf(r), s = sinf(r);
 			rw::V3d o = properties.moveOffset;
@@ -13583,7 +13381,6 @@ ImportPrefabAtEx(const char *path, rw::V3d spawnPos, float heading, const char *
 			finalizeLinkedLod(created[i], created[lr]);
 	}
 
-	// Select all spawned instances
 	ClearSelection();
 	for(int i = 0; i < numEntries; i++){
 		if(created[i] != nil)
@@ -13607,7 +13404,7 @@ ImportPrefab(const char *path)
 	return ImportPrefabAt(path, spawnPos);
 }
 
-// The entries of the prefab being placed, read once per file version.
+// Read once per file version.
 static bool
 cachedPrefabEntries(const char *path, PrefabEntry **entries, int *numEntries)
 {
@@ -13654,8 +13451,7 @@ RenderPrefabPlacementGhost(const char *path, rw::V3d spawnPos, float heading)
 	}
 }
 
-// What the library shows about a prefab file: its tags and how many
-// instances and SA-MP elements it holds, from the header and element lines.
+// Tags and instance/element counts, from the header and element lines.
 bool
 ReadPrefabInfo(const char *path, PrefabInfo *info)
 {
@@ -13712,8 +13508,8 @@ InitSectors(void)
 		worldBounds.top = 2000.0f;
 		break;
 	case GAME_SA:
-		// Match SA-MP's default world bounds so streamed Pawn maps do not
-		// unexpectedly fall into the editor's out-of-bounds bucket.
+		// Match SA-MP's world bounds so streamed Pawn maps don't land in the
+		// out-of-bounds bucket.
 		numSectorsX = 240;
 		numSectorsY = 240;
 		worldBounds.left = (float)-SA_MP_WORLD_BOUND;
@@ -13730,17 +13526,6 @@ GetSector(int ix, int iy)
 {
 	return &sectors[ix*numSectorsY + iy];
 }
-
-//Sector*
-//GetSector(float x, float y)
-//{
-//	int i, j;
-//	assert(x > worldBounds.left && x < worldBounds.right);
-//	assert(y > worldBounds.bottom && y < worldBounds.top);
-//	i = (x + worldBounds.right - worldBounds.left)/numSectorsX;
-//	j = (y + worldBounds.top - worldBounds.bottom)/numSectorsY;
-//	return GetSector(i, j);
-//}
 
 int
 GetSectorIndexX(float x)
@@ -13816,13 +13601,11 @@ RemoveInstFromSectors(ObjectInst *inst)
 {
 	int x, y;
 
-	// Remove from out of bounds sector
 	removeFromList(&outOfBoundsSector.buildings, inst);
 	removeFromList(&outOfBoundsSector.buildings_overlap, inst);
 	removeFromList(&outOfBoundsSector.bigbuildings, inst);
 	removeFromList(&outOfBoundsSector.bigbuildings_overlap, inst);
 
-	// Remove from all sectors
 	for(y = 0; y < numSectorsY; y++)
 		for(x = 0; x < numSectorsX; x++){
 			Sector *s = GetSector(x, y);

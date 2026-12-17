@@ -16,8 +16,8 @@
 
 namespace {
 
-// CRadar's numbers (gta-reversed, Radar.cpp). The world map is 12 x 12
-// tiles of 500 m, radar00 at the north-west corner (-3000, 3000).
+// CRadar's numbers (gta-reversed Radar.cpp): 12 x 12 tiles of 500 m, radar00 at
+// the north-west corner (-3000, 3000).
 const int TILES = 12;
 const float TILE_SIZE = 500.0f;
 const float MAP_EDGE = 3000.0f;
@@ -30,22 +30,19 @@ bool gShowRadar = false;
 bool gShowMap = false;
 float gRange = RANGE_ON_FOOT;
 
-// The full map: its centre and pixels per metre.
+// Full map centre and pixels per metre.
 float gMapX, gMapY, gMapScale = 0.25f;
 bool gMapPlaced = false;
-bool gMapZones = true;	// the gang zones and radar art over the tiles
+bool gMapZones = true;	// gang zones and radar art over the tiles
 
-// Editing on the full map: pan (and pick, move and resize what is there),
-// draw a gang zone's rectangle, or drop a map icon.
 enum { MAP_TOOL_PAN, MAP_TOOL_ZONE, MAP_TOOL_ICON };
 int gMapTool = MAP_TOOL_PAN;
-// A drag in progress: the rectangle being drawn, or the zone or icon being
-// moved or one of a zone's corners, shown as a ghost and applied on release.
+// Shown as a ghost, applied on release.
 enum { MAP_DRAG_NONE, MAP_DRAG_PAN, MAP_DRAG_DRAW, MAP_DRAG_MOVE, MAP_DRAG_CORNER };
 int gMapDrag = MAP_DRAG_NONE;
 int gMapDragInst = -1;	// ObjectInst::m_id
 int gMapDragCorner;	// 0 min x min y, 1 max x min y, 2 max x max y, 3 min x max y
-float gMapDragX, gMapDragY;	// where the drag started, in the world
+float gMapDragX, gMapDragY;	// world coordinates
 
 struct V2 { float x, y; };
 
@@ -74,7 +71,7 @@ tileTexture(int x, int y)
 	return GetTxdTexture(slot, 0);
 }
 
-// models/hud.txd: the disc around the radar, the player's arrow and the N.
+// models/hud.txd: radar disc, player arrow, N.
 enum { HUD_DISC, HUD_CENTRE, HUD_NORTH, NUM_HUD };
 rw::Texture *
 hudTexture(int which)
@@ -96,8 +93,7 @@ hudTexture(int which)
 
 struct Zone { float minX, minY, maxX, maxY; ImU32 colour; };
 
-// GangZoneCreate's rectangle and GangZoneShowForAll's 0xRRGGBBAA colour:
-// the radar art layers', then the map's gang zones.
+// GangZoneCreate rectangle and 0xRRGGBBAA colour: radar art layers first, then the map's zones.
 void
 collectZones(std::vector<Zone> &out)
 {
@@ -126,7 +122,7 @@ collectZones(std::vector<Zone> &out)
 
 // ---- drawing ------------------------------------------------------------------
 
-// A convex polygon, as a fan (with a texture, uv per corner).
+// Convex polygon as a fan (uv per corner when textured).
 void
 drawFan(ImDrawList *dl, rw::Texture *tex, const std::vector<ImVec2> &pos, const std::vector<ImVec2> &uv, ImU32 colour)
 {
@@ -146,8 +142,7 @@ drawFan(ImDrawList *dl, rw::Texture *tex, const std::vector<ImVec2> &pos, const 
 	dl->PopTexture();
 }
 
-// ClipRadarPoly: a polygon in radar space (the unit circle is the radar's
-// edge) clipped to the circle, as a polygon of CIRCLE_SIDES sides.
+// ClipRadarPoly: clip a radar-space polygon (unit circle = radar edge) to a CIRCLE_SIDES-gon.
 std::vector<V2>
 clipToCircle(std::vector<V2> poly)
 {
@@ -171,13 +166,12 @@ clipToCircle(std::vector<V2> poly)
 	return poly;
 }
 
-// The radar's frame: TransformRealWorldPointToRadarSpace and back, then
-// TransformRadarPointToScreenSpace.
+// TransformRealWorldPointToRadarSpace and back, then TransformRadarPointToScreenSpace.
 struct RadarFrameSpace {
 	V2 origin;
-	float range, c, s;	// the camera's heading, cached as CalculateCachedSinCos does
+	float range, c, s;	// heading cached as CalculateCachedSinCos does
 	ImVec2 centre;
-	float rx, ry;	// an ellipse where the screen is stretched
+	float rx, ry;	// ellipse radii for a stretched screen
 
 	V2 toRadar(float wx, float wy) const {
 		float dx = (wx - origin.x) / range, dy = (wy - origin.y) / range;
@@ -191,15 +185,14 @@ struct RadarFrameSpace {
 	}
 };
 
-// Half a texel in from a tile's edges: DrawRadarMap clamps the tiles, ImGui
-// wraps them, which shows the far edge as a line where two tiles meet.
+// Half a texel in: DrawRadarMap clamps tiles but ImGui wraps, showing a line at tile seams.
 float
 texelInset(rw::Texture *tex)
 {
 	return tex && tex->raster && tex->raster->width > 0 ? 0.5f / tex->raster->width : 0.0f;
 }
 
-// A world rectangle on the radar, clipped; with a tile's texture its uv.
+// Clipped; uv when given a tile texture.
 void
 drawWorldRect(ImDrawList *dl, const RadarFrameSpace &f, float minX, float minY, float maxX, float maxY,
 	rw::Texture *tex, ImU32 colour)
@@ -222,7 +215,7 @@ drawWorldRect(ImDrawList *dl, const RadarFrameSpace &f, float minX, float minY, 
 		dl->AddConvexPolyFilled(pos.data(), (int)pos.size(), colour);
 }
 
-// A HUD sprite centred on p, half-size h, turned by angle (radians, clockwise).
+// Centred on p, half-size h, angle in radians clockwise.
 void
 drawSprite(ImDrawList *dl, rw::Texture *tex, ImVec2 p, float h, float angle)
 {
@@ -234,7 +227,7 @@ drawSprite(ImDrawList *dl, rw::Texture *tex, ImVec2 p, float h, float angle)
 	dl->AddImageQuad((ImTextureID)tex, q[0], q[1], q[2], q[3]);
 }
 
-// The part of the main window the 3D view shows (as the pressed-keys overlay finds it).
+// The 3D view's part of the main window (as the pressed-keys overlay finds it).
 void
 viewRect(ImVec2 *pos, ImVec2 *size)
 {
@@ -252,8 +245,8 @@ viewRect(ImVec2 *pos, ImVec2 *size)
 
 void drawRadarDisc(ImDrawList *dl, const std::vector<Zone> &zones, ImVec2 centre, ImVec2 radius, float k);
 
-// CHud::DrawRadar's place on a 640 x 448 screen: 40 from the left, the
-// circle's centre 66 above the bottom, 38 across (the height's half).
+// CHud::DrawRadar on a 640 x 448 screen: 40 from the left, centre 66 above the
+// bottom, radius 38 (of the height's half).
 void
 drawRadar(const std::vector<Zone> &zones)
 {
@@ -308,9 +301,8 @@ drawRadar(const std::vector<Zone> &zones)
 	ImGui::End();
 }
 
-// The radar itself: the map around the camera in an ellipse of the radii,
-// the disc around it, the player's arrow and the N. k: pixels per unit of
-// the 448-high screen.
+// Map around the camera in an ellipse, then disc, arrow and N. k: pixels per
+// unit of the 448-high screen.
 void
 drawRadarDisc(ImDrawList *dl, const std::vector<Zone> &zones, ImVec2 centre, ImVec2 radius, float k)
 {
@@ -327,7 +319,7 @@ drawRadarDisc(ImDrawList *dl, const std::vector<Zone> &zones, ImVec2 centre, ImV
 
 	ImDrawListFlags oldFlags = dl->Flags;
 	dl->Flags &= ~ImDrawListFlags_AntiAliasedFill;	// no seams between tiles and zones
-	// DrawRadarMap: the sea, the tiles around the player, then the gang zones.
+	// DrawRadarMap order: sea, tiles around the player, gang zones.
 	dl->AddEllipseFilled(centre, radius, SEA, 0.0f, CIRCLE_SIDES);
 	float reach = gRange * 1.5f;
 	int x0 = (int)floorf((f.origin.x - reach + MAP_EDGE) / TILE_SIZE), x1 = (int)floorf((f.origin.x + reach + MAP_EDGE) / TILE_SIZE);
@@ -340,14 +332,14 @@ drawRadarDisc(ImDrawList *dl, const std::vector<Zone> &zones, ImVec2 centre, ImV
 			float left = tx * TILE_SIZE - MAP_EDGE, top = MAP_EDGE - ty * TILE_SIZE;
 			drawWorldRect(dl, f, left, top - TILE_SIZE, left + TILE_SIZE, top, tex, IM_COL32_WHITE);
 		}
-	// Only the zones within reach of the circle: radar art has thousands.
+	// Only zones near the circle: radar art has thousands.
 	for(const Zone &z : zones)
 		if(z.maxX > z.minX && z.maxY > z.minY && z.maxX > f.origin.x - reach && z.minX < f.origin.x + reach &&
 		   z.maxY > f.origin.y - reach && z.minY < f.origin.y + reach)
 			drawWorldRect(dl, f, z.minX, z.minY, z.maxX, z.maxY, nil, z.colour);
 	dl->Flags = oldFlags;
 
-	// CHud: the disc around it (a quarter, mirrored), the player and the N.
+	// CHud: disc (a quarter, mirrored), player and N.
 	if(rw::Texture *disc = hudTexture(HUD_DISC)){
 		float rx = radius.x + ring.x, ry = radius.y + ring.y;
 		ImTextureID id = (ImTextureID)disc;
@@ -358,7 +350,7 @@ drawRadarDisc(ImDrawList *dl, const std::vector<Zone> &zones, ImVec2 centre, ImV
 	}else
 		dl->AddEllipse(centre, ImVec2(radius.x + ring.x * 0.5f, radius.y + ring.y * 0.5f), IM_COL32(0, 0, 0, 255),
 			0.0f, CIRCLE_SIDES, ring.y);
-	// The camera looks up the radar, so the player's arrow points straight up.
+	// The radar is camera-aligned, so the arrow points straight up.
 	if(rw::Texture *arrow = hudTexture(HUD_CENTRE))
 		drawSprite(dl, arrow, centre, 8.0f * k, 0.0f);
 	else
@@ -373,8 +365,7 @@ drawRadarDisc(ImDrawList *dl, const std::vector<Zone> &zones, ImVec2 centre, ImV
 
 // ---- the full map ---------------------------------------------------------------
 
-// See the whole map with its gang zones, find a place on it and fly there.
-// A gang zone's rectangle, from its centre and size.
+// From its centre and size.
 void
 zoneRect(const ObjectInst *inst, float *minX, float *minY, float *maxX, float *maxY)
 {
@@ -391,7 +382,7 @@ mapEditable(ObjectInst *inst)
 	return inst && !inst->m_isDeleted && !inst->m_editorHidden && IsPawnObjectEditable(inst);
 }
 
-// The ground under a point, else the camera's height there.
+// Ground height, else the camera's.
 float
 groundZ(float x, float y)
 {
@@ -401,8 +392,7 @@ groundZ(float x, float y)
 	return TheCamera.m_target.z;
 }
 
-// A new gang zone or map icon, as placing one from the Asset Browser makes it,
-// selected, as one undo step.
+// Created as the Asset Browser places one: selected, one undo step.
 ObjectInst*
 createElement(int kind, float x, float y, float z)
 {
@@ -422,8 +412,7 @@ createElement(int kind, float x, float y, float z)
 	return spawned[count - 1];
 }
 
-// Moves inst to x, y (its height kept) and, for a zone, gives it a new size:
-// one undo step.
+// Keeps its height; zones also get the new size. One undo step.
 void
 applyMapEdit(ObjectInst *inst, float x, float y, float sizeX, float sizeY)
 {
@@ -462,8 +451,6 @@ drawMap(const std::vector<Zone> &zones)
 		gMapX = TheCamera.m_position.x;
 		gMapY = TheCamera.m_position.y;
 	}
-	// The toolbar, one row: back to the camera, zoom, the zones layer, and
-	// how to move about in a tooltip at its end.
 	if(ImGui::Button(TI(ICON_FA_LOCATION_CROSSHAIRS, "Centre on Camera"))){
 		gMapX = TheCamera.m_position.x;
 		gMapY = TheCamera.m_position.y;
@@ -479,7 +466,7 @@ drawMap(const std::vector<Zone> &zones)
 	ImGui::SetItemTooltip("%s", _("Zoom in"));
 	ImGui::SameLine();
 	UiCheckbox(_("Gang zones"), &gMapZones);
-	// How to move about, in a tooltip at the row's end.
+	// Navigation help in a tooltip at the row's end.
 	const char *help = ICON_FA_CIRCLE_INFO;
 	float helpW = ImGui::CalcTextSize(help).x;
 	ImGui::SameLine();
@@ -488,7 +475,7 @@ drawMap(const std::vector<Zone> &zones)
 	ImGui::TextDisabled("%s", help);
 	ImGui::SetItemTooltip("%s", _("Drag to move, wheel to zoom, double-click to fly there.\n"
 		"Right-drag always moves the map. Esc goes back to Pan."));
-	// The tools: editing needs a Pawn map (not an IPL file).
+	// Editing needs a Pawn map, not an IPL file.
 	bool canEdit = isSA() && !IsIplMapDocumentOpen();
 	if(!canEdit)
 		gMapTool = MAP_TOOL_PAN;
@@ -520,17 +507,17 @@ drawMap(const std::vector<Zone> &zones)
 	ImGuiIO &io = ImGui::GetIO();
 	ImVec2 mid(p0.x + size.x * 0.5f, p0.y + size.y * 0.5f);
 
-	// Map coordinates: north up, as the pause menu's map.
+	// North up, as the pause menu's map.
 	auto toScreen = [&](float wx, float wy) { return ImVec2(mid.x + (wx - gMapX) * gMapScale, mid.y - (wy - gMapY) * gMapScale); };
 	auto toWorldX = [&](float sx) { return gMapX + (sx - mid.x) / gMapScale; };
 	auto toWorldY = [&](float sy) { return gMapY - (sy - mid.y) / gMapScale; };
 
 	float mouseX = toWorldX(io.MousePos.x), mouseY = toWorldY(io.MousePos.y);
-	float pick = fs * 0.6f / gMapScale;	// a handle's reach, in metres
+	float pick = fs * 0.6f / gMapScale;	// handle reach, metres
 	if(hovered && ImGui::IsKeyPressed(ImGuiKey_Escape))
 		gMapTool = MAP_TOOL_PAN;
 
-	// What a press in Pan picks: a map icon, a corner of a selected zone, a zone.
+	// Pan picks a map icon, a selected zone's corner, or a zone.
 	auto pickAt = [&](float x, float y, int *corner) -> ObjectInst* {
 		*corner = -1;
 		ObjectInst *zone = nil;
@@ -554,7 +541,7 @@ drawMap(const std::vector<Zone> &zones)
 					}
 			}
 			if(x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])
-				zone = inst;	// the last one drawn, on top
+				zone = inst;	// last drawn is on top
 		}
 		return zone;
 	};
@@ -589,7 +576,6 @@ drawMap(const std::vector<Zone> &zones)
 		gMapY += io.MouseDelta.y / gMapScale;
 	}
 
-	// The drag's result: the rectangle it makes, or where the element goes.
 	ObjectInst *dragged = gMapDragInst >= 0 ? GetInstanceByID(gMapDragInst) : nil;
 	float ghost[4] = { 0, 0, 0, 0 };	// min x, min y, max x, max y
 	bool hasGhost = false;
@@ -604,7 +590,7 @@ drawMap(const std::vector<Zone> &zones)
 			if(gMapDrag == MAP_DRAG_MOVE){
 				ghost[0] += dx; ghost[2] += dx; ghost[1] += dy; ghost[3] += dy;
 			}else{
-				// The dragged corner follows the mouse; the opposite one stays.
+				// The dragged corner follows the mouse; the opposite stays.
 				int c = gMapDragCorner;
 				float &cx = (c == 0 || c == 3) ? ghost[0] : ghost[2];
 				float &cy = (c == 0 || c == 1) ? ghost[1] : ghost[3];
@@ -620,7 +606,7 @@ drawMap(const std::vector<Zone> &zones)
 		hasGhost = true;
 	}
 	if(gMapDrag != MAP_DRAG_NONE && !leftDown){
-		// Released: a tiny drag is a click and changes nothing.
+		// A tiny drag is a click and changes nothing.
 		bool moved = fabsf(mouseX - gMapDragX) * gMapScale > 3.0f || fabsf(mouseY - gMapDragY) * gMapScale > 3.0f;
 		if(gMapDrag == MAP_DRAG_DRAW && moved){
 			float w = ghost[2] - ghost[0], h = ghost[3] - ghost[1];
@@ -677,7 +663,6 @@ drawMap(const std::vector<Zone> &zones)
 			continue;
 		dl->AddRectFilled(a, b, z.colour);
 	}
-	// The map's icons, and what is selected: zones with their corners.
 	ImU32 accent = ImGui::GetColorU32(ImGuiCol_CheckMark);
 	float handle = fs * 0.3f;
 	for(CPtrNode *p = instances.first; p; p = p->next){
@@ -689,7 +674,7 @@ drawMap(const std::vector<Zone> &zones)
 			const ObjectPawnProperties *props = GetObjectPawnProperties(inst);
 			ImVec2 at = toScreen(inst->m_translation.x, inst->m_translation.y);
 			uint32 c = props->mapIconColor;
-			// Types 0 and 1 are a marker in the icon's colour; the others the game's sprite.
+			// Types 0 and 1 are a marker in the icon's colour; others use the game's sprite.
 			ImU32 colour = props->mapIconType <= 1 ? IM_COL32(c >> 24 & 0xFF, c >> 16 & 0xFF, c >> 8 & 0xFF, 255) : IM_COL32(255, 255, 255, 255);
 			float r = fs * 0.42f;
 			dl->AddCircleFilled(at, r, IM_COL32(0, 0, 0, 200));
@@ -730,7 +715,6 @@ drawMap(const std::vector<Zone> &zones)
 	if(hovered && gMapTool != MAP_TOOL_PAN)
 		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 
-	// The camera, an arrow the way it looks.
 	float heading = TheCamera.getHeading();
 	ImVec2 cam = toScreen(TheCamera.m_position.x, TheCamera.m_position.y);
 	if(rw::Texture *arrow = hudTexture(HUD_CENTRE))
@@ -805,7 +789,7 @@ void
 RadarOpenMap(int tool, bool centred, float x, float y)
 {
 	gShowMap = true;
-	gMapPlaced = centred;	// otherwise centred on the camera again
+	gMapPlaced = centred;	// else recentred on the camera
 	if(centred){
 		gMapX = x;
 		gMapY = y;

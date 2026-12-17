@@ -3,8 +3,8 @@
 
 #include <string.h>
 
-// Windows-1252 bytes 0x80-0x9F; the rest of 0xA0-0xFF is Latin-1, which is
-// the same code point. 0 marks the five bytes 1252 leaves undefined.
+// Windows-1252 0x80-0x9F; 0xA0-0xFF match Latin-1. 0 marks the five bytes
+// 1252 leaves undefined.
 static const unsigned short cp1252High[32] = {
 	0x20AC, 0, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
 	0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0x017D, 0,
@@ -34,8 +34,7 @@ appendUtf8(std::string &out, unsigned cp)
 	}
 }
 
-// The code point at s[i], advancing i; -1 for a byte that doesn't start a
-// valid UTF-8 sequence (i moves past it).
+// Decodes at s[i] and advances i; -1 for an invalid lead byte (skipped).
 static long
 nextUtf8(const std::string &s, size_t &i)
 {
@@ -93,7 +92,7 @@ cp1252Byte(long cp)
 		if(cp1252High[k] == cp)
 			return 0x80 + k;
 	if(cp >= 0x80 && cp < 0xA0)
-		return (int)cp;	// the undefined bytes, which Cp1252ToUtf8 keeps as C1
+		return (int)cp;	// undefined bytes, kept as C1 by Cp1252ToUtf8
 	return -1;
 }
 
@@ -171,7 +170,7 @@ static const char headerTag[] = "// Text encoding: ";
 std::string
 DecodePawnFileText(const std::string &raw, PawnTextEncoding *encoding)
 {
-	// Haumea's own header says which it is.
+	// Haumea's own header names the encoding.
 	size_t at = raw.find(headerTag);
 	if(at != std::string::npos && at < 4096){
 		at += sizeof(headerTag) - 1;

@@ -9,8 +9,8 @@
 #include <io.h>
 #endif
 
-// The Windows CRT's tmpfile() writes at the drive root, which can require
-// elevation. Code generation needs only a private, seekable scratch stream.
+// The Windows CRT's tmpfile() writes at the drive root, which can need
+// elevation; a private seekable scratch stream is all we need.
 inline FILE *OpenTemporaryCodeStream()
 {
 #ifdef _WIN32
@@ -20,8 +20,8 @@ inline FILE *OpenTemporaryCodeStream()
 		errno = EACCES;
 		return nullptr;
 	}
-	// GetTempFileName reserves an empty file. Delete it on close, including
-	// error paths, and keep the descriptor out of spawned child processes.
+	// GetTempFileName creates an empty file: delete on close (error paths too)
+	// and keep the descriptor out of child processes.
 	int fd = _wopen(path, _O_RDWR | _O_BINARY | _O_TEMPORARY | _O_NOINHERIT);
 	if(fd == -1){
 		int error = errno;

@@ -13,7 +13,7 @@ enum {
 	REG_transform	= 0,
 	REG_ambient	= 4,
 	REG_directCol	= 5,	// 7 lights (main + 6 extra)
-	REG_directDir	= 12,	//
+	REG_directDir	= 12,
 	REG_matCol	= 19,
 	REG_surfProps	= 20,
 
@@ -264,7 +264,6 @@ buildingInstanceCB(Geometry *geo, d3d9::InstanceDataHeader *header, bool32 reins
 
 	uint8 *verts = lockVertices(s->vertexBuffer, 0, 0, D3DLOCK_NOSYSLOCK);
 
-	// Instance vertices
 	if(!reinstance || geo->lockedSinceInst&Geometry::LOCKVERTICES){
 		for(i = 0; dcl[i].usage != D3DDECLUSAGE_POSITION || dcl[i].usageIndex != 0; i++)
 			;
@@ -274,7 +273,6 @@ buildingInstanceCB(Geometry *geo, d3d9::InstanceDataHeader *header, bool32 reins
 			header->vertexStream[dcl[i].stream].stride);
 	}
 
-	// Instance prelight colors
 	if(!reinstance || geo->lockedSinceInst&Geometry::LOCKPRELIGHT){
 		if(isPrelit){
 			int j;
@@ -285,9 +283,8 @@ buildingInstanceCB(Geometry *geo, d3d9::InstanceDataHeader *header, bool32 reins
 
 			InstanceData *inst = header->inst;
 			uint32 n = header->numMeshes;
-			rw::RGBA *dayColors = geo->colors;//extracols->dayColors;
+			rw::RGBA *dayColors = geo->colors;
 			rw::RGBA *nightColors = extracols->nightColors;
-	//		if(dayColors == nil) dayColors = geo->colors;
 			if(nightColors == nil) nightColors = dayColors;
 			while(n--){
 				uint32 stride = header->vertexStream[dcl[i].stream].stride;
@@ -319,7 +316,6 @@ buildingInstanceCB(Geometry *geo, d3d9::InstanceDataHeader *header, bool32 reins
 		}
 	}
 
-	// Instance tex coords
 	for(int32 n = 0; n < geo->numTexCoordSets; n++){
 		if(!reinstance || geo->lockedSinceInst&(Geometry::LOCKTEXCOORDS<<n)){
 			for(i = 0; dcl[i].usage != D3DDECLUSAGE_TEXCOORD || dcl[i].usageIndex != n; i++)
@@ -331,7 +327,6 @@ buildingInstanceCB(Geometry *geo, d3d9::InstanceDataHeader *header, bool32 reins
 		}
 	}
 
-	// Instance normals
 	if((hasNormals || extranormals) && (!reinstance || geo->lockedSinceInst&Geometry::LOCKNORMALS)){
 		for(i = 0; dcl[i].usage != D3DDECLUSAGE_NORMAL || dcl[i].usageIndex != 0; i++)
 			;

@@ -3,17 +3,15 @@
 
 #include <stdio.h>
 
-// The game's radar over the 3D view, drawn as CRadar does it (gta-reversed's
-// Radar.cpp): the camera is the player, the radar turns with it, the map's
-// tiles (radarNN.txd) or the sea off the map, and the map's gang zones on
-// top, clipped to the circle. Clicking it opens the full map, a window that
-// pans and zooms over the same tiles and zones.
+// The game's radar over the 3D view, drawn like CRadar (gta-reversed Radar.cpp):
+// camera as player, radarNN.txd tiles, gang zones clipped to the circle.
+// Clicking it opens the full map.
 
-// Once per frame, while the editor UI is built: the radar and the map window.
+// Once per frame while the UI is built.
 void RadarFrame(void);
 
-// The radar alone, for TextDraw mode's game HUD: centre and radii in pixels
-// (an ellipse on a stretched screen), k pixels per unit of the 448-high screen.
+// For TextDraw mode's HUD: centre and radii in pixels (an ellipse on a
+// stretched screen), k pixels per unit of the 448-high screen.
 struct ImDrawList;
 struct ImVec2;
 void DrawRadarOnCanvas(ImDrawList *dl, ImVec2 centre, ImVec2 radius, float k);
@@ -21,9 +19,8 @@ void DrawRadarOnCanvas(ImDrawList *dl, ImVec2 centre, ImVec2 radius, float k);
 bool RadarEnabled(void);	// Show Radar
 void RadarSetEnabled(bool on);
 bool RadarMapOpen(void);
-// Opens the full map on the camera, with a tool: 0 pan (and pick, move and
-// resize), 1 draw a gang zone, 2 put a map icon.
-// Shows the Full Map with a tool, centred on centre (or the camera).
+// tool: 0 pan (pick, move, resize), 1 draw a gang zone, 2 put a map icon.
+// Centred on (x, y) when centred, else the camera.
 void RadarOpenMap(int tool, bool centred = false, float x = 0.0f, float y = 0.0f);
 void RadarCloseMap(void);
 

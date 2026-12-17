@@ -6,8 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// The build's number and commit; a build without the generated header (an
-// IDE that skipped the pre-build step) is build 0 of an unknown commit.
+// Without the generated header (an IDE skipped the pre-build step): build 0, unknown commit.
 #if defined(__has_include)
 #if __has_include("haumea_buildinfo.h")
 #include "haumea_buildinfo.h"
@@ -70,7 +69,7 @@ HaumeaTagChannel(const char *tag, char *out, int size)
 		return false;
 	const char *begin = dash + 1;
 	size_t len = strlen(begin);
-	// An old tag's trailing commit: the last '-' followed by 7-40 hex digits.
+	// Old tags end in a commit: the last '-' then 7-40 hex digits.
 	const char *last = strrchr(begin, '-');
 	if(last){
 		size_t hex = strlen(last + 1);

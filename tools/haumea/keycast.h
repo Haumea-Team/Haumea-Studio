@@ -4,24 +4,21 @@
 #include <stdio.h>
 #include <string>
 
-// Keycast: an overlay over the 3D view with the keys and mouse buttons the
-// editor receives (for tutorials and recordings) and what Namaka is doing.
-// While a text field has the keyboard only shortcut combos show, so typed
-// text never ends up in a recording.
+// Keycast: overlay of keys and mouse buttons received (for tutorials and
+// recordings) plus Namaka's actions. While a text field has focus only
+// shortcut chords show, so typed text never lands in a recording.
 
-// Namaka's current action, already translated, without a "Namaka:" prefix.
-// key: what the line is about ("place", "camera"); a call with the same key
-// (or, without one, the same text) within 1.5 s of that line's last update
-// replaces its text and restarts its fade instead of adding a line.
+// text: already translated, no "Namaka:" prefix. A call with the same key (or
+// text, if no key) within 1.5 s replaces that line and restarts its fade.
 void KeycastAgentAction(const char *text, const char *key = nullptr);
 
-// Once per frame, while the editor UI is built: reads the input, draws.
+// Once per frame while building the UI: reads input and draws.
 void KeycastFrame(void);
 
-bool KeycastEnabled(void);	// Show pressed keys
+bool KeycastEnabled(void);
 void KeycastSetEnabled(bool on);
 
-// What the overlay shows now, a line each, as drawn (UI scripts).
+// Lines currently shown, as drawn (UI scripts).
 std::string KeycastShownText(void);
 
 bool KeycastLoadSetting(const char *key, const char *value);	// false: not a keycast setting

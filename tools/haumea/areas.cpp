@@ -5,9 +5,8 @@
 #include <math.h>
 #include <string.h>
 
-// Dynamic areas (streamer only): drawn as their shape around the element's
-// position; the selected one has handles to size it, and a polygon takes
-// corners clicked in the world.
+// Dynamic areas (streamer only): drawn around the element's position; the
+// selected one has sizing handles, and a polygon takes clicked corners.
 
 namespace {
 
@@ -40,7 +39,6 @@ void box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
 				RenderLine({ xs[x], ys[y], minZ }, { xs[x], ys[y], maxZ }, col, col);
 }
 
-// The handles of an area: where they are and what dragging them changes.
 enum HandleKind { HANDLE_RADIUS, HANDLE_SIZE_X, HANDLE_SIZE_Y, HANDLE_HEIGHT, HANDLE_POINT };
 struct Handle { HandleKind kind; rw::V3d pos; int point; };
 
@@ -87,8 +85,7 @@ bool toScreen(const rw::V3d &p, ImVec2 *out)
 	return true;
 }
 
-// Where the mouse ray meets the horizontal plane at z, or the vertical line
-// through a point (for heights).
+// Where the mouse ray meets the plane at z, or the vertical through a point.
 bool mouseOnPlane(float z, rw::V3d *out)
 {
 	rw::V3d dir = normalize(TheCamera.m_mouseDir);
@@ -103,7 +100,6 @@ bool mouseOnPlane(float z, rw::V3d *out)
 
 float mouseHeightAt(const rw::V3d &base)
 {
-	// The point on the vertical through base nearest the mouse ray.
 	rw::V3d d = normalize(TheCamera.m_mouseDir), o = TheCamera.m_position;
 	rw::V3d w = sub(o, base);
 	float b = d.z, dd = dot(d, w);
@@ -270,7 +266,6 @@ StopAreaPointPicking(void)
 bool
 DynamicAreaHandleViewport(void)
 {
-	// Adding polygon corners: click adds one at the clicked surface.
 	if(gPickArea){
 		if(gPickArea->m_isDeleted || GetSampElementKind(gPickArea) != SAMP_ELEMENT_AREA){
 			gPickArea = nil;
@@ -292,7 +287,7 @@ DynamicAreaHandleViewport(void)
 				SetObjectPawnProperties(gPickArea, properties);
 			}else
 				Toast(TOAST_SELECTION, "An area has at most 32 corners");
-			// A click without Shift adds one; Shift+click keeps adding.
+			// Shift+click keeps adding.
 			if(!CPad::IsShiftDown())
 				gPickArea = nil;
 			return true;
@@ -304,7 +299,6 @@ DynamicAreaHandleViewport(void)
 		return true;
 	}
 
-	// Dragging a handle of the one selected area.
 	ObjectInst *area = selectedArea();
 	if(gDragArea && (area != gDragArea || !CPad::IsMButtonDown(1))){
 		gDragArea = nil;

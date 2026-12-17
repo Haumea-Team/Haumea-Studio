@@ -187,8 +187,8 @@ enum ActiveLoadSource
 };
 
 static AreaData gAreas[NUM_PATH_AREAS];
-// Undo for node edits: every edit bumps gNodesEditSerial; UpdateNodesUndo
-// diffs the areas against this copy of them once the edit is finished.
+// Node undo: edits bump gNodesEditSerial; UpdateNodesUndo diffs the areas
+// against this copy once the edit finishes.
 static AreaData gUndoBaseline[NUM_PATH_AREAS];
 static bool gUndoBaselineValid;
 static uint32 gNodesEditSerial, gNodesRecordedSerial;
@@ -482,14 +482,11 @@ static uint32 gPreviewParkedLastSeenChangeSeq;
 static bool loadLogicalPathData(const char *logicalPath, std::vector<uint8> &data);
 static PreviewZoneState *findPreviewZoneState(const char *label);
 
-// The zones' population types, races, gang and dealer strengths and no-cops
-// flags, as the game sets them when it starts: the INITIAL mission of the
-// user's data/script/main.scm (mission 1). Its SET_ZONE_* commands are an
-// opcode, a short-string zone label (type 9, 8 bytes) and small integer
-// arguments, read in file order so later ones win, as in the game. A missing
-// or unreadable script leaves the zones' defaults, and the log says so.
-// What applyPreviewZoneSettingsFromScm read: settings applied, or -1 when it
-// fell back to the defaults; and why.
+// Zone population types, races, gang/dealer strengths and no-cops flags as the
+// game sets them at start: the INITIAL mission (1) of data/script/main.scm.
+// SET_ZONE_* is an opcode, an 8-byte short-string zone label (type 9) and
+// small ints, applied in file order (later wins). A missing script keeps the
+// defaults (logged). Settings applied, or -1 for defaults.
 static int gPreviewZoneSettingsApplied = -1;
 static const char *gPreviewZoneSettingsSource = "not read";
 
@@ -505,7 +502,7 @@ applyPreviewZoneSettingsFromScm(void)
 	}
 	const uint8 *b = scm.data();
 	size_t size = scm.size();
-	// Segments: each starts with a jump (02 00 01 <int32 next>).
+	// Segments each start with a jump (02 00 01 <int32 next>).
 	auto next = [&](size_t at, size_t *out){
 		if(at + 7 > size || b[at] != 0x02 || b[at+1] != 0x00 || b[at+2] != 0x01)
 			return false;
@@ -544,7 +541,7 @@ applyPreviewZoneSettingsFromScm(void)
 		case 0x05: { int16 v; if(at + 3 > size) return false; memcpy(&v, b+at+1, 2); *out = v; at += 3; return true; }
 		case 0x01: { int32 v; if(at + 5 > size) return false; memcpy(&v, b+at+1, 4); *out = v; at += 5; return true; }
 		}
-		return false;	// a variable or anything else: not a start-up constant
+		return false;	// not a start-up constant
 	};
 	int applied = 0;
 	for(size_t at = (size_t)firstMission; at + 11 < (size_t)secondMission; at++){
@@ -569,7 +566,7 @@ applyPreviewZoneSettingsFromScm(void)
 		case 0x076C:	// SET_ZONE_GANG_STRENGTH
 			if(a >= 0 && a < 10) state->gangStrength[a] = (uint8)clamp(c, 0, 255);
 			break;
-		case 0x0874:	// SET_ZONE_POPULATION_RACE: a mask, black 1, white 2, oriental 4, hispanic 8
+		case 0x0874:	// mask: black 1, white 2, oriental 4, hispanic 8
 			state->raceMask = (uint8)(a & 0x0F ? a & 0x0F : 0x0F);
 			break;
 		case 0x09B7:	// SET_ZONE_NO_COPS
@@ -2234,8 +2231,8 @@ ensurePreviewVehicleWheelAtomics(rw::Clump *clump)
 		rw::Frame *dummyFrame = findPreviewFrameByName(clump, wheelDummyNames[i]);
 		if(dummyFrame == nil || previewFrameHasWheelAtomic(clump, dummyFrame))
 			continue;
-		// Some DFFs put a visible wheel on the side frame itself rather than
-		// under its dummy. Keep that wheel and fill only the other sides.
+		// Some DFFs put a visible wheel on the side frame itself, not under its
+		// dummy: keep it and fill only the other sides.
 		if(findPreviewVehicleWheelSourceAtomic(clump, wheelAtomicNames[i], false))
 			continue;
 		rw::Atomic *sourceAtomic =
@@ -2359,7 +2356,7 @@ ApplyEditorVehicleClumpColors(rw::Clump *clump, const uint8 *colorRoles,
 	if(clump == nil || colorRoles == nil || numColorRoles <= 0 ||
 	   !loadPreviewVehicleColorData())
 		return;
-	// SA-MP's palette: the game's 128 colours and 128 more (0.3.x).
+	// SA-MP's palette: the game's 128 colours plus 128 more (0.3.x).
 	uint8 colorIndices[4] = {
 		(uint8)(color1 < 0 ? 1 : clamp(color1, 0, 255)),
 		(uint8)(color2 < 0 ? 1 : clamp(color2, 0, 255)),	1, 1
@@ -2639,7 +2636,7 @@ loadAreaLooseData(int areaId, std::vector<uint8> &data, char *outSourcePath, siz
 		}
 	}
 
-	// In the game folder, which needn't be the current directory (--game).
+	// Relative to the game folder, which needn't be the cwd (--game).
 	snprintf(stockPath, sizeof(stockPath), "data/Paths/NODES%d.DAT", areaId);
 	uint8 *buf = ReadLooseFile(GamePath(stockPath).c_str(), &size);
 	if(buf){
@@ -2718,7 +2715,7 @@ touchChangeSeq(void)
 	BumpChangeSeq();
 }
 
-// For undo: an area changed by an edit (UpdateNodesUndo records it).
+// Records an area changed by an edit, for undo (UpdateNodesUndo).
 static void
 markAreaEdited(AreaData &area)
 {
@@ -5352,8 +5349,8 @@ drawNodeSphere(const rw::V3d &pos, const rw::RGBA &col, bool vehicle)
 		RenderWireSphere(&sphere, col, nil);
 }
 
-// Nodes sit on the ground: drawn there, the lines between them dip in and
-// out of the terrain and most of them hide behind it. Drawn a little higher.
+// Nodes sit on the ground, so links would dip into the terrain; draw them
+// a little higher.
 static const float NODE_DRAW_LIFT = 0.3f;
 
 static rw::V3d
@@ -5392,7 +5389,7 @@ drawNodeSet(bool vehicles)
 			sphere.center = p;
 			sphere.radius = NODE_DRAW_RADIUS;
 			float hitT = 0.0f;
-			// Not while looking round: the cursor is hidden and held still.
+			// Not while looking around: the cursor is hidden and held still.
 			if(!gCameraLooking && IntersectRaySphere(ray, sphere, &hitT) && hitT >= 0.0f && hitT < hoveredNodeHitT){
 				hoveredNode = &node;
 				hoveredNodeHitT = hitT;
@@ -6781,10 +6778,9 @@ RenderAreaGrid(void)
 
 	int selectedAreaId = selectedNode ? selectedNode->ownerAreaId : -1;
 
-	// draw vertical lines (constant X, varying Y)
+	// vertical lines (constant X)
 	for(int gx = 0; gx <= 8; gx++){
 		float x = -3000.0f + gx * AREA_SIZE;
-		// only draw segments near the camera
 		for(int gy = 0; gy < 8; gy++){
 			float y0 = -3000.0f + gy * AREA_SIZE;
 			float y1 = y0 + AREA_SIZE;
@@ -6805,7 +6801,7 @@ RenderAreaGrid(void)
 			RenderLine(a, b, c, c);
 		}
 	}
-	// draw horizontal lines (constant Y, varying X)
+	// horizontal lines (constant Y)
 	for(int gy = 0; gy <= 8; gy++){
 		float y = -3000.0f + gy * AREA_SIZE;
 		for(int gx = 0; gx < 8; gx++){
@@ -6887,13 +6883,13 @@ static const char *trafficLightStateLabels[] = {
 
 } // namespace SAPaths
 
-// Panel layout helpers, defined in maptools.cpp.
+// Defined in maptools.cpp.
 float MapToolsButtonWidth(int n);
 float MapToolsWidthBeforeButton(const char *label);
 
 namespace SAPaths {
 
-// Checkboxes stacked in the right-hand column, after a name in the left one.
+// Checkbox column on the right, after a name on the left.
 static float gFlagColumn;
 static void
 beginFlagColumn(const char *name)
@@ -6921,8 +6917,6 @@ drawNodeEditor(void)
 
 	bool isVehicle = isVehicleNode(selectedNode);
 	ImVec4 nodeTypeColor = isVehicle ? ImVec4(1.0f, 0.3f, 0.3f, 1.0f) : ImVec4(1.0f, 0.3f, 1.0f, 1.0f);
-	// The node in the viewport's colour for its kind, its stream area in
-	// the tooltip; the file it came from in one quiet line.
 	ImGui::TextColored(nodeTypeColor, isVehicle ? _("Vehicle Node  |  Area %d  Node %d") : _("Ped Node  |  Area %d  Node %d"),
 		selectedNode->raw.areaId, selectedNode->raw.nodeId);
 	ImGui::SetItemTooltip(_("Stream area: %d  (grid %d, %d)  |  bounds X [%.0f, %.0f]  Y [%.0f, %.0f]"),
@@ -6978,7 +6972,6 @@ drawNodeEditor(void)
 		"1 = Roadblock (police can set up roadblocks here)\n"
 		"2 = Parking (vehicles may park at this node)"));
 
-	// The flags: one under another in the value column, after their name.
 	beginFlagColumn(_("Flags"));
 	bool onDeadEnd = selectedNode->onDeadEnd();
 	if(UiCheckbox(L("Dead End"), &onDeadEnd)){
@@ -7040,7 +7033,6 @@ drawNodeEditor(void)
 	ImGui::SetItemTooltip("%s", _("Read-only. The original value of 'Switched Off' when the game loaded this area.\nSA copies this from the Switched Off flag at load time."));
 }
 
-// A navi node's settings: the fields, then its on/off options.
 static void
 drawNaviFields(DiskCarPathLink &navi, CarPathLinkAddress naviAddr)
 {
@@ -7055,8 +7047,6 @@ drawNaviFields(DiskCarPathLink &navi, CarPathLinkAddress naviAddr)
 	}
 	ImGui::SetItemTooltip("%s", _("2D position (X, Y) of this navi waypoint.\nUsually placed at the midpoint between two path nodes.\nQuantized to 0.125 units."));
 
-	// The direction, with its button to point it at the node at the end of
-	// the row.
 	int naviDir[2] = { navi.dirX, navi.dirY };
 	char id[128];
 	ImGui::SetNextItemWidth(MapToolsWidthBeforeButton(L("Point Dir To Node")));
@@ -7216,7 +7206,6 @@ drawLinksEditor(void)
 	snprintf(title, sizeof(title), _("Selected Link %d"), gSelectedLinkIndex);
 	strncat(title, "###sa_selected_link", sizeof(title) - strlen(title) - 1);
 	bool linkOpen = UiSection(title, ImGuiTreeNodeFlags_DefaultOpen);
-	// Whether the edits reach the way back too: the section title's tooltip.
 	if(hasReciprocal)
 		ImGui::SetItemTooltip("%s", _("Reciprocal link found. Length and intersection flags are mirrored;\nnavi edits below apply only to this direction."));
 	else if(targetAddr.isValid())
@@ -7281,7 +7270,6 @@ drawLinksEditor(void)
 				if(!naviOpen)
 					return;
 				drawNaviFields(navi, naviAddr);
-				// The debug dump last, out of the way of the settings.
 				ImGui::Spacing();
 				if(ImGui::Button(L("Dump Preview Traffic Debug"), ImVec2(-FLT_MIN, 0.0f))){
 					dumpPreviewTrafficLinkDebug(sourceAddr, targetAddr, slot, naviAddr);
@@ -7380,8 +7368,6 @@ HasInfoToShow(void)
 	return isSA();
 }
 
-// Where the SA paths load from, and reloading them: rarely changed, so
-// below the node's settings.
 static void
 drawSourceSettings(int dirtyAreas)
 {
@@ -7429,14 +7415,11 @@ DrawInfoPanel(void)
 		return;
 	}
 
-	// Unsaved areas only when there are some; where to save them in the
-	// tooltip.
 	if(dirtyAreas > 0){
 		ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), _("Changed areas: %d"), dirtyAreas);
 		ImGui::SetItemTooltip("%s", _("Save them from Windows > Nodes. The game's own files are never changed."));
 	}
 
-	// The guide, folded, above the fields it talks about.
 	if(ImGui::TreeNode(L("How to Use"))){
 		ImGui::TextWrapped(
 			"%s", _("SA uses a streamed path network split into 64 areas (8x8 grid, 750 units each). "
@@ -7472,9 +7455,9 @@ DrawInfoPanel(void)
 
 // ---- Editing for the open.mp Nodes tool ----
 //
-// open.mp NPCs read NODES<id>.DAT with NPC_PlayNode. A point id there is the
-// node's index in its file, vehicle nodes first, so adding or deleting a node
-// renumbers the nodes after it and every link and navi that points at them.
+// open.mp NPCs read NODES<id>.DAT with NPC_PlayNode. A point id is the node's
+// index in its file, vehicle nodes first, so adding or deleting a node
+// renumbers later nodes and every link and navi pointing at them.
 
 static bool
 sameAddress(const NodeAddress &a, const NodeAddress &b)
@@ -7709,7 +7692,7 @@ LinkNodes(Node *a, Node *b, const char **reason)
 		return false;
 	}
 	uint8 length = computeLinkLength(*a, *b);
-	// Nodes live in vectors that don't change size here, so the pointers stay valid.
+	// Node vectors don't resize here, so pointers stay valid.
 	if(needAB && !insertLinkSlot(gAreas[a->ownerAreaId], *a, addrB, length)){
 		*reason = N_("the area has no room for more links");
 		return false;
@@ -7825,7 +7808,7 @@ DeleteNode(Node *node)
 	bool vehicle = isVehicleNode(node);
 	NodeAddress selAddr = selectedNode && selectedNode != node ? selectedNode->address() : NodeAddress{ 0xFFFF, 0xFFFF };
 
-	// Links to the node, then its own links. Remember the navis they used.
+	// Links to the node, then its own; remember the navis they used.
 	std::vector<uint16> droppedNavis;
 	for(int ai = 0; ai < NUM_PATH_AREAS; ai++){
 		AreaData &area = gAreas[ai];
@@ -7847,7 +7830,7 @@ DeleteNode(Node *node)
 		}
 	}
 
-	// Navis attached to the node, or no longer used by any link, go too.
+	// Navis attached to the node or no longer used by any link go too.
 	for(int ai = 0; ai < NUM_PATH_AREAS; ai++){
 		AreaData &area = gAreas[ai];
 		if(!area.loaded || area.naviNodes.empty())
@@ -7905,7 +7888,7 @@ DeleteNode(Node *node)
 	return true;
 }
 
-// Absolute, with forward slashes. Missing trailing folders are kept as typed.
+// Absolute, forward slashes; missing trailing folders kept as typed.
 static std::string
 resolveFolderPath(const char *path)
 {
@@ -7964,7 +7947,7 @@ IsGameNodesFolder(const char *dir)
 		   pathIsInside(target, gameRoot + "/modloader"))
 			return true;
 	}
-	// Nor a folder the game's own node files were read from.
+	// Nor a folder the game's own node files came from.
 	std::string ownFolder = gFolderSourceDir[0] ? resolveFolderPath(gFolderSourceDir) : std::string();
 	for(int i = 0; i < NUM_PATH_AREAS; i++){
 		if(!gAreas[i].loaded || gAreas[i].sourcePath[0] == '\0')
@@ -8100,7 +8083,7 @@ sameVector(const std::vector<T> &a, const std::vector<T> &b)
 	return a.size() == b.size() && (a.empty() || memcmp(a.data(), b.data(), a.size() * sizeof(T)) == 0);
 }
 
-// The saved-or-not flag is left out: saving is not an edit.
+// Ignores the saved flag: saving is not an edit.
 static bool
 sameArea(const AreaData &a, const AreaData &b)
 {
@@ -8115,7 +8098,7 @@ sameArea(const AreaData &a, const AreaData &b)
 void
 UpdateNodesUndo(void)
 {
-	// Wait for a drag or a field edit to finish, so it is one step.
+	// Wait for drags or field edits to finish, so they form one step.
 	if(ImGui::IsAnyItemActive() || gGizmoUsing)
 		return;
 	if(!gUndoBaselineValid){
@@ -8163,8 +8146,8 @@ NodesEditSerial(void)
 	return gNodesEditSerial;
 }
 
-// Multiplayer: an area edited here (unsaved) or taken from the session goes
-// to the others; one nobody touched never replaces theirs.
+// Multiplayer: areas edited here (unsaved) or from the session are shared; an
+// untouched one never replaces theirs.
 bool
 GetSharedAreaData(int areaId, std::vector<uint8> &data)
 {
@@ -8209,7 +8192,7 @@ RestoreNodeAreas(const std::vector<int> &areas, const std::vector<std::shared_pt
 		if(id < 0 || id >= NUM_PATH_AREAS)
 			continue;
 		gAreas[id] = *(const AreaData*)states[i].get();
-		gAreas[id].dirty = true;	// differs from what is on disk either way
+		gAreas[id].dirty = true;	// differs from disk either way
 		gUndoBaseline[id] = gAreas[id];
 	}
 	// Node pointers may now point at other nodes, or past the end.

@@ -9,17 +9,16 @@
 #include <string>
 #include <vector>
 
-// Maps from other tools, opened like Texture Studio's .db: each is turned
-// into the Pawn calls an exported map would have and handed to the Pawn
-// importer. What SA-MP can't show is listed in the open report.
+// Other tools' maps, like Texture Studio's .db: converted to the Pawn calls an
+// export would have and fed to the Pawn importer. What SA-MP can't show goes
+// in the open report.
 //
-// MTA:SA .map: objects keep their rotation as it is. MTA turns objects with
-// the game's own CMatrix::SetRotate (its "ZXY" order), and SA-MP's
-// CObject::RotateMatrix builds the very same matrix, so the angles carry
-// over unchanged. Vehicles and peds only keep their heading (rotZ).
+// MTA:SA .map: rotations carry over unchanged: MTA uses CMatrix::SetRotate
+// ("ZXY") and SA-MP's CObject::RotateMatrix builds the same matrix. Vehicles
+// and peds keep only rotZ.
 //
-// IPL text (inst sections): the quaternion is stored as the game's IPL
-// loader keeps it and turned into SA-MP's angles like any map object.
+// IPL text (inst sections): the quaternion as the game's loader keeps it,
+// converted to SA-MP angles like any map object.
 
 static bool gLastUsesStreamer;
 
@@ -121,7 +120,7 @@ xmlUnescape(const std::string &s)
 	return out;
 }
 
-// Start tags with their attributes; .map files are flat.
+// Start tags with attributes; .map files are flat.
 static void
 parseXml(const std::string &src, std::vector<XmlElement> &out)
 {
@@ -165,7 +164,6 @@ parseXml(const std::string &src, std::vector<XmlElement> &out)
 	}
 }
 
-// Weapon IDs to the models SA-MP pickups use.
 static int
 weaponModel(int weapon)
 {
@@ -189,7 +187,7 @@ splitNumbers(const std::string &s, std::vector<int> &out)
 	}
 }
 
-// The nearest SA-MP colour to an RGB colour (MTA saves vehicles' RGB colours).
+// Nearest SA-MP colour (MTA saves RGB vehicle colours).
 static int
 nearestVehicleColour(int r, int g, int b)
 {
@@ -355,7 +353,7 @@ convertIplText(const std::string &src, std::string &pawn, std::map<std::string, 
 		}
 		insts.push_back(inst);
 	}
-	// LOD entries only stand in for others at a distance; SA-MP has no use for them.
+	// LOD entries are only distant stand-ins; SA-MP has no use for them.
 	std::vector<bool> isLod(insts.size(), false);
 	for(size_t i = 0; i < insts.size(); i++)
 		if(insts[i].lod >= 0 && insts[i].lod < (int)insts.size())

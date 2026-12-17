@@ -1,26 +1,22 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
-// Player view: the map's elements as a player at the camera would see them.
-// Editor-only and off by default. Native objects exist for every player and
-// show within their draw distance (the model's when it is 0); streamer
-// objects are created within their stream distance (STREAMER_OBJECT_SD, 300,
-// when 0), the nearest 1000 at most, and show within their draw distance.
-// Streamer elements only appear in their virtual world and interior; native
-// objects have neither. An item limited to a dynamic area only appears while
-// the camera is inside that area. Vehicles and actors stream within 200 m like the
-// server's, up to the client's 700 vehicles and 50 actors. World buildings
-// are drawn as usual.
+// Player view: elements as a player at the camera would see them (editor-only,
+// off by default). Native objects show within their draw distance (the
+// model's if 0). Streamer objects stream within STREAMER_OBJECT_SD (300 if 0),
+// nearest 1000 at most, and only in their world and interior. Area-limited
+// items show only while the camera is inside. Vehicles and actors stream
+// within 200 m, up to the client's 700 vehicles and 50 actors.
 
 struct ObjectInst;
 
 extern bool gPlayerView;
-extern int gPlayerViewWorld;	// the virtual world the player is in
+extern int gPlayerViewWorld;	// the player's virtual world
 
 // Once per frame before BuildRenderList, with the camera's position.
 void PlayerViewUpdate(void);
-// For the renderer: whether a map element is left out, and whether it is in
-// by the player view's own distance rules (so the editor's culling is skipped).
+// For the renderer: hidden or not, and whether shown by the player view's own
+// distance rules (so editor culling is skipped).
 bool PlayerViewHides(const ObjectInst *inst);
 bool PlayerViewShows(const ObjectInst *inst);
 
@@ -28,8 +24,8 @@ struct PlayerViewStats
 {
 	int objectsVisible, objectsStreamed, objectsInRange;
 	int vehiclesStreamed, actorsStreamed;
-	int otherWorld;	// elements left out for their virtual world or interior
-	int outsideArea;	// items limited to a dynamic area the camera is outside
+	int otherWorld;	// hidden by virtual world or interior
+	int outsideArea;	// area-limited, camera outside
 	bool streamer;
 };
 const PlayerViewStats &GetPlayerViewStats(void);

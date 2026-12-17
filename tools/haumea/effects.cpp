@@ -199,8 +199,7 @@ RenderLights(void)
 	rw::SetRenderState(rw::SRCBLEND, rw::BLENDONE);
 	rw::SetRenderState(rw::DESTBLEND, rw::BLENDONE);
 
-	// Only what is in view this frame (BuildRenderList's scan), not every
-	// instance in the world and the map.
+	// Only what is in view this frame (BuildRenderList's scan).
 	for(ObjectInst *inst : GetScannedInsts()){
 		if(inst->m_isDeleted || inst->m_editorHidden || PlayerViewHides(inst) ||
 		   !AttachmentWorkspaceShowsInstance(inst))
@@ -338,7 +337,7 @@ RenderEffect(Effect *e, ObjectInst *inst)
 	}
 	}
 
-	// this kinda sucks but we want to see color
+	// Highlight the selected effect in colour.
 	if(selectedEffect == e){
 		sphere.radius += 0.1f;
 		RenderSphereAsWireBox(&sphere, white, nil);

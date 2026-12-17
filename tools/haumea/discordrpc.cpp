@@ -43,7 +43,7 @@ void append32(std::string &out, uint32_t n)
 	for (int i = 0; i < 4; i++)
 		out += (char)(n >> (8 * i));
 }
-// Only inspect root command/event fields; nested user data is never retained.
+// Only root command/event fields are read; nested user data is never kept.
 std::string rootString(const std::string &json, const char *key)
 {
 	int depth = 0;
@@ -320,9 +320,8 @@ struct Client::Impl {
 		if (!connection.Send(1, Activity(mode, true)))
 			return;
 		const std::string clearNonce = std::to_string(nonce);
-		// Closing a Unix socket with unread replies can reset it and discard
-		// the clear request. Drain earlier replies and await this one's receipt.
-		// The worker stays bounded when Discord has stopped responding.
+		// Closing a Unix socket with unread replies can reset it and drop the clear
+		// request: drain replies and await this one, bounded in case Discord hangs.
 		auto deadline = Clock::now() + std::chrono::milliseconds(250);
 		while (Clock::now() < deadline) {
 			char buffer[4096];

@@ -31,7 +31,6 @@ bool gShowKeys = false;
 bool gShowAgent = true;
 int gCorner = CORNER_BOTTOM_LEFT;	// clear of the toasts, which stack up the middle
 
-// The combo on show: its parts as key caps, the shortcut it is, how often.
 struct Combo {
 	std::vector<std::string> caps;
 	std::string action;	// translated shortcut name, or ""
@@ -44,8 +43,8 @@ struct Combo {
 };
 Combo gCombo;
 
-// The last combo with more than modifiers, for counting repeats: Ctrl alone
-// shows between two Ctrl+D but doesn't break the count.
+// Last combo with more than modifiers, for counting repeats: a lone Ctrl
+// between two Ctrl+D doesn't break the count.
 std::string gRepeatText;
 int gRepeatCount;
 double gRepeatTime = -100.0;
@@ -77,7 +76,6 @@ keyCap(int key)
 
 const char *buttonNames[3] = { "LMB", "RMB", "MMB" };
 
-// The shortcut a key and modifiers make, or -1.
 int
 shortcutFor(int key, int mods)
 {
@@ -93,7 +91,6 @@ shortcutFor(int key, int mods)
 const char*
 times(void)
 {
-	// "×" when the font has it.
 	ImFont *font = ImGui::GetFont();
 	return font && font->IsGlyphInFont(0xD7) ? "\xC3\x97" : "x";
 }
@@ -113,7 +110,6 @@ comboText(const Combo &c)
 	return s;
 }
 
-// Something was pressed: show the combo of everything down now.
 void
 showCombo(int mods, int key, const char *extra, double now)
 {
@@ -137,7 +133,7 @@ showCombo(int mods, int key, const char *extra, double now)
 		c.caps.push_back(extra);
 	if(c.caps.empty())
 		return;
-	// The action's name only when the editor ran it: not for W while flying.
+	// Name the action only when the editor ran it: not for W while flying.
 	int action = key && extra == nil && gHeldKeys.size() == 1 && c.buttons == 0 ? shortcutFor(key, mods) : -1;
 	// Esc's full name lists every mode it leaves: too long for the view.
 	if(action >= 0 && ShortcutPressed(action))
@@ -216,7 +212,6 @@ readInput(double now)
 			showCombo(mods, 0, io.MouseWheel > 0.0f ? _("Wheel up") : _("Wheel down"), now);
 			any = true;
 		}
-		// Ctrl, Shift or Alt on its own.
 		if(!any && (mods & ~gLastMods) != 0)
 			showCombo(mods, 0, nil, now);
 	}
@@ -232,7 +227,7 @@ fade(double since, float hold, float fadeTime)
 	return (std::max)(0.0f, 1.0f - (float)(since - hold) / fadeTime);	// (): windows.h defines max
 }
 
-// The part of the main window the 3D view shows, between the docked panels.
+// The 3D view's part of the main window, between the docked panels.
 void
 viewRect(ImVec2 *pos, ImVec2 *size)
 {
@@ -240,7 +235,6 @@ viewRect(ImVec2 *pos, ImVec2 *size)
 	*pos = vp->WorkPos;
 	*size = vp->WorkSize;
 #ifdef IMGUI_HAS_DOCK
-	// The open editor's own dock space: the map's, or the TextDraw canvas's.
 	// The Code editor fills the work area.
 	if(InPawnIdeMode())
 		return;
@@ -248,7 +242,7 @@ viewRect(ImVec2 *pos, ImVec2 *size)
 	if(central && central->Size.x > 32.0f && central->Size.y > 32.0f){
 		*pos = central->Pos;
 		*size = central->Size;
-		// Above the selection pill at the map view's bottom, not under it.
+		// Above the selection pill at the map view's bottom.
 		if(!InTextDrawMode())
 			size->y -= ViewportBottomOverlayInset();
 	}
@@ -259,7 +253,6 @@ const ImU32 CAP_BG = IM_COL32(45, 45, 50, 235), CAP_BORDER = IM_COL32(120, 120, 
 const ImU32 TEXT = IM_COL32(240, 240, 240, 255), DIM = IM_COL32(170, 170, 175, 255);
 const ImU32 AGENT_BG = IM_COL32(40, 30, 70, 225), AGENT_ACCENT = IM_COL32(190, 150, 255, 255);
 
-// One piece of a line: a key cap, or plain text.
 struct Piece { std::string text; bool cap; ImU32 colour; };
 
 float
@@ -351,7 +344,7 @@ KeycastFrame(void)
 	if(keyAlpha <= 0.0f && !agent)
 		return;
 
-	// Lines bottom up for the bottom corners: the keys last, Namaka above.
+	// Bottom corners stack bottom up: keys last, Namaka above.
 	struct Shown { std::vector<Piece> pieces; ImU32 bg; float alpha; };
 	std::vector<Shown> lines;
 	if(agent)

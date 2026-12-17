@@ -23,11 +23,10 @@
 #include <unistd.h>
 #endif
 
-// Namaka's panel (Windows > Namaka): finds a Python, runs the bundle's
-// namaka_install.py with it to install, repair, update or uninstall the venv
-// at <config>/namaka/venv, and shows how to connect an MCP client. The
-// installer is a child process, so the editor never waits on pip; its output
-// goes to <config>/namaka/install.log and the panel.
+// Namaka panel: finds a Python and runs namaka_install.py to install, repair,
+// update or uninstall the venv at <config>/namaka/venv. The installer is a
+// child process so the editor never waits on pip; output goes to
+// <config>/namaka/install.log and the panel.
 
 // ---- Paths ----
 
@@ -77,8 +76,7 @@ struct Version;
 static std::string wheelVersion(const std::string &wheel);
 static bool newerWheel(const std::string &a, const std::string &b);
 
-// The bundled wheel's file name in dir, or "": the newest by version when
-// there are several (the installer then asks to remove the others).
+// The newest bundled wheel in dir, or "" (the installer asks to remove extras).
 static std::string
 wheelIn(const std::string &dir)
 {
@@ -113,9 +111,8 @@ wheelIn(const std::string &dir)
 	return best;
 }
 
-// Where Namaka's wheel, wheelhouse and installer are: <install>/namaka in a
-// release, the folder itself in a standalone Namaka bundle.
-// HAUMEA_NAMAKA_BUNDLE overrides it (tests, developer builds).
+// <install>/namaka in a release, the folder itself in a standalone bundle.
+// HAUMEA_NAMAKA_BUNDLE overrides it (tests, dev builds).
 static std::string
 bundleDir(void)
 {
@@ -133,7 +130,7 @@ bundleDir(void)
 	return "";
 }
 
-// Agent Alpha's venvs from before: still working, never updated in place.
+// Legacy Agent Alpha venvs: still work, never updated in place.
 static std::string
 legacyVenv(void)
 {
@@ -153,8 +150,8 @@ legacyVenv(void)
 
 // ---- Versions ----
 
-// "1.0.0.100", "0.1.0a1", "1.0.0.7+dirty": the release numbers, then the
-// pre-release (a < b < rc < none); a +local label doesn't count.
+// "1.0.0.100", "0.1.0a1", "1.0.0.7+dirty": release numbers, then pre-release
+// (a < b < rc < none); +local is ignored.
 struct Version {
 	std::vector<int> release;
 	int pre = 3, preNumber = 0;	// 0 a, 1 b, 2 rc, 3 none
@@ -201,7 +198,6 @@ newer(const Version &a, const Version &b)
 	return a.preNumber > b.preNumber;
 }
 
-// haumea_namaka-<version>-py3-none-any.whl
 static std::string
 wheelVersion(const std::string &wheel)
 {
@@ -260,7 +256,7 @@ listenSettingPath(void)
 bool
 NamakaListenEnabled(void)
 {
-	// Off only when the file says 0: on by default.
+	// On unless the file says 0.
 	FILE *f = fopen(listenSettingPath().c_str(), "r");
 	if(f == nil)
 		return true;
@@ -283,11 +279,11 @@ SetNamakaListenEnabled(bool on)
 bool
 NamakaShouldListen(void)
 {
-	// Tests and scripts never listen on their own. HAUMEA_NAMAKA_LISTEN=1
-	// lets a test check that it does (with HAUMEA_NAMAKA_SOCKET elsewhere).
+	// Tests and scripts never listen by default; HAUMEA_NAMAKA_LISTEN=1 overrides
+	// (with HAUMEA_NAMAKA_SOCKET elsewhere).
 	const char *forced = getenv("HAUMEA_NAMAKA_LISTEN");
 	bool test = IsAutomatedRun();
-	if(forced && forced[0] && !SettingsAreReadOnly())	// command-line modes never do
+	if(forced && forced[0] && !SettingsAreReadOnly())	// command-line modes never listen
 		test = atoi(forced) == 0;
 	return !test && NamakaInstalled() && NamakaListenEnabled();
 }
@@ -301,13 +297,13 @@ NamakaDefaultSocketPath(void)
 #ifdef _WIN32
 	return "";
 #else
-	// As haumea_ipc finds it: Path.home() / ".cache" / "haumea-agent.sock".
+	// Must match haumea_ipc: Path.home() / ".cache" / "haumea-agent.sock".
 	const char *home = getenv("HOME");
 	if(home == nil || home[0] == '\0')
 		return "";
 	std::string cache = std::string(home) + "/.cache";
 	if(!isDir(cache))
-		mkdir(cache.c_str(), 0700);	// an existing one is left as it is
+		mkdir(cache.c_str(), 0700);
 	return cache + "/haumea-agent.sock";
 #endif
 }
@@ -316,11 +312,11 @@ NamakaDefaultSocketPath(void)
 
 struct PythonCandidate {
 	std::vector<std::string> command;	// e.g. { "py", "-3.14" }
-	std::string version;	// "3.14", or "" when it didn't run
+	std::string version;	// "" when it didn't run
 };
 
-static std::vector<PythonCandidate> gPythons;	// probed, in preference order
-static int gPython = -1;	// the one to use, or -1
+static std::vector<PythonCandidate> gPythons;	// in preference order
+static int gPython = -1;
 static bool gPythonsProbed, gProbing;
 static size_t gProbeNext;
 static Process gProbe;
@@ -334,7 +330,7 @@ startPythonProbe(void)
 	gProbeNext = 0;
 	gProbing = true;
 	gPythonsProbed = false;
-	// HAUMEA_NAMAKA_PYTHON names one, for tests.
+	// HAUMEA_NAMAKA_PYTHON, for tests.
 	if(const char *env = getenv("HAUMEA_NAMAKA_PYTHON")){
 		if(env[0]){
 			gPythons.push_back({ { env }, "" });
@@ -355,7 +351,7 @@ startPythonProbe(void)
 #endif
 }
 
-// One candidate at a time, a frame at a time: no waiting on the UI thread.
+// One candidate per frame, so the UI thread never waits.
 static void
 updatePythonProbe(void)
 {
@@ -375,12 +371,12 @@ updatePythonProbe(void)
 		argv.push_back("-c");
 		argv.push_back("import sys; print('%d.%d' % sys.version_info[:2])");
 		if(!ProcessSpawn(&gProbe, argv, ".", {}))
-			gProbe = Process();	// not there: next frame tries the next one
+			gProbe = Process();	// missing: try the next one next frame
 		return;
 	}
 	gProbing = false;
 	gPythonsProbed = true;
-	// 3.14 installs offline; otherwise the newest 3.10 or later.
+	// 3.14 installs offline; otherwise the newest 3.10+.
 	int best = -1, bestMinor = -1;
 	for(size_t i = 0; i < gPythons.size(); i++){
 		int major = 0, minor = 0;
@@ -412,7 +408,7 @@ pythonIsOffline(void)
 	return gPython >= 0 && gPythons[gPython].version == "3.14";
 }
 
-// What to install, per system, when no usable Python is found.
+// Install hint per OS when no usable Python is found.
 static const char*
 pythonAdvice(void)
 {
@@ -430,7 +426,7 @@ pythonAdvice(void)
 #endif
 }
 
-// ---- The installer job ----
+// ---- Installer job ----
 
 enum JobKind { JOB_NONE, JOB_INSTALL, JOB_REPAIR, JOB_UPDATE, JOB_UNINSTALL };
 static JobKind gJob = JOB_NONE, gQueued = JOB_NONE;
@@ -439,9 +435,9 @@ static FILE *gLog;
 static std::string gStep, gResult;
 static bool gResultOk;
 static int gStepNumber, gStepCount;
-static std::deque<std::string> gLines;	// the last lines, for the panel
+static std::deque<std::string> gLines;	// recent lines, for the panel
 static int gTools = -1;
-static bool gNoticeAfterJob;	// the updater's run: say how it went in a toast
+static bool gNoticeAfterJob;	// updater run: report result in a toast
 
 static const char*
 jobVerb(JobKind job)
@@ -492,7 +488,7 @@ startJob(JobKind job, std::string *error)
 	std::string installer = bundle.empty() ? "" : bundle + "/namaka_install.py";
 	std::vector<std::string> argv;
 	if(job == JOB_UNINSTALL && NamakaInstalled()){
-		// Needs no other Python, nor the bundle when the venv has a copy.
+		// Needs no other Python, nor the bundle if the venv has a copy.
 		argv.push_back(venvDir() + "/" + VENV_PYTHON);
 		if(!isFile(installer))
 			installer = venvDir() + "/namaka_install.py";
@@ -536,7 +532,7 @@ static void
 updateJob(void)
 {
 	if(gJob == JOB_NONE){
-		// The updater's run, once the one before it is done.
+		// The updater's queued run, once the previous job is done.
 		if(gQueued != JOB_NONE && gPythonsProbed){
 			JobKind next = gQueued;
 			gQueued = JOB_NONE;
@@ -558,7 +554,7 @@ updateJob(void)
 		fclose(gLog);
 		gLog = nil;
 	}
-	// A copy of the installer in the venv, so Uninstall works without the bundle.
+	// Copy the installer into the venv so Uninstall works without the bundle.
 	if(gResultOk && gJob != JOB_UNINSTALL && isFile(bundleDir() + "/namaka_install.py")){
 		FILE *in = fopen((bundleDir() + "/namaka_install.py").c_str(), "rb");
 		FILE *out = in ? fopen((venvDir() + "/namaka_install.py").c_str(), "wb") : nil;
@@ -593,14 +589,13 @@ cancelJob(void)
 void
 NamakaUpdateAfterEditorUpdate(void)
 {
-	// Queued: it runs once Python is found and anything running is done.
+	// Runs once Python is found and no job is running.
 	if(!gPythonsProbed && !gProbing)
 		startPythonProbe();
 	gQueued = JOB_UPDATE;
 	gNoticeAfterJob = true;
 }
 
-// The log, in the system's text viewer.
 static void
 openExternally(const std::string &path)
 {
@@ -631,8 +626,7 @@ jsonString(const std::string &text)
 	return out + "\"";
 }
 
-// How an MCP client reaches this editor: the socket it listens on, or the
-// default one the launchers use; on Windows the TCP port and token.
+// The socket it listens on (or the launchers' default); on Windows, TCP port and token.
 static std::vector<std::pair<std::string, std::string>>
 connectionEnv(void)
 {
@@ -644,8 +638,7 @@ connectionEnv(void)
 		env.push_back({ "HAUMEA_ENGINE_TOKEN", token });
 		return env;
 	}
-	// The default socket is haumea_ipc's default too: no env needed. Only a
-	// socket given with --agent-socket has to be named.
+	// The default socket is haumea_ipc's default; only an --agent-socket needs naming.
 	std::string socket = AgentBridgeSocketPath();
 	if(!socket.empty() && socket != NamakaDefaultSocketPath())
 		env.push_back({ "HAUMEA_ENGINE_SOCKET", socket });
@@ -676,7 +669,7 @@ codexConfig(void)
 	return text + " -- " + ProcessQuote(mcpCommand());
 }
 
-// A TOML basic string: Windows paths keep their backslashes.
+// TOML basic string, escaping Windows backslashes.
 static std::string
 tomlString(const std::string &text)
 {
@@ -689,7 +682,7 @@ tomlString(const std::string &text)
 	return out + "\"";
 }
 
-// The same server in ~/.codex/config.toml.
+// ~/.codex/config.toml entry.
 static std::string
 codexToml(void)
 {
@@ -703,7 +696,7 @@ codexToml(void)
 	return text;
 }
 
-// The mcpServers entry Claude Desktop and most other MCP clients read.
+// mcpServers entry for Claude Desktop and most MCP clients.
 static std::string
 mcpServersJson(void)
 {
@@ -718,9 +711,8 @@ mcpServersJson(void)
 	return text + "\n    }\n  }\n}\n";
 }
 
-// ---- The panel ----
+// ---- Panel ----
 
-// A line of text in a theme colour, wrapping at the panel's edge.
 static void
 colouredLine(int color, const char *text)
 {
@@ -737,8 +729,6 @@ dimLine(const char *text)
 	ImGui::PopStyleColor();
 }
 
-// One coloured line saying where Namaka stands, then its facts as rows and
-// what stands in the way of installing it.
 static void
 statusSection(void)
 {
@@ -768,7 +758,6 @@ statusSection(void)
 	if(!bundle.empty())
 		UiInfoRow(_("Bundled"), wheelVersion(wheelIn(bundle)).c_str(), bundle.c_str());
 
-	// What stands in the way, in its colour.
 	if(bundle.empty())
 		colouredLine(UI_COLOR_WARNING,
 			_("This Haumea has no Namaka bundle (a developer build): use a release, or set HAUMEA_NAMAKA_BUNDLE."));
@@ -785,8 +774,6 @@ statusSection(void)
 	}
 }
 
-// The installer's progress or how it went, then Repair and Uninstall, with
-// Look again and the log as buttons at the row's end.
 static void
 maintenanceSection(void)
 {
@@ -823,7 +810,7 @@ maintenanceSection(void)
 		ImGui::EndDisabled();
 		first = false;
 	}else if(icons > 0){
-		// Nothing else on the row: the icons go to its right end.
+		// Alone on the row: right-align the icons.
 		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + avail - iconsWidth + style.ItemSpacing.x);
 	}
 	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
@@ -845,7 +832,7 @@ maintenanceSection(void)
 	ImGui::PopStyleColor();
 }
 
-// "Let Namaka connect", in the panel and Preferences.
+// Shared with Preferences.
 void
 NamakaListenSwitch(void)
 {
@@ -857,8 +844,6 @@ NamakaListenSwitch(void)
 		"(only your user can use it). Changes apply from the next start."));
 }
 
-// Whether Haumea is listening for Namaka, then the commands that connect an
-// assistant to it, two to a row.
 static void
 connectSection(void)
 {
@@ -909,13 +894,10 @@ connectSection(void)
 	ImGui::EndDisabled();
 }
 
-// Let an AI assistant work on the open map: install Namaka once (the foot's
-// button), then copy the command that connects your assistant to Haumea;
-// update, repair or remove it when needed.
 void
 DrawNamakaWindow(bool *open)
 {
-	// The updater's queued run goes on without the panel.
+	// Keeps the updater's queued run going even without the panel.
 	updatePythonProbe();
 	updateJob();
 	if(open == nil || !*open)
@@ -931,7 +913,6 @@ DrawNamakaWindow(bool *open)
 	UiFitItemsToPanel();
 	bool installed = NamakaInstalled();
 	statusSection();
-	// Installed, connecting is what the window is for; until then, installing.
 	if(installed){
 		connectSection();
 		UiHeading(_("Install and update"));
@@ -941,7 +922,6 @@ DrawNamakaWindow(bool *open)
 	}
 	maintenanceSection();
 
-	// The main action: Cancel while the installer runs, else Install or Update.
 	bool busy = gJob != JOB_NONE;
 	bool canRun = !busy && !gProbing && gPython >= 0 && !bundleDir().empty();
 	std::string error;

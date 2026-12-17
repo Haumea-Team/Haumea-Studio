@@ -284,10 +284,9 @@ RenderPostFX(void)
 	int backBufferWidth = sk::globals.width;
 	int backBufferHeight = sk::globals.height;
 #ifdef RW_OPENGL
-	// The camera renders to the physical GLFW framebuffer. A logical-sized
-	// post-FX texture copies only its lower-left portion on scaled displays,
-	// then stretches that crop across the viewport, moving the visible world
-	// away from the picker and gizmo.
+	// The camera renders to the physical framebuffer; a logical-sized texture
+	// would copy only its lower-left part on scaled displays, offsetting the
+	// picture from the picker and gizmo.
 	int viewport[4];
 	glGetIntegerv(GL_VIEWPORT, viewport);
 	if(viewport[2] > 0 && viewport[3] > 0){

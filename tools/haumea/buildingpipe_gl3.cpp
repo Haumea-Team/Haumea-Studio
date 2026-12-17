@@ -36,13 +36,9 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 		AttribDesc tmpAttribs[12];
 		uint32 stride;
 
-		//
-		// Create attribute descriptions
-		//
 		a = tmpAttribs;
 		stride = 0;
 
-		// Positions
 		a->index = ATTRIB_POS;
 		a->size = 3;
 		a->type = GL_FLOAT;
@@ -51,8 +47,7 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 		stride += 12;
 		a++;
 
-		// Normals
-		// TODO: compress
+		// TODO: compress normals
 		if(hasNormals){
 			a->index = ATTRIB_NORMAL;
 			a->size = 3;
@@ -63,7 +58,6 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 			a++;
 		}
 
-		// Prelighting
 		if(isPrelit){
 			a->index = ATTRIB_NIGHTCOLOR;
 			a->size = 4;
@@ -81,9 +75,8 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 			stride += 4;
 			a++;
 		}else{
-			// we need vertex colors in the shader so force white like on PS2.
-			// Both sets: the PC shader takes day and night, and an attribute
-			// left out reads as black, which made such models black by day.
+			// Force white vertex colours like PS2, in both sets: the PC shader reads
+			// day and night, and a missing attribute reads black (black by day).
 			a->index = ATTRIB_NIGHTCOLOR;
 			a->size = 4;
 			a->type = GL_UNSIGNED_BYTE;
@@ -101,7 +94,6 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 			a++;
 		}
 
-		// Texture coordinates
 		for(int32 n = 0; n < geo->numTexCoordSets; n++){
 			a->index = ATTRIB_TEXCOORDS0+n;
 			a->size = 2;
@@ -119,9 +111,6 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 		memcpy(header->attribDesc, tmpAttribs,
 		       header->numAttribs*sizeof(AttribDesc));
 
-		//
-		// Allocate vertex buffer
-		//
 		header->vertexBuffer = rwNewT(uint8, header->totalNumVertex*stride, MEMDUR_EVENT | ID_GEOMETRY);
 		assert(header->vbo == 0);
 		glGenBuffers(1, &header->vbo);
@@ -129,13 +118,8 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 
 	attribs = header->attribDesc;
 
-	//
-	// Fill vertex buffer
-	//
-
 	uint8 *verts = header->vertexBuffer;
 
-	// Positions
 	if(!reinstance || geo->lockedSinceInst&Geometry::LOCKVERTICES){
 		for(a = attribs; a->index != ATTRIB_POS; a++)
 			;
@@ -144,7 +128,6 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 			header->totalNumVertex, a->stride);
 	}
 
-	// Normals
 	if((hasNormals || extranormals) && (!reinstance || geo->lockedSinceInst&Geometry::LOCKNORMALS)){
 		for(a = attribs; a->index != ATTRIB_NORMAL; a++)
 			;
@@ -153,7 +136,6 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 			header->totalNumVertex, a->stride);
 	}
 
-	// Prelighting
 	if(!reinstance || geo->lockedSinceInst&Geometry::LOCKPRELIGHT){
 		if(isPrelit){
 			for(a = attribs; a->index != ATTRIB_NIGHTCOLOR; a++)
@@ -162,9 +144,8 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 				;
 			int n = header->numMeshes;
 			InstanceData *inst = header->inst;
-			rw::RGBA *dayColors = geo->colors; //extracols->dayColors;
+			rw::RGBA *dayColors = geo->colors;
 			rw::RGBA *nightColors = extracols->nightColors;
-	//		if(dayColors == nil) dayColors = geo->colors;
 			if(nightColors == nil) nightColors = dayColors;
 			while(n--){
 				inst->vertexAlpha = instColor(VERT_RGBA,
@@ -195,7 +176,6 @@ buildingInstanceCB(Geometry *geo, gl3::InstanceDataHeader *header, bool32 reinst
 		}
 	}
 
-	// Texture coordinates
 	for(int32 n = 0; n < geo->numTexCoordSets; n++){
 		if(!reinstance || geo->lockedSinceInst&(Geometry::LOCKTEXCOORDS<<n)){
 			for(a = attribs; a->index != ATTRIB_TEXCOORDS0+n; a++)
@@ -255,8 +235,7 @@ buildingRenderCB(Atomic *atomic, gl3::InstanceDataHeader *header)
 	RawMatrix envmat;
 	GetBuildingEnvMatrix(atomic, nil, &envmat);
 
-	// The building shader keeps its uniforms while the env pass below uses
-	// another one, so a value the last mesh set needn't be sent again.
+	// Uniforms persist across the env pass (separate shader), so skip resending unchanged ones.
 	float sentColorscale = -1.0f;
 	bool sentIdentTexmat = false;
 	while(n--){
@@ -273,7 +252,6 @@ buildingRenderCB(Atomic *atomic, gl3::InstanceDataHeader *header)
 		setMaterial(flags, m->color, m->surfaceProps);
 		setTexture(0, m->texture);
 
-		// UV animation
 		uint32 matfxEffects = MatFX::getEffects(inst->material);
 		if(matfxEffects == MatFX::UVTRANSFORM ||
 		   matfxEffects == MatFX::DUALUVTRANSFORM){

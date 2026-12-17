@@ -2,8 +2,7 @@
 #include "haumea.h"
 #include "vehicle_tables.h"
 
-// SA-MP vehicle colours, tuning parts and paintjobs, and how the editor
-// shows them on a vehicle's model.
+// SA-MP vehicle colours, tuning parts and paintjobs, and how they're shown.
 
 uint32
 GetSampVehicleColour(int index)
@@ -65,8 +64,8 @@ GetVehiclePaintjobCount(int vehicleModel)
 }
 
 
-// GTA Reversed CCustomCarPlateMgr::CreatePlateTexture copies eight 8x16
-// glyphs from this 4-column charset into a 64x16 plate texture.
+// GTA Reversed CCustomCarPlateMgr::CreatePlateTexture copies eight 8x16 glyphs
+// from this 4-column charset into a 64x16 plate.
 static void
 editorVehiclePlateGlyph(unsigned char character, int *column, int *row)
 {
@@ -83,7 +82,7 @@ editorVehiclePlateGlyph(unsigned char character, int *column, int *row)
 				*row = y;
 				return;
 			}
-	// GTA's final atlas row starts with the blank/fallback glyph.
+	// The last atlas row starts with the blank/fallback glyph.
 	*column = 0;
 	*row = 9;
 }
@@ -177,8 +176,7 @@ ApplyEditorVehiclePlate(rw::Clump *clump, const char *plateText)
 			else if(plateback &&
 			   (rw::strcmp_ci(name, "carpback") == 0 ||
 			    rw::strcmp_ci(name, "plateback1") == 0)){
-				// GTA Reversed uses plateback1 for the default/SF region.
-				// The editor has no active game weather region to select another.
+				// GTA Reversed uses plateback1 for the default/SF region; we have no weather region.
 				material->setTexture(plateback);
 			}
 		}
@@ -256,7 +254,7 @@ attachComponent(rw::Clump *clump, int component, const char *frameName, const ch
 	clump->addAtomic(atomic);
 }
 
-// The game links left side skirts and vents to their right-hand twin.
+// The game links left skirts and vents to their right-hand twin.
 static int
 findLinkedComponent(int component)
 {
@@ -306,7 +304,7 @@ AddEditorVehicleComponents(rw::Clump *clump, const uint16 *mods)
 		case 5: attachComponent(clump, component, "ug_nitro", nil); break;
 		case 6: attachComponent(clump, component, "exhaust_ok", "exhaust_ok"); break;
 		case 7: {
-			// Wheels swap the model of the four wheels.
+			// Wheels replace all four wheel models.
 			rw::Atomic *source = getComponentAtomic(component);
 			if(source == nil)
 				break;
@@ -332,7 +330,7 @@ AddEditorVehicleComponents(rw::Clump *clump, const uint16 *mods)
 	}
 }
 
-// A paintjob replaces the vehicle's remap texture ("remap..." in its TXD).
+// A paintjob replaces the remap texture ("remap..." in the TXD).
 void
 ApplyEditorVehiclePaintjob(rw::Clump *clump, int vehicleModel, int paintjob)
 {

@@ -14,9 +14,9 @@
 
 struct ModFile {
 	char logicalPath[256];   // GTA-relative, normalized (lowercase, / separator)
-	char physicalPath[512];  // actual disk path
-	char basename[64];       // name without extension, lowercase
-	char ext[8];             // extension, lowercase
+	char physicalPath[512];
+	char basename[64];       // lowercase, no extension
+	char ext[8];             // lowercase
 	char modName[128];
 	int priority;
 };
@@ -35,12 +35,12 @@ struct InternalAddition {
 	int priority;
 };
 
-static std::vector<ModFile> looseOverrides;   // effective loose basename overrides (after priority dedup)
-static std::vector<ModFile> pathRedirects;    // effective IDE/IPL/COL/IMG redirects
-static std::vector<ImageEntryOverride> imageEntryOverrides; // effective loose overrides for archive entries
-static std::vector<InternalAddition> additionsInternal; // with priority for dedup
-static std::vector<ModloaderDatEntry> additions; // final deduplicated additions (public)
-// storage for strdup'd strings used by additions
+static std::vector<ModFile> looseOverrides;   // after priority dedup
+static std::vector<ModFile> pathRedirects;
+static std::vector<ImageEntryOverride> imageEntryOverrides;
+static std::vector<InternalAddition> additionsInternal; // with priority, for dedup
+static std::vector<ModloaderDatEntry> additions; // deduplicated, public
+// strdup'd strings owned by additions
 static std::vector<char*> additionStrings;
 static bool active = false;
 
@@ -217,9 +217,8 @@ IsLooseBasenameOverrideFile(const ModFile &mf)
 	   strcmp(mf.ext, "col") == 0)
 		return true;
 
-	// Match SA Mod Loader: loose IPLs participate in stream override lookup
-	// only when they are binary IPLs. Text IPLs are handled by path redirects
-	// or gta.dat-style additions instead.
+	// As SA Mod Loader: only binary loose IPLs join stream override lookup; text IPLs
+	// go through path redirects or gta.dat-style additions.
 	if(strcmp(mf.ext, "ipl") == 0)
 		return IsBinaryIplFile(mf.physicalPath);
 
@@ -247,8 +246,7 @@ FindBestMainDatCandidate(const char *logicalPath, std::vector<ModFile> &allModFi
 	if(bestIdx >= 0)
 		return bestIdx;
 
-	// SA Mod Loader map packs commonly keep their replacement gta.dat under
-	// a top-level Map/ folder instead of mirroring data/gta.dat.
+	// SA Mod Loader map packs often keep their gta.dat under a top-level Map/ folder.
 	if(strcmp(logicalPath, "data/gta.dat") != 0)
 		return -1;
 
@@ -360,7 +358,7 @@ AddWrappedStockPathRedirects(const std::vector<std::string> &basePaths,
 	}
 }
 
-// Normalize a path: lowercase, backslash to forward slash, strip leading ./
+// Lowercase, backslash to slash, strip leading ./
 static void
 NormalizePath(const char *in, char *out, int maxLen)
 {
@@ -372,13 +370,11 @@ NormalizePath(const char *in, char *out, int maxLen)
 		out[i] = c;
 	}
 	out[i] = '\0';
-	// strip leading ./
 	if(out[0] == '.' && out[1] == '/'){
 		memmove(out, out+2, strlen(out+2)+1);
 	}
 }
 
-// Extract basename (without extension) and extension from a filename
 static void
 ExtractBasenameExt(const char *filename, char *basename, int baseMax, char *ext, int extMax)
 {
@@ -399,7 +395,7 @@ ExtractBasenameExt(const char *filename, char *basename, int baseMax, char *ext,
 		}
 		basename[len] = '\0';
 
-		dot++; // skip the .
+		dot++;
 		int elen = (int)strlen(dot);
 		if(elen >= extMax) elen = extMax - 1;
 		for(int i = 0; i < elen; i++){
@@ -421,8 +417,7 @@ ExtractBasenameExt(const char *filename, char *basename, int baseMax, char *ext,
 	}
 }
 
-// Simple INI parser for modloader.ini priority
-// Reads [Profiles.<profile>.Priority] section for mod_name=priority pairs
+// modloader.ini priorities: mod_name=priority pairs in [Profiles.<profile>.Priority].
 static void
 ParseModloaderIni(const char *iniPath, std::vector<std::pair<std::string, int>> &priorities)
 {
@@ -432,7 +427,7 @@ ParseModloaderIni(const char *iniPath, std::vector<std::pair<std::string, int>> 
 	char line[512];
 	char profileName[64] = "Default";
 
-	// First pass: find Profile key in [Folder.Config]
+	// First pass: Profile key in [Folder.Config].
 	bool inFolderConfig = false;
 	while(fgets(line, sizeof(line), f)){
 		char *s = line;
@@ -454,7 +449,6 @@ ParseModloaderIni(const char *iniPath, std::vector<std::pair<std::string, int>> 
 		}
 	}
 
-	// Second pass: find [Profiles.<profile>.Priority] section
 	fseek(f, 0, SEEK_SET);
 	char sectionName[128];
 	snprintf(sectionName, sizeof(sectionName), "[Profiles.%s.Priority]", profileName);
@@ -476,7 +470,6 @@ ParseModloaderIni(const char *iniPath, std::vector<std::pair<std::string, int>> 
 				char *val = eq + 1;
 				while(*val && isspace((unsigned char)*val)) val++;
 				int prio = atoi(val);
-				// lowercase mod name for matching
 				for(char *c = name; *c; c++)
 					if(*c >= 'A' && *c <= 'Z') *c = *c - 'A' + 'a';
 				priorities.push_back(std::make_pair(std::string(name), prio));
@@ -486,7 +479,7 @@ ParseModloaderIni(const char *iniPath, std::vector<std::pair<std::string, int>> 
 	fclose(f);
 }
 
-// Pre-scan gta.dat files to collect logical paths the base game will load
+// Collects the logical paths the base game's gta.dat files will load.
 static void
 PreScanDatFile(const char *datPath, std::vector<std::string> &basePaths)
 {
@@ -502,7 +495,6 @@ PreScanDatFile(const char *datPath, std::vector<std::string> &basePaths)
 		char normalized[256];
 		if(strncmp(s, "IDE ", 4) == 0){
 			NormalizePath(s+4, normalized, sizeof(normalized));
-			// trim trailing whitespace
 			int len = (int)strlen(normalized);
 			while(len > 0 && (normalized[len-1] == '\n' || normalized[len-1] == '\r' || normalized[len-1] == ' '))
 				normalized[--len] = '\0';
@@ -514,10 +506,10 @@ PreScanDatFile(const char *datPath, std::vector<std::string> &basePaths)
 				normalized[--len] = '\0';
 			basePaths.push_back(normalized);
 		}else if(strncmp(s, "COLFILE ", 8) == 0){
-			// COLFILE <n> <path> — skip the number
+			// COLFILE <n> <path>: skip the number.
 			char *p = s + 8;
 			while(*p && isspace((unsigned char)*p)) p++;
-			while(*p && !isspace((unsigned char)*p)) p++; // skip number
+			while(*p && !isspace((unsigned char)*p)) p++;
 			while(*p && isspace((unsigned char)*p)) p++;
 			NormalizePath(p, normalized, sizeof(normalized));
 			int len = (int)strlen(normalized);
@@ -536,7 +528,6 @@ PreScanDatFile(const char *datPath, std::vector<std::string> &basePaths)
 	fclose(f);
 }
 
-// Recursive directory scan
 #ifdef _WIN32
 static void
 ScanDirectory(const char *dir, const char *relBase, std::vector<ModFile> &files, int priority, const char *modName)
@@ -614,7 +605,7 @@ ScanDirectory(const char *dir, const char *relBase, std::vector<ModFile> &files,
 }
 #endif
 
-// Parse a .txt file for gta.dat-style addition lines
+// gta.dat-style addition lines in a mod's .txt files.
 static void
 ParseReadmeFile(const char *txtPath, const char *modName,
                 std::vector<ModFile> &allFiles,
@@ -636,23 +627,21 @@ ParseReadmeFile(const char *txtPath, const char *modName,
 		else if(strncmp(s, "IMG ", 4) == 0){ type = "IMG"; path = s+4; }
 		else if(strncmp(s, "CDIMAGE ", 8) == 0){ type = "CDIMAGE"; path = s+8; }
 		else if(strncmp(s, "COLFILE ", 8) == 0){
-			// COLFILE <level> <path> — skip the level number
 			type = "COLFILE";
 			path = s+8;
 			while(*path && isspace((unsigned char)*path)) path++;
-			while(*path && !isspace((unsigned char)*path)) path++; // skip level number
+			while(*path && !isspace((unsigned char)*path)) path++;
 		}
 
 		if(!type || !path) continue;
 
-		// trim
 		while(*path && isspace((unsigned char)*path)) path++;
 		int len = (int)strlen(path);
 		while(len > 0 && (path[len-1] == '\n' || path[len-1] == '\r' || path[len-1] == ' '))
 			path[--len] = '\0';
 		if(len == 0) continue;
 
-		// Store the addition entry (logical path as written, with backslashes)
+		// Logical path as written, with backslashes.
 		char *storedType = strdup(type);
 		char *storedPath = strdup(path);
 		additionStrings.push_back(storedType);
@@ -666,13 +655,11 @@ ParseReadmeFile(const char *txtPath, const char *modName,
 		ia.priority = priority;
 		additionList.push_back(ia);
 
-		// Try to find the physical file in the mod folder's scanned files
 		char normalizedLogical[256];
 		NormalizePath(path, normalizedLogical, sizeof(normalizedLogical));
 		for(size_t i = 0; i < allFiles.size(); i++){
 			if(strcmp(allFiles[i].logicalPath, normalizedLogical) == 0){
-				// This file exists in the mod — add to pathRedirects
-				// (done later in resolution phase)
+				// Exists in the mod: becomes a path redirect in the resolution phase.
 				break;
 			}
 		}
@@ -680,7 +667,6 @@ ParseReadmeFile(const char *txtPath, const char *modName,
 	fclose(f);
 }
 
-// Get list of mod subdirectories
 #ifdef _WIN32
 static void
 ListModDirs(const char *modloaderDir, std::vector<std::string> &dirs)
@@ -745,9 +731,8 @@ ModloaderInit(void)
 		free(additionStrings[i]);
 	additionStrings.clear();
 
-	// Mod Loader mods are not loaded: SA-MP players don't have the mapper's
-	// client mods, so the editor shows the stock game, SA-MP's models and
-	// the server's custom models only.
+	// Mod Loader mods are not loaded: SA-MP players don't have the mapper's client
+	// mods, so show the stock game, SA-MP's models and the server's custom models only.
 	return;
 
 	char modloaderDir[1024];
@@ -760,11 +745,9 @@ ModloaderInit(void)
 		return;
 	}
 
-	// Parse modloader.ini for priorities
 	std::vector<std::pair<std::string, int>> priorities;
 	ParseModloaderIni(modloaderIniPath, priorities);
 
-	// Enumerate mod subdirectories
 	std::vector<std::string> modDirs;
 	ListModDirs(modloaderDir, modDirs);
 	std::sort(modDirs.begin(), modDirs.end(), [](const std::string &a, const std::string &b) {
@@ -775,7 +758,6 @@ ModloaderInit(void)
 		return strcmp(normalizedA, normalizedB) < 0;
 	});
 
-	// Collect all mod files
 	std::vector<ModFile> allModFiles;
 	int numMods = 0;
 
@@ -784,7 +766,6 @@ ModloaderInit(void)
 		if(!BuildPath(modPath, sizeof(modPath), modloaderDir, modDirs[mi].c_str()))
 			continue;
 
-		// Get priority for this mod
 		int priority = 50; // default
 		std::string modNameLower = modDirs[mi];
 		for(size_t c = 0; c < modNameLower.size(); c++)
@@ -797,11 +778,9 @@ ModloaderInit(void)
 			}
 		}
 
-		// Scan all files in this mod
 		std::vector<ModFile> modFiles;
 			ScanDirectory(modPath, "", modFiles, priority, modDirs[mi].c_str());
 
-		// Parse .txt files for gta.dat-style additions
 		for(size_t fi = 0; fi < modFiles.size(); fi++){
 			if(strcmp(modFiles[fi].ext, "txt") == 0){
 				ParseReadmeFile(modFiles[fi].physicalPath, modDirs[mi].c_str(),
@@ -818,8 +797,8 @@ ModloaderInit(void)
 		return;
 	}
 
-	// Pre-scan the winning main dat files so redirected child paths can come
-	// from total conversions with custom data/default.dat and data/gta*.dat.
+	// Pre-scan the winning main dat files so redirected child paths can come from
+	// total conversions with custom data/default.dat and data/gta*.dat.
 	std::vector<std::string> basePaths;
 	PreScanDatWithOverride("data/default.dat", allModFiles, basePaths);
 	PreScanDatWithOverride("data/gta3.dat", allModFiles, basePaths);
@@ -828,14 +807,13 @@ ModloaderInit(void)
 	PreScanDatWithOverride("data/gta_lcs.dat", allModFiles, basePaths);
 	PreScanDatWithOverride("data/gta_vcs.dat", allModFiles, basePaths);
 
-	// Also add the default IMG paths
 	char normBuf[256];
 	NormalizePath("MODELS\\GTA3.IMG", normBuf, sizeof(normBuf));
 	basePaths.push_back(normBuf);
 	NormalizePath("MODELS\\GTA_INT.IMG", normBuf, sizeof(normBuf));
 	basePaths.push_back(normBuf);
 
-	// 0) Loose archive-entry overrides (for example models/gta3.img/foo.ipl)
+	// 0) Loose archive-entry overrides (e.g. models/gta3.img/foo.ipl)
 	{
 		std::vector<ImageEntryOverride> candidates;
 		for(size_t i = 0; i < allModFiles.size(); i++){
@@ -883,9 +861,8 @@ ModloaderInit(void)
 
 	// Priority resolution
 
-	// 1) Loose basename overrides: group by (basename, ext), keep highest priority.
-	// Keep IPL excluded: IPL basenames are not globally unique enough for
-	// basename-only matching and can redirect unrelated scenes.
+	// 1) Loose basename overrides: per (basename, ext), highest priority wins.
+	// IPLs excluded: their basenames aren't unique enough and can redirect unrelated scenes.
 	{
 		std::vector<ModFile> looseCandidates;
 		for(size_t i = 0; i < allModFiles.size(); i++){
@@ -927,7 +904,6 @@ ModloaderInit(void)
 			if(strcmp(mf.ext, "ide") == 0 || strcmp(mf.ext, "ipl") == 0 ||
 			   strcmp(mf.ext, "col") == 0 || strcmp(mf.ext, "img") == 0 ||
 			   strcmp(mf.ext, "dir") == 0){
-				// Check if this logical path matches a base gta.dat entry
 				for(size_t bi = 0; bi < basePaths.size(); bi++){
 					if(strcmp(mf.logicalPath, basePaths[bi].c_str()) == 0){
 						redirectCandidates.push_back(mf);
@@ -936,7 +912,6 @@ ModloaderInit(void)
 				}
 			}
 		}
-		// Deduplicate by logicalPath, highest priority wins
 		for(size_t i = 0; i < redirectCandidates.size(); i++){
 			bool dominated = false;
 			for(size_t j = 0; j < redirectCandidates.size(); j++){
@@ -961,11 +936,10 @@ ModloaderInit(void)
 		}
 	}
 
-	// Main .dat files themselves must redirect so fopen_ci("data/gta.dat")
-	// and friends resolve to the winning modded file.
+	// Main .dat files redirect too, so fopen_ci("data/gta.dat") gets the winning modded file.
 	AddMainDatRedirects(allModFiles);
 
-	// 3) Deduplicate additionsInternal by (type, normalized logical path), highest priority wins
+	// 3) Dedupe additionsInternal by (type, normalized logical path); highest priority wins.
 	{
 		std::vector<InternalAddition> deduped;
 		for(size_t i = 0; i < additionsInternal.size(); i++){
@@ -1001,19 +975,16 @@ ModloaderInit(void)
 		additionsInternal = deduped;
 	}
 
-	// 3b) Resolve addition logical paths to physical files and add to pathRedirects
-	//     Pick the highest-priority physical file across all mods
+	// 3b) Resolve additions to the highest-priority physical file across all mods.
 	for(size_t ai = 0; ai < additionsInternal.size(); ai++){
 		char normalizedLogical[256];
 		NormalizePath(additionsInternal[ai].entry.logicalPath, normalizedLogical, sizeof(normalizedLogical));
 
-		// Extract basename+ext from the logical path for fallback matching
 		char wantBase[64], wantExt[8];
 		ExtractBasenameExt(normalizedLogical, wantBase, sizeof(wantBase),
 		                   wantExt, sizeof(wantExt));
 
-		// Find the physical file: exact match preferred, then basename+ext fallback.
-		// Among candidates of the same match type, highest priority wins.
+		// Exact match preferred, then basename+ext; highest priority within each.
 		int bestExact = -1, bestFallback = -1;
 		for(size_t fi = 0; fi < allModFiles.size(); fi++){
 			if(strcmp(allModFiles[fi].logicalPath, normalizedLogical) == 0){
@@ -1027,13 +998,12 @@ ModloaderInit(void)
 		}
 		int bestIdx = (bestExact >= 0) ? bestExact : bestFallback;
 		if(bestIdx >= 0){
-			// Build a redirect with the *logical* path from the readme
-			// mapped to the *physical* path of the winning file
+			// The readme's logical path mapped to the winner's physical path.
 			ModFile redirectMf = allModFiles[bestIdx];
 			strncpy(redirectMf.logicalPath, normalizedLogical, sizeof(redirectMf.logicalPath)-1);
 			redirectMf.logicalPath[sizeof(redirectMf.logicalPath)-1] = '\0';
 
-			// Only add if not already redirected (structural redirect takes precedence)
+			// Structural redirects take precedence.
 			bool dup = false;
 			for(size_t k = 0; k < pathRedirects.size(); k++){
 				if(strcmp(pathRedirects[k].logicalPath, normalizedLogical) == 0){
@@ -1045,15 +1015,13 @@ ModloaderInit(void)
 				pathRedirects.push_back(redirectMf);
 		}
 
-		// Copy to public additions list
 		additions.push_back(additionsInternal[ai].entry);
 	}
 
-	// 4) For every IMG redirect/addition, also add a .dir companion redirect
-	// Synthesize wrapped stock-path redirects like Map/data/... -> data/...
+	// 4) Wrapped stock-path redirects (Map/data/... -> data/...), root-level aliases
+	// for stock archives, then a .dir companion for every IMG redirect/addition.
 	AddWrappedStockPathRedirects(basePaths, allModFiles);
 
-	// Also synthesize root-level aliases for stock SA archives before .dir generation.
 	AddStockArchiveAliasRedirect("models/gta3.img", "gta3", allModFiles);
 	AddStockArchiveAliasRedirect("models/gta_int.img", "gta_int", allModFiles);
 
@@ -1062,7 +1030,6 @@ ModloaderInit(void)
 		for(size_t i = 0; i < n; i++){
 			if(strcmp(pathRedirects[i].ext, "img") != 0) continue;
 			ModFile dirMf = pathRedirects[i];
-			// Replace .img with .dir in both logical and physical paths
 			char *p;
 			p = strrchr(dirMf.logicalPath, '.');
 			if(p) strcpy(p+1, "dir");
@@ -1101,7 +1068,7 @@ BuildModloaderLogicalExportPath(const char *logicalPath, char *dst, size_t size)
 	if(normalized[0] == '\0')
 		return false;
 
-	// Nothing is written into the game folder's modloader/ any more.
+	// Deliberately never writes into the game folder's modloader/.
 	return false;
 
 	char modloaderDir[1024];
@@ -1163,7 +1130,6 @@ const char*
 ModloaderGetSourcePath(const char *logicalPath)
 {
 	if(!active) return nil;
-	// Check both redirect map and archive-entry override map.
 	char normalized[256];
 	NormalizePath(logicalPath, normalized, sizeof(normalized));
 	for(size_t i = 0; i < pathRedirects.size(); i++){

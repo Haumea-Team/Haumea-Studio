@@ -6,22 +6,19 @@
 #include <math.h>
 #include <vector>
 
-// Track pieces moved near another one go where the two join, exactly: SA-MP's
-// tubes by the table of the tool TBR (one place for every pair of the ways
-// two tubes join, after or before the other), their poles, brackets, lights
-// and covers on a tube, and the stunt roads (MRoad) end to end, with their
-// lights on the sides. The places come from track_data.h.
+// Snaps track pieces to exact joins with nearby ones: SA-MP tubes per TBR's
+// table (each join pair, after or before), poles/brackets/lights/covers on a
+// tube, and MRoad stunt roads end to end with side lights. Data from track_data.h.
 //
-// Rotations are SA-MP's Euler angles in degrees: R = Rz * Rx * Ry, the same
-// as MakeObjectRotationDegrees.
+// Rotations are SA-MP Euler degrees: R = Rz * Rx * Ry (as MakeObjectRotationDegrees).
 
 namespace {
 
 const float D2R = 3.14159265358979323846f / 180.0f;
-const int BENT_TUBE = 19689;	// TubeHalf45Bend4: the tool turns its angles first
+const int BENT_TUBE = 19689;	// TubeHalf45Bend4: TBR pre-turns its angles
 const int TUBE_POLE = 19670, TUBE_BRACKET = 19671, TUBE_LIGHT = 19672;
-const float MAX_DISTANCE = 8.0f;	// from where it is to where it joins
-const float NEAR_PIECES = 160.0f;	// the pieces looked at
+const float MAX_DISTANCE = 8.0f;	// snap reach
+const float NEAR_PIECES = 160.0f;	// search radius
 
 struct Mat { float m[3][3]; };
 struct Pose { Mat r; rw::V3d t; };
@@ -101,14 +98,13 @@ placePose(const TrackPlace &p)
 	return { fromEuler({ p.rx, p.ry, p.rz }), { p.x, p.y, p.z } };
 }
 
-// The tool's turn of TubeHalf45Bend4's angles; it undoes itself.
+// TBR's turn of TubeHalf45Bend4's angles; it is its own inverse.
 rw::V3d
 bentTurn(rw::V3d r)
 {
 	return { -r.x, -(45.0f + r.y), r.z - 180.0f };
 }
 
-// Radians between two rotations.
 float
 angleBetween(const Mat &a, const Mat &b)
 {
@@ -150,7 +146,7 @@ isTubeExtra(int model)
 	return model == TUBE_POLE || model == TUBE_BRACKET || model == TUBE_LIGHT;
 }
 
-// euler: its angles as they are, which TubeHalf45Bend4's turn needs.
+// euler: the raw angles, needed for TubeHalf45Bend4's turn.
 struct Piece { int model; Pose pose; rw::V3d euler; };
 
 struct Candidate { rw::V3d pos; rw::V3d rot; Mat r; };
@@ -173,17 +169,17 @@ tubeCandidates(int model, const Piece &q, std::vector<Candidate> &out)
 	if(tp){
 		Pose wq = q.pose;
 		if(q.model == BENT_TUBE)
-			wq.r = fromEuler(bentTurn(q.euler));	// the tool's frame
+			wq.r = fromEuler(bentTurn(q.euler));	// TBR's frame
 		for(int i = 0; i < tq->numKinds; i++)
 			for(int j = 0; j < tp->numKinds; j++){
 				int x = tq->kinds[i], y = tp->kinds[j];
 				Pose after = placePose(trackTubeAfter[x][y]);
-				addPose(compose(wq, after), model, true, out);	// after q
+				addPose(compose(wq, after), model, true, out);
 				Pose before = placePose(trackTubeAfter[y][x]);
-				addPose(compose(wq, inverse(before)), model, true, out);	// before q
+				addPose(compose(wq, inverse(before)), model, true, out);
 			}
 	}
-	// Poles, brackets, the light and covers go on a tube.
+	// Poles, brackets, light and covers on a tube.
 	int row = tq->row;
 	if(row < 0)
 		return;
@@ -197,7 +193,7 @@ tubeCandidates(int model, const Piece &q, std::vector<Candidate> &out)
 		put(trackTubeBrackets1[row].has, trackTubeBrackets1[row].at);
 		put(trackTubeBrackets2[row].has, trackTubeBrackets2[row].at);
 	}else{
-		// A cover is the same tube upside down on it; 19663 and 19664 cover each other.
+		// A cover is the same tube flipped; 19663 and 19664 cover each other.
 		int cover = q.model == 19663 ? 19664 : q.model == 19664 ? 19663 : q.model;
 		if(model == cover)
 			put(trackTubeCovers[row].has, trackTubeCovers[row].at);
@@ -210,7 +206,7 @@ roadCandidates(int model, const Piece &q, std::vector<Candidate> &out)
 	const TrackRoad *rp = findRoad(model), *rq = findRoad(q.model);
 	if(rp == nil || rq == nil)
 		return;
-	// End b of q meets end a of the moved piece, face to face.
+	// End b of q meets end a of the moved piece.
 	Pose flip = { fromEuler({ 0.0f, 0.0f, 180.0f }), { 0.0f, 0.0f, 0.0f } };
 	for(const TrackPlace &b : rq->ends)
 		for(const TrackPlace &a : rp->ends)
@@ -233,7 +229,7 @@ IsTrackPiece(int model)
 	return findTube(model) || isTubeExtra(model) || findRoad(model) || isRoadLight(model);
 }
 
-// How far p is from the ray (only ahead of its origin).
+// Distance from the ray, only ahead of its origin.
 static float
 rayDistance(rw::V3d p, const rw::V3d *origin, const rw::V3d *dir)
 {
@@ -283,15 +279,15 @@ FindTrackSnap(int objectId, const ObjectInst *moving, rw::V3d pos, rw::V3d rot, 
 			tubeCandidates(model, q, list);
 		for(const Candidate &c : list){
 			float d = length(sub(c.pos, pos));
-			if(ray)	// placing: the pointer passing near the place counts
+			if(ray)	// placing: nearness to the pointer ray counts too
 				d = fminf(d, rayDistance(c.pos, rayOrigin, rayDir));
 			if(d > MAX_DISTANCE)
 				continue;
-			// A quarter turn counts as 2.7 m.
+			// A quarter turn weighs as 2.7 m.
 			float score = d + angleBetween(current, c.r) / D2R * 0.03f;
 			if(score >= bestScore)
 				continue;
-			// Not where the same piece already is.
+			// Skip spots the same piece already occupies.
 			bool taken = false;
 			for(const Piece &o : nearby)
 				if(o.model == model && length(sub(o.pose.t, c.pos)) < 0.35f && angleBetween(o.pose.r, c.r) < 0.05f)

@@ -40,8 +40,7 @@ void parseQuery()
 	std::vector<std::pair<int, int>> ranges;
 	validQuery = ParseModelIdQuery(query, &ranges);
 	if(!validQuery) return;
-	// Scan defined models instead of expanding ranges: even a huge numeric
-	// range remains bounded by the editor's model catalog.
+	// Scan defined models rather than expand ranges, so huge ranges stay bounded.
 	for(int id = 0; id < NUMOBJECTDEFS; id++){
 		if(!GetObjectDef(id)) continue;
 		int pawn = PawnModelId(id);
@@ -120,7 +119,6 @@ void instancesPanel()
 		int n = (int)members.size();
 		jump(members[(at < 0 ? (step > 0 ? 0 : n - 1) : (at + step + n) % n)]);
 	};
-	// Previous, Next and Select all: one row of equal buttons.
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
 	ImVec2 third(floorf((ImGui::GetContentRegionAvail().x - spacing * 2) / 3), 0);
 	if(ImGui::Button(_("Previous"), third)) next(-1);

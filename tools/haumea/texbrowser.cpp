@@ -14,34 +14,29 @@
 #include <string>
 #include <vector>
 
-// The Texture Browser: every texture of the game's TXDs, SA-MP's and the
-// workspace's custom models, searchable by name. Each one carries the model
-// whose TXD it is, the pair SA-MP's client resolves (CheckMaterialTexture),
-// and applies to the selected objects' material slot in one click.
+// Texture Browser: every texture of the game's, SA-MP's and the workspace's
+// custom TXDs. Each carries the model owning its TXD: the pair SA-MP's client
+// resolves (CheckMaterialTexture).
 
 // ---- Index ----
 
 struct TexEntry {
 	int txdSlot;
 	char name[32];
-	uint8 tiles;	// TILES_*: whether it repeats without a seam (textureTilesFromData)
+	uint8 tiles;	// TILES_*: seamless repeat (textureTilesFromData)
 };
 enum { TILES_ACROSS = 1, TILES_DOWN = 2 };
 
 static std::vector<TexEntry> gIndex;
-static int gNextSlot;	// TXD slots indexed so far
-static std::vector<int> gOwner;	// txd slot -> model whose TXD it is, or -1
+static int gNextSlot;
+static std::vector<int> gOwner;	// txd slot -> owning model, or -1
 static std::vector<uint8> gKind;	// txd slot -> KIND_*
 enum { KIND_GAME, KIND_SAMP, KIND_CUSTOM };
 
-// Whether a texture tiles: decoded at its first mip level of 64 pixels or
-// less, the colour difference between its left and right columns (and its
-// top and bottom rows) against the usual difference between neighbouring
-// columns (rows). Where an edge meets the opposite one no worse than
-// neighbours meet inside, the texture repeats without a seam; a grassy
-// texture's edges differ as much as its insides do, a sign's or a car's far
-// more. The method is tuned on the game's gta3.img.
-// s: the TextureNative's struct data, end: the end of the chunk.
+// Tiling test on the first mip of <= 64 px: compare the colour difference
+// across opposite edges with the average between neighbouring columns (rows).
+// If edges meet no worse than neighbours inside, it repeats seamlessly. Tuned
+// on gta3.img. s: TextureNative struct data, end: end of chunk.
 static uint8
 textureTilesFromData(const uint8 *s, const uint8 *end)
 {
@@ -65,7 +60,6 @@ textureTilesFromData(const uint8 *s, const uint8 *end)
 		return 0;
 	if(dxt < 0)
 		return 0;
-	// The level to look at.
 	const uint8 *pixels = nil;
 	uint32 size = 0;
 	for(int lv = 0; lv < levels; lv++){
@@ -137,11 +131,11 @@ textureTilesFromData(const uint8 *s, const uint8 *end)
 	}
 	edgeX /= h; insideX /= h * (w - 1);
 	edgeY /= w; insideY /= w * (h - 1);
-	// Sums of three channels (0 to 765): no worse than 1.2 times the inside, give or take 4.
+	// Sums of three channels (0-765): edge <= 1.2x inside, plus 4.
 	return (edgeX <= 1.2 * insideX + 4.0 ? TILES_ACROSS : 0) | (edgeY <= 1.2 * insideY + 4.0 ? TILES_DOWN : 0);
 }
 
-// Texture names straight from a TXD's chunks, and whether each tiles.
+// Texture names straight from a TXD's chunks, with tiling.
 static void
 readTxdNames(const uint8 *data, int size, int slot)
 {
@@ -196,7 +190,7 @@ containsCi(const char *haystack, const char *needle)
 	return false;
 }
 
-// The TXD name Pawn uses: a custom TXD's file name, else the slot's.
+// Pawn's TXD name: a custom TXD's file name, else the slot's.
 static const char*
 pawnTxdName(int slot)
 {
@@ -228,7 +222,7 @@ indexSlot(int slot)
 		uint8 *data = ReadFileFromImage(txd->imageIndex, &size);	// the shared streaming buffer
 		readTxdNames(data, size, slot);
 	}else if(txd->txd){
-		// Loaded from a loose file (generic vehicle.txd and the like).
+		// Loose file (e.g. generic vehicle.txd).
 		for(int i = 0; i < GetTxdTextureCount(slot); i++){
 			rw::Texture *t = GetTxdTexture(slot, i);
 			if(t == nil || t->name[0] == '\0')
@@ -237,7 +231,7 @@ indexSlot(int slot)
 			e.txdSlot = slot;
 			strncpy(e.name, t->name, 31);
 			e.name[31] = '\0';
-			e.tiles = 0;	// already turned into the renderer's rasters
+			e.tiles = 0;	// already converted to renderer rasters
 			gIndex.push_back(e);
 		}
 	}
@@ -253,7 +247,7 @@ buildOwners(void)
 		if(obj && obj->m_txdSlot >= 0 && obj->m_txdSlot < n && gOwner[obj->m_txdSlot] < 0)
 			gOwner[obj->m_txdSlot] = id;
 	}
-	// A parent TXD (like the vehicles' shared one) belongs to a model that inherits it.
+	// A parent TXD (e.g. the vehicles' shared one) belongs to models inheriting it.
 	for(int id = 0; id < NUMOBJECTDEFS; id++){
 		ObjectDef *obj = GetObjectDef(id);
 		if(obj == nil)
@@ -267,7 +261,7 @@ buildOwners(void)
 	}
 }
 
-// Indexes up to budget TXDs; true when everything is indexed.
+// Indexes up to budget TXDs; true when done.
 static bool
 indexStep(int budget)
 {
@@ -338,7 +332,7 @@ SearchTextures(const char *query, int limit, std::vector<TextureSearchResult> &o
 	return (int)out.size();
 }
 
-// ---- Recent and favourites (in the config folder) ----
+// ---- Recent and favourites (config folder) ----
 
 static std::vector<std::string> gRecent;
 static std::set<std::string> gFavourites;
@@ -418,8 +412,8 @@ static void
 selectedTargets(std::vector<ObjectInst*> &out)
 {
 	out.clear();
-	// Object Info's "Edit all selected": every selected object that has the
-	// slot, or only the one Object Info shows.
+	// Object Info's "Edit all selected": every selected object with the slot,
+	// else only the one Object Info shows.
 	for(CPtrNode *p = selection.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
 		if(inst && !inst->m_isDeleted && !inst->m_isVehicle && IsPawnObjectEditable(inst) &&
@@ -448,7 +442,7 @@ materialFor(ObjectInst *inst, const Pick &pick)
 	return m;
 }
 
-// The hover preview: what was in the slot before, to put back.
+// Hover preview: the slot's previous texture, to restore.
 static struct {
 	bool active;
 	std::string key;
@@ -517,8 +511,7 @@ applyTextureSelection(const Pick &pick, const std::string &key)
 enum { SHOW_ALL, SHOW_SAMP, SHOW_CUSTOM, SHOW_RECENT, SHOW_FAVOURITES };
 static ImGuiTextFilter gSearch, gTxdFilter, gTsSearch;
 static int gShow;
-// 0 any; else textures that tile (TexEntry::tiles): 1 left to right,
-// 2 top to bottom, 3 both ways.
+// 0 any; else TexEntry::tiles: 1 across, 2 down, 3 both.
 static int gTiles;
 
 static float gTile = 5.0f;
@@ -540,10 +533,6 @@ passes(const TexEntry &e, const std::string &key)
 	return gSearch.PassFilter(e.name) && gTxdFilter.PassFilter(pawnTxdName(e.txdSlot));
 }
 
-// The picked texture's target, along the panel's foot as the Asset Browser
-// shows the picked model: the object's name and ID, then where the texture
-// goes (the material slot, every selected object or one) at the right end.
-// Two rows when the panel is narrow.
 static bool
 targetBarTwoRows(void)
 {
@@ -560,7 +549,6 @@ targetBarHeight(bool hasTarget)
 static void
 targetBar(const std::vector<ObjectInst*> &targets)
 {
-	// A hairline over it, the width of the panel.
 	{
 		ImVec2 p = ImGui::GetCursorScreenPos();
 		ImGuiWindow *w = ImGui::GetCurrentWindow();
@@ -587,8 +575,6 @@ targetBar(const std::vector<ObjectInst*> &targets)
 	float controlsW = ImGui::CalcTextSize(slotLabel).x + spacing + slotW + spacing + allW;
 	float right = twoRows ? 0.0f : controlsW;
 
-	// The object's name in the bold face, its ID dim beside it, and how many
-	// objects a click paints when that is more than one.
 	char idText[32], appliesText[64] = "";
 	snprintf(idText, sizeof(idText), _("ID %d"), PawnModelId(obj->m_id));
 	if(targets.size() > 1)
@@ -604,7 +590,6 @@ targetBar(const std::vector<ObjectInst*> &targets)
 		ImGui::TextDisabled("%s", appliesText);
 	}
 
-	// Where it goes: the slot, then every selected object or one.
 	if(twoRows)
 		ImGui::AlignTextToFramePadding();
 	else
@@ -623,8 +608,7 @@ targetBar(const std::vector<ObjectInst*> &targets)
 	ImGui::SetItemTooltip("%s", _("As in Object Info: every selected object that has this slot, as one undo step."));
 }
 
-// A list's search: filling its row less reserve, tinted with a clear button
-// while it narrows the list, as the Asset Browser's. find: Ctrl+F focuses it.
+// find: Ctrl+F focuses it.
 static void
 searchBox(ImGuiTextFilter &filter, const char *id, const char *hint, float reserve, bool find,
 	const char *tooltip = nil)
@@ -657,8 +641,7 @@ tileGrid(const std::vector<int> &items, bool tstudio)
 {
 	float font = ImGui::GetFontSize();
 	float spacing = ImGui::GetStyle().ItemSpacing.x;
-	// Room for the scrollbar whether it shows or not, or the grid can flicker
-	// between two sizes as the scrollbar comes and goes.
+	// Always reserve the scrollbar, or the grid flickers between two sizes.
 	float avail = ImGui::GetContentRegionAvail().x;
 	if(!ImGui::GetCurrentWindow()->ScrollbarY)
 		avail -= ImGui::GetStyle().ScrollbarSize;
@@ -740,11 +723,6 @@ tileGrid(const std::vector<int> &items, bool tstudio)
 		endPreview();
 }
 
-// Dress the selected objects: pick where the textures come from, find one by
-// name (narrowed by kind, tiling or TXD), hover a tile to preview it on the
-// selection, click to apply it to the slot shown along the foot.
-// Laid out as the Asset Browser: sources on top, the search and its filters,
-// a count, the grid filling the panel, the target along the foot.
 void
 DrawTextureBrowserWindow(bool *open)
 {
@@ -763,8 +741,6 @@ DrawTextureBrowserWindow(bool *open)
 	bool indexed = indexStep(64);
 	float fs = ImGui::GetFontSize(), spacing = ImGui::GetStyle().ItemSpacing.x;
 
-	// The sources: every texture the game and the map's models load, or
-	// Texture Studio's numbered list.
 	static int source;
 	const char *sources[] = { L("Textures"), L("Texture Studio list") };
 	UiSegmented("##tex_source", sources, IM_ARRAYSIZE(sources), &source, false);
@@ -772,14 +748,12 @@ DrawTextureBrowserWindow(bool *open)
 	std::vector<ObjectInst*> targets;
 	selectedTargets(targets);
 	float footer = targetBarHeight(!targets.empty());
-	// The grid fills what is left above the foot; in a short panel the panel
-	// scrolls instead.
+	// In a short panel, the panel scrolls instead of the grid.
 	auto gridSize = [&](){
 		return ImVec2(0, std::max(ImGui::GetContentRegionAvail().y - footer, fs * 6.0f));
 	};
 
 	if(source == 0){
-		// The search, filling its row, with which textures at its right end.
 		float comboW = floorf(fs * 13.0f);
 		bool comboBeside = ImGui::GetContentRegionAvail().x > fs * 30.0f;
 		searchBox(gSearch, "##search", TI(ICON_FA_MAGNIFYING_GLASS, "Search texture names"),
@@ -793,7 +767,6 @@ DrawTextureBrowserWindow(bool *open)
 		ImGui::SetNextItemWidth(comboBeside ? comboW : -FLT_MIN);
 		ImGui::Combo("##show", &gShow, showNames, IM_ARRAYSIZE(shows));
 
-		// The filters on one row: the tiling, the TXD.
 		static const char *tiles[] = { N_("Any tiling"), N_("Tiles left to right"), N_("Tiles top to bottom"),
 			N_("Tiles both ways") };
 		const char *tileNames[IM_ARRAYSIZE(tiles)];
@@ -809,7 +782,7 @@ DrawTextureBrowserWindow(bool *open)
 
 		std::vector<int> items;
 		if(gShow == SHOW_RECENT || gShow == SHOW_FAVOURITES){
-			// Looked up by "txd:texture", recent ones newest first.
+			// By "txd:texture", recent ones newest first.
 			static std::map<std::string, int> byKey;
 			if(byKey.size() != gIndex.size() && indexed){
 				byKey.clear();
@@ -828,7 +801,6 @@ DrawTextureBrowserWindow(bool *open)
 				if(passes(gIndex[i], std::string()))
 					items.push_back((int)i);
 
-		// The count, quiet, with the tile size at the row's right end.
 		float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
 		ImGui::AlignTextToFramePadding();
 		if(!indexed)

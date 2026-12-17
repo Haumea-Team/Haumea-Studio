@@ -1,5 +1,5 @@
-// Lucide icon codepoints (lucide_data.h), drawn with gIconFont: the ribbon's
-// thin outline icons. Add a name here and to the subset when one is needed.
+// Lucide icon codepoints (lucide_data.h), drawn with gIconFont. Add new ones
+// here and to the font subset.
 
 #pragma once
 

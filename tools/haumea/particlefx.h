@@ -7,10 +7,9 @@
 #include <unordered_map>
 #include <vector>
 
-// GTA SA FX project data and a bounded, renderer-independent editor simulation.
-// No game assets are embedded here; the project is read from the chosen game.
-// FX syntax/channel semantics: gta-reversed game_sa/Fx (FxSystemBP, FxPrimBP
-// and Blueprints). This editor integrator is independent of the game engine.
+// GTA SA FX project data and a bounded editor-side simulation, independent of the
+// renderer and game engine. No game assets embedded; read from the chosen game.
+// FX syntax/channel semantics: gta-reversed game_sa/Fx (FxSystemBP, FxPrimBP, Blueprints).
 namespace ParticleFX
 {
 struct Vec {

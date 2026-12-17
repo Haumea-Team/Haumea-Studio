@@ -1,5 +1,4 @@
-// Translation: UTF-8 .po catalogs read at run time (no gettext), so a new
-// language is a lang/<code>.po file and nothing else.
+// Translation: UTF-8 .po catalogs read at run time (no gettext); a new language is just lang/<code>.po.
 #include "haumea.h"
 #include "i18n.h"
 #include "imgui/imgui_internal.h"
@@ -20,13 +19,13 @@
 #endif
 
 static std::unordered_map<std::string, std::string> catalog;
-// By the literal's address, which _() runs for every label every frame; the
-// text is kept with it, so _(buffer) with a changing buffer is not stale.
+// Keyed by the literal's address (_() runs for every label every frame); the text
+// is stored too, so _(buffer) with a changing buffer isn't stale.
 struct Cached {
 	std::string english;
 	std::string label;	// Label/LabelIcon/TextIcon results
 	const char *result = nil;	// Translate
-	bool migrated = false;	// its window's old settings looked for (migrateWindowSettings)
+	bool migrated = false;	// migrateWindowSettings done
 };
 static std::unordered_map<const char *, Cached> literalCache, labelCache;
 typedef std::pair<const char *, const char *> LiteralPair;
@@ -44,8 +43,7 @@ isDir(const std::string &path)
 	return stat(path.c_str(), &st) == 0 && (st.st_mode & S_IFDIR);
 }
 
-// lang beside the editor (a release), or tools/haumea/lang in the source tree
-// above a developer build. HAUMEA_LANG_DIR moves it (tests).
+// lang beside the editor (release), or tools/haumea/lang above a dev build. HAUMEA_LANG_DIR overrides (tests).
 static std::string
 langDir(void)
 {
@@ -84,9 +82,8 @@ readFile(const std::string &path, std::string &out)
 	return true;
 }
 
-// The conversion characters of a printf format in order ("%d items %s" is
-// "ds"), "%%" skipped. A translation must have the same ones or the call
-// would read the wrong arguments.
+// printf conversion characters in order ("%d items %s" -> "ds"), "%%" skipped.
+// A translation must match or the call would read the wrong arguments.
 static std::string
 conversions(const std::string &fmt)
 {
@@ -107,7 +104,7 @@ conversions(const std::string &fmt)
 	return out;
 }
 
-// One quoted .po string starting at s[i] == '"'; advances i past it.
+// One quoted .po string at s[i] == '"'; advances i past it.
 static bool
 poString(const std::string &s, size_t &i, std::string &out)
 {
@@ -138,7 +135,7 @@ struct PoEntry {
 	bool fuzzy = false;
 };
 
-// Entries in file order; the header is the entry with an empty id.
+// In file order; the header is the entry with an empty id.
 static std::vector<PoEntry>
 parsePo(const std::string &text)
 {
@@ -186,7 +183,7 @@ parsePo(const std::string &text)
 			target = &cur.str;
 			i += 6;
 		}else if(line.compare(i, 7, "msgstr[") == 0){
-			// Plural forms are not used; read only the first.
+			// Plural forms are unused; read only the first.
 			target = line.compare(i, 8, "msgstr[0") == 0 ? &cur.str : nil;
 			i = line.find(']', i);
 			if(i == std::string::npos)
@@ -310,7 +307,7 @@ I18nLanguages(void)
 	return languages;
 }
 
-// "pt_BR.UTF-8" -> "pt-br", lower case with a dash.
+// "pt_BR.UTF-8" -> "pt-br".
 static std::string
 normaliseLocale(std::string s)
 {
@@ -347,8 +344,7 @@ osLocale(void)
 #endif
 }
 
-// The catalog code for a locale: an exact match ("pt-BR"), else the first
-// catalog with the same language ("pt" -> pt-BR); "" for none.
+// Exact match ("pt-BR"), else the first catalog with the same language ("pt" -> pt-BR); "" for none.
 static std::string
 catalogFor(const std::string &locale)
 {
@@ -461,13 +457,10 @@ Translate(const char *text)
 	return c.result;
 }
 
-// A window saved under its old title (the English text, with the icon
-// first for LI) is moved to the ### ID's settings, so layouts and docks
-// survive the switch to L()/LI() labels. A no-op once moved or for labels
-// that were never windows.
-// Called with each label until it has run once with the settings loaded:
-// a label made before imgui.ini is read (a layout built at start-up) would
-// otherwise never move its window's settings.
+// Moves a window saved under its old title (the English text, icon first for LI)
+// to the ### ID's settings, so layouts survive the switch to L()/LI() labels.
+// Called per label until it has run once with settings loaded: labels made
+// before imgui.ini is read would otherwise never migrate.
 static bool moveWindowSettings(const char *oldTitle, const char *english);
 
 static void
@@ -479,8 +472,7 @@ migrateWindowSettings(Cached &c, const char *oldTitle, const char *english)
 	moveWindowSettings(oldTitle, english);
 }
 
-// Moves the settings saved under oldTitle to ###english; false when there
-// were none, or ###english has its own already.
+// False when there were none, or ###english already has its own.
 static bool
 moveWindowSettings(const char *oldTitle, const char *english)
 {
@@ -500,7 +492,7 @@ moveWindowSettings(const char *oldTitle, const char *english)
 	moved->ID = keepId;
 	moved->WantDelete = false;
 
-	// The dock node that shows it as the selected tab remembers the old ID.
+	// The dock node showing it as the selected tab remembers the old ID.
 	ImGuiContext &g = *ImGui::GetCurrentContext();
 	for(int n = 0; n < g.DockContext.Nodes.Data.Size; n++){
 		ImGuiDockNode *node = (ImGuiDockNode*)g.DockContext.Nodes.Data[n].val_p;
@@ -533,8 +525,7 @@ Label(const char *english)
 	return s.c_str();
 }
 
-// Windows whose English name changed: their saved place, size and docking
-// move over from the old name, as ###Old or the older "icon Old" title.
+// Renamed windows: saved place, size and docking move over from ###Old or the older "icon Old" title.
 static const struct { const char *english, *old; } gRenamedWindows[] = {
 	{ "Asset Browser", "Object Browser" },
 };
@@ -598,7 +589,6 @@ uiLanguagePreferences(void)
 			if(l.code == current)
 				shown = l.name;
 	}
-	// Its name in the left column, like every other field of the page.
 	std::string label = std::string(_("Language")) + "###language";
 	if(UiBeginCombo(label.c_str(), shown.c_str())){
 		if(ImGui::Selectable(_("Auto"), current == "auto"))
@@ -614,8 +604,7 @@ uiLanguagePreferences(void)
 	return changed;
 }
 
-// The non-ASCII characters of a UTF-8 string, appended to out. A stray or
-// truncated sequence is skipped, not guessed at.
+// Appends the non-ASCII characters; stray or truncated sequences are skipped.
 static void
 addCodepoints(const std::string &text, std::vector<unsigned int> &out)
 {
@@ -640,8 +629,7 @@ addCodepoints(const std::string &text, std::vector<unsigned int> &out)
 			i += 1;
 			continue;
 		}
-		// The atlas is 16-bit: astral characters are out of reach, and the
-		// surrogate block is not a character.
+		// The atlas is 16-bit: no astral characters; surrogates aren't characters.
 		if(cp >= 0x80 && cp <= 0xFFFF && (cp < 0xD800 || cp > 0xDFFF))
 			out.push_back(cp);
 	}

@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Multiplayer editing (multiplayer.h).
 //
-// A relay keeps the session (mprelay.cpp): this editor's own when hosting,
-// or haumea-server's. Every editor, the host's too, sends it its changes,
-// and it relays every change, the sender's included, to all in one order.
-// A change is an element's whole state (MpElementHead plus the editor's own
-// property, vehicle and material structs), found by comparing each element
-// with what was last sent or received, so every way of editing is covered,
-// undo included, and a new property field travels without changes here.
-// The map's lists (textdraws, area removals, radar art, format) go whole
-// when they change, as channels.
+// A relay (mprelay.cpp; ours when hosting, else haumea-server's) orders and
+// rebroadcasts every change, the sender's included. A change is an element's
+// whole state (MpElementHead plus the editor's property, vehicle and material
+// structs), detected by diffing against what was last sent/received, so every
+// edit path (undo too) and new property fields are covered for free. Map-wide
+// lists (textdraws, area removals, radar art, format) go whole as channels.
 //
-// Two people changing one element at once: an editor ignores the others'
-// changes to an element while the relay hasn't echoed its own yet, since the
-// relay puts its own after them, so everyone ends with the same state.
+// Concurrent edits: while our change to an element awaits its echo, others'
+// changes to it are ignored; the relay orders ours after them, so all converge.
 #include "mpprotocol.h"	// first: winsock2.h before windows.h
 #include "mprelay.h"
 #include "haumea.h"
@@ -47,9 +43,8 @@
 
 static const double MP_SEND_INTERVAL = 0.05;
 static const double MP_PRESENCE_INTERVAL = 0.1;
-// Others arrive ten times a second; their markers follow, closing most of the
-// gap in this time. A long jump (Go to, an agent starting somewhere else)
-// takes longer, so it reads as flying there instead of a flicker.
+// Markers close most of the gap to the 10 Hz updates in this time; long jumps
+// take longer so they read as flying, not flicker.
 static const float MP_FOLLOW_TIME = 0.12f;
 static const float MP_GLIDE_TIME = 0.35f;
 static const float MP_GLIDE_GAP = 50.0f;
@@ -64,16 +59,16 @@ struct Peer
 {
 	uint32 id;
 	char name[MP_NAME_LEN];
-	rw::V3d camera, target;	// as they last sent them
-	rw::V3d shownCamera, shownTarget;	// where we draw them: following those smoothly
+	rw::V3d camera, target;	// as last sent
+	rw::V3d shownCamera, shownTarget;	// drawn position, smoothed toward those
 	int area;
 	std::vector<uint32> selection;	// element ids
-	bool agent;	// an AI agent's editor, as the relay says
-	int role;	// in this room (MP_ROLE_*)
-	char owner[MP_NAME_LEN];	// an agent's: the account it acts for
+	bool agent;	// set by the relay
+	int role;	// MP_ROLE_* in this room
+	char owner[MP_NAME_LEN];	// agent's: the account it acts for
 	int ping;	// ms, as it measured it; 0 unknown
 };
-// A chat message as it came; peer 0 is the session itself.
+// peer 0 is the session itself.
 struct ChatLine
 {
 	uint32 seq;	// ours, in arrival order (the agent bridge reads from one on)
@@ -85,31 +80,31 @@ struct ChatLine
 	int area;	// -1: no place to go to
 	std::string text;
 };
-// A server we joined, or keep to join again.
+// A server we joined, or saved to rejoin.
 struct ServerEntry
 {
 	bool favourite;
 	std::string address, name, password;	// password only for a favourite that keeps it
 	int port;
-	int kind = 0;	// how we signed in there
+	int kind = 0;
 	std::string account, room;
-	std::string pin;	// the server's fingerprint the first time: another one later means trouble
+	std::string pin;	// first-seen fingerprint: a different one later means trouble
 };
 }
 static std::deque<ChatLine> gChat;
 static uint32 gChatSeq;
-static bool gChatHistory;	// the lines a joining editor gets come before the snapshot ends
-static bool gAsAgent;	// we're an agent's editor (--background): the others see a tag
-static uint32 gOffers;	// what the relay offers (MP_OFFERS_*)
-static bool gReplacing;	// our map is going to replace the session's
+static bool gChatHistory;	// history lines arrive before the snapshot ends
+static bool gAsAgent;	// --background agent editor: others see a tag
+static uint32 gOffers;	// MP_OFFERS_*
+static bool gReplacing;
 static std::vector<ServerEntry> gServers;
 static bool gServersLoaded;
-// Signing in (protocol 5).
+// Sign-in (protocol 5).
 static MultiplayerJoinRequest gJoin;
 static uint8_t gNonce[MP_NONCE_LEN];
-static bool gAccountsMode;	// the server has accounts and rooms
-static std::string gFingerprint;	// its identity, as people compare it ("" for none: an editor hosting)
-static int gRole = 2;	// ours where we are (MP_ROLE_*)
+static bool gAccountsMode;
+static std::string gFingerprint;	// "" for none (an editor hosting)
+static int gRole = 2;	// MP_ROLE_*
 static std::string gRoomName;
 struct LobbyRoom
 {
@@ -118,7 +113,7 @@ struct LobbyRoom
 	int count, role;
 };
 static std::vector<LobbyRoom> gLobby;
-static int gAccountRole;	// ours on the server, as the lobby says (an admin may make rooms)
+static int gAccountRole;	// server-wide (admins may make rooms)
 static int gPingMs = -1;
 static double gLastPing;
 static std::string gAdminText, gAdminData;
@@ -126,40 +121,40 @@ static bool gAdminOk;
 static unsigned int gAdminSeq;
 static std::string gAgentToken;
 static bool gAgentTokenAsked;
-static bool gSeedEmpty;	// the room we make next starts with an empty map
+static bool gSeedEmpty;
 
-static int gState = MP_OFF;	// joining: MP_OFF, MP_CONNECTING or MP_JOINED
-static bool gHosting;	// the relay is this editor's own (mprelay.h)
+static int gState = MP_OFF;	// MP_OFF, MP_CONNECTING or MP_JOINED
+static bool gHosting;
 static MpConnection gRelay;
-static bool gRelayConnected;	// the TCP connection is up
+static bool gRelayConnected;
 static double gConnectStarted;
-static uint32 gSelf;	// our peer id, from the relay
+static uint32 gSelf;
 static uint32 gNextElement;
 static char gName[MP_NAME_LEN];
 static char gPassword[MP_PASSWORD_LEN];
 static char gSessionName[MP_NAME_LEN];	// the host's name, or haumea-server's --name
 static char gAddress[256];
 static int gPort;
-static std::string gStatus;	// the last thing that happened, for the window
-static std::map<uint32, Peer> gPeers;	// the others
+static std::string gStatus;	// for the window
+static std::map<uint32, Peer> gPeers;
 static double gLastSend, gLastPresence, gLastPresenceChange, gLastThorough;
 static std::string gLastPresenceState;
-static int gMissingModels;	// elements whose model this game doesn't have
+static int gMissingModels;
 
-// Elements by the editor's instance id (m_id, never reused) and by their
-// session-wide element id (the creating peer's id in the top bits).
+// By the editor's instance id (m_id, never reused) and by session-wide element
+// id (creating peer's id in the top bits).
 static std::unordered_map<int32, uint32> gElementOf;
 static std::unordered_map<uint32, int32> gInstanceOf;
 static std::unordered_map<int32, std::string> gBaseline;	// what everyone last had
-static std::unordered_map<int32, int> gPending;	// our changes not echoed yet
+static std::unordered_map<int32, int> gPending;	// ours not echoed yet
 static std::unordered_map<int32, uint32> gSeenChange;	// m_changeSeq when last compared
-static std::unordered_set<int32> gChangedByOthers;	// last changed by someone else
+static std::unordered_set<int32> gChangedByOthers;
 static double gLastSweep;
 static std::unordered_map<uint32, std::string> gUnresolved;	// waiting for a parent, vehicle or LOD
 static std::unordered_map<std::string, ObjectInst*> gWorldIndex;
 static std::string gChannelBaseline[MP_CHANNEL_COUNT];
-static std::unordered_set<std::string> gHaveFiles;
-static std::string gReceivedModels;	// the session's custom models as they came	// keys the relay has (we sent or got them)
+static std::unordered_set<std::string> gHaveFiles;	// keys the relay already has
+static std::string gReceivedModels;
 static double gLastChannels;
 
 static const ImU32 peerColours[] = {
@@ -189,7 +184,7 @@ static void sendMapFile(int reason, const char *path);
 static void rememberServer(void);
 static void loadServers(void);
 static void receiveRooms(const std::string &payload);
-// The room a favourite was last in: picked first in the lobby's list.
+// Last room of a favourite: picked first in the lobby's list.
 static std::string gPreferredRoom;
 static void lobbyPanel(std::string *error);
 static void adminPanel(std::string *error);
@@ -228,8 +223,7 @@ resetSession(void)
 	gMissingModels = 0;
 }
 
-// What ties the open map to the session's elements, for a session joined anew
-// or a map that replaces it.
+// Links the open map to the session's elements, on joining or replacing.
 static void
 clearElements(void)
 {
@@ -259,9 +253,8 @@ instanceOf(uint32 element)
 	return it == gInstanceOf.end() ? nil : GetInstanceByID(it->second);
 }
 
-// Two peers may give one GTA building an id each before they hear of the
-// other's: the relay keeps the first and sends it back in place of the
-// other, so everyone takes the relay's.
+// Two peers may id one GTA building before hearing of each other: the relay
+// keeps the first and sends it back in place of the other.
 static uint32
 bindElement(ObjectInst *inst, uint32 element, bool fromRelay)
 {
@@ -306,8 +299,8 @@ findWorldInstance(const std::string &file, const MpElementHead &h)
 	return it == gWorldIndex.end() ? nil : it->second;
 }
 
-// An element of the map: the map's own, or a GTA building it changed.
-// Deleted ones of the map's own were never seen by the others.
+// The map's own elements, or GTA buildings it changed. Deleted own ones were
+// never seen by the others.
 static bool
 isMapElement(ObjectInst *inst, bool thorough)
 {
@@ -402,8 +395,7 @@ finiteWithin(const float *values, int count, float limit)
 	return true;
 }
 
-// Makes the element here what the blob says. Returns false while something
-// it points at (parent, vehicle, LOD) isn't here yet.
+// Returns false while a referenced parent, vehicle or LOD isn't here yet.
 static bool
 applyElement(const std::string &blob)
 {
@@ -445,10 +437,9 @@ applyElement(const std::string &blob)
 			Toast(TOAST_SPAWN, _("This game doesn't have model %d, which the session uses"), h.model);
 	}
 	if(inst == nil)
-		return true;	// a building this game doesn't have, or deleted before we saw it
+		return true;	// a building this game lacks, or deleted before we saw it
 	bindElement(inst, h.element, true);
-	// Someone else's change: undoing ours on it would throw theirs away, and
-	// an agent rolling back its own edits leaves it alone.
+	// Someone else's change: our undo, or an agent's rollback, must leave it alone.
 	if(spawned || encodeElement(inst, h.element) != blob){
 		UndoForgetInstance(inst);
 		gChangedByOthers.insert(inst->m_id);
@@ -519,7 +510,7 @@ receiveElement(uint32 origin, const std::string &blob)
 	uint32 element = h.element;
 	ObjectInst *inst = instanceOf(element);
 	if(inst == nil && (h.flags & EL_WORLD) && h.fileLength <= 1024){
-		// A building we gave another id: the relay's is the one.
+		// We gave this building another id: the relay's wins.
 		std::string file(h.fileLength, '\0');
 		if(h.fileLength) r.bytes(&file[0], h.fileLength);
 		if(r.ok && (inst = findWorldInstance(file, h)) != nil && gElementOf.count(inst->m_id))
@@ -532,13 +523,13 @@ receiveElement(uint32 origin, const std::string &blob)
 				gPending.erase(pending);
 			return;
 		}
-		// The relay's own word (origin 0: a viewer's edit it didn't keep) is the
-		// session's, whatever we sent: ours won't come back.
+		// Origin 0 (a viewer's edit the relay dropped) is authoritative: ours won't
+		// come back.
 		if(origin == 0 && pending != gPending.end()){
 			gPending.erase(pending);
 			pending = gPending.end();
 		}
-		// Ours comes after it: the relay puts everything in one order.
+		// Ours follows: the relay totally orders everything.
 		if(pending != gPending.end())
 			return;
 	}
@@ -562,7 +553,7 @@ retryUnresolved(void)
 }
 
 /*
- * Channels: the map's lists, each sent whole when it changes.
+ * Channels: map-wide lists, each sent whole on change
  */
 
 static bool
@@ -601,15 +592,15 @@ writeBytes(const std::string &path, const std::string &bytes)
 	return true;
 }
 
-// Files the session's channels name, by key, and the session's custom models
-// made of them, in the config folder.
+// Session channel files by key, and custom models built from them, in the
+// config folder.
 static std::string
 sessionPath(const char *folder, const std::string &name)
 {
 	return std::string(GetConfigDir()) + "/multiplayer/" + folder + "/" + name;
 }
 
-// A file's key, worked out again only when its size or time changes.
+// Recomputed only when size or mtime changes.
 static std::string
 fileKey(const std::string &path)
 {
@@ -630,7 +621,7 @@ fileKey(const std::string &path)
 	return k.key;
 }
 
-// Custom models: "file <key> <name>" for each file, then the artconfig.txt lines.
+// "file <key> <name>" per file, then the artconfig.txt lines.
 static std::string
 customModelsState(std::vector<std::pair<std::string, std::string>> *files)
 {
@@ -666,7 +657,7 @@ applyCustomModels(const std::string &data)
 			continue;
 		std::string key = line.substr(5, space - 5), name = line.substr(space + 1);
 		if(name.empty() || name.find_first_of("/\\:") != std::string::npos || name[0] == '.')
-			continue;	// a file name, nothing more
+			continue;	// a file name only
 		std::string bytes, target = sessionPath("models", name);
 		if(fileKey(target) == key || !readBytes(sessionPath("files", key), &bytes))
 			continue;
@@ -689,8 +680,7 @@ receiveFile(const std::string &payload)
 		log("Multiplayer: could not keep the session's file %s\n", key.c_str());
 }
 
-// 3D paths name their objects by document id, which is this editor's own:
-// on the way they name them by element id.
+// 3D paths name objects by this editor's document id; on the wire, by element id.
 static void
 layoutPathRefs(EditorXML::Node &root, bool toElements)
 {
@@ -714,7 +704,7 @@ layoutPathRefs(EditorXML::Node &root, bool toElements)
 			if(IsUserMapObject(inst) && !inst->m_isDeleted)
 				documentId(inst);
 		}
-	// An object that isn't here (yet) is left out: the path keeps the rest.
+	// Missing objects are left out; the path keeps the rest.
 	for(EditorXML::Node &path : root.children){
 		std::vector<EditorXML::Node> kept;
 		for(EditorXML::Node &object : path.children){
@@ -736,8 +726,8 @@ layoutPathRefs(EditorXML::Node &root, bool toElements)
 	}
 }
 
-// A Nodes area, worked out again only after node edits; one nobody edited
-// here stays as the session has it (its baseline).
+// Recomputed only after node edits; untouched areas stay at the session's
+// baseline.
 static bool gNodesStale = true;
 
 static std::string
@@ -924,7 +914,7 @@ sendToRelay(uint8 type, const std::string &payload)
 		MpQueue(gRelay, MpMakeFrame(type, payload));
 }
 
-// Sends the lists in [first, end) that changed; silent only takes note of them.
+// Sends lists in [first, end) that changed; silent only records them.
 static void
 sendChannels(bool silent, int first = 1, int end = MP_CHANNEL_COUNT)
 {
@@ -936,7 +926,7 @@ sendChannels(bool silent, int first = 1, int end = MP_CHANNEL_COUNT)
 		if(silent)
 			continue;
 		if(channel == MP_CHANNEL_CUSTOM_MODELS){
-			// The files first, each once: the relay keeps them for everyone.
+			// Files first, once each: the relay keeps them for everyone.
 			std::vector<std::pair<std::string, std::string>> files;
 			customModelsState(&files);
 			for(const auto &file : files){
@@ -967,8 +957,7 @@ publishElement(ObjectInst *inst, const std::string &blob)
 	gChangedByOthers.erase(inst->m_id);
 }
 
-// Sends the element when it changed since it was last sent; silent only
-// takes note of it.
+// silent only records the state.
 static void
 noteElement(ObjectInst *inst, bool silent)
 {
@@ -982,22 +971,21 @@ noteElement(ObjectInst *inst, bool silent)
 		publishElement(inst, state);
 }
 
-// Sends what changed since the last time; silent only takes note of it.
+// silent only records the state.
 static void
 sendChanges(bool silent)
 {
 	bool thorough = MpNow() - gLastThorough > 5.0;
 	if(thorough)
 		gLastThorough = MpNow();
-	// What new elements need goes before them, what refers to them after.
+	// Dependencies of new elements first, references to them after.
 	bool channels = MpNow() - gLastChannels > MP_CHANNEL_INTERVAL || silent;
 	if(channels){
 		gLastChannels = MpNow();
 		sendChannels(silent, 1, MP_CHANNEL_AFTER_ELEMENTS);
 	}
-	// Encoding every element every time is too slow for big maps: only what
-	// was stamped as changed or is selected (being dragged), and all of them
-	// now and then for edits that don't stamp.
+	// Encoding all elements each time is too slow for big maps: only stamped or
+	// selected (dragged) ones, plus a full sweep now and then for unstamped edits.
 	bool sweep = silent || MpNow() - gLastSweep > 1.0;
 	if(sweep)
 		gLastSweep = MpNow();
@@ -1015,17 +1003,16 @@ sendChanges(bool silent)
 		sendChannels(silent, MP_CHANNEL_AFTER_ELEMENTS);
 }
 
-// Into an empty session: the whole map, in its order, then every list.
+// Seeds an empty session: the whole map in order, then every list.
 static void
 seedSession(void)
 {
 	gBaseline.clear();
 	gSeenChange.clear();
 	for(std::string &baseline : gChannelBaseline)
-		baseline = "\x01";	// never a list's state: all of them go
+		baseline = "\x01";	// never a list's state: forces all
 	sendChannels(false, 1, MP_CHANNEL_AFTER_ELEMENTS);
-	// In the order they were made, which the joining editors make them in
-	// too: Pawn is written in the instance list's order.
+	// Creation order, which joiners reproduce: Pawn is written in list order.
 	std::vector<ObjectInst*> elements;
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
@@ -1079,7 +1066,7 @@ readPresence(const std::string &payload, Peer *peer)
 	peer->selection.resize(count);
 	for(uint32 &element : peer->selection)
 		r.get(&element);
-	// Put in by the relay: agent, role, whose agent, ping.
+	// Added by the relay: agent, role, owner, ping.
 	char agent = 0, role = 2;
 	uint16_t ping = 0;
 	memset(peer->owner, 0, sizeof(peer->owner));
@@ -1133,7 +1120,7 @@ sendPresence(void)
 }
 
 /*
- * Joining: a relay, our own when hosting
+ * Joining (our own relay when hosting)
  */
 
 static void
@@ -1149,11 +1136,11 @@ struct Candidate
 	socklen_t length;
 };
 }
-static std::vector<Candidate> gCandidates;	// addresses left to try
+static std::vector<Candidate> gCandidates;
 static double gCandidateStarted;
 static const double MP_CANDIDATE_TIMEOUT = 4.0;	// then the next address
 
-// Starts connecting to the next address; false when none is left.
+// false when no address is left.
 static bool
 connectNext(void)
 {
@@ -1184,8 +1171,7 @@ joinRelay(const char *address, int port, const char *password, const char *name,
 		*error = _("The password is too long.");
 		return false;
 	}
-	// Every address the name has, IPv6 and IPv4, tried in the order the
-	// system prefers until one answers.
+	// All addresses, IPv6 and IPv4, in the system's preferred order.
 	char service[16];
 	snprintf(service, sizeof(service), "%d", port);
 	addrinfo hints = {}, *found = nil;
@@ -1229,8 +1215,7 @@ MultiplayerJoin(const char *address, int port, const char *password, const char 
 		MultiplayerLeave();
 	gAsAgent = IsBackgroundWorker();
 	gJoin = MultiplayerJoinRequest();
-	// A copied address or password often brings a space or line end along,
-	// unseen in the hidden field: it would count as a wrong password.
+	// Pasted addresses/passwords often carry an invisible space or newline.
 	auto trimmed = [](const char *text){
 		std::string s = text ? text : "";
 		size_t first = s.find_first_not_of(" \t\r\n");
@@ -1241,8 +1226,8 @@ MultiplayerJoin(const char *address, int port, const char *password, const char 
 	return joinRelay(cleanAddress.c_str(), port, cleanPassword.c_str(), name, error);
 }
 
-// This computer's public IPv6 address, if it has one: what a route to the
-// internet starts from (connecting a UDP socket sends nothing).
+// Our public IPv6 address, if any: the source of a route to the internet
+// (connecting a UDP socket sends nothing).
 static std::string
 publicIpv6(void)
 {
@@ -1298,7 +1283,7 @@ MultiplayerHost(int port, const char *name, std::string *error, bool openRouterP
 	}
 	gHosting = true;
 	gJoin = MultiplayerJoinRequest();
-	// Our own map seeds our own relay, as the first editor into haumea-server's does.
+	// Our map seeds our relay, like the first editor into haumea-server.
 	if(!joinRelay("127.0.0.1", MpRelayPort(), code, name, error)){
 		resetSession();
 		return false;
@@ -1368,7 +1353,7 @@ welcomed(const MpFrame &frame)
 	gNextElement = counted;
 	gWorldIndex.clear();
 	if(seed){
-		// An empty session, or one our map replaces: ours becomes it.
+		// Empty session, or one our map replaces: ours becomes it.
 		if(gSeedEmpty){
 			NewPawnMapDocument();
 			ResetUndoHistory();
@@ -1385,8 +1370,8 @@ welcomed(const MpFrame &frame)
 		log("Multiplayer: seeded %s:%d as peer %u\n", gAddress, gPort, gSelf);
 		return;
 	}
-	// The session's map replaces ours, and its textdraw file ours (untitled:
-	// saving it never writes over our own file).
+	// The session's map replaces ours; the textdraw file is untitled so saving
+	// never overwrites our own.
 	gChatHistory = true;
 	gChat.clear();
 	NewPawnMapDocument();
@@ -1394,8 +1379,7 @@ welcomed(const MpFrame &frame)
 	ResetUndoHistory();
 }
 
-// The relay's key and password salt: ours back, then everything is sealed,
-// our hello first.
+// Sends our key and password salt back; everything after is sealed, our hello first.
 static void
 challenged(const MpFrame &frame)
 {
@@ -1422,7 +1406,7 @@ challenged(const MpFrame &frame)
 	bool hasIdentity = memcmp(identity, none, sizeof(identity)) != 0;
 	gFingerprint = hasIdentity ? MpFingerprint(identity) : "";
 	if(hasIdentity){
-		// It signed what we sent and what it answers with: someone in the middle couldn't.
+		// It signed both our message and its answer: no MITM.
 		std::string signedPart(MP_IDENTITY_CONTEXT);
 		signedPart.append((const char*)gNonce, sizeof(gNonce));
 		signedPart.append((const char*)salt, sizeof(salt));
@@ -1433,7 +1417,7 @@ challenged(const MpFrame &frame)
 			return;
 		}
 	}
-	// The server we know by its fingerprint: another one now isn't it.
+	// Known server with a new fingerprint: not the same server.
 	if(!gServersLoaded)
 		loadServers();
 	for(const ServerEntry &e : gServers)
@@ -1486,7 +1470,7 @@ updateClient(void)
 	if(!gRelayConnected){
 		int connected = socketConnected(gRelay.socket);
 		if(connected < 0 || MpNow() - gCandidateStarted > MP_CANDIDATE_TIMEOUT){
-			// This address doesn't answer: the next one, if any.
+			// No answer: try the next address.
 			if(!connectNext()){
 				lostRelay(connected < 0 ? _("Could not connect to the session.") : _("The session didn't answer."));
 				return;
@@ -1501,7 +1485,7 @@ updateClient(void)
 		}
 		gRelayConnected = true;
 		gRelay.heard = MpNow();
-		// How we sign in, in the clear: the server answers with that one's challenge.
+		// Sign-in method, in the clear; the server answers with its challenge.
 		std::string login, who;
 		if(gJoin.kind == MP_LOGIN_ACCOUNT)
 			who = gJoin.account;
@@ -1554,7 +1538,7 @@ updateClient(void)
 				auto known = gPeers.find(peer.id);
 				if(known == gPeers.end() && gState == MP_JOINED)
 					ToastFor(TOAST_SAVE, 4.0f, _("%s joined the session"), peer.name);
-				// Their first real position, or another interior: no flight there.
+				// First real position or another interior: jump, don't fly.
 				bool follow = known != gPeers.end() && known->second.area == peer.area &&
 					rw::length(known->second.camera) > 0.001f;
 				peer.shownCamera = follow ? known->second.shownCamera : peer.camera;
@@ -1612,7 +1596,7 @@ updateClient(void)
 			break;
 		case MSG_RESET:
 			if(gSelf){
-				// Someone's map replaces the session's: it follows, as when joining.
+				// Someone's map replaces the session's.
 				clearElements();
 				gState = MP_CONNECTING;
 				gChatHistory = true;
@@ -1633,7 +1617,7 @@ updateClient(void)
 			if(gSelf && gState == MP_CONNECTING){
 				retryUnresolved();
 				sendChanges(true);
-				// Our own custom models, beyond the session's, go to everyone.
+				// Our custom models beyond the session's go to everyone.
 				gChannelBaseline[MP_CHANNEL_CUSTOM_MODELS] = gReceivedModels;
 				gChangedByOthers.clear();
 				gState = MP_JOINED;
@@ -1646,7 +1630,7 @@ updateClient(void)
 		}
 	}
 	if(gState == MP_OFF)
-		return;	// a frame ended it, and said why: that stays the reason
+		return;	// a frame ended it and gave the reason
 	if(!alive){
 		lostRelay(gState == MP_JOINED ? _("The session ended.") : _("The session closed the connection."));
 		return;
@@ -1697,8 +1681,8 @@ receiveRooms(const std::string &payload)
 	}
 }
 
-// From the lobby, or from a room: another room ("" for the lobby). emptyMap:
-// a room this makes starts with an empty map instead of the open one.
+// "" for the lobby. emptyMap: a room this creates starts empty instead of
+// with the open map.
 bool
 MultiplayerEnterRoom(const char *room, const char *roomPassword, bool emptyMap)
 {
@@ -1709,7 +1693,7 @@ MultiplayerEnterRoom(const char *room, const char *roomPassword, bool emptyMap)
 	if(gState == MP_JOINED){
 		if(room == gRoomName)
 			return false;
-		// Out of this room: nothing of ours goes to the next one but our map, if we make it.
+		// Leaving: nothing of ours carries to the next room except our map if we create it.
 		clearElements();
 		gPeers.clear();
 		gChat.clear();
@@ -1753,7 +1737,7 @@ MultiplayerAgentToken(void)
 	return "";
 }
 
-// Every two seconds: how long the server takes to answer.
+// Every two seconds.
 static void
 sendPing(void)
 {
@@ -1776,7 +1760,7 @@ MultiplayerJoinInfoJson(void)
 		return out + "\"";
 	};
 	bool in = gState == MP_JOINED || gState == MP_HOSTING;
-	// With accounts the agents get a token instead (multiplayer_agent_token): no password goes out.
+	// With accounts, agents get a token (multiplayer_agent_token) instead of the password.
 	std::string code = in && !gAccountsMode ? std::string(gPassword) : std::string();
 	return std::string("\"in_session\":") + (in ? "true" : "false") +
 		",\"hosting\":" + (gHosting ? "true" : "false") +
@@ -1900,7 +1884,7 @@ MultiplayerChatJson(unsigned int since)
 }
 
 /*
- * The map as Pawn, for a relay that keeps it
+ * Pawn map for relays that keep it
  */
 
 static std::string
@@ -1915,7 +1899,7 @@ openMapName(void)
 	return name.empty() ? std::string("session") : name;
 }
 
-// reason 0: someone saved it (path: the file they saved); 1: the relay's autosave.
+// reason 0: someone saved it (path: their file); 1: the relay's autosave.
 static void
 sendMapFile(int reason, const char *path)
 {
@@ -1969,12 +1953,11 @@ MultiplayerLoadForEveryone(const char *path, const char *adminPassword, std::str
 		*error = _("This session doesn't let a map replace its own.");
 		return false;
 	}
-	// Nothing of the old map goes to the session while the new one opens.
+	// Keep the old map's teardown out of the session.
 	gReplacing = true;
 	clearElements();
 	gState = MP_CONNECTING;
 	if(path == nil){
-		// An empty map for everyone.
 		NewPawnMapDocument();
 		ResetUndoHistory();
 	}else if(!OpenPawnMapFile(path)){
@@ -1993,7 +1976,7 @@ MultiplayerLoadForEveryone(const char *path, const char *adminPassword, std::str
 }
 
 /*
- * Servers we joined, and favourites
+ * Joined servers and favourites
  */
 
 static std::string
@@ -2064,7 +2047,7 @@ saveServers(void)
 
 static bool gRememberPassword;
 
-// A session we got into: first in the list (favourites keep their place).
+// Moves to the top (favourites keep their place).
 static void
 rememberServer(void)
 {
@@ -2077,7 +2060,7 @@ rememberServer(void)
 	entry.address = gAddress;
 	entry.name = gSessionName[0] ? gSessionName : gAddress;
 	entry.port = gPort;
-	// An invite made an account: from now on that's how we sign in.
+	// An invite created an account: sign in with it from now on.
 	entry.kind = gJoin.kind == MP_LOGIN_INVITE ? MP_LOGIN_ACCOUNT : gJoin.kind;
 	entry.account = gJoin.kind == MP_LOGIN_INVITE ? gJoin.newName : gJoin.account;
 	entry.room = gRoomName;
@@ -2092,7 +2075,7 @@ rememberServer(void)
 	if(entry.favourite)
 		entry.password = gRememberPassword ? (gJoin.kind == MP_LOGIN_INVITE ? gJoin.newPassword : std::string(gPassword)) : "";
 	gServers.insert(gServers.begin(), entry);
-	// Ten that aren't favourites at most.
+	// At most ten non-favourites.
 	int recent = 0;
 	for(size_t i = 0; i < gServers.size();){
 		if(!gServers[i].favourite && ++recent > 10)
@@ -2117,7 +2100,6 @@ MultiplayerLeave(void)
 	resetSession();
 }
 
-// Every frame: each marker a little closer to where its person last was.
 static void
 followPeers(void)
 {
@@ -2192,7 +2174,6 @@ projectPoint(const rw::V3d &point, ImVec2 *out)
 	return true;
 }
 
-// Their name as shown, with a tag when an AI agent is behind it.
 static std::string
 shownName(const char *name, bool agent, const char *owner = nullptr)
 {
@@ -2204,7 +2185,6 @@ shownName(const char *name, bool agent, const char *owner = nullptr)
 	return shown;
 }
 
-// A name over the map: on a dark plate, readable over any road or wall.
 static void
 peerLabel(ImDrawList *draw, ImVec2 at, ImU32 colour, const char *name)
 {
@@ -2215,7 +2195,7 @@ peerLabel(ImDrawList *draw, ImVec2 at, ImU32 colour, const char *name)
 	draw->AddText(at, colour, name);
 }
 
-// The 3D view on screen: the dock space's middle, else the whole window.
+// The dock space's middle, else the whole window.
 static void
 mapViewRect(ImVec2 *min, ImVec2 *max)
 {
@@ -2229,7 +2209,6 @@ mapViewRect(ImVec2 *min, ImVec2 *max)
 	}
 }
 
-// A line that shows on any background: dark under, colour over.
 static void
 strongLine(ImDrawList *draw, ImVec2 a, ImVec2 b, ImU32 colour, float width)
 {
@@ -2243,8 +2222,7 @@ withAlpha(ImU32 colour, int alpha)
 	return (colour & ~IM_COL32_A_MASK) | ((ImU32)alpha << IM_COL32_A_SHIFT);
 }
 
-// Someone's camera: a dot where they are and the cone of what they see; at
-// the edge of the view, pointing their way, when they're out of it.
+// A dot and view cone; an edge arrow when they're off-screen.
 static void
 drawPeerCamera(ImDrawList *draw, const Peer &peer, ImU32 colour, float ui, ImVec2 viewMin, ImVec2 viewMax)
 {
@@ -2261,7 +2239,6 @@ drawPeerCamera(ImDrawList *draw, const Peer &peer, ImU32 colour, float ui, ImVec
 	ImVec2 at;
 	bool seen = projectPoint(cam, &at) && at.x >= viewMin.x && at.x <= viewMax.x && at.y >= viewMin.y && at.y <= viewMax.y;
 	if(!seen){
-		// Out of view: an arrow on the view's edge, towards them.
 		rw::V3d viewAt = TheCamera.m_at;
 		rw::V3d viewRight = rw::normalize(rw::cross(viewAt, TheCamera.m_up));
 		rw::V3d viewUp = rw::cross(viewRight, viewAt);
@@ -2291,7 +2268,6 @@ drawPeerCamera(ImDrawList *draw, const Peer &peer, ImU32 colour, float ui, ImVec
 		return;
 	}
 
-	// Where they look: a thick line a few metres ahead, outlined so it shows on any ground.
 	ImVec2 ahead;
 	if(projectPoint(rw::add(cam, rw::scale(forward, 5.0f)), &ahead))
 		strongLine(draw, at, ahead, colour, 4.0f * ui);
@@ -2302,7 +2278,6 @@ drawPeerCamera(ImDrawList *draw, const Peer &peer, ImU32 colour, float ui, ImVec
 	peerLabel(draw, ImVec2(at.x + r + 6 * ui, at.y - ImGui::GetFontSize() * .5f), colour, shownName(peer.name, peer.agent, peer.owner).c_str());
 }
 
-// A selection's box, in thick lines over the map.
 static void
 drawSelectionBox(ImDrawList *draw, const CBox &box, const rw::Matrix &matrix, ImU32 colour, float ui)
 {
@@ -2374,14 +2349,12 @@ roleLabel(int role)
 	return "";
 }
 
-// Green when quick, yellow when noticeable, red when slow.
 static ImVec4
 pingColour(int ms)
 {
 	return UiSemanticColor(ms < 80 ? UI_COLOR_SUCCESS : ms < 200 ? UI_COLOR_WARNING : UI_COLOR_ERROR);
 }
 
-// The panel's main action: the theme's accent, white text.
 static bool
 primaryButton(const char *label, const ImVec2 &size = ImVec2(0, 0))
 {
@@ -2395,7 +2368,6 @@ primaryButton(const char *label, const ImVec2 &size = ImVec2(0, 0))
 	return pressed;
 }
 
-// The width of each of n buttons sharing the rest of the row.
 static float
 rowButtonWidth(int n)
 {
@@ -2403,15 +2375,13 @@ rowButtonWidth(int n)
 	return floorf((ImGui::GetContentRegionAvail().x - spacing * (n - 1)) / n);
 }
 
-// A button's width for its label.
 static float
 buttonWidth(const char *label)
 {
 	return ImGui::CalcTextSize(label, nil, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 }
 
-// The size for each of n buttons: one row at equal widths when their labels
-// fit, else each the full width (stacked).
+// One row at equal widths if the labels fit, else stacked full width.
 static ImVec2
 buttonsSize(const char *const *labels, int n, bool *oneRow)
 {
@@ -2423,7 +2393,6 @@ buttonsSize(const char *const *labels, int n, bool *oneRow)
 	return ImVec2(*oneRow ? each : -FLT_MIN, 0);
 }
 
-// Moves to the right end of the row started at x, rowWidth wide, for an item width wide.
 static void
 toRowEnd(float x, float rowWidth, float width)
 {
@@ -2431,7 +2400,6 @@ toRowEnd(float x, float rowWidth, float width)
 	ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), x + rowWidth - width));
 }
 
-// A flat icon button the size of a frame's height.
 static bool
 iconButton(const char *label, bool dim = false)
 {
@@ -2444,7 +2412,7 @@ iconButton(const char *label, bool dim = false)
 	return pressed;
 }
 
-// The rooms list again, now and then while it's shown (who's where changes).
+// Refreshed periodically while shown (who's where changes).
 static void
 refreshRooms(bool now)
 {
@@ -2455,7 +2423,6 @@ refreshRooms(bool now)
 	}
 }
 
-// A new room: its name, and whether it starts empty or with the open map.
 static void
 newRoomPopup(void)
 {
@@ -2480,15 +2447,13 @@ newRoomPopup(void)
 	ImGui::EndPopup();
 }
 
-// A room's name as listed, a lock first when it has a password.
 static std::string
 roomLabel(const LobbyRoom &room)
 {
 	return (room.locked ? std::string(ICON_FA_LOCK " ") : std::string()) + room.name;
 }
 
-// The foot of the window: what a view keeps free there for its error line
-// and its footer, and the two themselves.
+// Space a view reserves at its foot for the error line and footer.
 static float
 errorHeight(const std::string &error)
 {
@@ -2513,7 +2478,6 @@ errorLine(const std::string &error)
 	ImGui::PopStyleColor();
 }
 
-// Moves to the window's foot, for the footer row.
 static void
 toFooter(void)
 {
@@ -2524,8 +2488,7 @@ toFooter(void)
 		ImGui::Dummy(ImVec2(0, ImGui::GetStyle().ItemSpacing.y));
 }
 
-// A session's way out, at the window's foot: full width and plain, in the
-// warning colour when it ends the session for everyone.
+// Warning colour when it ends the session for everyone.
 static bool
 footerButton(const char *label, bool warn = false)
 {
@@ -2538,7 +2501,6 @@ footerButton(const char *label, bool warn = false)
 	return pressed;
 }
 
-// One dim line saying where we are, the ping at its right end.
 static void
 whereLine(const char *text, const char *tooltip = nil)
 {
@@ -2558,8 +2520,6 @@ whereLine(const char *text, const char *tooltip = nil)
 	}
 }
 
-// Always at the top while in a room on a server with rooms: the room we're
-// in (the list goes to another), the lobby and, for admins, a new room.
 static void
 roomBar(void)
 {
@@ -2603,9 +2563,6 @@ roomBar(void)
 	}
 }
 
-// Signed in to a server with rooms: which one. Where we are on top, the
-// rooms filling the window (a click picks one, a double-click goes in), and
-// Leave / Join at the foot.
 static void
 lobbyPanel(std::string *error)
 {
@@ -2619,7 +2576,6 @@ lobbyPanel(std::string *error)
 	}
 	whereLine(where, tooltip.empty() ? nil : tooltip.c_str());
 
-	// The toolbar: the list's name, refresh and (admins) a new room at its right end.
 	bool admin = gAccountRole >= MP_ROLE_ADMIN;
 	float h = ImGui::GetFrameHeight(), spacing = ImGui::GetStyle().ItemSpacing.x;
 	float x = ImGui::GetCursorPosX(), rowWidth = ImGui::GetContentRegionAvail().x;
@@ -2686,7 +2642,6 @@ lobbyPanel(std::string *error)
 	}
 	errorLine(*error);
 
-	// Leave, and the main action: into the picked room.
 	toFooter();
 	ImVec2 half(rowButtonWidth(2), 0);
 	if(ImGui::Button(_("Leave"), half))
@@ -2701,11 +2656,11 @@ lobbyPanel(std::string *error)
 		MultiplayerEnterRoom(joinNow->name.c_str(), roomPassword);
 }
 
-// The accounts as the server listed them (MP_ADMIN_USERS): name and role.
+// MP_ADMIN_USERS reply: name and role.
 static std::vector<std::pair<std::string, int>> gAccountsList;
 static unsigned int gAccountsSeq;
 
-// A choice that asks first: what it does can't be taken back from here.
+// Confirms first: the action can't be undone from here.
 static bool
 confirmedButton(const char *label, const char *question, const ImVec2 &size = ImVec2(0, 0))
 {
@@ -2725,12 +2680,9 @@ confirmedButton(const char *label, const char *question, const ImVec2 &size = Im
 	return yes;
 }
 
-// What admins do from the panel, a section each: this room (its lock,
-// agents, its map), invites, the other rooms and the accounts.
 static void
 adminPanel(std::string *error)
 {
-	// This room.
 	if(UiSection(_("This room"), ImGuiTreeNodeFlags_DefaultOpen)){
 		static char lockPassword[MP_PASSWORD_LEN];
 		UiInputText(_("Room password##lock"), lockPassword, sizeof(lockPassword), ImGuiInputTextFlags_Password);
@@ -2770,7 +2722,6 @@ adminPanel(std::string *error)
 		}
 	}
 
-	// Invites.
 	if(UiSection(_("Invite someone"), ImGuiTreeNodeFlags_DefaultOpen)){
 		static int inviteRole = 1, inviteUses = 1, inviteDays = 7;
 		const char *roles[] = { roleLabel(MP_ROLE_VIEWER), roleLabel(MP_ROLE_BUILDER), roleLabel(MP_ROLE_ADMIN) };
@@ -2792,7 +2743,6 @@ adminPanel(std::string *error)
 			UiInfoRow(_("Invite code"), gAdminData.c_str(), _("Send it to them privately: it makes one account."));
 	}
 
-	// The other rooms.
 	if(UiSection(_("Rooms"))){
 		float x = ImGui::GetCursorPosX(), rowWidth = ImGui::GetContentRegionAvail().x;
 		float deleteWidth = buttonWidth(_("Delete"));
@@ -2821,7 +2771,6 @@ adminPanel(std::string *error)
 			refreshRooms(true);
 	}
 
-	// The accounts.
 	if(UiSection(_("Accounts"))){
 		if(ImGui::Button(_("Show accounts"), ImVec2(-FLT_MIN, 0))){
 			MultiplayerAdmin(MP_ADMIN_USERS);
@@ -2862,7 +2811,6 @@ adminPanel(std::string *error)
 	}
 }
 
-// A person's colour as a small square, vertically centred on a frame-high row.
 static void
 peerSwatch(ImU32 colour)
 {
@@ -2875,9 +2823,6 @@ peerSwatch(ImU32 colour)
 	ImGui::AlignTextToFramePadding();
 }
 
-// Who's here, filling the window but its foot (reserve): us first, then a
-// row each; double-click (or Go to, on the row under the mouse) looks from
-// where they look, right-click is an admin's menu for them.
 static void
 peerList(float reserve)
 {
@@ -2897,7 +2842,7 @@ peerList(float reserve)
 			ImVec2 rowStart = ImGui::GetCursorPos(), rowScreen = ImGui::GetCursorScreenPos();
 			bool rowHovered = ImGui::IsWindowHovered() &&
 				ImGui::IsMouseHoveringRect(rowScreen, ImVec2(rowScreen.x + rowWidth, rowScreen.y + h));
-			// The whole row takes the double-click and the right-click; Go to sits on top.
+			// The row takes double- and right-click; Go to sits on top.
 			ImGui::Selectable("##row", false, ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick,
 				ImVec2(rowWidth, h));
 			if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
@@ -2979,8 +2924,6 @@ goToChatLine(const ChatLine &line)
 	TheCamera.m_at = rw::normalize(dir);
 }
 
-// The conversation filling the window but its foot (reserve), and the line
-// to add to it pinned under it.
 static void
 chatPanel(float reserve)
 {
@@ -3040,8 +2983,6 @@ chatPanel(float reserve)
 	}
 }
 
-// Making our map everyone's, without rooms: a file or an empty map, and the
-// admin password when the server asks for one.
 static void
 loadForEveryone(std::string *error)
 {
@@ -3073,9 +3014,7 @@ loadForEveryone(std::string *error)
 		MultiplayerLoadForEveryone(nil, "", error);
 }
 
-// A session's tasks, under its header: People, Chat and, when there is
-// one, a third (extra: Admin, or Map for everyone). The chat's tab counts
-// what came since it was last shown.
+// The chat tab counts messages since it was last shown.
 enum { SESSION_PEOPLE, SESSION_CHAT, SESSION_EXTRA };
 static int
 sessionTabs(const char *extra)
@@ -3105,18 +3044,15 @@ sessionTabs(const char *extra)
 	return tab;
 }
 
-// The Join form: how to sign in, and where.
 static struct JoinForm
 {
-	int kind = 0;	// 0 the code, 1 an account, 2 an invite
+	int kind = 0;	// 0 code, 1 account, 2 invite
 	char account[MP_NAME_LEN] = "", password[MP_PASSWORD_LEN] = "", invite[64] = "";
 	char newName[MP_NAME_LEN] = "", newPassword[MP_PASSWORD_LEN] = "";
 	char room[33] = "", roomPassword[MP_PASSWORD_LEN] = "";
 } gForm;
 
-// Sessions we joined before, favourites first and kept: a row each, the
-// star, the name and its address, forget at the right end. A click fills the
-// form; a double-click joins straight away (true).
+// A click fills the form; a double-click joins (returns true).
 static bool
 serverList(char *address, size_t addressSize, int *port, char *code, size_t codeSize)
 {
@@ -3137,7 +3073,7 @@ serverList(char *address, size_t addressSize, int *port, char *code, size_t code
 		ImVec2 rowAt = ImGui::GetCursorPos();
 		float rowW = ImGui::GetContentRegionAvail().x;
 		bool chosen = strcmp(address, e.address.c_str()) == 0 && *port == e.port;
-		// The whole row picks it; the star and the cross sit on top.
+		// The row picks it; star and cross sit on top.
 		bool picked = ImGui::Selectable("##server", chosen, ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick,
 			ImVec2(rowW, h));
 		bool rowHovered = ImGui::IsItemHovered();
@@ -3189,8 +3125,6 @@ serverList(char *address, size_t addressSize, int *port, char *code, size_t code
 	return joinNow;
 }
 
-// Edit one map together: sign in (join or host), then in a session see
-// who's here, chat, and (admins) run the room; leave at the foot.
 void
 DrawMultiplayerWindow(bool *open)
 {
@@ -3205,7 +3139,6 @@ DrawMultiplayerWindow(bool *open)
 		if(user == nil) user = getenv("USERNAME");
 		MpCopyName(name, user ? user : "Mapper");
 	}
-	// Mostly a list in a session (people, chat, rooms): a list window's size.
 	const char *title = ICON_FA_USER " Multiplayer###multiplayer";
 	ImGuiWindowFlags flags = UiPlaceToolWindow(title, 26.0f, false);
 	if(!ImGui::Begin(title, open, flags)){
@@ -3216,7 +3149,6 @@ DrawMultiplayerWindow(bool *open)
 	bool ready = false;
 	switch(GetMultiplayerState()){
 	case MP_OFF: {
-		// Your name, then what to do: join a session or host this map.
 		UiInputText(_("Your name"), name, sizeof(name));
 		ImGui::SetItemTooltip(_("Edit one map together: one of you hosts the open map, or a haumea-server keeps it, "
 			"and the others join."));
@@ -3246,7 +3178,6 @@ DrawMultiplayerWindow(bool *open)
 		bool joinNow = serverList(address, sizeof(address), &joinPort, code, sizeof(code));
 		UiHeading(_("Server"));
 		{
-			// The address and its port on one row.
 			char addressId[64];
 			UiFieldLabel(_("Address"), addressId, sizeof(addressId));
 			float portW = floorf(ImGui::GetFontSize() * 5.5f);
@@ -3311,7 +3242,6 @@ DrawMultiplayerWindow(bool *open)
 				join.kind = gForm.kind == 1 ? MP_LOGIN_ACCOUNT : MP_LOGIN_INVITE;
 				join.account = gForm.account;
 				join.password = gForm.kind == 1 ? gForm.password : gForm.invite;
-				// The room is picked from the server's list once signed in.
 				join.room.clear();
 				gPreferredRoom = gForm.room;
 				join.newName = gForm.newName;
@@ -3325,8 +3255,6 @@ DrawMultiplayerWindow(bool *open)
 		lobbyPanel(&error);
 		break;
 	case MP_HOSTING: {
-		// Hosting: what others join with on top, then People / Chat, and
-		// Stop hosting at the foot.
 		char portText[16];
 		snprintf(portText, sizeof(portText), "%d", MpRelayPort());
 		UiInfoRow(_("Port"), portText);
@@ -3383,9 +3311,6 @@ DrawMultiplayerWindow(bool *open)
 			MultiplayerLeave();
 		break;
 	case MP_JOINED: {
-		// In a session: where we are (the room and the way to another, on a
-		// server with rooms), then People / Chat / Admin or Map for everyone,
-		// and Leave at the foot.
 		char where[320];
 		if(gAccountsMode){
 			roomBar();

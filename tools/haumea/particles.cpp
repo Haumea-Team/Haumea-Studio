@@ -132,14 +132,14 @@ void quad(const rw::V3d corners[4], const ParticleFX::Appearance &a)
 		v.setV(vs[k]);
 	}
 }
-// The sprites in draws, facing a camera at eye with those right and up
-// axes. cull: skip the ones off the 3D view's screen (not for previews).
+// Camera-facing sprites. cull: skip those off the 3D view's screen (not for
+// previews).
 void render(rw::V3d eye, rw::V3d cameraRight, rw::V3d cameraUp, bool cull)
 {
 	if (draws.empty())
 		return;
 	(void)eye;
-	// Sort transparent sprites globally, including particles from different objects.
+	// Sort transparent sprites globally, across objects.
 	std::sort(draws.begin(), draws.end(),
 			  [](const Draw &a, const Draw &b) { return a.distance > b.distance; });
 	const int savedStates[] = {rw::FOGENABLE, rw::VERTEXALPHA,	rw::ZTESTENABLE, rw::ZWRITEENABLE,
@@ -277,9 +277,8 @@ void Render(float dt)
 		for (int j = 0; j < 6; j++)
 			indices[q * 6 + j] = ix[j];
 	}
-	// The sectors within the stream distance, all round: an emitter behind
-	// the camera keeps its smoke (an emitter not listed loses it), and those
-	// further away are skipped below anyway.
+	// All sectors within stream distance: an emitter behind the camera keeps its
+	// smoke (unlisted emitters lose it); distant ones are skipped below.
 	static std::vector<ObjectInst *> nearby;
 	GetInstsNear(TheCamera.m_position, gStreamDistance, nearby);
 	for (ObjectInst *inst : nearby) {
@@ -343,8 +342,8 @@ void Render(float dt)
 				draws.push_back({state.get(), &particle, distance});
 		}
 	}
-	// Deleting, hiding, changing model, closing the map or leaving its world removes
-	// both the emitter and all its live particles in this frame. Undo starts it again.
+	// Deleting, hiding, model change, closing the map or leaving its world kills
+	// the emitter and its particles this frame; undo restarts it.
 	for (auto it = states.begin(); it != states.end();)
 		if (it->second->seen != frame)
 			it = states.erase(it);
@@ -358,9 +357,8 @@ void Render(float dt)
 	render(TheCamera.m_position, cameraRight, cameraUp, true);
 }
 
-// ---- A model's effects in a preview (Asset Browser tiles and the like) ----
-// Its particle systems run for a while at the model's origin, so the picture
-// shows the effect going rather than its first frame.
+// ---- Model effects in previews (Asset Browser tiles etc.) ----
+// Pre-run at the origin so the picture shows the effect going, not frame one.
 namespace
 {
 int previewModel = -1;
@@ -389,7 +387,7 @@ bool PreviewModelParticles(int objectId, const std::vector<Effect> &effects, rw:
 		ParticleFX::Matrix transform = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, vec(effect.pos)};
 		std::unique_ptr<State> state(new State(system, 1234u + (uint32_t)n));
 		state->transform = transform;
-		// About two and a half seconds, in steps of a frame.
+		// About 2.5 seconds of frames.
 		for (int step = 0; step < 75; step++)
 			state->simulation.advance(1.0f / 30.0f, transform, {.4f, .2f, 0}, PerSystem);
 		previewStates.push_back(std::move(state));

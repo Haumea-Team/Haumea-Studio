@@ -1,10 +1,9 @@
-// Namaka's mark: objects and vehicles Namaka placed or changed go into the
-// files (Pawn and Texture Studio's .db) with each coordinate's millimetre
-// digit even or odd as a keyed hash of the model, the axis and the rest of
-// the number says. Nothing moves by more than a millimetre, the editor keeps
-// its own positions, and a file read back and saved again keeps the mark.
-// A map where most such entries carry it was made with Namaka; any one
-// entry carries it by chance one time in eight. --namaka-check counts them.
+// Namaka's mark: for objects and vehicles Namaka placed or changed, each saved
+// coordinate's millimetre digit is made even or odd per a keyed hash of model,
+// axis and the rest of the number (Pawn and Texture Studio .db). Moves at most
+// 1 mm; the editor keeps its own positions; resaving keeps the mark. One entry
+// matches by chance 1 in 8, so a map where most match was made with Namaka.
+// --namaka-check counts them.
 #include "haumea.h"
 #include "monocypher/monocypher.h"
 #include "sqlite3/sqlite3.h"
@@ -16,7 +15,7 @@
 #define HAUMEA_MARK_KEY "haumea-development-mark"
 #endif
 
-// Past this a float no longer holds every millimetre: such axes are left as they are.
+// Beyond this a float can't hold every millimetre: leave such axes alone.
 static const double MARK_LIMIT = 8000.0;
 
 static int
@@ -30,7 +29,7 @@ markBit(int model, int axis, long long pair)
 	return hash[0] & 1;
 }
 
-// The millimetre count, split into the pair it falls in and which of the two.
+// Millimetre count, split into its pair and which of the two.
 static long long
 millimetres(double v)
 {
@@ -47,7 +46,7 @@ markAxis(float v, int model, int axis)
 	return (float)((double)(2*pair + markBit(model, axis, pair)) / 1000.0);
 }
 
-// Whether a coordinate read from a file has the mark (-1: too far out to say).
+// -1: too far out to say.
 static int
 axisMarked(double v, int model, int axis)
 {
@@ -70,7 +69,7 @@ NamakaExportPosition(const ObjectInst *inst, int model)
 	return p;
 }
 
-// ---- --namaka-check <file.pwn|file.db> -------------------------------------
+// ---- --namaka-check <file.pwn|file.db> ----
 
 struct MarkEntry { int model; double x, y, z; };
 
@@ -86,7 +85,7 @@ readPawnEntries(const char *path, std::vector<MarkEntry> &entries)
 	while(fgets(line, sizeof(line), f))
 		for(const char *call : calls){
 			const char *at = strstr(line, call);
-			// Not the tail of a longer name (CreatePlayerObject, ...).
+			// Not the tail of a longer name (CreatePlayerObject...).
 			if(at == nil || (at > line && (isalnum((unsigned char)at[-1]) || at[-1] == '_')))
 				continue;
 			MarkEntry e;
@@ -114,7 +113,7 @@ readDbEntries(const char *path, std::vector<MarkEntry> &entries)
 		if(sqlite3_prepare_v2(db, query, -1, &st, nil) != SQLITE_OK)
 			continue;
 		while(sqlite3_step(st) == SQLITE_ROW){
-			// Texture Studio keeps them as floats: read them back as such.
+			// Texture Studio stores floats: read them back as such.
 			MarkEntry e = { sqlite3_column_int(st, 0), (float)sqlite3_column_double(st, 1),
 				(float)sqlite3_column_double(st, 2), (float)sqlite3_column_double(st, 3) };
 			entries.push_back(e);
@@ -124,7 +123,7 @@ readDbEntries(const char *path, std::vector<MarkEntry> &entries)
 	sqlite3_close(db);
 }
 
-// The chance of at least `hits` of `n` by luck, each one in eight.
+// Chance of at least `hits` of `n` by luck, 1 in 8 each.
 static double
 chanceAtLeast(int hits, int n)
 {

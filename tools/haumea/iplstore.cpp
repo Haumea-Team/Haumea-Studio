@@ -37,8 +37,6 @@ GetInstArraySize(int i)
 	return instArraySizes[i];
 }
 
-// streaming
-
 static int
 FindIplSlot(const char *name)
 {
@@ -54,7 +52,6 @@ IplDef*
 GetIplDef(int i)
 {
 	if(i < 0 || i >= numIpls){
-//		log("warning: invalid Ipl slot %d\n", i);
 		return nil;
 	}
 	return &ipllist[i];
@@ -124,7 +121,7 @@ LoadIpl(int slot, const char *sceneName)
 		insts = (FileObjectInstance*)(buffer + *(int32*)(buffer+0x1C));
 		for(i = 0; i < numInsts; i++){
 
-			// Skip deleted instances (objectId zeroed out)
+			// Deleted instances have objectId zeroed
 			if(insts->objectId == 0){
 				insts++;
 				continue;
@@ -156,7 +153,7 @@ LoadIpl(int slot, const char *sceneName)
 				}
 				lodinst = instArray[inst->m_lodId];
 				if(lodinst == nil){
-					inst->m_lod = nil;	// LOD was deleted
+					inst->m_lod = nil;
 				}else{
 					inst->m_lod = lodinst;
 					lodinst->m_numChildren++;
@@ -171,8 +168,7 @@ LoadIpl(int slot, const char *sceneName)
 			insts++;
 		}
 
-		// numCars: 0x14
-		// cars: 0x3C
+		// numCars: 0x14, cars: 0x3C
 	}
 	// TODO: parse text file (but no cars section :/)
 

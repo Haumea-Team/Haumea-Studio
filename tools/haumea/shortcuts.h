@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
-// Every rebindable keyboard shortcut, in one table. Each action has up to two
-// chords (a key plus Ctrl/Shift/Alt); the defaults live in shortcuts.cpp and
-// the user's changes are saved in savesettings.txt as "shortcut" lines.
-// No shortcut fires while an ImGui text field or widget has the keyboard.
+// Rebindable shortcuts: up to two chords per action. Defaults in shortcuts.cpp;
+// changes saved as "shortcut" lines in savesettings.txt. None fire while ImGui
+// has keyboard focus.
 
 enum ShortcutAction
 {
@@ -38,7 +37,7 @@ enum ShortcutAction
 	SC_FOCUS_SELECTION,
 	SC_GO_TO_COORDINATES,
 	SC_COPY_CAMERA_POSITION,
-	SC_NUDGE_LEFT,	// the selection one move step, as the camera looks
+	SC_NUDGE_LEFT,	// one move step, relative to the camera
 	SC_NUDGE_RIGHT,
 	SC_NUDGE_FORWARD,
 	SC_NUDGE_BACK,
@@ -85,14 +84,14 @@ enum ShortcutAction
 
 enum ShortcutContext
 {
-	SHORTCUT_EDITOR,	// anywhere in the editor, unless typing
-	SHORTCUT_VIEWPORT,	// with the mouse over the 3D view
-	SHORTCUT_PANEL,	// acts on the panel under the mouse
+	SHORTCUT_EDITOR,	// anywhere, unless typing
+	SHORTCUT_VIEWPORT,	// mouse over the 3D view
+	SHORTCUT_PANEL,	// the panel under the mouse
 };
 
 struct ShortcutChord
 {
-	int key;	// ImGuiKey, 0 when unbound
+	int key;	// ImGuiKey, 0 = unbound
 	int mods;	// ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiMod_Alt
 };
 
@@ -104,7 +103,7 @@ struct ShortcutInfo
 	const char *section;
 	const char *name;
 	int context;
-	bool repeat;	// fires again while held
+	bool repeat;
 };
 
 const ShortcutInfo *GetShortcutInfo(int action);
@@ -114,22 +113,21 @@ void SetShortcutChord(int action, int slot, ShortcutChord chord);
 void ResetShortcuts(void);
 bool ShortcutIsDefault(int action);
 
-// Once per frame, before the editor runs its shortcuts. blocked: something
-// outside ImGui has claimed the keys this frame.
+// Once per frame, before shortcuts run. blocked: keys claimed outside ImGui.
 void ShortcutsBeginFrame(bool blocked);
 bool ShortcutPressed(int action);
-// While rebinding in Preferences, nothing fires.
+// Nothing fires while rebinding.
 void ShortcutsSetCapturing(bool capturing);
 
 // "Ctrl+S", or "Ctrl+Y / Ctrl+Shift+Z"; "" when unbound.
 const char *ShortcutLabel(int action);
 void ShortcutChordName(ShortcutChord chord, char *buf, int size);
 bool ParseShortcutChord(const char *text, ShortcutChord *chord);
-// The chord being pressed right now, for rebinding.
+// For rebinding.
 bool ShortcutReadPressedChord(ShortcutChord *chord);
-// Another action in a context that can fire at the same time, or -1.
+// Another action in an overlapping context with the same chord, or -1.
 int ShortcutConflict(int action, int slot);
 
-// savesettings.txt: "shortcut <id> <chord|none> <chord|none>" for changed actions.
+// savesettings.txt: "shortcut <id> <chord|none> <chord|none>", changed actions only.
 bool ShortcutParseSetting(const char *value);
 void ShortcutWriteSettings(void *file);

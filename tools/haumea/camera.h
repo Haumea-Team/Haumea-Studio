@@ -1,4 +1,4 @@
-// Keep wheel zoom, manual input and saved cameras within the same FOV range.
+// Shared by wheel zoom, manual input and saved cameras.
 constexpr float CAMERA_FOV_MIN = 1.0f;
 constexpr float CAMERA_FOV_MAX = 90.0f;
 constexpr float CAMERA_FOV_DEFAULT = 70.0f;

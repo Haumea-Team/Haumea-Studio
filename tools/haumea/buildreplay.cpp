@@ -9,16 +9,15 @@
 #include <vector>
 #include <algorithm>
 
-// Each element in the replay keeps its place in m_replayRank (1 for the
-// first, 0 for one that isn't in it), so the renderer's test is a compare
-// and nothing here holds a pointer an undo or a new map could free.
+// Each element's place is in m_replayRank (1 first, 0 not in it): the renderer
+// just compares, and nothing here holds a pointer undo or a new map could free.
 
 namespace {
 
-// At 1x a replay lasts about this long, however big the map.
+// Length at 1x, whatever the map size.
 const float BASE_SECONDS = 20.0f;
 const float MIN_RATE = 2.0f;	// elements a second at 1x, for small maps
-const float ORBIT_SECONDS = 45.0f;	// one turn around the map
+const float ORBIT_SECONDS = 45.0f;	// seconds per turn
 const float ORBIT_ELEVATION = 0.55f;	// radians above the horizon
 
 const float speeds[] = { 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f };
@@ -47,8 +46,7 @@ rate(void)
 	return r * speeds[speedIndex];
 }
 
-// The camera on the orbit at its current heading: centred on the map, far
-// enough back for all of it to fit the view.
+// Centred on the map, far enough back to fit it all.
 void
 placeOrbitCamera(void)
 {
@@ -61,7 +59,7 @@ placeOrbitCamera(void)
 	rw::V3d offset = { cosf(heading)*c*dist, sinf(heading)*c*dist, sinf(ORBIT_ELEVATION)*dist };
 	TheCamera.m_target = centre;
 	TheCamera.m_position = rw::add(centre, offset);
-	TheCamera.orbit(0.0f, 0.0f);	// sets the up vectors for the new view
+	TheCamera.orbit(0.0f, 0.0f);	// sets the up vectors
 	orbitPosition = TheCamera.m_position;
 }
 
@@ -82,14 +80,12 @@ BuildReplayStart(void)
 	}
 	if(order.empty())
 		return;
-	// Ids are handed out as elements are made: the file's order on load,
-	// then everything placed, pasted or cloned since.
+	// Ids follow creation: file order on load, then everything added since.
 	std::sort(order.begin(), order.end(),
 		[](const ObjectInst *a, const ObjectInst *b){ return a->m_id < b->m_id; });
 
-	// Framed on where most of the map is: a map often has a stray element
-	// across the state (a spawn, a teleport's far end), and a box around
-	// everything would leave the build a speck.
+	// Frame where most of the map is: a stray element across the state (spawn,
+	// far teleport) would make the build a speck.
 	std::vector<float> xs, ys, zs;
 	for(size_t i = 0; i < order.size(); i++){
 		ObjectInst *inst = order[i];
@@ -160,7 +156,7 @@ BuildReplayUpdate(void)
 		}
 	}
 	if(orbiting){
-		// Flying or looking around hands the camera back to the user.
+		// Flying or looking around hands the camera back.
 		if(rw::length(rw::sub(TheCamera.m_position, orbitPosition)) > 0.01f){
 			orbiting = false;
 			return;

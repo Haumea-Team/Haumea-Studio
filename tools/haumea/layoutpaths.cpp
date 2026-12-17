@@ -30,9 +30,9 @@ struct LayoutGuide {
 	std::vector<Knot> knots;
 	bool curved = true, closed = false, live = false, follow = true, ground = false, alongLength = true;
 	float spacing = 3, heading = 0, bank = 0;
-	int count = 0;	// objects spread evenly over the range; 0 places them every spacing metres
-	float from = 0, to = 1;	// the stretch of the path that gets objects, as fractions of its length
-	float sideOffset = 0, heightOffset = 0;	// metres across and above the curve, banking with it
+	int count = 0;	// 0 places them every spacing metres
+	float from = 0, to = 1;	// path fraction that gets objects
+	float sideOffset = 0, heightOffset = 0;	// metres across/above the curve, banking with it
 	std::vector<int> objects;
 };
 struct Pose {
@@ -111,7 +111,7 @@ std::vector<LayoutMath::Sample> samples(const LayoutGuide &p)
 	return LayoutMath::sample(p.knots, p.curved, p.closed, spacingFor(p), p.count >= 2 ? (size_t)p.count : 2000,
 	                          p.from, p.to);
 }
-// The curve's frame at a sample, with the bank and the points' tilt.
+// Curve frame at a sample, with bank and point tilt.
 void frame(const LayoutGuide &p, const LayoutMath::Sample &s, Point &forward, Point &right, Point &normal)
 {
 	using namespace LayoutMath;
@@ -174,7 +174,7 @@ void sync(LayoutGuide &p, bool reconcile)
 	auto result = samples(p);
 	if (result.empty() || !GetObjectDef(p.model))
 		return;
-	// Deleted instances remain deleted while previewing. Rebuild replaces gaps on commit.
+	// Deleted instances stay deleted while previewing; rebuild fills gaps on commit.
 	if (reconcile)
 		p.objects.erase(std::remove_if(p.objects.begin(), p.objects.end(),
 		                               [](int id) {
@@ -197,7 +197,7 @@ void sync(LayoutGuide &p, bool reconcile)
 			int n = SpawnPlaceObjectNoUndo(pos, &q, made, 2);
 			if (n <= 0)
 				break;
-			// Placement returns the linked LOD first, then the actual requested model.
+			// Placement returns the linked LOD first, then the requested model.
 			p.objects.push_back(made[n - 1]->m_id);
 			for (int j = 0; j < n; j++) {
 				owned.insert(made[j]->m_id);
@@ -261,7 +261,7 @@ void moveHandle(LayoutGuide &p, rw::V3d pos)
 	if (handle == 0)
 		k.p = point(pos);
 	else {
-		// Dragging a computed handle takes it over, keeping the other in line.
+		// Dragging a computed handle converts it, keeping the other in line.
 		if (k.handles == HANDLES_AUTO || k.handles == HANDLES_VECTOR)
 			k.handles = HANDLES_ALIGNED;
 		Point d = sub(point(pos), k.p);
@@ -621,7 +621,7 @@ void LayoutPathsOverlay(bool enabled)
 	}
 }
 
-// Panel layout helpers, defined in maptools.cpp.
+// Defined in maptools.cpp.
 float MapToolsButtonWidth(int n);
 float MapToolsWidthBeforeButton(const char *label);
 bool MapToolsMainButton(const char *label, const ImVec2 &size = ImVec2(-FLT_MIN, 0.0f));
@@ -637,8 +637,7 @@ void LayoutPathsPanel()
 		ImGui::SetNextItemWidth(MapToolsWidthBeforeButton(L("Fit to selection")));
 		UiInputFloat(L("Radius"), &radius, 1, 5, "%.2f m");
 		radius = std::isfinite(radius) ? clamp(radius, .5f, 1000.f) : 15.f;
-		// A whole number of pieces around one turn, so the loop closes without
-		// a gap.
+		// Whole pieces per turn, so the loop closes without a gap.
 		ImGui::SameLine();
 		ImGui::BeginDisabled(!selection.first);
 		if (ImGui::Button(L("Fit to selection"))) {
@@ -669,7 +668,6 @@ void LayoutPathsPanel()
 		ImGui::PopStyleColor();
 		return;
 	}
-	// The path being edited.
 	ImGui::Spacing();
 	if (UiBeginCombo(L("Path"), current() ? current()->name.c_str() : "")) {
 		for (size_t i = 0; i < paths.size(); i++)
@@ -685,7 +683,7 @@ void LayoutPathsPanel()
 	LayoutGuide *p = current();
 	if (!p)
 		return;
-	auto old = paths; // Snapshot the values before an activated field changes them.
+	auto old = paths;	// snapshot before an activated field changes them
 	bool change = false;
 	char name[96];
 	snprintf(name, sizeof(name), "%s", p->name.c_str());
@@ -693,7 +691,6 @@ void LayoutPathsPanel()
 		p->name = name;
 		change = true;
 	}
-	// Its on/off options together, then its actions on one row.
 	UiCheckbox(L("Show paths"), &show);
 	if (UiCheckbox(L("Edit in view"), &editing)) {
 		if (editing) {
@@ -846,8 +843,6 @@ void LayoutPathsPanel()
 			    "%s", _("The layout is limited to 2,000 objects. Increase spacing for a longer path."));
 			ImGui::PopStyleColor();
 		}
-		// Generate (or Rebuild) is the section's main action; Detach shares
-		// its row once the objects exist.
 		ImVec2 size(p->live ? MapToolsButtonWidth(2) : -FLT_MIN, 0);
 		ImGui::BeginDisabled(count == 0 || !GetObjectDef(p->model));
 		if (MapToolsMainButton(p->live ? L("Rebuild objects") : L("Generate objects"), size)) {
@@ -922,7 +917,7 @@ EditorXML::Node WriteLayoutPathsXML()
 			XMLFields::write(c, "position", vector(k.p));
 			XMLFields::write(c, "in", vector(k.in));
 			XMLFields::write(c, "out", vector(k.out));
-			// "automatic" still, for older Haumea builds.
+			// "automatic" still written for older Haumea builds.
 			c.set("automatic", k.handles == LayoutMath::HANDLES_AUTO);
 			c.set("handles", k.handles);
 			c.set("tilt", k.tilt);
@@ -988,7 +983,7 @@ bool ReadLayoutPathsXML(const Node &root, std::string *error, bool apply)
 					if (!read(c, "position", pos, error) || !read(c, "in", in, error) ||
 					    !read(c, "out", out, error) || !read(c, "automatic", automatic, error))
 						return false;
-					// Files from before handle modes: not automatic meant mirrored.
+					// Pre-handle-mode files: not automatic meant mirrored.
 					k.handles = automatic ? LayoutMath::HANDLES_AUTO : LayoutMath::HANDLES_ALIGNED;
 					if (!read(c, "handles", k.handles, error) || !read(c, "tilt", k.tilt, error))
 						return false;
@@ -1035,8 +1030,8 @@ bool ReadLayoutPathsXML(const Node &root, std::string *error, bool apply)
 }
 
 // ---- Namaka ----------------------------------------------------------------
-// The panel's actions without the panel. The fields are what the bridge got,
-// so every value is checked here and an error says which one is wrong.
+// The panel's actions for the bridge: every field is validated here and errors
+// name the bad one.
 namespace
 {
 std::string jsonText(const std::string &text)
@@ -1188,7 +1183,7 @@ bool LayoutPathsAgent(const std::string &op, const std::map<std::string, std::st
 			return fail("centre is x,y,z");
 		if (has("points") && (!parsePoints(get("points"), knots) || knots.size() < 2 || knots.size() > 256))
 			return fail("points are 2-256 x,y,z separated by ;");
-		// Fit: a whole number of the model's lengths around one turn, so a loop closes without a gap.
+		// Fit: whole model lengths per turn, so a loop closes without a gap.
 		if (has("fit_model")) {
 			float model;
 			if (!parseNumber(get("fit_model"), &model) || !GetObjectDef(EditorModelId((int)model)))
@@ -1203,7 +1198,7 @@ bool LayoutPathsAgent(const std::string &op, const std::map<std::string, std::st
 		createShape(shape, axis, radius, turns, rise, has("centre") ? &centre : nullptr);
 		if (f.size() > (size_t)(has("shape") + has("axis") + has("radius") + has("turns") + has("rise") +
 		                        has("centre") + has("fit_model"))) {
-			// Its other settings (points, name, model...) go through set: a second undo step.
+			// Other settings (points, name, model...) go through set: a second undo step.
 			std::map<std::string, std::string> rest(f);
 			rest["index"] = std::to_string(active);
 			for (const char *key : {"shape", "axis", "radius", "turns", "rise", "centre", "fit_model"})

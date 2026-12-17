@@ -1,5 +1,5 @@
 #pragma once
 
-// San Andreas' game text (text/american.gxt): the names of zones, cities and
-// the like, by their GXT key. Read on first use; "" for a key it lacks.
+// SA game text (text/american.gxt) by GXT key: zone and city names etc. Loaded
+// on first use; "" if missing.
 const char *GxtLookup(const char *key);
