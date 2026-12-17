@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Textdraw files across editor launches: a textdraw file is never opened as
-a map (--open at startup, reopen-last-map, File > Open Recent, File > Open Map),
-and TextDraw mode reopens the last textdraw file the first time it is entered.
+"""A textdraw file is never opened as a map, and TextDraw mode reopens the last one once.
 
-Each test runs the editor more than once with one config folder, a UI script
-(--ui-script) per launch."""
+Each test launches the editor several times with one config folder, one UI script per launch."""
 from pathlib import Path
 import os
 import shutil
@@ -19,7 +16,6 @@ from haumea_test_env import EditorTimeout, editor_env, run_editor
 from test_ui_scripts import BINARY, XVFB, UI, shared, start_xvfb
 
 
-# Into TextDraw mode, and back to the map.
 TD_MODE = """click_item '*' '##editor'
 wait 2
 click_item '*' 'TextDraws'
@@ -30,7 +26,7 @@ wait 2
 click_item '*' 'Map'
 wait 5
 """
-# One textdraw, saved as the file the runner names $TD (no dialog: Enter saves).
+# Saves one textdraw as $TD (no dialog: Enter saves).
 SAVE_ONE_AS = """click_item 'TextDraws' 'Text'
 wait 5
 click_item 'TextDraws' 'td_file_options'
@@ -95,7 +91,7 @@ class Session:
         return [line for line in self.settings.read_text().splitlines() if line.startswith('recent_map ')]
 
     def save_textdraw_files(self):
-        """Launch: two textdraw files, $TD2 (two textdraws) then $TD (one), $TD on top."""
+        """$TD2 (two textdraws) then $TD (one), so $TD is the most recent."""
         self.run(TD_MODE + """click_item 'TextDraws' 'Text'
 wait 5
 click_item 'TextDraws' 'Text'
@@ -136,7 +132,6 @@ assert item '*' 'td_open'
     def test_no_reopen_when_the_last_file_is_no_textdraw_file(self):
         s = Session(self)
         s.save_textdraw_files()
-        # Replaced by a map: the map's code, no editor XML.
         shutil.copy(s.env['MAP'], s.env['TD'])
         os.remove(s.env['TD'] + '.xml')
         s.run(TD_MODE + """assert textdraws == 0
@@ -144,7 +139,7 @@ assert file_contains "$TD" "CreateObject(19353"
 """)
 
     def test_reopen_only_the_first_time(self):
-        # Left with a new, empty file, the mode doesn't reopen the last one again.
+        # After New, re-entering the mode must not reopen the last file.
         s = Session(self)
         s.save_textdraw_files()
         s.run(TD_MODE + """assert textdraws == 1
@@ -157,7 +152,7 @@ assert textdraws == 0
     def test_open_argument_opens_textdraws_in_their_editor(self):
         s = Session(self)
         s.save_textdraw_files()
-        # Not the last file ($TD): the one named.
+        # The named file, not the last one ($TD).
         s.run("""wait 20
 assert item '*' 'td_open'
 assert textdraws == 2
@@ -170,7 +165,7 @@ assert pawn_lacks "TextDrawCreate("
     def test_reopen_last_map_skips_a_textdraw_file(self):
         s = Session(self)
         s.save_textdraw_files()
-        # As an older version left it: the textdraw file on top of the recent maps.
+        # Older versions put textdraw files in the recent maps.
         text = s.settings.read_text()
         text = '\n'.join(l for l in text.splitlines() if not l.startswith('recent_map '))
         text += f'\nrecent_map "{s.env["TD"]}"\nrecent_map "{s.env["MAP"]}"\nreopen_last_map 1\n'
@@ -191,7 +186,7 @@ assert pawn_lacks "TextDrawCreate("
                          not l.startswith('reopen_last_map'))
         text += f'\nrecent_map "{s.env["TD2"]}"\nrecent_map "{s.env["MAP"]}"\nreopen_last_map 0\n'
         s.settings.write_text(text)
-        # A map with an unsaved change, then File > Open Recent > the textdraw file.
+        # With an unsaved map change: no Unsaved changes prompt, the map stays.
         s.run("""open "$MAP"
 wait 5
 click_object model=1634
@@ -215,7 +210,7 @@ assert pawn_lacks "TextDrawCreate("
         self.assertFalse(any('qa_reopen_td2' in line for line in s.recent_maps()), s.recent_maps())
 
     def test_open_map_dialog_picking_a_textdraw_file(self):
-        # File > Open Map... with the file dialog (a stand-in zenity) picking a textdraw file.
+        # A fake zenity stands in for the file dialog.
         s = Session(self)
         s.save_textdraw_files()
         bin_dir = s.work / 'fakebin'

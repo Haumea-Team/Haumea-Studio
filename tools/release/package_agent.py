@@ -24,12 +24,11 @@ root = Path(__file__).resolve().parents[2]
 a.output.mkdir(parents=True, exist_ok=True)
 stage = a.output / a.name
 stage.mkdir(exist_ok=False)
-# The launchers run ./haumea, whatever the build artifact was called.
+# The launchers run ./haumea, whatever the artifact was called.
 engine = stage / ('haumea.exe' if a.engine.suffix.lower() == '.exe' else 'haumea')
 shutil.copy2(a.engine, engine)
 shutil.copy2(a.wheel, stage / a.wheel.name)
 shutil.copytree(root / 'fonts', stage / 'fonts', ignore=shutil.ignore_patterns('.DS_Store'))
-# The starter prefabs, which the editor finds next to itself.
 shutil.copytree(root / 'tools/haumea/prefabs', stage / 'prefabs', ignore=shutil.ignore_patterns('.DS_Store'))
 shutil.copy2(root / 'tools/release/AGENT_README.md', stage / 'README.md')
 setup_name = 'setup-agent.ps1' if engine.suffix.lower() == '.exe' else 'setup-agent.sh'
@@ -39,8 +38,7 @@ if engine.suffix.lower() != '.exe':
     shutil.copy2(root / 'tools/release/launch-haumea-agent.sh', stage / 'launch-haumea-agent.sh')
 shutil.copy2(root / 'tools/haumea/minilzo/COPYING', stage / 'COPYING-LZO')
 commit = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
-# The editor and Namaka are built from the same commit and version:
-# 1.0.0.<build>, as gen_buildinfo.py numbers it.
+# Namaka shares the editor's version: 1.0.0.<build>.
 sys.path.insert(0, str(root / 'tools/release'))
 import gen_buildinfo
 major, minor, patch = gen_buildinfo.base_version(root)
@@ -49,16 +47,15 @@ version = f'{major}.{minor}.{patch}.{build}'
 (stage / 'BUILD_INFO.json').write_text(json.dumps({'source_commit': commit,
     'project': 'Haumea', 'agent': 'Namaka',
     'haumea_version': version, 'version': version, 'build': build, 'commit': short_commit,
-    # The channel it ships on comes from the release tag, not from here.
+    # The channel comes from the release tag.
     'platform': platform.platform(), 'python_wheel': a.wheel.name}, indent=2) + '\n')
 if a.wheelhouse:
     shutil.copytree(a.wheelhouse, stage / 'wheelhouse',
         ignore=shutil.ignore_patterns('.DS_Store'))
-    # setup-agent's helper: another Python downloads only its binary wheels.
+    # setup-agent's helper: other Pythons download only their binary wheels.
     shutil.copy2(root / 'tools/release/missing_wheels.py', stage / 'missing_wheels.py')
-# The editor's Windows > Namaka panel installs with this.
 shutil.copy2(root / 'tools/release/namaka_install.py', stage / 'namaka_install.py')
-# GPL-2.0-or-later: the licence and the third-party notices go in every bundle.
+# GPL: every bundle carries the licence and third-party notices.
 for notice in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
     if not (root / notice).is_file():
         raise SystemExit(f'{notice} is missing: every bundle ships it')

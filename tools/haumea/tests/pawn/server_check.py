@@ -1,28 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""server_check.py maps-dir...: run generated maps on the open.mp server, with an
-NPC as the player, and check the per-player code does what it should.
+"""server_check.py maps-dir...: run generated maps on the open.mp server with a
+probe NPC as the player and check the per-player code works.
 
-Each map gets a gamemode that wraps the per-player natives before including
-the map (GangZoneShowForPlayer, SetPlayerMapIcon, RemoveBuildingForPlayer,
-PlayAudioStreamForPlayer, PlayerPlaySound, TextDrawShowForPlayer,
-PlayerTextDrawShow) to count calls and failed returns, and NPC_StartPlayback,
-NPC_MoveByPath and NPC_PlayNode to know which NPCs should move. A probe NPC
-joins; on its spawn the gamemode calls the map's _RemoveWorldObjectsForPlayer,
-_ShowForPlayer and _ShowTextDraws and its sound helpers for it, then checks the
-server's state: the gang zones are visible to it, its buildings are removed,
-the textdraws and per-player gang zones are visible, streamed gang zones load
-around it and unload far away, objects limited to a dynamic area are streamed
-to it only once it stands inside that area, every map NPC exists, and the NPCs that play a
-recording or walk a path or the nodes are doing so and have moved. The server
-log must have no errors or warnings.
+A wrapper gamemode hooks the per-player natives to count calls and failures,
+then checks server state after spawn. The server log must have no errors or warnings.
 
-Uses the Pawn toolchain (PAWN_TOOLCHAIN: open.mp's Linux server and pawncc,
-the streamer include and plugin) and, when HAUMEA_GAME_DIR is set, the game's
-path node files for NPC_PlayNode and gta3.img for the showcase's custom model.
-Exit status 0 when every map passes; 2 when it can't run (no server).
-Maps run several at once (TEST_JOBS, default CPUs/8, at least 1), each
-in its own server folder on its own free port; results print in map order.
+Needs PAWN_TOOLCHAIN (open.mp server, pawncc, streamer); HAUMEA_GAME_DIR adds path
+nodes and the showcase's custom model. Exit 0 if all pass, 2 if it can't run.
+Maps run in parallel (TEST_JOBS, default CPUs/8).
 """
 import json
 import os
@@ -45,7 +31,6 @@ STREAMER = TOOLCHAIN / 'streamer'
 SHOWCASE = HERE.parent / 'showcase'
 GAME_DIR = os.environ.get('HAUMEA_GAME_DIR')
 
-# Wrappers for the per-player natives: each counts calls and failed returns.
 HOOKS = r'''
 enum { HC_ZONE, HC_ICON, HC_REMOVE, HC_STREAM, HC_SOUND, HC_TD, HC_PTD, HC_PZONE, HC_KINDS }
 new HC_calls[HC_KINDS], HC_fails[HC_KINDS];
@@ -161,8 +146,7 @@ def gamemode(map_path, source):
 	if has('SoundArea'):
 		spawn.append('\tfor(new a = 1; a <= Streamer_GetUpperBound(STREAMER_TYPE_AREA); a++)\n'
 		             f'\t\t{prefix}_SoundArea(playerid, a, true);')
-	# Streamed gang zones: the probe stands on the first one, so the cells
-	# around it load, and then walks away, so they unload.
+	# Probe stands on the first streamed zone so it loads, then walks away so it unloads.
 	streamed = re.search(r'_AddStreamedZone\(\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)', source)
 	zone_check = ''
 	if has('ZoneUpdate') and streamed:
@@ -176,8 +160,7 @@ def gamemode(map_path, source):
 		              f'\tnew left = HC_playerZones(HC_probe) - HC_baseZones;\n'
 		              f'\tprintf("[check] streamed gang zones: %d loaded on the first zone, %d left far away", streamedZones, left);\n'
 		              f'\tif(streamedZones < 1 || left != 0) failures++;')
-	# Dynamic areas: each object limited to one is not streamed to the probe
-	# just outside it (within stream range), and is once the probe is inside.
+	# Area-limited objects: not streamed just outside the area, streamed inside.
 	area_check = ''
 	if streamer and re.search(r'CreateDynamic(Circle|Cylinder|Sphere|Rectangle|Cuboid|Cube|Polygon)\(', source):
 		area_check = '\tfailures += HC_CheckAreas();'
@@ -296,8 +279,7 @@ stock HC_CheckMovers(bool:recordings)
 '''
 
 
-# The probe at a spot, twice so the streamer knows which areas it is in
-# before it streams the objects.
+# Updates twice so the streamer knows the probe's areas before streaming objects.
 AREA_CHECK = r'''
 stock HC_probeAt(Float:x, Float:y, Float:z, world, interior)
 {
@@ -463,8 +445,7 @@ _ports_given = set()
 
 
 def free_port():
-	"""A port free for UDP (the server) and TCP (its artwork web server), never
-	given twice in this run, and away from other sessions' servers."""
+	"""Free for UDP (server) and TCP (artwork web server), never given twice in a run."""
 	with _ports_lock:
 		while True:
 			with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
@@ -494,7 +475,7 @@ def main():
 	maps = [p for d in sys.argv[1:] for p in sorted(Path(d).glob('*.pwn'))]
 	with tempfile.TemporaryDirectory() as work:
 		def one(i):
-			case = Path(work, str(i))	# its own folder: two maps may share a name
+			case = Path(work, str(i))	# two maps may share a name
 			case.mkdir()
 			return check_map(case, maps[i], free_port())
 		with ThreadPoolExecutor(jobs()) as pool:

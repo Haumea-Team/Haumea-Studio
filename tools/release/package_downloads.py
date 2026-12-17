@@ -12,8 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def add_namaka(archive, stage):
-    # Copy only the companion's payload: its second editor and setup guides
-    # aren't separate products users need to download or run.
+    # Only the companion's payload; its second editor and guides aren't separate downloads.
     with zipfile.ZipFile(archive) as bundle:
         names = bundle.namelist()
         wheels = [n for n in names if len(PurePosixPath(n).parts) == 2
@@ -49,8 +48,7 @@ def portable_zip(stage, output):
 
 
 def linux_setup(bundle, output):
-    # This is a shell header followed by the exact, manifest-checked portable
-    # payload. Extraction and installation use a private temporary directory.
+    # Shell header plus the manifest-checked portable payload, unpacked in a private temp dir.
     header = '''#!/bin/sh
 set -eu
 command -v python3 >/dev/null 2>&1 || { echo "Install Python 3.10 or newer, then run this installer again." >&2; exit 1; }
@@ -81,7 +79,7 @@ def package(platform, engine, stage, output, namaka=None, glfw=None, engine_d3d9
     if platform != 'windows':
         (stage / binary).chmod(0o755)
     if engine_d3d9:
-        # Started by haumea.exe when OpenGL doesn't, or chosen in Preferences.
+        # Fallback started by haumea.exe when OpenGL fails, or chosen in Preferences.
         shutil.copy2(engine_d3d9, stage / 'haumea-d3d9.exe')
     for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
         shutil.copy2(ROOT / name, stage / name)
@@ -95,7 +93,7 @@ def package(platform, engine, stage, output, namaka=None, glfw=None, engine_d3d9
         add_namaka(namaka, stage)
     if glfw:
         shutil.copy2(glfw, stage / 'glfw3.dll')
-        # MSVC builds stage their app-local C/C++ runtime beside the editor.
+        # MSVC builds ship their C/C++ runtime beside the editor.
         for dll in engine.parent.glob('*.dll'):
             if dll.name.lower() != 'glfw3.dll':
                 shutil.copy2(dll, stage / dll.name)
@@ -121,7 +119,7 @@ def package(platform, engine, stage, output, namaka=None, glfw=None, engine_d3d9
         shutil.copy2(ROOT / 'tools/release/install-linux.py', stage / 'install-linux.py')
         shutil.copy2(ROOT / 'assets/haumea-mark.svg', stage / 'haumea.svg')
     if platform in ('windows', 'linux'):
-        # Keep these names for clients already using the built-in updater.
+        # Old names, for clients already on the built-in updater.
         name = 'haumea-windows-gl3.tar.gz' if platform == 'windows' else 'haumea-linux-amd64.tar.gz'
         bundle = output / name
         subprocess.run([sys.executable, str(ROOT / 'tools/release/make_update_bundle.py'),

@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Animated actors changed by someone else (multiplayer.cpp, anim.cpp).
+"""A peer changing an animated actor's skin repeatedly (multiplayer.cpp, anim.cpp).
 
-One editor has an actor playing an animation; the other changes its skin over
-and over, as people do while trying skins. Each change rebuilds the actor's
-model in the first editor, and a new model often lands at the address of the
-one just freed: the animation must notice the change anyway, not go on posing
-the freed skeleton (SIGSEGV in rw::Frame::updateObjects, 1.0.0.342).
+The new model often reuses the freed one's address; the animation must not keep
+posing the freed skeleton (SIGSEGV in rw::Frame::updateObjects).
 """
 import sys
 import time
@@ -37,7 +34,7 @@ class AnimatedActorTests(base.EditorsMixin, unittest.TestCase):
         self.assertTrue(started.get('ok'), started)
         self.assertTrue(guest.command('multiplayer_join', '127.0.0.1', started['port'], started['code'], 'Bia').get('ok'))
         base.wait_for(lambda: guest.command('multiplayer_status')['state'] == 'joined', 'the guest to join')
-        # The host looks at the dancing actor, so it's drawn and posed every frame.
+        # Keep the actor on screen so it's posed every frame.
         host.command('camera', 1600.0, -1910.0, 16.0, 1605.0, -1900.0, 14.0, 70.0)
         actor = self.find(guest, 1605.0, -1900.0)
         self.assertEqual(actor['properties'].get('anim_name'), 'DEALER_IDLE')
@@ -50,7 +47,7 @@ class AnimatedActorTests(base.EditorsMixin, unittest.TestCase):
                 lib, name = anims[i % len(anims)]
                 guest.command('properties', actor['instance_id'], 'anim_lib=' + lib, 'anim_name=' + name)
                 time.sleep(0.03)
-            # Gone and back, as an undo brings it.
+            # Delete and restore, as undo does.
             guest.command('delete', actor['instance_id'])
             time.sleep(0.1)
             guest.command('undo')

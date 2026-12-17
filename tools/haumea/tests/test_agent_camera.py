@@ -1,15 +1,7 @@
-"""Namaka moves the user's live camera: move_camera flies there, camera_back returns.
+"""Namaka's move_camera and camera_back on the user's live camera.
 
-One editor in its own Xvfb with a private config, the agent socket at a short
-private path, and a UI script that holds the right mouse button (looking
-around) when the test writes "hold" to a trigger file, and lets go on
-"release". Checked through HaumeaService (what the MCP tools call), and through
-the MCP tools themselves when the mcp package is installed:
-- move_camera to a pose changes the camera to it, and camera_back restores the
-  pose from before;
-- look_at [x, y, z] looks at that point;
-- while the user looks around, a move is refused as busy and the camera stays;
-  after they let go it works again.
+A UI script holds the right mouse button while a trigger file says "hold":
+moves must be refused as busy while the user looks around.
 """
 from pathlib import Path
 import glob
@@ -35,8 +27,7 @@ BINARY = os.environ.get('HAUMEA_BINARY') or next(iter(sorted(
 XVFB = shutil.which('xvfb-run')
 GAME_DIR = os.environ.get('HAUMEA_GAME_DIR')
 
-# Each wait_until gives up after 600 frames; repeated, the script waits long
-# enough for a slow start, and once the trigger is there the rest pass at once.
+# wait_until gives up after 600 frames: repeat it to cover a slow start.
 SCRIPT = 'open "$CAMERA_MAP"\nwait 5\n' + ''.join(['wait_until file_contains "$CAMERA_TRIGGER" "hold"\n'] * 20) + '''move 50% 50%
 wait 3
 hold right
@@ -71,7 +62,7 @@ class AgentCameraTests(unittest.TestCase):
         shutil.copy(HERE / 'ui' / 'fixtures' / 'ui_map.pwn', self.tmp / 'map.pwn')
         env['CAMERA_MAP'] = str(self.tmp / 'map.pwn')
         self.log = open(self.tmp / 'out.txt', 'w')
-        # On the real game, one of the machine-wide real-game slots for as long as it runs.
+        # Hold a machine-wide real-game slot while it runs.
         slot = contextlib.ExitStack()
         slot.enter_context(game_slot(game))
         self.addCleanup(slot.close)	# after tearDown, also when setUp fails
@@ -135,7 +126,6 @@ class AgentCameraTests(unittest.TestCase):
         with self.assertRaisesRegex(Exception, 'no earlier camera'):
             self.service.camera_back()
 
-        # The user looks around with the right mouse button: refused, camera kept.
         self.trigger.write_text('hold')
         refusal = None
         end = time.time() + 120
@@ -164,8 +154,7 @@ class AgentCameraTests(unittest.TestCase):
         self.assertFalse(close(held['position'], [1800, -2800, 40]))
 
     def test_mcp_tools(self):
-        # Importing it makes its own service: keep that one private too, and
-        # leave the environment as it was for the other tests in this process.
+        # Importing it makes its own service: keep it private and restore the environment.
         private = dict(HAUMEA_ENGINE_SOCKET=str(self.socket), HAUMEA_AGENT_STATE_DIR=str(self.tmp / 'state'),
                        HAUMEA_ASSET_DB=str(self.tmp / 'assets.sqlite3'),
                        HAUMEA_DISCOVERY_DIR=str(self.tmp / 'discoveries'))

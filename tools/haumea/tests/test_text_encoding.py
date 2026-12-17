@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Text reaches the game as the bytes the SA-MP client draws (Windows-1252).
+"""Text stays Windows-1252, the bytes the SA-MP client draws, through save and compile.
 
-pawn/maps/hv_text.pwn is a pawno-style Windows-1252 map with "Ação, Coração,
-€ and ñ" in a label, material text, a global and a per-player textdraw and a
-note. Opened and saved it must keep those bytes (not UTF-8), with its encoding in XML, and compiled, the .amx must hold each string as Windows-1252 cells.
-Needs a built editor and a game folder (HAUMEA_GAME_DIR); the compile step
-needs the Pawn toolchain (PAWN_TOOLCHAIN, fetched by run_all.sh).
+pawn/maps/hv_text.pwn must keep its bytes (not UTF-8), and the .amx must hold
+Windows-1252 cells. Needs the editor, HAUMEA_GAME_DIR, and PAWN_TOOLCHAIN to compile.
 """
 from pathlib import Path
 import glob
@@ -43,7 +40,7 @@ class TextEncodingTests(unittest.TestCase):
             xml = ET.parse(str(out) + '.xml')
             self.assertEqual(xml.getroot().get('encoding'), 'Windows-1252')
             self.assertNotIn(b'// Text encoding:', data)
-            # Three times: the label, the material text and the textdraw.
+            # Label, material text and textdraw.
             self.assertEqual(data.count(TEXT.encode('cp1252')), 3)
             self.assertNotIn(TEXT.encode('utf-8'), data)
             self.assertIn(PLAYER_TEXT.encode('cp1252'), data)

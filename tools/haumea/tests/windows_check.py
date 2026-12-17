@@ -5,24 +5,13 @@ it under Wine and compare it with the Linux build.
 
     windows_check.py [--gfx gl3,d3d9] [--no-build] [--no-capture]
 
-For each graphics backend: tools/release/build-windows-mingw.sh builds
-haumea.exe, then every map in fixtures/ and pawn/maps/ is opened and saved
-(--pawn-roundtrip) by the Linux editor and by the exe under Wine, and the
-two outputs must be identical byte for byte. A capture_screen smoke check
-then opens a map in the exe and grabs a frame with the editor's panels over
-the agent's TCP bridge; it must be a real image, not a blank one. Last, a
-plain start with Namaka installed must listen on loopback TCP through
-connection.json, and a second start must leave it alone.
+Per graphics backend: every map in fixtures/ and pawn/maps/ must --pawn-roundtrip
+byte-identically on Linux and under Wine; a capture_screen must not be blank; and
+with Namaka installed, a plain start listens on loopback TCP via connection.json.
 
-Wine runs in a fresh prefix of its own, with HAUMEA_CONFIG_DIR pointing at
-a private config folder (Wine sets APPDATA itself), so nothing of the
-user's Wine setup or Haumea settings is touched.
-
-The game folder is $HAUMEA_GAME_DIR, else a synthetic one from
-fixture/make_game.py (no GTA files, as in CI). The Linux editor is
-$HAUMEA_BINARY, else bin/*/Release/haumea. Exits 0 when everything
-matches, 1 on a difference or failure, 2 when MinGW, Wine or the Linux
-editor is missing (with the reason).
+Wine uses a fresh prefix and a private HAUMEA_CONFIG_DIR. Game: $HAUMEA_GAME_DIR or
+the synthetic one. Exits 0 on match, 1 on failure, 2 if MinGW, Wine or the Linux
+editor is missing.
 """
 from pathlib import Path
 import argparse
@@ -46,7 +35,6 @@ MAPS = sorted(HERE.glob('fixtures/*.pwn')) + sorted(HERE.glob('pawn/maps/*.pwn')
 
 
 def winpath(path):
-    """A Unix path as Wine's Z: drive sees it."""
     return 'Z:' + str(Path(path).resolve()).replace('/', '\\')
 
 
@@ -60,7 +48,7 @@ def run(args, env=None, timeout=600, cwd=None):
 
 
 def png_is_real_image(path):
-    """True when the PNG decodes to more than a handful of distinct colours."""
+    """More than a handful of distinct colours."""
     data = Path(path).read_bytes()
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         return False
@@ -79,7 +67,7 @@ def png_is_real_image(path):
     raw = zlib.decompress(idat)
     stride = width * channels + 1
     colours = set()
-    # Rows spread over the image, ignoring PNG filters: varied bytes are enough.
+    # Ignores PNG filters: varied bytes are enough.
     for row in range(0, height, max(1, height // 40)):
         line = raw[row * stride + 1:(row + 1) * stride]
         for x in range(0, len(line) - channels, channels * max(1, width // 40)):
@@ -111,15 +99,13 @@ class WindowsCheck:
             subprocess.run([sys.executable, str(HERE / 'fixture' / 'make_game.py'), self.game],
                            check=True, capture_output=True)
             print('== synthetic game folder (no GTA files)')
-        # A fresh Wine prefix: nothing of the user's Wine setup is used or touched.
         self.prefix = self.work / 'wineprefix'
         self.wine_env = dict(os.environ, WINEPREFIX=str(self.prefix), WINEDEBUG='-all',
                              WINEDLLOVERRIDES='mscoree,mshtml=')
         result = run(['wineboot', '-i'], env=self.wine_env, timeout=600)
         if result.returncode != 0:
             skip('wineboot failed: ' + result.stderr[-500:])
-        # A new prefix links the user folders (Documents, Desktop, ...) to the
-        # real home folders; empty folders instead, so nothing lands there.
+        # A new prefix links Documents, Desktop etc. to the real home: unlink them.
         for folder in sorted(self.prefix.glob('drive_c/users/*/*')):
             if folder.is_symlink():
                 folder.unlink()
@@ -127,7 +113,7 @@ class WindowsCheck:
         print('== Wine ' + run(['wine', '--version']).stdout.strip() + ', fresh prefix')
 
     def discord_presence(self):
-        """A real Win32 named-pipe transport check, without a Discord account/client."""
+        """Win32 named-pipe transport, no Discord client needed."""
         binary=self.work/'discord-ipc-check.exe'
         result=run([os.environ.get('CXX','x86_64-w64-mingw32-g++'),'-std=c++17','-static',
                     '-static-libgcc','-static-libstdc++','-I'+str(ROOT/'tools/haumea'),
@@ -156,7 +142,7 @@ class WindowsCheck:
         return exe
 
     def temporary_code_streams(self):
-        """Code generation uses the user's Unicode temp path and cleans up after itself."""
+        """Code generation handles a Unicode temp path and cleans up."""
         binary = self.work / 'tempstream-check.exe'
         result = run([os.environ.get('CXX', 'x86_64-w64-mingw32-g++'), '-std=c++17', '-static',
                       '-I' + str(ROOT / 'tools/haumea'), str(HERE / 'fixtures/tempstream.cpp'),
@@ -173,7 +159,7 @@ class WindowsCheck:
     def roundtrips(self, gfx, exe):
         for source in MAPS:
             name = source.stem
-            # Same file name in both: the exporter names its functions after it.
+            # Same file name in both: the exporter names functions after it.
             out = self.work / gfx / name
             (out / 'linux').mkdir(parents=True)
             (out / 'windows').mkdir()
@@ -198,7 +184,6 @@ class WindowsCheck:
                 print('ok   %s %s: identical (%d bytes)' % (gfx, name, linux_file.stat().st_size))
 
     def capture(self, gfx, exe):
-        # The editor with a map open, over the agent's authenticated TCP bridge.
         with socket.socket() as s:
             s.bind(('127.0.0.1', 0))
             port = s.getsockname()[1]
@@ -242,14 +227,12 @@ class WindowsCheck:
         finally:
             os.environ.pop('HAUMEA_ENGINE_TCP_PORT', None)
             os.environ.pop('HAUMEA_ENGINE_TOKEN', None)
-            # Only this prefix's processes: it is ours.
+            # Only kills this prefix's processes.
             run(['wineserver', '-k'], env=self.wine_env, timeout=60)
             editor.wait(timeout=60)
 
     def namaka_listen(self, gfx, exe):
-        # With Namaka installed, a plain start listens on loopback TCP and writes
-        # <config>/namaka/connection.json for haumea_ipc; a second start finds it
-        # answering and leaves it alone. Namaka is faked: a venv with its marker.
+        # A second start must leave a live connection.json alone. Namaka is faked by a venv marker.
         config = self.work / gfx / 'namaka-config'
         venv = self.work / gfx / 'namaka-venv'
         (venv / 'Scripts').mkdir(parents=True, exist_ok=True)
@@ -279,7 +262,7 @@ class WindowsCheck:
                 return
             editors.append(subprocess.Popen(['wine', str(exe), '--game', winpath(self.game)], env=env,
                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
-            time.sleep(60)	# up and past its own probe
+            time.sleep(60)	# past its own probe
             if connection.read_text() != written:
                 self.fail('%s namaka: a second start replaced a running Haumea\'s connection.json' % gfx)
             elif not client.command('ping').get('ok'):
@@ -327,8 +310,7 @@ if __name__ == '__main__':
     parser.add_argument('--no-capture', action='store_true')
     parser.add_argument('--keep', action='store_true', help='keep the work folder')
     args = parser.parse_args()
-    # The Linux editor and Wine both open windows: never on the user's display.
-    # Wine (and the Linux editor) must find no Wayland compositor, only Xvfb.
+    # Keep windows off the user's display: no Wayland, only Xvfb.
     os.environ.update(NO_WAYLAND)
     os.environ.pop('WAYLAND_SOCKET', None)
     try:

@@ -241,8 +241,7 @@ class DiscordRPCTests(unittest.TestCase):
             for n in range(10):self.assertIn(directory+'/discord-ipc-'+str(n),paths)
 
 
-# Settings persist through a real editor restart, with Discord disabled by
-# both the automated-run guard and the isolated test environment.
+# Settings survive a real editor restart; Discord stays off (automated-run guard and test env).
 HERE=Path(__file__).resolve().parent
 GAME=os.environ.get('HAUMEA_GAME_DIR')
 BINARY=os.environ.get('HAUMEA_BINARY') or next(iter(sorted(ROOT.glob('bin/*/Release/haumea'))),None)

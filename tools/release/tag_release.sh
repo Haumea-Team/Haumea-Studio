@@ -1,13 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# tag_release.sh [--create] [production|beta]: the release tag for HEAD,
-# v1.0.0.<build>-<channel> (production unless given), as open.mp tags its
-# releases. Prints it; --create makes it as a local tag. Never pushes, and
-# a pushed tag releases nothing: releases come from a manual CI run, whose
-# published release makes the tag (docs/RELEASE_CHECKLIST.md).
-#
-# Refuses a dirty tree, another channel, and a version (all four parts) that
-# isn't newer than the newest tag of that channel.
+# tag_release.sh [--create] [production|beta]: prints HEAD's release tag,
+# v1.0.0.<build>-<channel> (production by default); --create makes it locally.
+# Never pushes; a pushed tag releases nothing (releases come from a manual CI
+# run, see docs/RELEASE_CHECKLIST.md).
+# Refuses a dirty tree, an unknown channel, or a version not newer than that
+# channel's newest tag.
 set -eu
 HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 create=0

@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Several Namakas at once, hidden, on the user's map (tools/agent/namaka_team.py).
+"""Several hidden Namakas building on the user's map at once (tools/agent/namaka_team.py).
 
-The tools are called as the MCP server has them: an editor stands for the
-user's, three background workers join its session, and they build in parallel
-threads with namaka='<name>'. All their work must reach the user's editor while
-its camera and selection stay as they were; markers must follow smoothly; one
-rolling back must leave the others' work; workers go away on stop, and a worker
-whose session ended goes away by itself.
-
-Needs the mcp package (Namaka's venv) and runs in an Xvfb, as run_all.sh does.
+Needs the mcp package (Namaka's venv) and Xvfb, as run_all.sh provides.
 """
 import concurrent.futures
 import importlib
@@ -56,7 +49,6 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         tools, user = self.tools, self.user
         tools.team.stop_all()
         user.command('multiplayer_leave')
-        # Every tool takes namaka.
         signature = inspect.signature(tools.place_element)
         self.assertIn('namaka', signature.parameters)
         schema = next(t for t in tools.mcp._tool_manager.list_tools() if t.name == 'place_element').parameters
@@ -73,19 +65,18 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         started = tools.namaka_team('spawn', self.NAMES)
         self.assertEqual({n['name'] for n in started['namakas']}, set(self.NAMES))
         self.assertTrue(all(n['running'] for n in started['namakas']))
-        # This computer only: nothing listens beyond loopback, nothing asked of a router.
+        # Loopback only, no UPnP.
         self.assertEqual(started['session']['upnp']['state'], 'off')
         self.assertEqual(started['session']['ipv6'], '')
         with self.assertRaises(ValueError):
             tools.team.spawn(['Ana'])
 
-        # Each is a person in the session, and starts with the session's map.
+        # Each joins as a peer with the session's map.
         base.wait_for(lambda: {p['name'] for p in self.status(user)['peers']} >= set(self.NAMES), 'the three peers')
         for name in self.NAMES:
             self.assertEqual(tools.haumea_status(namaka=name).get('map', {}).get('format'),
                              tools.haumea_status().get('map', {}).get('format'))
 
-        # They build at once, each in its own lane.
         def build(lane):
             name = self.NAMES[lane]
             placed = []
@@ -101,29 +92,26 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
                        -1950.5 < item['position'][1] < -1920.0)
         base.wait_for(lambda: [count(i) for i in range(3)] == [10, 10, 10], 'all the work on the user\'s editor')
 
-        # None of it touched the user's camera or selection.
         self.assertEqual(self.camera(), before)
         self.assertEqual(user.command('selection')['items'], selected)
 
-        # Its marker went to its work.
         ana = lambda: next(p for p in self.status(user)['peers'] if p['name'] == 'Ana')
         base.wait_for(lambda: abs(ana()['camera'][0] - (1500.0 - 8)) < 1 and abs(ana()['shown_camera'][0] - ana()['camera'][0]) < 0.5,
                       'Ana\'s marker at her work')
-        # A worker sees: its screenshot isn't empty, from its hidden editor.
+        # Screenshots work from a hidden editor.
         time.sleep(3)	# resting: it draws nothing, and wakes for this
         shot = self.tmp / 'ana.png'
         tools.capture_view(str(shot), position=[1480.0, -1960.0, 40.0], target=[1510.0, -1935.0, 13.5], namaka='Ana')
         self.assertGreater(len(set(shot.read_bytes()[64:4000])), 32, 'an empty screenshot')
-        # And her marker goes to where she looked from.
         base.wait_for(lambda: abs(ana()['shown_camera'][0] - 1480.0) < 0.5, 'Ana\'s marker where she looked from')
 
-        # A worker at rest still receives the session: what the user places reaches it.
+        # A resting worker still receives the user's edits.
         time.sleep(3)
         tools.place_element('object', 1590.0, -1960.0, 13.5, model=1337, snap=False, namaka='editor')
         base.wait_for(lambda: any(abs(i['position'][0] - 1590.0) < 0.01 for i in
                                   tools.team.service_for('Ana').client.command('list')['instances']), 'the user\'s edit on a resting worker')
 
-        # A long jump, by the camera of her own hidden editor, glides: never there in one look.
+        # A long camera jump in her hidden editor glides, never arriving in one step.
         tools.team.service_for('Ana').client.command('camera', 2500.0, -1700.0, 60.0, 2500.0, -1690.0, 50.0, 70.0)
         seen = []
         end = time.time() + 6
@@ -137,7 +125,7 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         self.assertTrue(between, 'the marker jumped: %r' % seen[:20])
         self.assertEqual(seen, sorted(seen), 'the marker went back and forth')
 
-        # A selection shows others what she works on, and leaves the user's alone.
+        # Her selection shows to others and leaves the user's alone.
         ana_id = next(i for i in tools.team.service_for('Ana').client.command('list')['instances']
                       if abs(i['position'][0] - 1500.0) < 0.01)['instance_id']
         self.assertTrue(user.command('select', self.find(user, 1600.0, -1900.0)['instance_id']).get('ok'))
@@ -147,7 +135,7 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         base.wait_for(lambda: ana()['selection'], 'her selection on the user\'s editor')
         self.assertEqual(user.command('selection')['items'], selected)
 
-        # Talking to a Namaka in the chat: she waits for a mention, the user writes, she answers.
+        # Chat: she waits for a mention, then answers.
         import threading
         heard = {}
         waiter = threading.Thread(target=lambda: heard.update(tools.session_chat('wait', timeout_seconds=30, namaka='Ana')))
@@ -164,11 +152,11 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         self.assertTrue(ana_peer['agent'])
         self.assertTrue(ana_peer['owner'], 'no "via" on a hosted session')
 
-        # One rolling back takes back only hers.
+        # Rolling one back undoes only her edits.
         tools.finish_edit_session(commit=False, namaka='Bia')
         base.wait_for(lambda: [count(i) for i in range(3)] == [10, 0, 10], 'Bia\'s rollback only')
 
-        # Saving from a Namaka keeps its edits but writes no file; the user's save has them.
+        # A Namaka's save commits but writes no file; the user's save does.
         kept = tools.save_map(namaka='Cid')
         self.assertFalse(kept['saved'])
         with self.assertRaises(Exception):
@@ -176,14 +164,14 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         with self.assertRaises(Exception):
             tools.place_element('object', 0.0, 0.0, 0.0, model=1337, namaka='Nobody')
 
-        # Stopping one leaves the rest; its edits stay.
+        # Stopping one leaves the rest and its edits.
         processes = {w.name: w.process for w in tools.team.workers.values()}
         tools.namaka_team('stop', ['Cid'])
         self.assertIsNotNone(processes['Cid'].poll())
         base.wait_for(lambda: 'Cid' not in {p['name'] for p in self.status(user)['peers']}, 'Cid to leave')
         self.assertEqual(count(2), 10)
 
-        # The session ends: the rest go by themselves, and the user keeps the map.
+        # When the session ends the workers quit; the user keeps the map.
         user.command('multiplayer_leave')
         base.wait_for(lambda: all(p.poll() is not None for p in processes.values()), 'the workers to quit', timeout=45)
         self.assertEqual(count(0), 10)
@@ -213,21 +201,21 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         base.wait_for(lambda: self.find(user, 1500.0, -1950.0), 'the hidden edit on the user\'s editor')
         self.assertEqual(self.camera(), before)
         self.assertTrue(tools.haumea_status()['session']['active'])
-        # The user's map stays the map in the status, their selection in the worker's ids.
+        # Status shows the user's map, and their selection in the worker's ids.
         self.assertEqual(tools.haumea_status()['map']['path'], str(source))
         chosen = tools.selected_mapping_objects()['items']
         self.assertEqual([i['position'][:2] for i in chosen], [[1600.0, -1900.0]])
         worker = tools.team.default_running()
         self.assertIn(chosen[0]['instance_id'], [i['instance_id'] for i in worker.client.command('list')['instances']])
 
-        # Moving the user's view only happens when asked, and takes the worker's id.
+        # move_camera takes the worker's id.
         placed = next(i for i in worker.client.command('list')['instances'] if abs(i['position'][0] - 1500.0) < 0.01)
         moved = tools.move_camera(look_at=placed['instance_id'], distance=20)
         self.assertLess(abs(moved['camera']['target'][0] - 1500.0), 1.0, moved['camera'])
         tools.camera_back()
         base.wait_for(lambda: self.camera()['position'] == before['position'], 'the camera back')
 
-        # Saving right after an edit: the file has it, and the session is committed.
+        # A save right after an edit includes it.
         tools.place_element('object', 1505.0, -1950.0, 13.5, model=1337, snap=False)
         saved = tools.save_map()
         self.assertNotIn('warning', saved)
@@ -235,7 +223,6 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         self.assertEqual(text.count('1337'), 2, text[:500])
         self.assertFalse(tools.team.default_running().client.command('session_status').get('active'))
 
-        # namaka='editor' works where the user watches.
         tools.place_element('object', 1510.0, -1950.0, 13.5, model=1337, snap=False, namaka='editor')
         self.assertTrue(user.command('session_status').get('active'))
         user.command('session_commit')
@@ -249,14 +236,12 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         tools.namaka_team('stop')
 
     def test_on_a_server_with_accounts(self):
-        """The user signed in to a server with accounts: Namakas join with a token from the
-        user's account (no password reaches the agent), tagged as theirs, in the user's room.
-        A session saved by a one-session server before comes back as a room."""
+        """Namakas join with a token from the user's account (no password reaches the agent).
+        A one-session server's saved session comes back as a room."""
         import shutil, signal, subprocess
         tools, user = self.tools, self.user
         tools.team.stop_all()
         user.command('multiplayer_leave')
-        # A one-session server's session: made, saved, stopped.
         old_state = self.tmp / 'old.hmps'
         port = base.free_port()
         log = open(self.tmp / 'old.txt', 'w')
@@ -271,7 +256,7 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
         user.command('multiplayer_leave')
         old.send_signal(signal.SIGTERM)
         old.wait(timeout=20)
-        # The new server: the old session is room main.
+        # The old session becomes room main.
         state = self.tmp / 'state'
         (state / 'rooms').mkdir(parents=True)
         shutil.move(str(old_state), str(state / 'rooms' / 'main.hmps'))
@@ -289,7 +274,6 @@ class NamakaTeamTests(base.EditorsMixin, unittest.TestCase):
             self.assertTrue(joined.get('ok'), joined)
             base.wait_for(lambda: self.status(user)['state'] == 'joined', 'room main')
             self.assertIsNotNone(self.find(user, 1600.0, -1900.0), 'the old session is not in room main')
-            # A Namaka: by token, hers, in her room.
             started = tools.namaka_team('spawn', ['Ana2'])
             self.assertTrue(started['namakas'][0]['running'])
             peer = base.wait_for(lambda: next((p for p in self.status(user)['peers'] if p['name'] == 'Ana2'), None), 'Ana2')

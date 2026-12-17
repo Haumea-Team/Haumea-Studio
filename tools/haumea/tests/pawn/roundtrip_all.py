@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """roundtrip_all.py maps-dir work-dir [--update]: the Pawn exporter round trip.
 
-The editor (HAUMEA_BINARY, with HAUMEA_GAME_DIR) opens and saves each map
-(--pawn-roundtrip) into work-dir/v1, then saves that output again into
-work-dir/v2. Both saves must match, and v1 must match expected/ (--update
-copies v1 there instead). The maps are split among a few editors (TEST_JOBS,
-default the CPUs/8, at least 1; for the real game no more than its machine-wide
-slots), each loading the game once and doing both saves of its maps.
-Results print in map order. Exit status 1 when any map fails.
+The editor (HAUMEA_BINARY, HAUMEA_GAME_DIR) saves each map into work-dir/v1 and
+that again into work-dir/v2; both must match, and v1 must match expected/
+(--update copies it there). Maps are split among TEST_JOBS editors (default CPUs/8,
+capped by the real-game slots), each loading the game once. Exits 1 if any map fails.
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -39,7 +36,7 @@ def run_chunk(maps, work, number):
 	"""One editor for these maps: every v1 save, then every v2 save of a v1.
 	Returns (log text, timed out)."""
 	pairs = [(m, work / 'v1' / m.name) for m in maps] + [(work / 'v1' / m.name, work / 'v2' / m.name) for m in maps]
-	# Its own config folder: editors running at once mustn't share settings files.
+	# Editors running at once mustn't share settings files.
 	config = work / f'config-{number}'
 	config.mkdir(exist_ok=True)
 	env = dict(os.environ, XDG_CONFIG_HOME=str(config), APPDATA=str(config))

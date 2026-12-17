@@ -2,22 +2,18 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Records the Haumea Studio tour video: one continuous take, narrated.
 
-tour.uis plays the whole tour in one editor session on the Grove Street
-scene (docs/screenshots), against the real game, in its own Xvfb, in the
-UI's language, with the script runner's drawn, gliding cursor. Every frame
-between record_start and record_stop is a 30th of a second of video, however
-slowly it draws. Each part of the tour starts with mark <id> and ends with
-hold_for {<id>}, which becomes the length of that part's line (tour.json),
-voiced first by Kokoro; the lines are then laid onto the take where their
-parts start, and captioned:
+tour.uis plays the tour in one editor session on the Grove Street scene, against
+the real game, in its own Xvfb, in the UI's language. Each frame between
+record_start and record_stop is 1/30 s of video however slowly it draws. A part
+runs from mark <id> to hold_for {<id>}, whose length is that part's Kokoro-voiced
+line (tour.json); lines are laid onto the take and captioned:
 
     build/video/haumea-tour.<lang>.mp4 (and .srt)
 
     tour.py [--game DIR] [--lang en]
 
 Kokoro (and Piper) live in a venv in ~/.cache/haumea-video (see setup()).
-Besides the usual UI script commands, tour.uis may use
-fly X Y Z TX TY TZ -> X Y Z TX TY TZ FRAMES, a smooth camera move.
+tour.uis may also use fly X Y Z TX TY TZ -> X Y Z TX TY TZ FRAMES (a smooth camera move).
 """
 import argparse
 import json
@@ -123,7 +119,7 @@ def record(lang, game, holds, video):
         if lang != 'en':
             settings.append(f'language {lang}')
         (config / 'savesettings.txt').write_text('\n'.join(settings) + '\n')
-        # Test in game's downloaded server, from the Pawn toolchain: no wait for it.
+        # Test in game's server, from the Pawn toolchain download.
         server = config / 'testserver' / 'download'
         shutil.copytree(TOOLCHAIN / 'omp' / 'Server', server)
         (server / 'plugins').mkdir(exist_ok=True)

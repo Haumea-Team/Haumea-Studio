@@ -1,15 +1,8 @@
 """A plain Haumea start listens for Namaka when Namaka is installed.
 
-Three editors, each in its own Xvfb with a private config. Namaka is faked
-as installed (HAUMEA_NAMAKA_VENV with a namaka-complete marker), and the
-socket goes to a short private path (HAUMEA_NAMAKA_SOCKET), never the user's
-~/.cache/haumea-agent.sock.
-- The first editor, allowed to listen (HAUMEA_NAMAKA_LISTEN=1, since test
-  runs don't otherwise), opens the socket and answers a ping.
-- The second, with the same socket, finds it in use and says so, and the
-  first still answers: one Haumea never takes another's socket.
-- The third runs as a test normally would (no HAUMEA_NAMAKA_LISTEN) and
-  listens on nothing.
+Namaka is faked as installed (HAUMEA_NAMAKA_VENV with a namaka-complete marker)
+and the socket is private (HAUMEA_NAMAKA_SOCKET). Test runs only listen with
+HAUMEA_NAMAKA_LISTEN=1; a second editor must not take the first one's socket.
 """
 from pathlib import Path
 import glob

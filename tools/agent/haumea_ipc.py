@@ -16,16 +16,15 @@ import uuid
 
 
 PROTOCOL_VERSION = 1
-# The same default as launch-haumea-agent.sh, so the CLI and the MCP server
-# find an editor it started without any configuration.
+# Same default as launch-haumea-agent.sh, so no configuration is needed.
 DEFAULT_ENGINE_SOCKET = Path(os.environ.get(
 	"HAUMEA_ENGINE_SOCKET", str(Path.home() / ".cache" / "haumea-agent.sock")))
 MAX_REQUEST_BYTES = 1_048_576
-# sockaddr_un.sun_path, with its terminating NUL.
+# sockaddr_un.sun_path, including the NUL.
 SUN_PATH_MAX = 104 if sys.platform == "darwin" else 108
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-# Who this process is to the editor: several agents can work in one Haumea,
-# each with its own edit session. It goes after an '@' in each request id.
+# Several agents can share one Haumea, each with its own edit session; this
+# goes after '@' in each request id.
 AGENT_ID = "".join(c for c in os.environ.get("HAUMEA_AGENT_ID", "") if c.isalnum() or c in "-_")[:40] \
 	or uuid.uuid4().hex[:12]
 
@@ -71,14 +70,14 @@ class HaumeaClient:
 		self.agent = agent or AGENT_ID
 		self.tcp_port = os.environ.get("HAUMEA_ENGINE_TCP_PORT")
 		self.token = os.environ.get("HAUMEA_ENGINE_TOKEN", "")
-		# Nothing set: a Haumea listening for Namaka on its own (connection.json
-		# on Windows, the default socket elsewhere).
+		# Nothing set: a Haumea listening for Namaka on its own (connection.json on
+		# Windows, the default socket elsewhere).
 		self.automatic = (self.tcp_port is None and "HAUMEA_ENGINE_SOCKET" not in os.environ and
 			self.engine_socket == DEFAULT_ENGINE_SOCKET)
 
 	def _check_config(self) -> None:
-		# Validated per request rather than at construction, so an MCP server
-		# with a bad environment still starts and can explain the problem.
+		# Validated per request so an MCP server with a bad environment still starts
+		# and can explain.
 		if self.tcp_port is not None:
 			if not self.tcp_port.isascii() or not self.tcp_port.isdigit() or not 1 <= int(self.tcp_port) <= 65535:
 				raise HaumeaError("HAUMEA_ENGINE_TCP_PORT must be between 1 and 65535")
@@ -127,9 +126,8 @@ class HaumeaClient:
 		try:
 			response = self._stream_command(payload)
 		except OSError as error:
-			# Running installations may still expose the original datagram bridge.
-			# Keep read/write compatibility during deployment, but all new builds use
-			# framed streams so bulk mutation receipts cannot disappear after success.
+			# Older installs may still expose the datagram bridge; new builds use framed
+			# streams so bulk mutation receipts can't be lost.
 			if self.tcp_port is not None or error.errno not in {
 				errno.EPROTOTYPE, errno.EPROTONOSUPPORT, errno.ECONNREFUSED,
 				errno.EINVAL, errno.ENOENT,
@@ -229,8 +227,8 @@ class HaumeaClient:
 			("south_west", [-probe_radius, -probe_radius, 0.0]),
 		]
 		omitted_probes = []
-		# A below-ground endpoint makes the floor look like an occluder for every
-		# possible camera. Only sample the lower subject when it stays above support.
+		# A below-ground endpoint makes the floor occlude every camera, so sample the
+		# lower subject only when it is above support.
 		if support_z is None or target[2] - vertical_radius > support_z + 0.25:
 			probes.insert(5, ("low", [0.0, 0.0, -vertical_radius]))
 		else:
@@ -258,8 +256,8 @@ class HaumeaClient:
 		horizontal = max(math.hypot(dx, dy), 1.0)
 		azimuth = math.atan2(dy, dx)
 		base_height = base_position[2] - target[2]
-		# Preserve the named compass intent: occlusion avoidance may orbit at most
-		# 30 degrees, then it must solve with height or distance instead.
+		# Keep the named compass intent: orbit at most 30 degrees to avoid occlusion,
+		# then use height or distance.
 		variations = [
 			(0, 0.0, 1.0), (0, 0.18, 1.0),
 			(20, 0.0, 1.0), (-20, 0.0, 1.0),

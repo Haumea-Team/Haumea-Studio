@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Version numbers: parsing tags old and new, the four-part compare, the
-build info generator, and the agent wheel's version.
+"""Version parsing and compare, the build info generator, and the agent wheel's version.
 
-Compiles tools/haumea/versionutil.cpp with a small driver (needs g++).
+Needs g++ (compiles versionutil.cpp with a small driver).
 """
 from pathlib import Path
 import os
@@ -51,10 +50,9 @@ class VersionUtilTests(unittest.TestCase):
 	def setUpClass(cls):
 		cls.tmp = tempfile.mkdtemp(prefix='haumea-version-')
 		Path(cls.tmp, 'driver.cpp').write_text(DRIVER)
-		# Copies, so a build's own haumea_buildinfo.h next to the source isn't used.
+		# Copies, so a build's haumea_buildinfo.h beside the source isn't picked up.
 		for name in ('versionutil.cpp', 'versionutil.h', 'version.h'):
 			shutil.copy2(ROOT / 'tools' / 'haumea' / name, Path(cls.tmp, name))
-		# A build info header of our own, so the numbers are known.
 		Path(cls.tmp, 'haumea_buildinfo.h').write_text('#define HAUMEA_BUILD 57\n#define HAUMEA_COMMIT "abc1234"\n')
 		cls.exe = str(Path(cls.tmp, 'driver'))
 		subprocess.run(['g++', '-std=c++17', '-I', cls.tmp,
@@ -82,7 +80,7 @@ class VersionUtilTests(unittest.TestCase):
 	def test_channel(self):
 		cases = {
 			'v1.0.0.57-production': 'production', 'v1.0.0.57-beta': 'beta',
-			# Tags of the form CI used to make: the commit isn't part of the channel.
+			# Old CI tag form: the commit isn't part of the channel.
 			'v1.0.0-production-abc1234': 'production',
 			'v1.0.0-beta-0123456789abcdef0123456789abcdef01234567': 'beta',
 			'v1.0.0-some-channel-abc1234': 'some-channel',
@@ -96,7 +94,6 @@ class VersionUtilTests(unittest.TestCase):
 		cases = [
 			('1.0.0.57', '1.0.0.56', '>'), ('1.0.0.9', '1.0.0.10', '<'),
 			('1.0.1.3', '1.0.0.900', '>'), ('1.0.0', '1.0.0.0', '='),
-			# A tag without a build number against one with it.
 			('v1.0.0-production-abc1234', 'v1.0.0.57-production', '<'),
 			('1.1.0', '1.0.9.999', '>'), ('2.0.0.1', '10.0.0.0', '<'),
 		]
@@ -123,7 +120,7 @@ class BuildInfoTests(unittest.TestCase):
 			major, minor, patch = gen_buildinfo.base_version()
 			# PEP 440: a dirty tree is a local version.
 			self.assertIn(f'__version__ = "{major}.{minor}.{patch}.123+dirty"', py.read_text())
-			# Unchanged content is not rewritten, so nothing recompiles.
+			# Unchanged content isn't rewritten, so nothing recompiles.
 			before = header.stat().st_mtime_ns
 			os.utime(header, ns=(before - 10**9, before - 10**9))
 			subprocess.run([sys.executable, str(ROOT / 'tools/release/gen_buildinfo.py'),
@@ -152,14 +149,13 @@ class ReleaseTagTests(unittest.TestCase):
 
 	@unittest.skipUnless(shutil.which('git'), 'needs git')
 	def test_tag_scripts_in_a_clone(self):
-		# A throwaway clone: tags made here never reach the real repository.
+		# Throwaway clone: tags made here never reach the real repository.
 		with tempfile.TemporaryDirectory() as tmp:
 			clone = Path(tmp, 'repo')
 			subprocess.run(['git', 'clone', '-q', '--no-local', str(ROOT), str(clone)], check=True)
 			for name, value in (('user.name', 'test'), ('user.email', 'test@example.com'),
 			                    ('tag.gpgSign', 'false'), ('commit.gpgSign', 'false')):
 				subprocess.run(['git', '-C', str(clone), 'config', name, value], check=True)
-			# The clone has this checkout's version files, committed.
 			for rel in ('tools/haumea/version.h', 'tools/release/gen_buildinfo.py', 'tools/release/check_tag.py',
 			            'tools/release/tag_release.sh'):
 				shutil.copy2(ROOT / rel, clone / rel)
@@ -172,7 +168,6 @@ class ReleaseTagTests(unittest.TestCase):
 			run = lambda *a: subprocess.run(a, cwd=clone, env=env, capture_output=True, text=True)
 			count = run('git', 'rev-list', '--count', 'HEAD').stdout.strip()
 			major, minor, patch = gen_buildinfo.base_version(clone)
-			# The clone starts with the real repository's own tags (its releases).
 			inherited = set(run('git', 'tag', '--list', 'v*').stdout.split())
 			made = run('sh', script, '--create')	# production by default
 			self.assertEqual(made.returncode, 0, made.stderr)
@@ -180,11 +175,9 @@ class ReleaseTagTests(unittest.TestCase):
 			self.assertIn(tag, made.stdout)
 			ok = run(sys.executable, str(clone / 'tools/release/check_tag.py'), tag)
 			self.assertEqual(ok.returncode, 0, ok.stderr)
-			# The same build again is refused; the next commit's is newer.
 			self.assertIn('is not newer', run('sh', script, 'production').stderr)
 			run('git', 'commit', '-qm', 'more', '--allow-empty')
 			self.assertEqual(run('sh', script, 'production').returncode, 0)
-			# Beta has its own tags; there are no other channels.
 			self.assertEqual(run('sh', script, 'beta').returncode, 0)
 			for channel in ('stable', 'nightly', 'dev'):
 				self.assertIn('production or beta', run('sh', script, channel).stderr, channel)
@@ -193,7 +186,6 @@ class ReleaseTagTests(unittest.TestCase):
 			run('git', 'tag', '-a', wrong, '-m', 'wrong')
 			self.assertIn('production or beta',
 			              run(sys.executable, str(clone / 'tools/release/check_tag.py'), wrong).stderr)
-			# A wrong build number or version fails the CI check.
 			wrong = f'v{major}.{minor}.{patch}.{int(count) + 5}-beta'
 			run('git', 'tag', '-a', wrong, '-m', 'wrong')
 			self.assertNotEqual(run(sys.executable, str(clone / 'tools/release/check_tag.py'), wrong).returncode, 0)
@@ -201,7 +193,6 @@ class ReleaseTagTests(unittest.TestCase):
 			run('git', 'tag', '-a', wrong, '-m', 'wrong')
 			self.assertIn('version.h says',
 			              run(sys.executable, str(clone / 'tools/release/check_tag.py'), wrong).stderr)
-			# Never pushed: the real repository has none of the tags made here.
 			made_here = set(run('git', 'tag', '--list', 'v*').stdout.split()) - inherited
 			self.assertTrue(made_here)
 			real = subprocess.run(['git', '-C', str(ROOT), 'tag', '--list', 'v*'], capture_output=True,

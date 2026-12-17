@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Compile the Nodes tool's editing code from sapaths.cpp against a minimal
-fixture and check that adding, linking and deleting nodes keeps NODES*.DAT
-consistent, the way open.mp reads it."""
+"""Compile the Nodes tool's editing code from sapaths.cpp and check that adding,
+linking and deleting nodes keeps NODES*.DAT consistent the way open.mp reads it."""
 from pathlib import Path
 import os
 import subprocess
@@ -9,8 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-# The node files to edit: HAUMEA_NODES_DIR, else the game folder's; without
-# either the test makes synthetic ones with the same code (write_synthetic_nodes).
+# HAUMEA_NODES_DIR, else the game's; with neither, synthetic ones (write_synthetic_nodes).
 GAME_PATHS = Path(os.environ.get('HAUMEA_NODES_DIR') or
                   (Path(os.environ['HAUMEA_GAME_DIR'], 'data', 'Paths') if os.environ.get('HAUMEA_GAME_DIR')
                    else os.path.expanduser('~/Games/gta-sa-wow64/drive_c/Program Files (x86)/'

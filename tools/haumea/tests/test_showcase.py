@@ -1,21 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The showcase map: one of every element, built through the agent.
+"""The showcase map (tests/showcase/showcase.pwn): one of every element, built through the agent.
 
-tests/showcase/showcase.pwn is a Haumea-saved streamer map (Pershing Square)
-with a removed world building, retextured objects and material text, a fence
-laid along a line, a mirrored structure, tuned vehicles, a pickup, a label, a
-gang zone, a map icon, a game sound, an actor with an animation, NPCs on a
-path, on the path nodes and playing a .rec, a checkpoint race, a textdraw and
-a custom model. The custom model's files are cut from the game's own gta3.img
-at test time, so no game files are kept in the repository; the recording
-(TRAIN_LINDEN_TO_UNITY) ships with the open.mp server.
-
-The legacy encoding/race tags migrate into XML on save. The runtime code must
-stay identical and its second save must be stable. The result must
-compile with 0 errors and 0 warnings against open.mp's includes. Needs a built
-editor, a GTA San Andreas directory and a display: set HAUMEA_GAME_DIR (and
-HAUMEA_BINARY if it is not in bin/). The compile step needs the Pawn toolchain
-(run_all.sh fetches it into PAWN_TOOLCHAIN).
+Legacy encoding/race tags migrate into XML on save; runtime code must stay
+identical, a second save must be stable, and it must compile without warnings.
+The custom model is cut from the game's gta3.img at test time.
+Needs the editor, a display, HAUMEA_GAME_DIR, and PAWN_TOOLCHAIN to compile.
 """
 from pathlib import Path
 import glob
@@ -39,7 +28,7 @@ GAME_DIR = os.environ.get('HAUMEA_GAME_DIR')
 BINARY = os.environ.get('HAUMEA_BINARY') or next(iter(sorted(
     glob.glob(str(ROOT / 'bin' / '*' / 'Release' / 'haumea')))), None)
 HAVE_DISPLAY = bool(os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY'))
-# The custom model (-2100 in artconfig.txt): a barrel from gta3.img.
+# Custom model -2100 in artconfig.txt.
 MODEL_FILES = {'barrel4.dff': 'showbarrel.dff', 'dynbarrels.txd': 'showbarrel.txd'}
 
 
@@ -56,7 +45,6 @@ def img_entries(path):
 
 
 def make_server(tmp):
-    """A workspace server with the showcase's custom model, or None."""
     img = Path(GAME_DIR, 'models', 'gta3.img')
     entries = img_entries(img) if img.is_file() else {}
     if not all(name in entries for name in MODEL_FILES):
@@ -77,7 +65,6 @@ def make_server(tmp):
                      'set HAUMEA_GAME_DIR and build the editor to run')
 class ShowcaseTests(unittest.TestCase):
     def roundtrip(self, tmp, server, source):
-        """Opens and saves the showcase, then saves that save again, in one editor."""
         first, second = Path(tmp, 'first', 'showcase.pwn'), Path(tmp, 'second', 'showcase.pwn')	# the file name sets the prefix
         first.parent.mkdir()
         second.parent.mkdir()
@@ -95,7 +82,7 @@ class ShowcaseTests(unittest.TestCase):
                 self.skipTest('the game folder has no gta3.img with barrel4 (synthetic fixture)')
             first, second = self.roundtrip(tmp, server, SHOWCASE / 'showcase.pwn')
             expected = (SHOWCASE / 'showcase.pwn').read_text()
-            # Only these editor tags leave the legacy showcase's Pawn.
+            # The only editor tags that leave the Pawn on migration.
             expected = re.sub(r'^// Text encoding:.*\n', '', expected, flags=re.M)
             expected = re.sub(r' @race\("[^"\n]*"\)', '', expected)
             xml = ET.parse(str(first) + '.xml')

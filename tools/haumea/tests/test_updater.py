@@ -1,11 +1,7 @@
 """The updater against a local fake release server, never GitHub.
 
-The editor's --update-check / --update-install / --update-rollback modes run
-the banner's own code without a window: pick this channel's newest release,
-download SHA256SUMS and the bundle, check it, unpack it (refusing unsafe
-archives) and stage it; then install it into a scratch folder by its
-MANIFEST, keeping edited files as .local and never touching anything else,
-and roll it back exactly.
+--update-check/--update-install/--update-rollback run the banner's code without a
+window. Install goes by the MANIFEST, keeping edited files as .local.
 """
 from pathlib import Path
 import glob
@@ -34,18 +30,15 @@ BUNDLE = 'haumea-linux-amd64.tar.gz'
 
 
 def headless(env, scratch):
-    """Never the user's desktop: no X display, a Wayland socket that can't
-    exist and a private runtime folder (libwayland would otherwise fall back
-    to wayland-0 in the user's XDG_RUNTIME_DIR, and GLFW prefers Wayland), and
-    HAUMEA_TEST_XVFB=1 so the editor forces GLFW to X11. xvfb-run then sets
-    DISPLAY."""
+    """Keep off the user's desktop: GLFW prefers Wayland and libwayland would fall back to
+    the user's wayland-0, so point it nowhere. xvfb-run then sets DISPLAY."""
     for var in ('DISPLAY', 'XAUTHORITY', 'WAYLAND_SOCKET'):
         env.pop(var, None)
     env['WAYLAND_DISPLAY'] = '/nonexistent/haumea-test'
     env['XDG_SESSION_TYPE'] = 'x11'
     env['XDG_RUNTIME_DIR'] = tempfile.mkdtemp(prefix='runtime-', dir=scratch)	# 0700
     env['HAUMEA_TEST_XVFB'] = '1'
-    # Software GL starts one thread per core otherwise: two are plenty for a test.
+    # llvmpipe starts a thread per core otherwise.
     env['LP_NUM_THREADS'] = '2'
     return env
 
@@ -150,8 +143,7 @@ class UpdaterTests(unittest.TestCase):
             env['HAUMEA_UPDATE_SKIP'] = skip
         if go_back:
             env['HAUMEA_UPDATE_GO_BACK'] = '1'
-        # The build's own channel: production, beta, dev, pr. Official unless a test
-        # says so, whatever the binary was built as (CI builds dev).
+        # production, beta, dev or pr; official unless a test says so, whatever the binary was built as.
         env['HAUMEA_UPDATE_BUILD'] = build
         report = self.tmp / 'report.json'
         report.unlink(missing_ok=True)
@@ -165,8 +157,6 @@ class UpdaterTests(unittest.TestCase):
 
     def staged(self):
         return self.tmp / 'work' / 'staged'
-
-    # ---- Checking ----
 
     def test_newer_release_is_downloaded_verified_and_staged(self):
         self.github.publish([self.github.release('v1.0.0.20-production', NEW),
@@ -212,8 +202,7 @@ class UpdaterTests(unittest.TestCase):
         report = self.check(channel='production', current='1.0.0.30')
         self.assertEqual(report['result'], 'up_to_date', report)
         self.assertFalse(self.staged().exists())
-        # "Go back to the latest Production now": the older production release,
-        # staged as a go-back so the next start may install it.
+        # "Go back to the latest Production": the older release, staged so the next start installs it.
         report = self.check(current='1.0.0.30', go_back=True)
         self.assertEqual((report['result'], report.get('version')), ('staged', '1.0.0.20'), report)
         self.assertIn('go-back', self.staged_release())
@@ -301,8 +290,6 @@ class UpdaterTests(unittest.TestCase):
             self.assertFalse((self.tmp / 'work' / 'escaped.txt').exists(), name)
             self.assertFalse((self.tmp / 'escaped.txt').exists(), name)
 
-    # ---- Installing and rolling back ----
-
     def snapshot(self, folder):
         return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob('*')) if p.is_file()}
 
@@ -351,12 +338,9 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(report['result'], 'error', report)
         self.assertEqual(self.snapshot(install), {'haumea': b'old editor'})
 
-    # ---- The banner ----
-
     @unittest.skipUnless(shutil.which('xvfb-run'), 'needs xvfb-run')
     def test_banner_downloads_and_offers_restart(self):
-        # A version far above this one, on Production (what every build but a
-        # beta one follows by default).
+        # Production: what every non-beta build follows by default.
         self.github.publish([self.github.release('v99.0.0.1-production', NEW)])
         game = self.tmp / 'game'
         subprocess.run([sys.executable, str(Path(__file__).parent / 'fixture' / 'make_game.py'), str(game)],

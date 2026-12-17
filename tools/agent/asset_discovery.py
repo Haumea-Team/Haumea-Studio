@@ -100,9 +100,8 @@ class AssetDiscovery:
 	          constraints: dict | None = None, pool_limit: int = 2500,
 	          use_semantic: bool = True) -> dict:
 		if isinstance(brief, dict):
-			# Keep scene context separate from requested roles. In particular, an
-			# outdoor scene containing a motel must not become a search for another
-			# motel building, and negative guidance must never enter the FTS query.
+			# Scene context stays apart from requested roles: an outdoor scene with a motel
+			# must not search for another motel, and negative guidance never enters FTS.
 			brief_text = _flatten_brief({key: brief.get(key) for key in
 			                            ("scene", "request", "description") if brief.get(key)}).strip()
 			explicit_roles = _string_list(brief.get("roles"))
@@ -137,7 +136,7 @@ class AssetDiscovery:
 		styles = explicit_styles or inferred_styles
 		channel_ranks: dict[str, dict[int, int]] = {}
 
-		# FTS includes names, legacy metadata, weak labels, and optional AI captions.
+		# FTS covers names, legacy metadata, weak labels and optional AI captions.
 		queries = [brief_text]
 		queries.extend(role.replace("_", " ") for role in roles)
 		queries.extend(alias for role in roles for alias in CONCEPT_ALIASES.get(role, ())[:5])
@@ -171,8 +170,7 @@ class AssetDiscovery:
 		families: dict[str, list[int]] = defaultdict(list)
 		for asset in eligible:
 			families[str(asset["family_key"])].append(int(asset["id"]))
-		# Every family contributes a deterministic representative. This long-tail
-		# channel prevents captions and rankers from silently hiding a family.
+		# A deterministic representative per family, so rankers can't hide a family.
 		exploration_ids = []
 		for family in sorted(families):
 			members = sorted(families[family], key=lambda asset_id: (
@@ -204,8 +202,7 @@ class AssetDiscovery:
 		scored.sort(key=lambda item: (-item[1], item[0]))
 		pool_limit = max(100, min(int(pool_limit), len(eligible)))
 		scored_by_id = {asset_id: (asset_id, score, channels) for asset_id, score, channels in scored}
-		# Reserve one slot per family whenever the pool is large enough. The best
-		# member is used, not merely the most common native asset in that family.
+		# One slot per family when the pool allows, using its best member.
 		representatives = []
 		for family, members in families.items():
 			choices = [scored_by_id[asset_id] for asset_id in members if asset_id in scored_by_id]
@@ -301,8 +298,7 @@ class AssetDiscovery:
 		session = self._load(session_id)
 		candidate_by_id = {int(item["asset_id"]): item for item in session["candidates"]
 		                   if item["family"] == family}
-		# The family is a navigation node, never a lossy cluster. All catalogue
-		# members remain pageable even when no retriever scored them.
+		# Families are navigation, not lossy clusters: every member stays pageable.
 		members = self.index.family_assets(family)
 		members.sort(key=lambda asset: (
 			-int(int(asset["id"]) in candidate_by_id),
@@ -331,7 +327,7 @@ class AssetDiscovery:
 		else:
 			assets.sort(key=lambda asset: (asset["family_key"],
 			                                 hashlib.sha256(seed + str(asset["id"]).encode()).digest()))
-		# Round-robin families gives the residual audit breadth instead of another ranking.
+		# Round-robin by family for breadth rather than another ranking.
 		by_family: dict[str, list[dict]] = defaultdict(list)
 		for asset in assets:
 			by_family[asset["family_key"]].append(asset)
@@ -368,9 +364,8 @@ class AssetDiscovery:
 		selected: list[dict] = []
 		selected_families: set[str] = set()
 
-		# A global top-k tends to spend the whole visual budget on the strongest
-		# noun (often signs or barriers). Round-robin the roles Codex requested so
-		# one atlas actually exposes the full palette needed to compose a scene.
+		# A global top-k spends the visual budget on the strongest noun (signs,
+		# barriers); round-robin the requested roles so one atlas covers the palette.
 		queues: dict[str, list[dict]] = {}
 		for role in session.get("roles", []):
 			queues[role] = [candidate for candidate in session["candidates"]

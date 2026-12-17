@@ -229,7 +229,7 @@ class VibeWorkflow:
                 fronts[role] = annotation["features"]["front_heading"]
         self.s._safe_key(options["key"])
         result = build_recipe(name, palette, dimensions, front_headings=fronts, **options)
-        # Recipe coordinates describe footprint centres, whereas the engine places model origins.
+        # Recipes give footprint centres; the engine places model origins.
         by_model = {int(palette[role]): center for role, center in centers.items()}
         for operation in result["operations"]:
             u, v = by_model.get(operation["model"], [0, 0])

@@ -2,9 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # gen_anim_ids.py <open.mp>/SDK/include/anim.hpp
-# Writes anim_ids.h: the client's animation index table ("LIB:NAME" per ID,
-# as GetAnimationName and on-foot sync data use it), from open.mp's SDK
-# (Mozilla Public License 2.0).
+# Writes anim_ids.h: the client's "LIB:NAME" per animation ID, as GetAnimationName
+# and on-foot sync use it. Source: open.mp SDK (MPL 2.0).
 #
 
 import os

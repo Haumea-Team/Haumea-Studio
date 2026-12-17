@@ -1,24 +1,18 @@
 """Material text as the SA-MP client draws it: SA-MP's own GTAWEAPON3 font and
 strings built from #define macros.
 
-The client (reSA-MP 0.3.7-R5, uihelpers.cpp CreateRenderedTextTextureWithFontAndSurface)
-creates the font with D3DXCreateFontA(height = the font size, weight 400 or
-700, the font name) and draws into a texture of the material size
-(objectruntimehelpers.cpp MapObjectMaterialTextSizeCodeToDimensions: 60 is
-128x128) with DT_NOCLIP, plus DT_CENTER|DT_VCENTER for alignment 1.
+The client (reSA-MP 0.3.7-R5 uihelpers.cpp) makes the font with
+D3DXCreateFontA(height = font size) and draws into a texture of the material size
+(60 is 128x128) with DT_NOCLIP, centred for alignment 1.
 
-1. The user's sign, SetDynamicObjectMaterialText(o, 0, "3", 60, "GTAWEAPON3",
-   140, 0, 0xFFFFFFFF, 0x00000000, 1), with a stand-in font in
-   fixtures/fonts: family GTAWEAPON3, a symbol cmap ("3" at U+F033) and the
-   real gtaweap3.ttf's usWinDescent of 65507 (-29). At 140 px the glyph
-   overflows the 128x128 texture, as in game; read unsigned, that descent
-   made it a speck.
-2. ""LIGHTRED"MEGA" with #define LIGHTRED "{FF6347}" imports as
-   "{FF6347}MEGA", and a macro defined nowhere is left out with a note
-   (the tester's skatepark.pwn).
+1. "3" at 140 px in a stand-in GTAWEAPON3 (symbol cmap, the real usWinDescent
+   65507, i.e. -29) overflows the 128x128 texture as in game; read unsigned,
+   that descent made it a speck.
+2. ""LIGHTRED"MEGA" with #define LIGHTRED "{FF6347}" imports as "{FF6347}MEGA";
+   an undefined macro is left out with a note.
 
-Needs a built editor and a game folder (HAUMEA_GAME_DIR, or the synthetic one
-run_all.sh makes). Fonts come only from private folders.
+Needs a built editor and a game folder (HAUMEA_GAME_DIR or run_all.sh's synthetic
+one). Fonts come only from private folders.
 """
 from pathlib import Path
 import glob
@@ -42,9 +36,8 @@ FONTS = HERE / 'fixtures' / 'fonts'
 
 
 def read_png_alpha(path):
-    """Width, height and the alpha rows of a PNG as lodepng writes it: it picks
-    the smallest format, so RGBA, grey+alpha, a palette, or no alpha at all
-    when every pixel is opaque."""
+    """Width, height and alpha rows of a lodepng PNG, which may be RGBA, grey+alpha,
+    a palette, or have no alpha when every pixel is opaque."""
     data = Path(path).read_bytes()
     assert data[:8] == b'\x89PNG\r\n\x1a\n'
     pos, idat, trns = 8, b'', b''
@@ -107,9 +100,7 @@ class MaterialFontTests(unittest.TestCase):
             width, height, alpha = read_png_alpha(out)
             self.assertEqual((width, height), (128, 128))
             covered = sum(1 for row in alpha for a in row if a > 128)
-            # Height 140 is the GDI cell (winAscent + winDescent = 1538 units),
-            # so the 1800x1500-unit block is 164x136 px and covers the whole
-            # texture; with the descent read unsigned it was a few pixels.
+            # 140 is the GDI cell (winAscent + winDescent), so the block is 164x136 px.
             self.assertGreater(covered, width * height * 0.8, 'the glyph is too small (%d px)' % covered)
 
     def test_macro_strings(self):

@@ -3,18 +3,14 @@
 """gen_buildinfo.py [--header OUT.h] [--python OUT.py] [--print]: the build's
 number and commit, as open.mp numbers its builds.
 
-The version is MAJOR.MINOR.PATCH from tools/haumea/version.h plus a build
-number: the commit count (`git rev-list --count HEAD`, so it only goes up as
-long as main is never squashed again). The commit is the short hash, with
-"-dirty" when tracked files have changes. HAUMEA_BUILD and HAUMEA_COMMIT in
-the environment override both (builds from a source archive); without git
-they are 0 and "unknown".
+Version is version.h's MAJOR.MINOR.PATCH plus the commit count, which only
+rises as long as main is never squashed again. Commit is the short hash, plus
+"-dirty" for tracked changes. HAUMEA_BUILD/HAUMEA_COMMIT override both (source
+archives); without git they are 0 and "unknown".
 
---header writes the C header the editor includes (haumea_buildinfo.h),
---python the agent wheel's _version.py (PEP 440: 1.0.0.57, a dirty tree
-1.0.0.57+dirty). Files are only rewritten when their content changes, so a
-build that didn't change recompiles nothing. --print prints
-"1.0.0.57 abc1234".
+--header writes haumea_buildinfo.h, --python the wheel's _version.py (PEP 440:
+1.0.0.57, or 1.0.0.57+dirty), each only when changed so nothing recompiles.
+--print prints "1.0.0.57 abc1234".
 """
 import argparse
 import os

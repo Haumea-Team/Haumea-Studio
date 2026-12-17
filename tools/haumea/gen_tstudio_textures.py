@@ -2,10 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # gen_tstudio_textures.py <Texture Studio>/filterscripts/tstudio/alltextures.pwn
-# Writes tstudio_textures.h: Texture Studio's ObjectTextures table, in its
-# order, because Texture Studio maps store materials as indices into it.
-# Kept exactly as Texture Studio's list for that reason, and credited in
-# THIRD_PARTY_NOTICES.md; the editor prefers a workspace's own alltextures.pwn.
+# Writes tstudio_textures.h: Texture Studio's ObjectTextures table in its exact
+# order, since its maps store materials as indices into it. Credited in
+# THIRD_PARTY_NOTICES.md.
 #
 
 import os

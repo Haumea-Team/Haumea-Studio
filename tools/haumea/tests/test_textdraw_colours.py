@@ -1,19 +1,10 @@
 """TextDraw colour tokens as the game draws them.
 
-CFont::ParseToken (gta_sa.exe 0x718F00; gta-reversed Font.cpp): ~r~ ~g~ ~b~
-~y~ ~p~ ~w~ ~s~ and lower-case ~l~ set a HUD colour (HudColours.cpp) keeping
-the alpha; ~h~ multiplies the colour by 1.5 (at most 255); only the token's
-first letter counts, up to the closing '~'. Each sets the tag; ~n~ doesn't.
-
-CFont::ProcessCurrentString (0x71A220) starts every line, after ~n~ or a word
-wrap, by putting sprintf("~%c~", tag) (format at 0x872930) in front of the
-rest of the text, and every line is drawn from the textdraw's colour. So a
-line starts in TextDrawColor plus the last colour token before it:
-~y~a~n~b is yellow twice, ~w~~h~a~n~b's second line is TextDrawColor
-highlighted (the user's finding), and ~r~~h~a~n~b's is too, not light red.
-
-Needs a built editor and a game folder (HAUMEA_GAME_DIR, or the synthetic one
-run_all.sh makes).
+CFont::ParseToken (0x718F00): colour tokens set a HUD colour keeping alpha; ~h~
+multiplies by 1.5 (max 255); only the first letter counts.
+CFont::ProcessCurrentString (0x71A220) restarts each line from TextDrawColor plus
+the last colour tag, so ~w~~h~a~n~b's second line is TextDrawColor highlighted, not white.
+Needs the editor and a game folder.
 """
 from pathlib import Path
 import glob
@@ -32,7 +23,7 @@ BINARY = os.environ.get('HAUMEA_BINARY') or next(iter(sorted(
     glob.glob(str(ROOT / 'bin' / '*' / 'Release' / 'haumea')))), None)
 HAVE_DISPLAY = bool(os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY'))
 
-BASE = '406080FF'	# TextDrawColor: a colour ~h~ visibly lightens, not grey or white
+BASE = '406080FF'	# a colour ~h~ visibly lightens, unlike grey or white
 YELLOW, LIGHT_GREY, RED, BLACK = 'E2C063FF', 'E1E1E1FF', 'B4191DFF', '000000FF'
 HIGHLIGHTED = '6090C0FF'	# BASE * 1.5
 

@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # gen_track_data.py <SA Map Studio>/compile-sources/js/world
-# Writes track_data.h: where SA-MP's tubes (19646-19689) and stunt roads
-# (MRoad, 18788-18801) join the next piece, from SA Map Studio's
-# roadTubes.js and roadMRoad.js (Mozilla Public License 2.0). Their tables
-# come from the tools TBR (Adr1 Tube Connector 1.10) and Road Construction
-# 1.0 (adri1).
+# Writes track_data.h: where SA-MP tubes (19646-19689) and MRoad pieces
+# (18788-18801) join the next piece, from SA Map Studio's roadTubes.js and
+# roadMRoad.js (MPL 2.0); tables originally from TBR 1.10 and Road Construction 1.0.
 #
 
 import json
@@ -23,7 +21,6 @@ def consts(name):
 	out = {}
 	for m in re.finditer(r'export const (\w+) = ', text):
 		start = m.end()
-		# The value: a balanced [...] or {...}, or a number.
 		if text[start] in '[{':
 			depth, i = 0, start
 			while True:

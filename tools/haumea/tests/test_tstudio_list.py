@@ -1,12 +1,10 @@
 """Texture Studio maps number their textures by Texture Studio's alltextures.pwn.
 
-The editor uses the workspace's own copy of that list when the server has
-Texture Studio installed, and its bundled copy otherwise. ui/fixtures/ui_tstudio.db
-gives a crate texture 3 (2notherbuildsfe ferry_build14 in the bundled list);
-a workspace list where entry 3 is matcolours red must turn it red instead.
+The workspace's copy wins over the bundled one: ui_tstudio.db's texture 3
+(ferry_build14 in the bundled list) turns red when the workspace list's entry 3
+is matcolours red.
 
-Needs a built editor, a game folder (HAUMEA_GAME_DIR; run_all.sh sets one) and
-a display, like the other tests that open the editor.
+Needs a built editor, HAUMEA_GAME_DIR and a display.
 """
 from pathlib import Path
 import glob

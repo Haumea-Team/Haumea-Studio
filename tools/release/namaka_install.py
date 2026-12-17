@@ -1,24 +1,19 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """namaka_install.py install|repair|update|uninstall|status --bundle DIR --venv DIR
 
-Namaka's installer, run by the editor's Tools > Namaka panel with the Python
-it found (and usable by hand). It installs the bundled wheel
-(DIR/haumea_namaka-*.whl) and its dependencies from DIR/wheelhouse into the
-venv:
+Namaka's installer, run by the editor's Namaka panel (or by hand). Installs
+DIR/haumea_namaka-*.whl and its deps from DIR/wheelhouse into the venv:
 
-- Python 3.14: everything from the wheelhouse, with no network.
-- 3.10-3.13: the bundled pure-Python wheels, plus the binary ones this Python
-  needs, downloaded with the same pins (wheelhouse/constraints-3.X.txt).
-  Offline that fails with a message naming the version that works offline.
+- Python 3.14: all from the wheelhouse, offline.
+- 3.10-3.13: bundled pure-Python wheels plus this Python's binary wheels,
+  downloaded with the same pins (wheelhouse/constraints-3.X.txt).
 
-Repair and update rebuild the venv in its place: the old one is moved aside
-first and comes back if anything fails or the run is cancelled (the next run
-finds it), because a venv can't be moved once made. A finished venv has the
-file namaka-complete in it.
+Repair/update move the old venv aside and restore it on failure or cancel
+(a venv can't be moved once made). A finished venv contains namaka-complete.
 
-Output, for the panel: "STEP n/m text" lines, pip's own output, and last
-"DONE text" (exit 0) or "FAIL text" (exit 1; 2 when this Python can't do it).
-"status" prints "VERSION x", "TOOLS n" and "PYTHON x.y" for an installed venv.
+Output: "STEP n/m text" lines, pip's output, then "DONE text" (exit 0) or
+"FAIL text" (exit 1; 2 when this Python can't do it). "status" prints
+"VERSION x", "TOOLS n" and "PYTHON x.y".
 """
 import argparse
 import os
@@ -45,8 +40,8 @@ def venv_python(venv):
 
 
 def pip_env():
-    """The user's own pip settings (a company index or proxy), with no prompts and no
-    version check. The bundle steps pass --no-index, so only downloads use the index."""
+    """The user's pip settings (company index, proxy), no prompts or version check.
+    Bundle steps pass --no-index, so only downloads use the index."""
     return dict(os.environ, PIP_DISABLE_PIP_VERSION_CHECK='1', PIP_NO_INPUT='1')
 
 
@@ -61,12 +56,12 @@ def run(argv, env=None):
 
 
 def bundled_wheel(bundle):
-    # haumea_agent-* is the name it had as Agent Alpha.
+    # haumea_agent-* is the old Agent Alpha name.
     wheels = sorted(bundle.glob('haumea_namaka-*.whl')) or sorted(bundle.glob('haumea_agent-*.whl'))
     if not wheels:
         fail('the bundle has no Namaka wheel (%s): reinstall Haumea, or use a release build' % bundle)
     if len(wheels) > 1:
-        # A bundle unzipped over an older one: which is newer isn't for a string sort to say.
+        # Bundle unzipped over an older one; a string sort can't pick the newer.
         fail('the bundle has %d Namaka wheels (%s): remove the older ones from %s'
              % (len(wheels), ', '.join(w.name for w in wheels), bundle))
     return wheels[0]

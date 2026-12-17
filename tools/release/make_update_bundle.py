@@ -3,10 +3,9 @@
 
     make_update_bundle.py <folder> <output.tar.gz>
 
-The editor's updater (tools/haumea/updatecore.cpp) installs exactly the
-files MANIFEST lists ("<sha256>  <path>" per line) and refuses anything but
-plain files and folders, so the archive is USTAR with no links. Entries are
-sorted and dated 0, so the same files give the same archive.
+The updater (updatecore.cpp) installs exactly what MANIFEST lists ("<sha256>  <path>")
+and refuses anything but plain files and folders, so: USTAR, no links. Sorted,
+mtime 0, so the output is reproducible.
 """
 import gzip
 import hashlib

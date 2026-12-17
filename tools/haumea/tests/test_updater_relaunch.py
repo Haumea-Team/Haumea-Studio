@@ -40,8 +40,7 @@ class UpdaterRelaunchTests(unittest.TestCase):
             env['HAUMEA_RELAUNCH_MARKER'] = str(marker)
             staged = Path(env['XDG_CONFIG_HOME'], 'haumea/update/staged')
             staged.mkdir(parents=True)
-            # A replacement that records its real launch, rather than merely
-            # trusting the updater's success notice or the installed file hash.
+            # Records its real launch; the success notice or file hash would prove less.
             replacement = b'#!/bin/sh\nprintf "%s\\n" "$@" > "$HAUMEA_RELAUNCH_MARKER"\n'
             (staged / 'haumea').write_bytes(replacement)
             (staged / 'haumea').chmod(0o755)

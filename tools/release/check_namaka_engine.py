@@ -63,8 +63,7 @@ def main():
     if args.probe_macos_graphics:
         if sys.platform != 'darwin':
             parser.error('--probe-macos-graphics requires macOS')
-        # Even a VM without graphics must load the installed executable and
-        # report its version; bad binaries/dependencies remain hard failures.
+        # Even without graphics the executable must load and print its version.
         version = subprocess.run([str(args.engine.resolve()), '--version'], capture_output=True, text=True, timeout=30)
         (output / 'version.log').write_text(version.stdout + version.stderr)
         if version.returncode or not version.stdout.startswith('Haumea Studio '):

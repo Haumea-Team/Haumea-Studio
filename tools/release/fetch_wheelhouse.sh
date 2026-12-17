@@ -4,13 +4,11 @@
 #
 #   tools/release/fetch_wheelhouse.sh linux|windows|macos <dest>
 #
-# Binary wheels (pydantic-core, Pillow, pywin32...) for CPython 3.14 only,
-# the one version that installs fully offline; pure-Python wheels for every
-# version 3.10-3.14, so another version downloads only its binary wheels.
-# uv resolves pyproject.toml's [mcp] dependencies for each target, because
-# pip download evaluates environment markers against the Python running it:
-# from Linux it leaves out pywin32, and from 3.12 it leaves out
-# exceptiongroup, which 3.10 needs. pip then fetches exactly those pins.
+# Binary wheels for CPython 3.14 only (fully offline); pure-Python wheels for
+# 3.10-3.14, so other versions download only their binary wheels.
+# uv resolves the [mcp] deps per target because pip download evaluates markers
+# against its own Python (from Linux it drops pywin32, from 3.12 exceptiongroup,
+# which 3.10 needs); pip then fetches exactly those pins.
 # Needs uv, and python3 with pip (else uv provides pip).
 set -eu
 
@@ -25,7 +23,7 @@ windows)
 	;;
 macos)
 	UV_PLATFORM=aarch64-apple-darwin
-	# Match the resolver's deployment target to pip's Apple Silicon tags.
+	# Match pip's Apple Silicon tags.
 	MACOSX_DEPLOYMENT_TARGET=11.0
 	export MACOSX_DEPLOYMENT_TARGET
 	PIP_PLATFORMS="--platform macosx_11_0_arm64 --platform macosx_11_0_universal2"
@@ -54,8 +52,7 @@ for minor in 10 11 12 13 14; do
 	uv pip compile -q --no-header --no-annotate --extra mcp \
 		--python-version "3.$minor" --python-platform "$UV_PLATFORM" \
 		"$ROOT/pyproject.toml" -o "$REQS"
-	# This version's exact pins: setup-agent installs with them, so another
-	# version takes the bundled wheels and downloads only the binary ones.
+	# setup-agent installs with these pins.
 	cp "$REQS" "$DEST/constraints-3.$minor.txt"
 	target=$DEST
 	[ "$minor" = "$OFFLINE_MINOR" ] || target=$PURE

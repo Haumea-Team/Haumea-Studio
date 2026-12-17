@@ -1,30 +1,22 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Run the editor from tests without touching the user's own settings.
+"""Run the editor from tests with a private config folder, never the user's.
 
-Haumea keeps settings, recent maps and window state in ~/.config/haumea
-(%APPDATA%\\Haumea, ~/Library/Application Support/Haumea). Every editor a
-test starts gets a fresh private config folder instead.
-
-On Linux the editor never opens on the user's real display either: it only
-starts inside run_all.sh's own Xvfb (HAUMEA_TEST_XVFB=1), or in an Xvfb the
-test starts itself (virtual_display=True)."""
+On Linux it only starts inside run_all.sh's Xvfb (HAUMEA_TEST_XVFB=1) or one
+the test starts itself (virtual_display=True), never on the real display."""
 import os
 import sys
 import tempfile
 
 
-# For any editor a test starts on Linux: no Wayland compositor to find.
 NO_WAYLAND = {'WAYLAND_DISPLAY': '/nonexistent/haumea-test', 'XDG_SESSION_TYPE': 'x11'}
 
-# Mesa's software renderer starts one render thread per CPU in every editor: with
-# many test editors at once that is hundreds of threads. Two each (LP_NUM_THREADS,
-# unless set), no GL thread, and always llvmpipe, so runs behave the same.
+# llvmpipe starts a render thread per CPU per editor, hundreds with many editors:
+# cap it at two (LP_NUM_THREADS), and always use llvmpipe so runs behave the same.
 SOFTWARE_GL = {'MESA_GLTHREAD': 'false', 'GALLIUM_DRIVER': 'llvmpipe'}
 
 
 def check_virtual_display():
-    """Raise unless an editor started now would open on a virtual display
-    (editor_env points Wayland nowhere, so DISPLAY decides)."""
+    """Raise unless a new editor would open on a virtual display (DISPLAY decides; Wayland is off)."""
     if not sys.platform.startswith('linux') or os.environ.get('HAUMEA_TEST_XVFB') == '1':
         return
     if os.environ.get('DISPLAY'):
@@ -34,46 +26,37 @@ def check_virtual_display():
 
 
 def editor_env(scratch, virtual_display=False):
-    """Environment for one editor process, with its config under scratch.
-    virtual_display: the caller starts the editor in its own Xvfb (xvfb-run)."""
+    """virtual_display: the caller starts the editor in its own Xvfb (xvfb-run)."""
     if not virtual_display:
         check_virtual_display()
     config = tempfile.mkdtemp(prefix='haumea-config-', dir=scratch)
     env = dict(os.environ)
-    # GLFW prefers Wayland and opens on the user's desktop even inside
-    # xvfb-run, which only sets DISPLAY: unsetting WAYLAND_DISPLAY isn't enough,
-    # libwayland then tries the session's default socket. Point it nowhere.
+    # GLFW prefers Wayland even inside xvfb-run, and with WAYLAND_DISPLAY unset
+    # libwayland tries the session's default socket: point it nowhere.
     env.update(NO_WAYLAND)
     env.pop('WAYLAND_SOCKET', None)
-    # And no session runtime folder, where the desktop's sockets live.
+    # The desktop's sockets live in the session runtime folder.
     env['XDG_RUNTIME_DIR'] = tempfile.mkdtemp(prefix='haumea-runtime-', dir=scratch)	# 0700
     env['XDG_CONFIG_HOME'] = config
     env['APPDATA'] = config
-    # Start empty: never inherit the user's old <GTA>/haumea_data.
+    # Never migrate the user's old <GTA>/haumea_data.
     env['HAUMEA_NO_MIGRATE'] = '1'
-    # Material-text fonts from a private folder: never the user's real one.
     env['HAUMEA_USER_FONTS_DIR'] = os.path.join(config, 'fonts')
     env.update(SOFTWARE_GL)
     env.setdefault('LP_NUM_THREADS', '2')
-    # Never look for updates, or install one, from a test.
     env['HAUMEA_NO_UPDATE'] = '1'
     env['HAUMEA_NO_DISCORD'] = '1'
-    # Never the daily ping (automated runs don't send anyway); a test of it
-    # sets HAUMEA_TELEMETRY_URL and drops this.
+    # The telemetry test sets HAUMEA_TELEMETRY_URL and drops this.
     env['HAUMEA_NO_TELEMETRY'] = '1'
-    # Nor crash reports: a test that crashes keeps its report in its own config.
+    # A crashing test keeps its report in its own config.
     env['HAUMEA_NO_REPORTS'] = '1'
     if sys.platform == 'darwin':
         env['HOME'] = config
     return env
 
 
-# ---- Running an editor: real-game slots and a hard timeout ----
-#
-# The real game takes minutes to load when many editors do it at once, the
-# synthetic fixture (fixture/make_game.py) seconds. So editors on the real
-# game take one of a few machine-wide slots (across every run and session),
-# and every editor gets a timeout that kills it and fails loudly.
+# The real game takes minutes to load when many editors load it at once, so those
+# editors share a few machine-wide slots; every editor gets a hard timeout.
 
 import contextlib
 import fcntl
@@ -99,8 +82,7 @@ def real_game_slots():
 
 @contextlib.contextmanager
 def game_slot(game_dir):
-    """Holds one of the machine-wide real-game slots (/tmp/ariane-realgame-N.lock)
-    while the block runs; nothing for the fixture."""
+    """Holds a real-game slot (/tmp/ariane-realgame-N.lock) for the block; no-op for the fixture."""
     if not is_real_game(game_dir) or sys.platform == 'win32':
         yield
         return
@@ -125,11 +107,9 @@ class EditorTimeout(AssertionError):
 
 
 def run_editor(args, *, timeout=None, stdout=None, **kwargs):
-    """subprocess.run for an editor (its game is the folder after --game): in a
-    real-game slot when that is the real game, killed after timeout seconds
-    (300 real game, 120 fixture; the wait for a slot doesn't count). A timeout
-    raises EditorTimeout with the end of its output. stdout: a file to write
-    to, else stdout and stderr are captured together in .stdout."""
+    """subprocess.run for an editor, in a real-game slot if needed and killed after
+    timeout seconds (not counting the slot wait), raising EditorTimeout with the output's
+    tail. stdout: a file to write to, else stdout and stderr are captured in .stdout."""
     args = [str(a) for a in args]
     env = kwargs.get('env') or os.environ
     game_dir = args[args.index('--game') + 1] if '--game' in args else env.get('HAUMEA_GAME_DIR', '')

@@ -17,23 +17,6 @@ function printHierarchy(frame, indent)
 	end
 end
 
---local dirfile = "/u/aap/gta/gta3_re/models/gta3.dir"
---local imgfile = "/u/aap/gta/gta3_re/models/gta3.img"
---local dirfile = "/u/aap/gta/gta_miami/models/gta3.dir"
---local imgfile = "/u/aap/gta/gta_miami/models/gta3.img"
-
---local dir = gta.readDir(dirfile)
---gta.printDir(dir)
---local clump = readModel("player", dir, imgfile)
---for a in clump:atomics() do
---	local g = a:getGeometry()
---	print("atomic ", a:getFrame():getName())
---	print(" geo", g:getNumVertices(), g:getNumTriangles())
---end
---local root = clump:getFrame()
---printHierarchy(root)
---clump:writeFile("out.dff")
-
 function printtab(t, indent)
 	indent = indent or 2
 	local pref = string.rep("  ", indent)
@@ -90,15 +73,7 @@ function copyGame(g, dir)
 end
 
 
---local iii = LoadIII()
---copyGame(iii, "/u/aap/gta/test3")
---local mdl = iii.modelsByName['kuruma']
---for _, f in pairs(iii.streamedFiles) do
---	printtab(f)
---end
-
 local vc = LoadVC()
---copyGame(vc, "/u/aap/gta/testvc")
 local mdl = vc.modelsByName['admiral']
 
 local clump = gta:GetModelClump(mdl)
@@ -120,19 +95,3 @@ for a in clump:atomics() do
 end
 local root = clump:getFrame()
 printHierarchy(root)
-
---local lcs = LoadLCS()
---copyGame(lcs, "/u/aap/gta/testlcs")
-
---for i, b in pairs(vc.peds) do
---	print(i)
---	printtab(b)
---end
-
-
---local lcs = LoadLCS()
---for i, b in pairs(lcs.peds) do
---	print(i)
---	printtab(b)
---end
---print(#g.buildings)

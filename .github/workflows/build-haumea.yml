@@ -1,10 +1,8 @@
 name: Build Haumea Studio
 
-# main is where Haumea is developed. Releases are beta (a GitHub prerelease)
-# or production, and only come from a manual run (Actions > Build Haumea
-# Studio > Run workflow) with a channel and a release choice; tags don't
-# start this workflow, so publishing a draft (which makes its tag) runs
-# nothing. tools/release/release_plan.py decides what a run may release.
+# Releases (beta = prerelease, or production) only come from a manual run with
+# a channel and release choice. Tags don't trigger this, so publishing a draft
+# runs nothing. release_plan.py decides what a run may release.
 on:
   push:
     branches: [main]
@@ -31,15 +29,14 @@ permissions:
   contents: write
 
 env:
-  # librw is the Haumea-Team/librw fork, pinned as the librw submodule.
+  # The Haumea-Team/librw fork, pinned as a submodule.
   LIBRW: ${{ github.workspace }}/haumea/librw
-  # No daily ping from anything CI starts (CI alone already stops it).
+  # No daily ping from anything CI starts.
   HAUMEA_NO_TELEMETRY: 1
   HAUMEA_NO_REPORTS: 1
-  # premake5.lua builds it in; empty (forks, pull requests) gives a development key.
+  # Empty for forks and PRs, which then get a development key.
   HAUMEA_MARK_KEY: ${{ secrets.HAUMEA_MARK_KEY }}
-  # The channel built in: a manual run's choice, "pr" for pull requests and
-  # "dev" for everything else.
+  # Manual run's choice, "pr" for pull requests, else "dev".
   CHANNEL: ${{ github.event_name == 'pull_request' && 'pr' || github.event_name == 'workflow_dispatch' && (inputs.channel || 'beta') || 'dev' }}
 
 jobs:
@@ -78,7 +75,7 @@ jobs:
         id: version
         shell: pwsh
         working-directory: haumea
-        # 1.0.0.<build>, the build being the commit count (as open.mp does).
+        # 1.0.0.<build>, build = commit count (as open.mp does).
         run: |
           $ver, $commit = (python tools/release/gen_buildinfo.py --print).Split(" ")
           $branch = "${{ env.CHANNEL }}"
@@ -97,7 +94,7 @@ jobs:
         working-directory: haumea/librw/build
         run: msbuild librw.sln /p:Configuration=Release /p:Platform=win-amd64-gl3 /t:librw /m
 
-      # haumea-d3d9.exe: haumea.exe starts it when OpenGL doesn't.
+      # haumea.exe falls back to haumea-d3d9.exe when OpenGL fails.
       - name: Build librw (Direct3D 9)
         shell: cmd
         working-directory: haumea/librw/build
@@ -139,7 +136,7 @@ jobs:
           $prefabs = Join-Path $bundle "prefabs"
           New-Item -ItemType Directory -Force -Path $prefabs | Out-Null
           Copy-Item "haumea\tools\haumea\prefabs\*" $prefabs -Recurse
-          # Translations: every lang/*.po is a language (tools/haumea/i18n.cpp).
+          # Every lang/*.po is a language (i18n.cpp).
           $lang = Join-Path $bundle "lang"
           New-Item -ItemType Directory -Force -Path $lang | Out-Null
           Copy-Item "haumea\tools\haumea\lang\*.po" $lang
@@ -160,7 +157,6 @@ jobs:
           name: haumea-windows-gl3
           path: dist/haumea-windows-gl3/**
 
-      # Crash reports name places as offsets; the PDB turns them into code.
       - name: Upload the Windows symbols
         uses: actions/upload-artifact@v4
         with:
@@ -168,7 +164,7 @@ jobs:
           path: haumea/bin/win-amd64-gl3/Release/haumea.pdb
           if-no-files-found: error
 
-      # haumea-d3d9.exe's own PDB (the build names it haumea.pdb too).
+      # The D3D9 build names its PDB haumea.pdb too.
       - name: Upload the Windows symbols (Direct3D 9)
         uses: actions/upload-artifact@v4
         with:
@@ -221,8 +217,7 @@ jobs:
         working-directory: haumea
         run: python3 tools/release/check_buildinfo.py bin/linux-amd64-gl3/Release/haumea
 
-      # Release builds have debug information (premake5.lua): it goes into
-      # haumea.debug for crash reports, and the editor ships stripped.
+      # Release builds carry debug info (premake5.lua): split into haumea.debug, ship stripped.
       - name: Split off the debug information (Linux)
         working-directory: haumea/bin/linux-amd64-gl3/Release
         run: |
@@ -314,7 +309,7 @@ jobs:
           fetch-depth: 0
           submodules: true
 
-      # Xvfb and Mesa give the editor an OpenGL 3 display; pawncc is 32-bit.
+      # Xvfb and Mesa give the editor OpenGL 3; pawncc is 32-bit.
       - name: Install dependencies
         run: |
           sudo dpkg --add-architecture i386
@@ -349,8 +344,7 @@ jobs:
           path: haumea/tools/haumea/tests/pawn/.toolchain
           key: pawn-toolchain-${{ hashFiles('haumea/tools/haumea/tests/pawn/fetch_toolchain.sh') }}
 
-      # The multiplayer and crash report tests use the two servers, which are
-      # their own repos: beside this checkout, where the tests look for them.
+      # Multiplayer and crash report tests need the two server repos beside this checkout.
       - name: Checkout haumea-server
         uses: actions/checkout@v4
         with:
@@ -367,17 +361,13 @@ jobs:
           repository: Haumea-Team/Haumea-Telemetry
           path: haumea-telemetry
 
-      # No GTA files on the runner: run_all.sh makes a synthetic game folder
-      # (tests/fixture/make_game.py), then runs the unit tests, the editor's
-      # Pawn round trip (checked against tests/pawn/expected) and compiles
-      # the editor's output against open.mp's and SA-MP 0.3.7's includes.
+      # No GTA files on the runner: run_all.sh makes a synthetic game folder.
       - name: Run all tests
         working-directory: haumea
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/haumea-config
           LIBGL_ALWAYS_SOFTWARE: "1"
-          # The runner has 4 CPUs: two UI scripts at once, and the round
-          # trips, compiles and server checks four at a time.
+          # 4-CPU runner: two UI scripts at once, other jobs four at a time.
           UI_JOBS: "2"
           TEST_JOBS: "4"
         run: xvfb-run -a -s "-screen 0 1280x800x24" tools/haumea/tests/run_all.sh --fixture
@@ -401,17 +391,14 @@ jobs:
           path: tools/haumea/tests/pawn/.toolchain
           key: pawn-toolchain-${{ hashFiles('tools/haumea/tests/pawn/fetch_toolchain.sh') }}
 
-      # The committed exporter output (pawn/expected) compiles with no errors
-      # or warnings against open.mp's and SA-MP 0.3.7's includes; test-linux
-      # also compiles what the editor writes now and checks it matches.
+      # pawn/expected must compile cleanly against open.mp's and SA-MP 0.3.7's
+      # includes; test-linux checks the editor still writes it.
       - name: Compile the generated maps
         run: tools/haumea/tests/pawn/check_pawn.sh
 
-  # The Windows build, checked on Linux: cross-compiled with MinGW-w64 (gl3
-  # and d3d9), run under a pinned Wine in a fresh prefix, and every test map's
-  # --pawn-roundtrip output compared byte for byte with build-linux's editor,
-  # plus a capture_screen frame grab of each (tests/windows_check.py). Not in
-  # the release job's needs until it has been green for a while.
+  # MinGW-w64 gl3 and d3d9 builds under a pinned Wine in a fresh prefix: every
+  # test map's --pawn-roundtrip must match build-linux byte for byte, plus a frame
+  # grab (tests/windows_check.py). Not in release's needs until it's been green a while.
   windows-wine:
     needs: build-linux
     runs-on: ubuntu-24.04
@@ -432,7 +419,7 @@ jobs:
           name: haumea-linux-gl3
           path: haumea/bin/linux-amd64-gl3/Release
 
-      # build-windows-mingw.sh lists the sources from premake's makefiles.
+      # build-windows-mingw.sh reads sources from premake's makefiles.
       - name: Install Premake5
         run: |
           curl -fsSL https://github.com/premake/premake-core/releases/download/v5.0.0-beta8/premake-5.0.0-beta8-linux.tar.gz \
@@ -446,8 +433,7 @@ jobs:
           path: ${{ runner.temp }}/winehq-debs
           key: winehq-${{ env.WINE_VERSION }}
 
-      # WineHQ's own packages at a fixed version, so a Wine update can't change
-      # the result; MinGW-w64, Xvfb and Mesa from Ubuntu.
+      # WineHQ packages at a fixed version so Wine updates can't change results.
       - name: Install Wine, MinGW-w64 and Xvfb
         run: |
           sudo dpkg --add-architecture i386
@@ -478,10 +464,8 @@ jobs:
           CXX: x86_64-w64-mingw32-g++-posix
           TMPDIR: ${{ runner.temp }}/windows-check
           LIBGL_ALWAYS_SOFTWARE: "1"
-          # It already runs inside xvfb-run: without this, the guard against
-          # opening editors on a real display (haumea_test_env.py) refuses to
-          # start. And no Wayland or desktop runtime folder to find, as run_all.sh
-          # sets them.
+          # Already inside xvfb-run; without this haumea_test_env.py's real-display
+          # guard refuses to start.
           HAUMEA_TEST_XVFB: "1"
           WAYLAND_DISPLAY: /nonexistent/haumea-test
           XDG_SESSION_TYPE: x11
@@ -499,20 +483,16 @@ jobs:
           name: windows-check
           path: ${{ runner.temp }}/windows-check
 
-  # The Namaka bundle for Linux: build-linux's editor, the haumea_agent
-  # wheel and a wheelhouse with every wheel for CPython 3.14 and the pure ones
-  # for 3.10-3.13 (tools/release/fetch_wheelhouse.sh). The bundle's
-  # setup-agent.sh runs on each of 3.10-3.14 (the others download only their
-  # binary wheels); a clean ubuntu:26.04 (3.14) with no network sets it up as a
-  # user would, checking the editor's libraries and the MCP tool count, and a
-  # clean ubuntu:24.04 (3.12) with no network must stop with the
-  # "needs Python 3.14" message. Not in the release job's needs until it has
-  # been green for a while.
+  # Linux Namaka bundle: build-linux's editor, the wheel and a wheelhouse (all
+  # CPython 3.14 wheels, pure ones for 3.10-3.13). setup-agent.sh must work on
+  # 3.10-3.14; offline, clean ubuntu:26.04 (3.14) must set up fully and
+  # ubuntu:24.04 (3.12) must stop with "needs Python 3.14".
+  # Not in release's needs until it's been green a while.
   agent-bundle-linux:
     needs: build-linux
     runs-on: ubuntu-24.04
     env:
-      # Bump this when MCP tools are added or removed on purpose.
+      # Bump when MCP tools are added or removed on purpose.
       AGENT_MCP_TOOLS: 105
       BUNDLE: Haumea-Namaka-linux-x86_64
 
@@ -539,7 +519,7 @@ jobs:
           python3 haumea/tools/release/gen_buildinfo.py --python haumea/tools/agent/_version.py
           uv build --wheel -o dist/wheel haumea
           haumea/tools/release/fetch_wheelhouse.sh linux dist/wheelhouse
-          # Every bundled package is credited (GPL release; THIRD_PARTY_NOTICES.md).
+          # GPL release: every bundled package must be in THIRD_PARTY_NOTICES.md.
           python3 haumea/tools/release/check_notices.py dist/wheelhouse haumea/THIRD_PARTY_NOTICES.md
 
       # Artifacts lose the executable bit; package_agent.py keeps the mode.
@@ -550,7 +530,6 @@ jobs:
             --wheel dist/wheel/haumea_namaka-*.whl --wheelhouse dist/wheelhouse \
             --output dist/agent --name "$BUNDLE"
 
-      # The bundle's own setup-agent.sh, with each Python as python3.
       - name: Set up the bundle on CPython 3.10-3.14
         run: |
           for v in 3.10 3.11 3.12 3.13 3.14; do
@@ -591,7 +570,7 @@ jobs:
             .venv-agent/bin/python /root/check_agent_bundle.py .venv-agent/bin/haumea-mcp \
               --tools "$AGENT_MCP_TOOLS"
             .venv-agent/bin/haumeactl --help >/dev/null'
-          # Python 3.12 with no network: a clear stop, not a pip traceback.
+          # Python 3.12 offline: a clear stop, not a pip traceback.
           docker exec -e BUNDLE "agent-test-ubuntu-24-04-$GITHUB_RUN_ID" sh -c '
             unzip -q "$BUNDLE.zip" && cd "$BUNDLE"
             if ./setup-agent.sh > log 2>&1; then echo "setup worked offline on 3.12?"; exit 1; fi
@@ -611,11 +590,9 @@ jobs:
           name: haumea-namaka-linux-x86_64
           path: dist/agent/${{ env.BUNDLE }}.zip
 
-  # The Namaka companion for Windows, with the MinGW-w64 editor
-  # (tools/release/build-windows-mingw.sh gl3; windows-wine checks that build
-  # under Wine) and a Windows CPython 3.10-3.14 wheelhouse. setup-agent.ps1
-  # can't run here, so this checks that every wheelhouse Python resolves the
-  # wheel from the wheelhouse alone.
+  # Windows Namaka companion: the MinGW-w64 gl3 editor and a CPython 3.10-3.14
+  # wheelhouse. setup-agent.ps1 can't run here, so check every Python resolves
+  # the wheel from the wheelhouse alone.
   agent-bundle-windows:
     runs-on: ubuntu-24.04
     env:
@@ -634,7 +611,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mingw-w64
 
-      # build-windows-mingw.sh lists the sources from premake's makefiles.
+      # build-windows-mingw.sh reads sources from premake's makefiles.
       - name: Install Premake5
         run: |
           curl -fsSL https://github.com/premake/premake-core/releases/download/v5.0.0-beta8/premake-5.0.0-beta8-linux.tar.gz \
@@ -658,11 +635,10 @@ jobs:
           python3 haumea/tools/release/gen_buildinfo.py --python haumea/tools/agent/_version.py
           uv build --wheel -o dist/wheel haumea
           haumea/tools/release/fetch_wheelhouse.sh windows dist/wheelhouse
-          # Every bundled package is credited (GPL release; THIRD_PARTY_NOTICES.md).
+          # GPL release: every bundled package must be in THIRD_PARTY_NOTICES.md.
           python3 haumea/tools/release/check_notices.py dist/wheelhouse haumea/THIRD_PARTY_NOTICES.md
 
-      # Python 3.14 installs from the wheelhouse alone; the others have their
-      # pins there and download only their binary wheels.
+      # 3.14 installs from the wheelhouse alone; others download only binary wheels.
       - name: Check the wheelhouse resolves offline
         run: |
           uv pip compile -q --no-index --find-links dist/wheelhouse --find-links dist/wheel \
@@ -683,7 +659,7 @@ jobs:
           name: haumea-namaka-windows-x86_64
           path: dist/agent/${{ env.BUNDLE }}.zip
 
-  # Internal companion artifact only: users get Namaka inside the Mac portable ZIP.
+  # Internal artifact only: users get Namaka inside the Mac portable ZIP.
   agent-bundle-macos:
     needs: build-macos
     runs-on: macos-latest
@@ -870,7 +846,6 @@ jobs:
           if-no-files-found: error
 
   release:
-    # A manual run asking for a draft or a release.
     if: github.event_name == 'workflow_dispatch' && inputs.release != 'build only'
     needs: [build-windows, build-linux, build-macos, test-linux, pawn, agent-bundle-linux, agent-bundle-windows, agent-bundle-macos, installer-windows]
     runs-on: ubuntu-latest
@@ -882,8 +857,7 @@ jobs:
           path: haumea
           fetch-depth: 0
 
-      # Production only from main, never over an existing tag:
-      # tools/release/release_plan.py.
+      # Production only from main, never over an existing tag.
       - name: Plan the release
         id: plan
         working-directory: haumea
@@ -891,7 +865,6 @@ jobs:
           version='${{ needs.build-windows.outputs.version }}'
           tag="v$version-$CHANNEL"
           git fetch -q origin main
-          # On main: run from the main branch itself, at a commit on it.
           on_main=no; git merge-base --is-ancestor "$GITHUB_SHA" origin/main && on_main=yes
           [ "$GITHUB_REF_NAME" != main ] && on_main=no
           exists=no; [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ] && exists=yes
@@ -942,8 +915,7 @@ jobs:
           name: haumea-macos-installer
           path: dist/release
 
-      # One portable per platform; Namaka is included on every platform.
-      # The tar names remain stable for editors already using auto-update.
+      # Tar names stay fixed for editors already auto-updating.
       - name: Make the portable downloads, Linux installer and SHA256SUMS
         run: |
           python3 haumea/tools/release/package_downloads.py --platform windows \
@@ -958,8 +930,8 @@ jobs:
             --engine dist/macos/haumea \
             --namaka dist/namaka/haumea-namaka-macos-arm64/Haumea-Namaka-macos-arm64.zip \
             --stage dist/macos-bundle --output dist/release
-          # The symbols for crash reports (haumea-telemetry's symbols.py reads this zip);
-          # not part of any bundle. Windows exes go in too: llvm-symbolizer reads a PDB through its exe.
+          # Crash report symbols (haumea-telemetry's symbols.py); exes included since
+          # llvm-symbolizer reads a PDB through its exe.
           python3 haumea/tools/release/make_symbols.py \
             "dist/release/haumea-symbols-${{ needs.build-windows.outputs.version }}.zip" \
             --linux dist/linux/haumea dist/symbols/haumea-symbols-linux/haumea.debug \
@@ -968,8 +940,7 @@ jobs:
             --macos dist/macos/haumea dist/symbols/haumea-symbols-macos
           (cd dist/release && sha256sum * > SHA256SUMS && cat SHA256SUMS)
 
-      # What's new in the editor's update banner: the run's notes, if any, then
-      # this version's CHANGELOG section.
+      # Update banner text: the run's notes, then this version's CHANGELOG section.
       - name: Write the release notes
         env:
           NOTES: ${{ inputs.notes }}
@@ -1003,7 +974,7 @@ jobs:
           } > dist/notes.md
           cat dist/notes.md
 
-      # Under act (local checks) everything above runs, but nothing is published.
+      # Under act everything above runs, but nothing is published.
       - name: Create GitHub Release
         if: env.ACT != 'true'
         uses: softprops/action-gh-release@v2

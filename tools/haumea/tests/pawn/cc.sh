@@ -5,7 +5,7 @@ set -eu
 HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 DIR=${PAWN_TOOLCHAIN:-$HERE/.toolchain}
 src=$(realpath "$1"); shift
-# -i<dir> for each include folder, keeping folders with spaces whole.
+# One -i<dir> per folder, keeping paths with spaces whole.
 n=$#
 while [ "$n" -gt 0 ]; do
 	set -- "$@" "-i$1"

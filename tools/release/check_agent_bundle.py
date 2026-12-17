@@ -15,7 +15,7 @@ from mcp.client.stdio import stdio_client
 
 
 async def list_tools(command):
-    # Only the server's own environment: nothing of the runner's leaks in.
+    # Minimal env so nothing from the runner leaks in.
     server = StdioServerParameters(command=command, args=[], env={'PATH': '/usr/bin:/bin'})
     async with stdio_client(server) as (read, write):
         async with ClientSession(read, write) as session:

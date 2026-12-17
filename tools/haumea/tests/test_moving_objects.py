@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """MoveObject: imported onto its object, kept relative to it, saved back in both formats.
 
-One editor opens a map over the agent socket whose objects move with
-MoveObject (with and without the turn: the client turns only when all three
-angles are given, reSA-MP MoveObjectRuntimeToTarget), moves one with the agent,
-saves the map native and streamer, and reads the calls back.
+The client only rotates when all three angles are given (reSA-MP MoveObjectRuntimeToTarget).
 """
 
 from pathlib import Path
@@ -106,7 +103,7 @@ class MovingObjectTests(unittest.TestCase):
         gate = self.item(2010.0)['properties']
         self.assertTrue(close(gate['move_offset'], [4, 0, 0]), gate)
         self.assertTrue(close(gate['move_rotation'], [0, 0, 90]), gate)
-        # -1000 on one axis: the client doesn't turn it at all.
+        # -1000 on one axis: the client doesn't rotate it at all.
         self.assertNotIn('move_rotation', self.item(2020.0)['properties'])
         self.assertNotIn('move_offset', self.item(2030.0)['properties'])
 
@@ -114,7 +111,6 @@ class MovingObjectTests(unittest.TestCase):
         still = self.item(2030.0)
         self.client.command('session_begin', 'move test')
         self.client.command('properties', str(still['instance_id']), 'move_offset=[0, 0, -2]', 'move_speed=4')
-        # Moving the object takes its movement along.
         self.client.command('transform', str(still['instance_id']), '2040', '-3000', '10', '0', '0')
         self.client.command('session_commit')
         native = self.tmp / 'native.pwn'
@@ -140,7 +136,7 @@ class MovingObjectTests(unittest.TestCase):
         self.client.command('session_commit')
         self.assertEqual(placed.get('created_count'), 1, placed)
         copy = self.item(2100.0)['properties']
-        # Turned with the prefab: 4 m along X becomes 4 m along Y, the turn goes on to 180.
+        # Rotated with the prefab: +X becomes +Y.
         self.assertTrue(close(copy['move_offset'], [0, 4, 0]), copy)
         self.assertTrue(close(copy['move_rotation'], [0, 0, 180]), copy)
         self.assertAlmostEqual(copy['move_speed'], 2.0, places=3)

@@ -1,16 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """File > Export > Map as Texture Studio .db.
 
-Texture Studio (github.com/Pottus/Texture-Studio) loads a map with SELECT *
-and reads every column by its position, so the tables must be its own, column
-for column. Its arrays (textures, colours, vehicle parts) are SQLitei's
-DB::TYPE_ARRAY, read back as a string: no 0 byte may come before the padding.
+Texture Studio (github.com/Pottus/Texture-Studio) reads columns by position after
+SELECT *, so the tables must match its own column for column. Its arrays are
+SQLitei DB::TYPE_ARRAY, read back as a string: no 0 byte before the padding.
 
-fixtures/tstudio_export.pwn is exported with --pawn-roundtrip (a .db output is
-a Texture Studio map), read here with sqlite3, then imported again.
-
-The editor parts need a built editor, a game folder (HAUMEA_GAME_DIR; run_all.sh
-sets one) and a display, like the other tests that open the editor.
+The editor parts need a built editor, HAUMEA_GAME_DIR and a display.
 """
 from pathlib import Path
 import glob
@@ -54,10 +49,7 @@ def signed(v):
 
 
 def decompress(blob):
-    """SQLitei's DB::DecompressArray, as Texture Studio reads it: a C string.
-
-    Returns the values, after checking that no byte of the array is 0 (the
-    string would end there) and that the length header holds the size."""
+    """SQLitei's DB::DecompressArray. Read as a C string, so checks no byte is 0."""
     length = ((blob[0] & 0x7F) << 21) | ((blob[1] & 0x7F) << 14) | ((blob[2] & 0x7F) << 7) | (blob[3] & 0x7F)
     assert all(b & 0x80 for b in blob[:4]), blob[:4]
     assert 0 not in blob[:length], blob

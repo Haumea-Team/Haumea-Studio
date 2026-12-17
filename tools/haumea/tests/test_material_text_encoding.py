@@ -1,17 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Material text is decoded as UTF-8, so a Chinese character is one glyph
-instead of one Windows-1252 box per byte.
+"""The material text preview decodes UTF-8: 你 is one glyph, not three
+Windows-1252 glyphs, one per byte.
 
-The editor stores material text as UTF-8 (imported scripts are decoded to it
-and the text field writes it), but the preview used to decode it one byte at a
-time through Windows-1252: 你 (E4 BD A0) came out as three Latin-1 glyphs, and
-choosing a font that has the CJK glyphs changed nothing, because the code points
-asked for were the bytes.
-
-Needs a built editor, a game folder, and a font the editor can resolve that has
-CJK glyphs; name its family with HAUMEA_MATERIAL_CJK_FONT (KaiTi, SimHei,
-Noto Sans CJK SC, ...). Without one the test is skipped: a machine with no CJK
-glyphs can only draw .notdef boxes, which would prove nothing.
+Needs a built editor, a game folder and a CJK font family named by
+HAUMEA_MATERIAL_CJK_FONT (KaiTi, SimHei, Noto Sans CJK SC...); skipped without
+one, since .notdef boxes would prove nothing.
 """
 from pathlib import Path
 import os
@@ -33,8 +26,7 @@ CJK_FONT = os.environ.get('HAUMEA_MATERIAL_CJK_FONT')
 class MaterialTextEncodingTests(unittest.TestCase):
     def private_env(self, tmp):
         env = editor_env(tmp)
-        # No bundled font, so the family named above is resolved from the
-        # system the way a player's machine would resolve it.
+        # No bundled font: resolve the family from the system, as a player's machine would.
         empty = Path(tmp, 'no-fonts')
         empty.mkdir(exist_ok=True)
         env['HAUMEA_BUNDLED_FONTS_DIR'] = str(empty)

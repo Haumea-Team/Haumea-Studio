@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Races: circuits, laps, automatic types and playable races for haumea_races.inc.
 
-One editor opens a map of two marker races (CreateDynamicRaceCP chained by
-their next points) over the agent socket, makes one a playable circuit of 3
-laps, saves it as streamer and native code, compiles both (open.mp with the
-streamer, SA-MP 0.3.7 without) with haumea_races.inc, and opens the native
-save again without its XML, so the races come back from MapRace_Create.
+Compiles streamer (open.mp) and native (SA-MP 0.3.7) output, then reloads the
+native save without its XML so races come back from MapRace_Create.
 """
 from pathlib import Path
 import glob
@@ -118,7 +115,6 @@ class RaceTests(unittest.TestCase):
         self.client.command('properties', str(loop[0]['instance_id']), 'race_mode=circuit', 'race_laps=3',
                             'race_playable=true', 'race_type=9')
         self.client.command('session_commit')
-        # The settings reach the race's other checkpoints.
         for item in self.checkpoints(name):
             p = item['properties']
             self.assertEqual((p['race_mode'], p.get('race_laps'), p['race_playable']), ('circuit', 3, True), p)
@@ -133,7 +129,6 @@ class RaceTests(unittest.TestCase):
         adds = re.findall(r'MapRace_AddCheckpoint\(\w+, ([-\d.]+), ([-\d.]+), [-\d.]+, ([\d.]+), (\d+)\);', text)
         self.assertEqual([(float(x), float(y), int(t)) for x, y, _, t in adds],
                          [(2000.0, -3000.0, 9), (2050.0, -3000.0, 0), (2050.0, -2950.0, 1)], adds)
-        # The other race stays as markers.
         self.assertEqual(text.count('CreateDynamicRaceCP('), 2, text)
         if (TOOLCHAIN / 'bin' / 'pawncc').exists():
             self.compile(streamer, 'openmp')
@@ -147,7 +142,6 @@ class RaceTests(unittest.TestCase):
         if (TOOLCHAIN / 'bin' / 'pawncc').exists():
             self.compile(native, 'samp037')
 
-        # Without the XML the races come back from the Pawn.
         (self.tmp / 'race_native.pwn.xml').unlink(missing_ok=True)
         self.client.command('map_open', str(native))
         back = self.checkpoints(name)
@@ -167,7 +161,6 @@ class RaceTests(unittest.TestCase):
         out = self.tmp / 'auto.pwn'
         self.client.command('save', str(out), 'streamer')
         types = [int(t) for t, x in re.findall(r'CreateDynamicRaceCP\((\d+), (19[05]0)\.', out.read_text())]
-        # Air normal, then air finish on the last.
         self.assertEqual(types, [3, 4])
 
 

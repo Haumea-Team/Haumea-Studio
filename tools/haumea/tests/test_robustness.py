@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Undo, autosave recovery and safe saving, on a map with every element kind.
 
-Needs a built editor, a GTA San Andreas directory with SA-MP installed and a
-display: set HAUMEA_GAME_DIR (and HAUMEA_BINARY if it is not in bin/).
+Needs a built editor, a display and HAUMEA_GAME_DIR (GTA SA with SA-MP);
+HAUMEA_BINARY if the editor is not in bin/.
 """
 from pathlib import Path
 import glob
@@ -31,7 +31,7 @@ class RobustnessTests(unittest.TestCase):
                               capture_output=True, text=True)
 
     def test_every_edit_is_one_exact_undo_step(self):
-        # Each kind of edit, then undo and redo, compared as exported Pawn.
+        # Undo and redo of each kind of edit, compared as exported Pawn.
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp, 'map.pwn')
             source.write_text(FIXTURE.read_text())
@@ -43,8 +43,7 @@ class RobustnessTests(unittest.TestCase):
             self.assertEqual(failures, [], text)
 
     def test_autosave_recovers_the_same_map(self):
-        # An autosave is the exporter's output; recovering opens it. Opening
-        # and saving it again must give the same file, with every kind kept.
+        # Opening and saving a recovered autosave must give the same file.
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp, 'map.pwn')
             source.write_text(FIXTURE.read_text())

@@ -22,7 +22,7 @@ class DownloadsTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix='haumea-downloads-')
         self.addCleanup(self.tmp.cleanup)
         self.work = Path(self.tmp.name)
-        # A home path with characters meaningful to both shells and Desktop Exec.
+        # Characters special to shells and Desktop Exec.
         self.home = self.work / 'home space $cash %percent `tick` "quote" \'single\' café'
         self.home.mkdir()
         self.env = dict(os.environ, HOME=str(self.home),

@@ -24,8 +24,7 @@ def function_body(source: str, signature: str) -> str:
 
 class WindowsGameRootContractTests(unittest.TestCase):
 	def test_game_root_comes_from_the_workspace_settings(self):
-		# Haumea runs from its own folder: the game folder is a setting, never
-		# the working directory (which native file dialogs can change).
+		# Never the working directory: native file dialogs can change it.
 		source = (ROOT / "tools/haumea/main.cpp").read_text()
 		body = function_body(source, "GetGameRootDirectory(char *dir, size_t size)")
 		self.assertIn("GetGameDir()", body)

@@ -1,12 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Pawn arithmetic on import, and what Map check says about trees and explosive models.
+"""Pawn arithmetic on import, and Map check on trees and explosive models.
 
-On the synthetic game (fixture/make_game.py: tree_hipoly06 728 has the IDE
-tree flag 0x2000, and object.dat says barrel4 1225 causes an explosion), one
-editor opens a map over the agent socket whose arguments are expressions over
-#defines and consts, then reads back where the objects stand and runs Map check.
-A tree's X/Y tilt is lost in game: CEntity::ModifyMatrixForTreeInWind
-(gta-reversed Entity.cpp) rewrites its up axis every frame.
+Synthetic game: 728 has the IDE tree flag 0x2000, object.dat makes 1225 explode.
+Trees lose X/Y tilt in game: CEntity::ModifyMatrixForTreeInWind rewrites the up axis.
 """
 from pathlib import Path
 import glob
@@ -146,7 +142,7 @@ class ModelCheckTests(unittest.TestCase):
         self.client.command('maptool', 'duplicate', 'ids=%d' % tree['instance_id'], 'offset=0,5,1', 'rotate=0,0,90')
         self.client.command('session_commit')
         items = self.client.command('list')['instances']
-        # Turned around the centre of its box, so its pivot moves a little too.
+        # Rotated about its box centre, so the pivot moves a little.
         copies = [i for i in items if i['model_id'] == 728 and close(i['position'], [2020.0, -2995.0, 11.0], 1.5)]
         self.assertEqual(len(copies), 1, items)
         self.assertAlmostEqual(copies[0]['rotation'][2] % 360, 225.0, places=1)

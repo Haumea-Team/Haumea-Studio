@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Open a map that uses custom models (open.mp, SA-MP 0.3.DL) in the real editor.
 
-The test builds a server folder with the models listed (artconfig.txt, or
-Haumea's own haumea_models.txt) from models in the
-game's own gta3.img, so no game files are kept in the repository.
-Needs a built editor, a GTA San Andreas directory with SA-MP installed and a
-display: set HAUMEA_GAME_DIR (and HAUMEA_BINARY if it is not in bin/).
+Models are copied from the game's gta3.img, so no game files live in the repo.
+Needs the editor, a display and the real game with SA-MP (HAUMEA_GAME_DIR).
 """
 from pathlib import Path
 import glob
@@ -17,7 +14,6 @@ import unittest
 
 import sys
 
-# The helper sits next to the tests: found as a script and with python -m unittest.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from haumea_test_env import editor_env, run_editor  # noqa: E402
 
@@ -58,7 +54,6 @@ def img_entries(path):
                      'set HAUMEA_GAME_DIR and build the editor to run')
 class CustomModelTests(unittest.TestCase):
     def round_trip(self, list_name):
-        """The map through the editor, with the models listed in models/<list_name>."""
         img = Path(GAME_DIR, 'models', 'gta3.img')
         entries = img_entries(img)
         with tempfile.TemporaryDirectory() as tmp:
@@ -84,21 +79,18 @@ class CustomModelTests(unittest.TestCase):
             return target.read_text()
 
     def test_custom_models_round_trip(self):
-        # A SA-MP style artconfig.txt registers them: the map doesn't again.
+        # artconfig.txt registers them, so the map mustn't.
         out = self.round_trip('artconfig.txt')
         self.assertIn('players need the SA-MP 0.3.DL client', out)
         self.assertNotIn('AddSimpleModel', out)
-        # Negative IDs stay negative, also as a material's texture source;
-        # the file name differs in case from artconfig.txt.
+        # The file name's case differs from artconfig.txt on purpose.
         self.assertIn('new wreck = CreateObject(-2000, 2490.0', out)
         self.assertIn('SetObjectMaterial(wreck, 1, -2001, "mybarrel", "redmetal"', out)
         self.assertIn('CreateObject(-2001, 2494.0', out)
-        # AddCharModel skins work as actor skins.
         self.assertIn('CreateActor(20001, 2488.0', out)
 
     def test_map_registers_its_models(self):
-        # Haumea's own list (servers don't read it): the map registers the
-        # models it uses in its own code, as open.mp scripts do, before using them.
+        # Servers don't read haumea_models.txt, so the map registers its models itself.
         out = self.round_trip('haumea_models.txt')
         self.assertIn('AddSimpleModel(-1, 3594, -2000, "WreckCar.dff", "wreckcar.txd");', out)
         self.assertIn('AddSimpleModelTimed(-1, 1225, -2001, "sub/mybarrel.dff", "sub/mybarrel.txd", 6, 22);', out)

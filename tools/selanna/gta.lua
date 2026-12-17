@@ -126,7 +126,6 @@ gta.GameIII = 0
 gta.GameVC = 1
 gta.GameSA = 2
 
--- model types
 gta.MT_BUILDING = 1
 gta.MT_TIMEDBUILDING = 2
 gta.MT_CLUMP = 3
@@ -287,10 +286,7 @@ function gta:GetModelClump(mdl)
 	return mdl.clump
 end
 
--- file loading
-
 function gta:ReadObjLine(line)
---	print("obj ", line)
 	local t = TokenStream:make(line)
 	local obj = {}
 	obj.id = t:nextInt()
@@ -319,7 +315,6 @@ end
 
 
 function gta:ReadTObjLine(line)
---	print("tobj ", line)
 	local t = TokenStream:make(line)
 	local obj = {}
 	obj.id = t:nextInt()
@@ -352,7 +347,6 @@ end
 
 
 function gta:ReadHierLine(line)
---	print("hier ", line)
 	local t = TokenStream:make(line)
 	local clp = {}
 	clp.id = t:nextInt()
@@ -371,7 +365,6 @@ end
 
 
 function gta:ReadPedLine(line)
---	print("peds ", line)
 	local t = TokenStream:make(line)
 	local ped = {}
 	ped.id = t:nextInt()
@@ -407,7 +400,6 @@ function gta:WritePedLine(ped)
 end
 
 function gta:ReadVehicleLine(line)
---	print("cars ", line)
 	local t = TokenStream:make(line)
 	local veh = {}
 	veh.id = t:nextInt()
@@ -463,7 +455,6 @@ function gta:WriteVehicleLine(veh)
 end
 
 function gta:ReadWeaponLine(line)
---	print("weap ", line)
 	local t = TokenStream:make(line)
 	local weap = {}
 	weap.id = t:nextInt()
@@ -834,7 +825,6 @@ function gta:ReadDataFile(file)
 		if line == "" then goto continue end
 		local fields = split(line)
 
---		print(line)
 		if fields[1] == "IDE" then
 			self:ReadFileByDesc(fields[2], IDEdesc)
 		elseif fields[1] == "IPL" then
@@ -842,7 +832,6 @@ function gta:ReadDataFile(file)
 		elseif fields[1] == "MAPZONE" then
 			self:ReadFileByDesc(fields[2], ZONdesc)
 		elseif fields[1] == "COLFILE" then
---			print("COL FILE", fields[2], fields[3])
 			self.currentFile = self:GetFileFs(fields[3]);
 		elseif fields[1] == "CDIMAGE" then
 			self:ReadCdImage(fields[2])
@@ -1008,7 +997,6 @@ function gta.readDir(dirpath)
 		if not data or #data < 32 then break end
 
 		local offset, size = string.unpack("<I4I4", data)
-		-- trim null bytes from filename
 		local name = data:sub(9):match("^([^%z]+)")
 
 		 entries[name:lower()] = {

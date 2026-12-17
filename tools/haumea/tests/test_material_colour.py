@@ -1,29 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """A material colour tints a retextured object as the SA-MP client does.
 
-A beta tester's skatepark: cactus 754 retextured with 728's gtatreeshi
-berrybush1 and the colour 0xFF00FF33 is dark green in game but was orange
-in Haumea. The client, read from the 0.3.7-R5 samp.dll decompilation
-(reSA-MP objectruntimehelpers.cpp):
-- the colour arrives as open.mp writes it, ABGR (Shared/NetCode/object.hpp
-  writeUINT32(materialColour.ABGR())), so in memory it is RwRGBA r, g, b, a:
-  Pawn's 0xAARRGGBB is plain ARGB;
-- SetObjectMaterialInObjectRuntime stores the texture and the colour, and
-  ApplyObjectMaterialStateToLiveEntityCautious sets, for a non-zero colour,
-  the material colour, rpGEOMETRYMODULATE on, rpGEOMETRYPRELIT off and the
-  surface properties to 1, 0, 1; a colour of 0 leaves the model's own.
-The object is then lit like any object, not like a building: gta-reversed
-CEntity::SetupLighting and SetLightColoursForPedsCarsAndObjects, the
-objects' ambient and the directional light, each at half strength.
+Cactus 754 retextured with berrybush1 and 0xFF00FF33 is dark green in game, not
+orange. Per the 0.3.7-R5 samp.dll (reSA-MP objectruntimehelpers.cpp), Pawn's
+0xAARRGGBB is plain ARGB; a non-zero colour sets the material colour with
+rpGEOMETRYMODULATE on, rpGEOMETRYPRELIT off and surface properties 1, 0, 1, and 0
+keeps the model's own. The object is lit as an object (gta-reversed
+CEntity::SetupLighting): half-strength ambient and directional light.
 
-So the coloured object's pixels are the texture times the colour, lit: green
-(0x00FF33 keeps no red), never orange (the prelight, colour ignored), never
-black (unlit), and no brighter than the texture times the colour. And
-0xFF000000 is a colour too (not 0): opaque black, so a black object, as the
-tester's map has it on 12 slots.
+So the pixels are texture times colour, lit: green, never orange (prelight, colour
+ignored), never black (unlit). 0xFF000000 is non-zero: opaque black.
 
-The editor runs in its own Xvfb with a private config, on the synthetic
-game (fixture/make_game.py), whose 754 has a warm prelight, unless
+Runs in its own Xvfb on the synthetic game, whose 754 has a warm prelight, unless
 HAUMEA_GAME_DIR is set.
 """
 from pathlib import Path
@@ -67,10 +55,8 @@ PLAIN = '\tSetObjectMaterial(tmpobjid, 0, 728, "gtatreeshi", "berrybush1", 0xFF0
 DYNAMIC = '\tSetDynamicObjectMaterial(tmpobjid, 0, 728, "gtatreeshi", "berrybush1", 0xFF00FF33);'
 BLACK = '\tSetObjectMaterial(tmpobjid, 0, 728, "gtatreeshi", "berrybush1", 0xFF000000);'
 CAMERA = (0.0, 2988.0, 601.0, 0.0, 3000.0, 600.5, 50.0)
-# The same view with no object in it (the one there is stands behind the
-# camera): the object's pixels are those that differ from it. Comparing the
-# plain and the coloured object instead would count what shows through the
-# real berrybush1's see-through leaves, where the cactus texture was solid.
+# The same view without the object (it stands behind the camera). Diffing against a plain
+# object instead would count what shows through berrybush1's see-through leaves.
 EMPTY = '''#include <a_samp>
 
 stock NothingInView()
@@ -193,9 +179,7 @@ class MaterialColourTests(unittest.TestCase):
             self.assertGreater(len(changed), 200, side + ': the object is not in view')
             green = [p for p in changed if p[1] > 30 and p[1] > 2 * p[0] and p[1] > 1.5 * p[2]]
             if GAME_DIR:
-                # The real berrybush1's leaves are partly see-through, so their
-                # edges mix the tint with the sky, as in game. Orange (the
-                # prelight, colour ignored) has red at or above green.
+                # Leaf edges mix the tint with the sky, as in game; orange has red at or above green.
                 not_orange = [p for p in changed if p[1] > 30 and p[1] > 1.5 * p[0]]
                 self.assertGreater(len(not_orange), 0.8 * len(changed),
                                    '%s: %d of %d pixels greener than red, e.g. %s' % (
@@ -206,18 +190,17 @@ class MaterialColourTests(unittest.TestCase):
             self.assertGreater(len(green), 0.8 * len(changed),
                                '%s: %d of %d pixels green, e.g. %s' % (side, len(green), len(changed),
                                                                        changed[len(changed) // 2]))
-            # berrybush1 is (110, 120, 70) here: times 0x00FF33, lit at most fully.
+            # berrybush1 (110, 120, 70) times 0x00FF33, lit at most fully.
             brightest = sorted(p[1] for p in green)[int(len(green) * 0.95)]
             self.assertLessEqual(brightest, 125, side + ': lit brighter than the texture')
 
-        # 0xFF000000: alpha FF, no red, green or blue. Non-zero, so applied.
+        # Non-zero, so applied.
         _, _, black = self.capture(client, 'black', BLACK, '')
         changed = object_pixels(black, 0, width // 2)
         self.assertGreater(len(changed), 200, '0xFF000000: the object is not in view')
         dark = [p for p in changed if max(p) <= 24]
         if GAME_DIR:
-            # The see-through leaf edges blend black with the sky; the tint
-            # must still leave no green and plenty of black.
+            # Leaf edges blend black with the sky: still no green and plenty of black.
             greenish = [p for p in changed if p[1] > 30 and p[1] > 2 * p[0] and p[1] > 1.5 * p[2]]
             self.assertLess(len(greenish), 0.05 * len(changed), '0xFF000000: green pixels left')
         self.assertGreater(len(dark), (0.4 if GAME_DIR else 0.8) * len(changed),

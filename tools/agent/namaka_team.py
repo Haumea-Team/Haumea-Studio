@@ -35,13 +35,13 @@ else:
 MAX_WORKERS = 8	# each is a whole editor with the game loaded
 START_TIMEOUT = 180.0
 JOIN_TIMEOUT = 60.0
-# Agents can't do these to the session from a worker: they would take it from everyone.
+# A worker can't do these: they'd take the session from everyone.
 OWNER_ONLY_TOOLS = {"open_map", "new_map", "merge_map", "multiplayer_session", "test_in_game", "namaka_team",
                     "textdraw_file", "workspace", "custom_models", "pawn_code", "selection_sets",
                     "asset_favourites", "coordinate_pin"}
-# With no namaka given, these still act on the user's editor: its file, its view and its session.
+# Without namaka these act on the user's editor (its file, view and session).
 EDITOR_TOOLS = OWNER_ONLY_TOOLS | {"haumea_status", "save_map", "move_camera", "camera_back"}
-# These don't look at the scene, so they need no worker (and use one only if it's up).
+# These don't read the scene: no worker needed (used only if one is up).
 OFFLINE_TOOLS = {"search_assets", "inspect_asset", "render_asset_views", "similar_assets", "start_asset_discovery",
                  "browse_asset_families", "discovery_candidates", "open_asset_family", "mark_discovery_assets",
                  "discover_assets", "asset_passport", "annotate_asset_passport", "search_annotated_assets",
@@ -134,8 +134,8 @@ class NamakaTeam:
 			if running:
 				return running
 			if self._default_started:
-				# It closed. Its instance ids meant nothing to the next one, so a call naming them must
-				# look again; one that names none (a screenshot from a pose, a listing) just carries on.
+				# It closed: its ids mean nothing to the next one, so calls naming ids must look
+				# again; others just carry on.
 				self._default_started = False
 				if holds_ids:
 					raise HaumeaError("the background Namaka closed after sitting idle, so instance ids from before "
@@ -190,7 +190,7 @@ class NamakaTeam:
 		if status["state"] == "joined":
 			info = self.owner.client.command("multiplayer_join_info")
 			if info.get("accounts"):
-				# A token from the user's account: their password never comes here.
+				# An account token; the user's password never comes here.
 				deadline = time.time() + 20
 				while True:
 					token = self.owner.client.command("multiplayer_agent_token").get("token")
@@ -225,7 +225,7 @@ class NamakaTeam:
 		folder = Path(tempfile.mkdtemp(prefix="haumea-namaka-"))
 		env = dict(os.environ, HAUMEA_CONFIG_DIR=str(folder / "config"))
 		(folder / "config").mkdir()
-		# The user's prefabs are there for it, and what it saves goes to them.
+		# Shares the user's prefabs folder.
 		prefabs = Path(info.get("data_dir") or "") / "prefabs"
 		if info.get("data_dir"):
 			prefabs.mkdir(parents=True, exist_ok=True)	# a first prefab has to land there too
@@ -233,7 +233,7 @@ class NamakaTeam:
 				(folder / "config" / "prefabs").symlink_to(prefabs, target_is_directory=True)
 			except OSError:
 				shutil.copytree(prefabs, folder / "config" / "prefabs")
-		# The default one keeps the project's notes where the agent always had them.
+		# The default worker keeps notes where the agent always had them.
 		state = self.owner.state_dir if name == DEFAULT_WORKER else self.owner.state_dir / "team" / name
 		service = HaumeaService(folder / "s", self.owner.database, self.owner.client.timeout,
 		                        self.owner.discovery_dir, state)
@@ -273,13 +273,13 @@ class NamakaTeam:
 			if time.time() > deadline:
 				raise HaumeaError(f"Namaka {worker.name} didn't start in {START_TIMEOUT:.0f} s")
 			time.sleep(0.25)
-		# Whose agent it is goes along: the others see "via <name>".
+		# Owner goes along so the others see "via <name>".
 		client.command("multiplayer_join", address, port, password, worker.name, kind, "", room, "", "", "", owner)
 		deadline = time.time() + JOIN_TIMEOUT
 		while True:
 			status = client.command("multiplayer_status")
 			if status["state"] == "joined":
-				# It starts looking where the user is looking.
+				# Start at the user's view.
 				camera = self.owner.client.command("camera_context")["camera"]
 				client.command("camera", *camera["position"], *camera["target"], camera["fov"])
 				self._match_user_view(worker.service)

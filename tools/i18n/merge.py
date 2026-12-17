@@ -21,7 +21,7 @@ def build():
     found = extract.collect()
     seen = {}
     conflicts = []
-    # The staging files are the source; lang/pt-BR.po is only read when there are none.
+    # Staging files are the source; lang/pt-BR.po only when there are none.
     paths = [p for p in extract.pt_br_paths() if os.path.dirname(p) == extract.STAGING] or extract.pt_br_paths()
     for path in paths:
         with open(path, encoding='utf-8') as f:

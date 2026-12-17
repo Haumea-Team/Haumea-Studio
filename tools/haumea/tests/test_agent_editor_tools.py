@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Namaka reaches the rest of the editor: the commands for its windows and menus.
+"""Namaka reaches the rest of the editor: the bridge commands for its windows and menus.
 
-One editor opens a small map over the agent socket and is driven through the
-bridge commands the MCP tools call (world, clipboard, history, layout_path,
-textdraw_tool, nodes, interiors, export, pawn_code...), each checked for what
-it changed and, for edits, that rolling back the edit session puts it back.
+Each is checked for what it changed and, for edits, that rolling back the session undoes it.
 """
 
 from pathlib import Path
@@ -130,7 +127,7 @@ class AgentEditorToolsTests(unittest.TestCase):
         self.cmd('session_begin', 'world')
         self.assertEqual(self.cmd('world', 'restore', f'ids={pool}')['restored'], 1)
         self.assertEqual(self.cmd('world', 'removed')['total'], 0)
-        # The Changes for Pawn Export window no longer lists it as removed.
+        # The Changes for Pawn Export window doesn't list it as removed.
         self.assertNotIn(pool, [c['instance_id'] for c in self.cmd('history', 'changes')['changed']])
         self.assertEqual(self.cmd('world', 'convert', f'ids={house["instance_id"]}')['converted'], 1)
         with self.assertRaises(self.error):
@@ -179,7 +176,7 @@ class AgentEditorToolsTests(unittest.TestCase):
         self.assertAlmostEqual(self.barrel(2010.0)['position'][1], -3000.0, places=2)
 
     def test_coordinate_pin(self):
-        # Namaka points at a spot on the user's map: a pin, then a ruler, then clear.
+        # A pin, then a ruler, then clear.
         self.cmd('coordinate_pin', 'clear', 'all=1')
         self.assertIsNone(self.cmd('coordinate_pin')['pin'])
         pin = self.cmd('coordinate_pin', 'set', 'position=2010,-3010,10')

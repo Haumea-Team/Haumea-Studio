@@ -8,7 +8,7 @@
                     [--macos <haumea> <haumea.dSYM>]
     make_symbols.py --build-id <binary>
 
-The zip holds what haumea-telemetry's symbols.py looks for:
+Layout, as haumea-telemetry's symbols.py expects:
 
     linux-amd64/haumea.debug
     windows-gl3/haumea.pdb, haumea.exe
@@ -16,14 +16,11 @@ The zip holds what haumea-telemetry's symbols.py looks for:
     macos-arm64/haumea.dSYM/...
     BUILD_IDS.txt    "<platform> <build id>" per line
 
-Windows builds bring their exe: llvm-symbolizer reads a PDB only through the
-exe it belongs to. Each PDB is checked against its exe's CodeView GUID, so
-the gl3 and d3d9 ones can't be swapped.
+Windows exes are included because llvm-symbolizer reads a PDB only through its
+exe. Each PDB is checked against its exe's CodeView GUID so gl3/d3d9 can't swap.
 
-A build id is what the editor puts in its reports' build_id
-(tools/haumea/crashreports.cpp findBuildId): the ELF's GNU build-id in
-lowercase hex, the PE's CodeView PDB GUID and age in the symbol-server form,
-the Mach-O UUID in uppercase hex.
+Build ids match crashreports.cpp findBuildId: ELF GNU build-id (lowercase hex),
+PE CodeView GUID+age (symbol-server form), Mach-O UUID (uppercase hex).
 """
 import struct
 import sys
@@ -85,8 +82,8 @@ def pe_build_id(data):
 
 
 def pdb_guid(data):
-	"""The GUID in a PDB's info stream (stream 1), as pe_build_id writes it
-	(without the age, which the PDB may count further than the exe)."""
+	"""The GUID in a PDB's info stream (stream 1), without the age (the PDB's
+	may run ahead of the exe's)."""
 	if not data.startswith(b'Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0'):
 		raise ValueError('not a PDB (MSF 7.00)')
 	block, _, _, dir_bytes, _, map_block = struct.unpack_from('<6I', data, 32)
@@ -148,12 +145,12 @@ def main(argv):
 			entries.append((symbols, f'{platform}/{name}.pdb'))
 			entries.append((Path(binary), f'{platform}/{name}.exe'))
 		elif symbols.is_dir():
-			# A dSYM, perhaps as a downloaded artifact's folder under another name.
+			# A dSYM, possibly a downloaded artifact folder under another name.
 			for f in sorted(p for p in symbols.rglob('*') if p.is_file()):
 				entries.append((f, f'{platform}/haumea.dSYM/{f.relative_to(symbols).as_posix()}'))
 		else:
 			entries.append((symbols, f'{platform}/{symbols.name}'))
-	# strict_timestamps off: a binary unpacked from a release tar may carry 1970.
+	# strict_timestamps off: binaries from a release tar may be dated 1970.
 	with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
 		for source, name in entries:
 			z.write(source, name)

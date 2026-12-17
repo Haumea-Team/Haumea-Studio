@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # gen_wiki_data.py <web>/frontend/docs/scripting/resources
-# Writes wiki_data.h from the open.mp wiki's pages: what each PlayerPlaySound
-# ID plays (sound-ids.md), each skin's name (skins.md) and what each
-# animation shows (animations.md). The Interiors panel has the interiors,
-# from the game's own files.
+# Writes wiki_data.h from the open.mp wiki: sound IDs (sound-ids.md), skin
+# names (skins.md) and animation descriptions (animations.md).
 #
 
 import os
@@ -27,7 +25,6 @@ def clean(s):
 	s = s.replace('\\*', '').replace('*', '').replace("''", '"')
 	s = re.sub(r'\s+', ' ', s).strip()
 	s = s.strip(' -:')
-	# Quoted speech keeps its quotes, written the same way every time.
 	m = re.fullmatch(r'"\s*(.*?)\s*"', s)
 	if m:
 		s = '"' + m.group(1) + '"'
@@ -37,8 +34,7 @@ def clean(s):
 
 
 # ---- Sounds ----
-# Under these headings a line is only what is said or the place's name, so
-# the heading says what it is.
+# Lines under these headings are only speech or a place name, so the heading says which.
 SOUND_HEADINGS = {
 	'Police Radio': 'Police radio', 'Gym Guy': 'Gym trainer', 'Casino Woman': 'Casino croupier',
 	'Boat School': 'Boat school', '0.3d Sound IDs': 'Police radio',
@@ -86,7 +82,7 @@ for line in read('sound-ids.md'):
 	if m:
 		addSound(int(m.group(2)), m.group(1))
 		continue
-	# Ranges ("2 - 59 police radio", "5411-5447: ...") name many sounds at once: left out.
+	# Ranges ("2 - 59 police radio") name many sounds: skipped.
 	if re.match(r'\d+\s*-\s*\d+\b', s):
 		continue
 	# "155, 156 plane interior humming"
@@ -104,7 +100,6 @@ for sid, other in sameAs.items():
 		sounds[sid] = sounds[other]
 
 
-# ---- Tables ----
 def table(lines):
 	rows = []
 	for line in lines:

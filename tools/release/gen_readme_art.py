@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # gen_readme_art.py
-# Draws the README banner (docs/images/banner.png) and GitHub's social preview
-# (docs/images/social-preview.png) in the style of the startup splash:
-# night sky, the ringed dwarf planet and the Haumea Studio wordmark.
-# Needs rsvg-convert; uses fonts/Inter-Regular.ttf from this repository.
+# Draws docs/images/banner.png and social-preview.png in the splash style.
+# Needs rsvg-convert; uses fonts/Inter-Regular.ttf.
 #
 
 import math
@@ -34,7 +32,7 @@ def stars(w, h, count, seed, keepClear):
 	return '\n'.join(out)
 
 def planet(cx, cy, r):
-	# Same shapes as assets/haumea-mark.svg, scaled: body 33x21, ring 50x13.
+	# assets/haumea-mark.svg's shapes, scaled: body 33x21, ring 50x13.
 	k = r / 33.0
 	return '''
 <g transform="translate(%.1f %.1f) rotate(-18) scale(%.4f)">
@@ -113,7 +111,7 @@ def main():
 	tagline = 'The all-in-one editor for open.mp and SA-MP'
 	render(art(1600, 520, 7, 112, 110, 270, 1170, 260, 150, tagline),
 		os.path.join(OUT, 'banner.png'), 1600, 520)
-	# GitHub social preview: 1280x640, important content away from the edges.
+	# GitHub social preview: 1280x640, keep content away from the edges.
 	render(art(1280, 640, 11, 86, 80, 320, 960, 330, 140, tagline),
 		os.path.join(OUT, 'social-preview.png'), 1280, 640)
 

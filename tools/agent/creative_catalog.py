@@ -53,7 +53,7 @@ def words(value):
     value = unicodedata.normalize('NFKD', str(value)).encode('ascii', 'ignore').decode().lower()
     return set(re.findall(r'[a-z]+|[0-9]+', value.replace('_', ' ')))
 
-# Phrase aliases are explicit; do not expand individual words of 'sacs de sable'.
+# Phrase aliases are explicit; don't expand single words of 'sacs de sable'.
 ALIASES = {key: words(value) for key, value in CONCEPTS.items()}
 ALIASES['barrier'] -= {'sacs', 'de', 'sable'}
 
@@ -110,7 +110,7 @@ class CreativeCatalog:
             eligible = identity | observed
             role_evidence = (set().union(*(concepts(r) for r in features['roles'])) if 'roles' in features
                              else concepts(str(asset.get('name','')) + ' ' + str(asset.get('role_tags',''))))
-            # For known roles use its concept, not a loose OR over the entire brief.
+            # Known roles use their concept, not a loose OR over the whole brief.
             required = {r for r in ALIASES if r in role_terms} or role_terms
             if required and not required <= role_evidence:
                 continue

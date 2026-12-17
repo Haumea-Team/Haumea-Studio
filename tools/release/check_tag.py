@@ -2,10 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """check_tag.py TAG: a release tag must match the source it points at.
 
-Release tags are v1.0.0.<build>-<channel> (versionutil.h reads them the same
-way), the channel production or beta: MAJOR.MINOR.PATCH must be version.h's,
-and <build> the commit count of the tagged commit (`git rev-list --count TAG`). CI runs this on every pushed
-v* tag; tag_release.sh makes the tags. Exit status 0 when the tag is right.
+Tags are v1.0.0.<build>-<channel> (production or beta), parsed as versionutil.h
+does: MAJOR.MINOR.PATCH must match version.h and <build> must be
+`git rev-list --count TAG`. Exit 0 when the tag is right.
 """
 import re
 import subprocess

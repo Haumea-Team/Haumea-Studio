@@ -56,7 +56,6 @@ def pad(freqs, seconds, rng):
         for detune in (-0.004, 0.0, 0.0045):
             ph = rng.uniform(0, 2 * np.pi)
             ff = f * (1 + detune)
-            # a soft saw: the first few harmonics, falling off
             for h in range(1, 7):
                 x += np.sin(2 * np.pi * ff * h * t + ph * h) / (h ** 1.6)
     x *= env(n, 1.2, 1.4)

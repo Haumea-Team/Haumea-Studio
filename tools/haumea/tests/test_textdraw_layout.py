@@ -13,8 +13,7 @@ class TextDrawLayoutTests(unittest.TestCase):
     editor = harness.EditorTests.editor
 
     def test_workspace_buttons_fit_the_command_bar(self):
-        # The editors are listed under the editor tile; in each editor the tile,
-        # its own last group and Test in game stay whole on the bar.
+        # The tile, the editor's last group and Test in game must not be clipped.
         script = '\n'.join((
             "click_item '*' '##editor'", 'wait 2',
             "assert item_fully_visible '*' 'Map'",
@@ -52,7 +51,7 @@ show_textdraws_hint 0
             for _ in range(8):
                 root = (root >> 1) ^ (0x82f63b78 if root & 1 else 0)
         root ^= 0xffffffff
-        # The layers over the properties, in a 280 px column.
+        # Layers over properties, in a 280 px column.
         ini = f'''[Window][###textdraws]
 Pos=1000,52
 Size=280,300
@@ -119,7 +118,7 @@ show_instance_window 0
 show_code_hint 0
 show_textdraws_hint 0
 ''')
-                # A second process must restore the user's dock, rather than rebuild the default.
+                # A second launch must restore the user's dock, not rebuild the default.
                 self.editor('''click_item '*' '##editor'
 wait 2
 click_item '*' 'TextDraws'

@@ -69,7 +69,7 @@ def _edit_lock(path: Path):
 	"""Serialize patch journals across processes; closing releases either OS lock."""
 	with path.open("a+b") as lock:
 		if os.name == "nt":
-			# Windows byte-range locks require a byte and a stable file position.
+			# Windows byte-range locks need a byte and a stable file position.
 			lock.seek(0, os.SEEK_END)
 			if lock.tell() == 0:
 				lock.write(b"\0")
@@ -153,9 +153,8 @@ class HaumeaService:
 			state = json.loads(path.read_text(encoding="utf-8"))
 			if state.get("schema") != COMPOSITION_SCHEMA:
 				raise ValueError("unsupported composition state schema")
-			# Session names are user-facing and may be reused after rollback. Reconcile
-			# the sidecar ledger against the actual scratch scene so stale receipts can
-			# never suppress a new patch or target unrelated recycled runtime IDs.
+			# Session names are reused after rollback: reconcile the ledger with the live
+			# scratch scene so stale receipts can't skip a patch or hit recycled IDs.
 			live_ids = self._live_instance_ids()
 			known_ids = {int(metadata["instance_id"]) for metadata in state["objects"].values()
 			             if metadata.get("instance_id") is not None}
@@ -173,7 +172,6 @@ class HaumeaService:
 		else:
 			state = {"schema": COMPOSITION_SCHEMA, "session_id": session["session_id"],
 			         "objects": {}, "groups": {}, "supports": {}, "receipts": {}}
-		# Include objects created through the legacy CLI or editor in stable-key operations.
 		known = {int(m["instance_id"]) for m in state["objects"].values() if m.get("instance_id") is not None}
 		for instance_id in self._live_instance_ids() - known:
 			state["objects"][f"runtime:{instance_id}"] = {"instance_id": instance_id}
@@ -211,8 +209,7 @@ class HaumeaService:
 			temporary.unlink(missing_ok=True)
 
 	def _save_composition(self, path: Path, state: dict) -> None:
-		# Bound replay metadata so long-running editor sessions cannot grow state
-		# indefinitely merely because an agent uses unique patch identifiers.
+		# Bound replay metadata so unique patch ids can't grow state forever.
 		if len(state.get("receipts", {})) > 100:
 			state["receipts"] = dict(list(state["receipts"].items())[-100:])
 		self._atomic_json(path, state)
@@ -241,21 +238,19 @@ class HaumeaService:
 	def discovery(self) -> AssetDiscovery:
 		return AssetDiscovery(self.assets, session_dir=self.discovery_dir)
 
-	# Commands that change the map. The first one starts an edit session when
-	# none is active, so a one-off edit needs no begin_edit_session.
+	# Commands that change the map; the first starts an edit session if none is open.
 	EDIT_COMMANDS = {"place", "batch", "transform", "transform3d", "delete", "fit_terrain",
 	                 "properties", "material", "material_text", "material_clear", "place_element",
 	                 "map_merge", "maptool", "textdraw_add", "textdraw_set", "textdraw_delete",
 	                 "undo", "redo", "clear", "suppress_world_models"}
 	AUTO_SESSION = "agent-edits"
-	# Commands with an operation, and the operations of theirs that change the map.
 	EDIT_OPS = {"world": {"restore", "convert"}, "clipboard": {"cut", "paste", "paste_in_place"},
 	            "history": {"goto"}, "radar_layers": {"delete"},
 	            "textdraw_tool": {"board_new", "board_rename", "board_duplicate", "board_delete", "code_target",
 	                              "guide_add", "guides_clear", "guide_layout", "arrange", "shape", "image", "import"},
 	            "layout_path": {"new", "set", "add_point", "insert_point", "remove_point", "move_point",
 	                            "generate", "detach", "delete"}}
-	# Their fields the editor decodes like material text (any text, newlines too).
+	# Fields the editor decodes like material text (any text, newlines too).
 	TEXT_FIELDS = {"name", "text", "source", "filter", "group"}
 
 	def _ensure_session(self) -> bool:
@@ -307,8 +302,8 @@ class HaumeaService:
 			lines.append(f"{key}={text}")
 		return self.engine(command, lines)
 
-	# SA-MP object materials. Colours are ARGB like Pawn; material colour 0
-	# keeps the model's colour, any other value also removes its vertex lighting.
+	# SA-MP object materials. Colours are ARGB as in Pawn; material colour 0 keeps
+	# the model's colour, any other also drops its vertex lighting.
 	MATERIAL_SIZES = {"32x32": 10, "64x32": 20, "64x64": 30, "128x32": 40, "128x64": 50,
 	                  "128x128": 60, "256x32": 70, "256x64": 80, "256x128": 90,
 	                  "256x256": 100, "512x64": 110, "512x128": 120, "512x256": 130,
@@ -345,9 +340,8 @@ class HaumeaService:
 
 	@classmethod
 	def _material_field(cls, text: str, name: str, *, raw: bool = False) -> str:
-		# The editor keeps text as UTF-8 and writes the map in its text encoding
-		# (Windows-1252, what clients draw); map_check names characters that
-		# encoding lacks. raw passes U+0000-U+00FF through as single bytes.
+		# Maps are written in Windows-1252 (what clients draw); map_check flags
+		# characters it lacks. raw passes U+0000-U+00FF through as single bytes.
 		try:
 			data = text.encode("latin-1") if raw else text.encode("utf-8")
 		except UnicodeEncodeError as error:
@@ -393,8 +387,7 @@ class HaumeaService:
 	def clear_object_material(self, instance_id: int, slot: int = -1) -> dict:
 		return self.engine("material_clear", [int(instance_id), int(slot)])
 
-	# SA-MP / open.mp elements. Every kind is placed and edited the same way;
-	# `properties` holds the kind's settings (see ELEMENT_PROPERTIES).
+	# `properties` holds each kind's settings (see ELEMENT_PROPERTIES).
 	ELEMENT_KINDS = ("object", "vehicle", "pickup", "label", "actor", "class",
 	                 "gangzone", "mapicon", "npc", "pathpoint", "sound", "checkpoint", "area")
 	TEXT_PROPERTIES = {"name", "group", "comment", "text", "npc_name", "path", "recording",
@@ -411,7 +404,7 @@ class HaumeaService:
 			if isinstance(value, bool):
 				text = "1" if value else "0"
 			elif key == "points" and isinstance(value, (list, tuple)):
-				# [[x, y], ...] or [x, y, ...]: world coordinates of a polygon area
+				# [[x, y], ...] or [x, y, ...]: polygon in world coordinates
 				flat = [v for point in value for v in (point if isinstance(point, (list, tuple)) else [point])]
 				text = ",".join(repr(float(v)) for v in flat)
 			elif isinstance(value, (list, tuple)):
@@ -438,8 +431,6 @@ class HaumeaService:
 			                     "save_map(format='streamer') keeps them")
 		return result
 
-	# Tools > Array, Mirror, Align & distribute, Drop & copy as Pawn, Along a line
-	# and Radar art from objects.
 	MAP_TOOL_OPS = ("array", "mirror", "align", "distribute", "snap_rotations",
 	                "drop", "relative", "lay_along", "radar_art", "duplicate", "duplicates",
 	                "center_parent", "align_to_guide")
@@ -482,7 +473,6 @@ class HaumeaService:
 			lines.append(f"{key}={text}")
 		return self.engine("maptool", [op, *lines])
 
-	# map_tool radar_art's settings: kind of value each takes.
 	RADAR_ART_KEYS = {"cell": "number", "shape": ("model", "collision"),
 	                  "above_water": "bool", "fit": "count",
 	                  "colours": ("radar", "one", "group", "texture"),
@@ -519,7 +509,7 @@ class HaumeaService:
 			if "\n" in text:
 				raise ValueError(f"invalid {key}")
 			lines.append(f"{key}={text}")
-		# replace deletes the out group's zones: not when they are locked.
+		# replace deletes the out group's zones, so refuse when they are locked.
 		if settings.get("replace", True) and settings.get("apply", True):
 			out_group = str(settings.get("out_group", "radar art"))
 			old = [item["instance_id"] for item in self.enumerate_scene()
@@ -560,7 +550,7 @@ class HaumeaService:
 		self._close_session_for_document(discard_changes)
 		return self.engine("map_open", [str(resolved), int(bool(discard_changes))])
 
-	# multiplayer_admin's operations (mpprotocol.h MP_ADMIN_*), by name.
+	# mpprotocol.h MP_ADMIN_*.
 	MULTIPLAYER_ADMIN = {"invite": 1, "set_role": 2, "kick": 3, "lock": 4, "delete_room": 5, "users": 6,
 	                     "agents": 7, "rooms": 9}
 
@@ -574,7 +564,7 @@ class HaumeaService:
 		if action == "leave":
 			return self.engine("multiplayer_leave")
 		if action == "enter":
-			# A room on a server with rooms ("" back to the lobby); a new one starts with the open map or empty.
+			# "" returns to the lobby; a new room starts with the open map or empty.
 			if room is None:
 				raise ValueError("enter needs room (\"\" for the lobby)")
 			return self.engine("multiplayer_enter", [room, password or "", "empty" if empty_map else ""])
@@ -585,14 +575,13 @@ class HaumeaService:
 			if any("\n" in f for f in fields):
 				raise ValueError("args must be one line each")
 			self.engine("multiplayer_admin", [self.MULTIPLAYER_ADMIN[admin], *fields])
-			# The server answers in a moment, in the status's admin_reply.
 			time.sleep(0.5)
 			return self.engine("multiplayer_status")
 		if action not in ("join", "host"):
 			raise ValueError("action is join, host, enter, admin, leave or status")
 		if action == "join" and not (address and password):
 			raise ValueError("join needs the address and the host's code or the server's password")
-		# Joining replaces the open map, and hosting starts from it: both end the edit session.
+		# Joining replaces the open map and hosting starts from it: both end the edit session.
 		self._close_session_for_document(discard_changes)
 		if action == "host":
 			return self.engine("multiplayer_host", [int(port), name, 1 if open_router_port else 0])
@@ -638,7 +627,6 @@ class HaumeaService:
 				return item
 		raise ValueError(f"instance {instance_id} is not in the map; list_scene_objects lists its elements")
 
-	# Prefabs: the library the browser's Prefabs tab shows.
 	def list_prefabs(self) -> dict:
 		return self.engine("prefab_list")
 
@@ -739,12 +727,12 @@ class HaumeaService:
 		if text_encoding not in {None, "windows-1252", "utf-8"}:
 			raise ValueError("text_encoding must be windows-1252 or utf-8")
 		target = str(Path(path).expanduser().resolve()) if path else ""
-		# Saving means keeping the edits: commit an open session first.
+		# Saving keeps the edits: commit an open session first.
 		committed = None
 		if self.client.command("session_status").get("active"):
 			committed = self.client.command("session_commit").get("committed_session")
 		if self.is_worker:
-			# Its edits are already in the session; the map's file is the user's.
+			# Its edits are already in the session; the map file is the user's to save.
 			return {"committed_session": committed, "saved": False,
 			        "note": "edits kept in the session: call save_map without namaka to write the map's file"}
 		result = self.engine("save", [target, format or "", text_encoding or ""])
@@ -1035,8 +1023,7 @@ class HaumeaService:
 			action = operation.get("action")
 			try:
 				if action == "place" and operation.get("kind", "object") != "object":
-					# Elements and vehicles: the editor validates the model and
-					# properties and snaps them itself.
+					# Elements and vehicles: the editor validates and snaps them itself.
 					key = self._safe_key(operation.get("key", ""))
 					if operation["kind"] not in self.ELEMENT_KINDS:
 						raise ValueError(f"kind must be one of {', '.join(self.ELEMENT_KINDS)}")
@@ -1291,7 +1278,6 @@ class HaumeaService:
 		world: dict[str, dict] = {}
 		for key, item in scene.items():
 			model_id = int(item["model_id"])
-			# Only objects have collision that other objects can overlap.
 			if item.get("kind", "object") != "object" or model_id < 0:
 				continue
 			if model_id not in asset_cache:
@@ -1355,7 +1341,7 @@ class HaumeaService:
 			state, _, _ = self._load_composition()
 			if patch_id and patch_id in state["receipts"]:
 				return {**state["receipts"][patch_id], "replayed": True}
-			# Validate locks before journalling or mutation.
+			# Validate locks before journalling or mutating.
 			self.vibe.guard(operations, state)
 			path, record = self.vibe.begin_record(patch_id, operations)
 			try:
@@ -1397,7 +1383,7 @@ class HaumeaService:
 		failed_index: int | None = None
 		failed_operation: dict | None = None
 		try:
-			# Deletes run last, making compensation reliable if placement or transform fails.
+			# Deletes run last so compensation is reliable if placement or transform fails.
 			for failed_index, operation in [(index, item) for index, item in enumerate(operations)
 			                                 if item["action"] != "delete"]:
 				failed_operation = operation
@@ -1458,9 +1444,8 @@ class HaumeaService:
 					if key in members: members.remove(key)
 				applied.append({"action": "delete", "key": key, "instance_id": instance_id})
 		except Exception as error:
-			# Engine V1 has no native transaction. Recreate successfully deleted
-			# objects first, then restore transforms and remove new placements. Stable
-			# caller keys absorb the runtime-ID remap in the sidecar state.
+			# Engine V1 has no transactions: recreate deleted objects, restore transforms,
+			# then remove new placements. Stable keys absorb the runtime-ID remap.
 			compensated = True
 			for key, original in deleted:
 				try:
@@ -1870,7 +1855,7 @@ class HaumeaService:
 		objects = self.enumerate_scene()
 		layer_uuid = str(uuid.uuid4())
 		for index, item in enumerate(objects):
-			# Caller-owned keys survive; legacy runtime keys are upgraded in the manifest.
+			# Caller keys survive; legacy runtime keys are upgraded.
 			if item["object_key"].startswith("runtime:"):
 				item["object_key"] = f"{layer_uuid}:{index:06d}"
 			self._stable_keys_by_instance[int(item["instance_id"])] = item["object_key"]
@@ -1900,7 +1885,7 @@ class HaumeaService:
 			os.fsync(stream.fileno())
 			temporary = Path(stream.name)
 		try:
-			# Re-read before publication so a partial/corrupt manifest never becomes current.
+			# Re-read before publishing so a partial manifest never becomes current.
 			candidate = json.loads(temporary.read_text(encoding="utf-8"))
 			if candidate.get("schema") != CHECKPOINT_SCHEMA or candidate.get("layer_uuid") != layer_uuid:
 				raise ValueError("checkpoint verification failed")
@@ -1922,7 +1907,7 @@ class HaumeaService:
 			raise ValueError("unsupported or mismatched checkpoint manifest")
 		if not self.engine("session_status")["active"]:
 			raise RuntimeError("begin a scratch session before restoring a checkpoint")
-		# A full restore is a replacement, so protected elements must be unlocked explicitly.
+		# A full restore replaces everything, so protected elements must be unlocked explicitly.
 		project = self.vibe.project()
 		if project["locked_keys"] or project["locked_groups"]:
 			raise ValueError("checkpoint restore would replace locked elements; use selective edits")

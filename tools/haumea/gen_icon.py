@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # gen_icon.py
-# Renders assets/haumea-mark.svg at the window icon sizes and writes
-# haumea_icon.h (RGBA pixels for glfwSetWindowIcon), and haumea.ico, the
-# Windows exe's own icon (haumea.rc): what Explorer, the taskbar and the
-# installer's shortcuts show. Needs rsvg-convert and ImageMagick's magick.
+# Renders assets/haumea-mark.svg into haumea_icon.h (RGBA for glfwSetWindowIcon)
+# and haumea.ico (the exe icon, via haumea.rc). Needs rsvg-convert and magick.
 #
 
 import os
@@ -41,7 +39,7 @@ with open(os.path.join(here, 'haumea_icon.h'), 'w') as f:
 	f.write('\n'.join(out))
 print('wrote haumea_icon.h')
 
-# The .ico: each size rendered from the SVG, not scaled from another.
+# Each .ico size rendered from the SVG, not downscaled.
 with tempfile.TemporaryDirectory() as tmp:
 	pngs = []
 	for size in ICO_SIZES:

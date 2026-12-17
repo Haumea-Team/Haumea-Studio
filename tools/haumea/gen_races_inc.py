@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# gen_races_inc.py: writes haumea_races_inc.h from haumea_races.inc, so the
-# editor can write the include beside a test gamemode or into a workspace.
-# Run it again after changing haumea_races.inc.
+# gen_races_inc.py: embeds haumea_races.inc as haumea_races_inc.h.
+# Rerun after changing haumea_races.inc.
 #
 
 import os
 
 here = os.path.dirname(os.path.abspath(__file__))
 text = open(os.path.join(here, 'haumea_races.inc'), encoding='utf-8').read()
-# MSVC caps one string literal near 16 KB: split it into pieces.
+# MSVC caps a string literal near 16 KB, so split it.
 pieces, piece = [], ''
 for line in text.splitlines(keepends=True):
 	if len(piece) + len(line) > 8000:

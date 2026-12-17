@@ -42,7 +42,7 @@ def build_recipe(name: str, palette: dict, dimensions: dict, *, key: str,
         values = dimensions[role]
         if len(values) < 2 or any(not math.isfinite(float(v)) or float(v) <= 0 for v in values[:2]):
             raise ValueError(f"missing physical dimensions for {role}")
-        # Layout dimensions are measured in the functional-front frame.
+        # Layout dimensions are in the functional-front frame.
         angle = math.radians(float(front_headings.get(role, 0)))
         c,s=abs(math.cos(angle)),abs(math.sin(angle))
         return float(values[0])*c+float(values[1])*s, float(values[0])*s+float(values[1])*c
@@ -57,7 +57,7 @@ def build_recipe(name: str, palette: dict, dimensions: dict, *, key: str,
     length = 0.0
     if name == "outpost":
         gr, br, tr = [math.hypot(*size(r))/2 for r in ("guard","barrier","tower")]
-        # One guard and one landmark, rather than repeating whole towers.
+        # One guard and one landmark rather than repeating whole towers.
         length = 2*max(gr,tr) + count*(2*br+gap) + 2
         place("guard", -(aisle/2+gr+gap), -length/2+gr, -90)
         place("tower", aisle/2+tr+gap, length/2-tr, 90)
@@ -65,13 +65,13 @@ def build_recipe(name: str, palette: dict, dimensions: dict, *, key: str,
             v = -length/2 + (row+.5)*length/count
             place("barrier", -(aisle/2+br+gap), v + 2*gr+2*br+gap, 90)
             place("barrier", aisle/2+br+gap, v - 2*tr-2*br-gap, 90)
-        # Compute the route in local coordinates even when the group is rotated.
+        # Local coordinates, so rotation doesn't matter.
         local_depths = [abs(-(op["x"]-x)*sine+(op["y"]-y)*cosine) for op in operations]
         length = 2*(max(local_depths)+max(gr,br,tr))
     elif name in {"camp", "logistics", "garden"}:
         roles = RECIPES[name]["roles"]
         radii = {role: math.hypot(*size(role))/2 for role in roles}
-        # Small functional pockets, one per row, alternating sides of a clear route.
+        # One small pocket per row, alternating sides of a clear route.
         depth = 2*sum(radii.values()) + gap*len(roles) + 1
         for row in range(count):
             side = -1 if row%2==0 else 1

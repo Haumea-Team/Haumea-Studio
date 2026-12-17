@@ -1,36 +1,26 @@
 #!/bin/sh
-# rc_check.sh: the release-candidate pass on this checkout. It ends with one
-# summary table, and exits 0 only when every row passed.
+# rc_check.sh: the release-candidate pass. Ends with a summary table; exits 0
+# only when every row passed.
 #
 #   HAUMEA_GAME_DIR=/path/to/GTA LIBRW=/path/to/librw tools/release/rc_check.sh
 #
-# Steps:
-#  1. run_all.sh with the real game, plus --windows (gl3 and d3d9 builds
-#     under Wine in a fresh prefix, saving every test map like Linux)
-#  2. run_all.sh --fixture (the synthetic game, as CI)
-#  3. an AddressSanitizer build (its own obj/ and bin/ folders): the Pawn round
-#     trip of every test map and --undo-selftest on every_element.pwn, with no
-#     AddressSanitizer report
-#  4. a fresh-config smoke test (tests/ui/rc_smoke.uis), real game and
-#     synthetic: the start screen makes a new workspace, an object is placed,
-#     the map saved and reopened
-#  5. Namaka installed offline from the wheelhouse (test_namaka_install,
-#     namaka.uis)
-#  6. the updater against the fake release server, production and beta
-#     (test_updater.py; "not on this commit" until the updater is merged)
+#  1. run_all.sh with the real game plus --windows (gl3 and d3d9 under Wine)
+#  2. run_all.sh --fixture (synthetic game, as CI)
+#  3. AddressSanitizer build (own obj/ and bin/): Pawn round trip of every test
+#     map and --undo-selftest on every_element.pwn, with no ASan report
+#  4. fresh-config smoke test (tests/ui/rc_smoke.uis), real and synthetic game
+#  5. Namaka installed offline (test_namaka_install, namaka.uis)
+#  6. updater against the fake release server, production and beta (test_updater.py)
 #
-# Steps 1 and 2 go through HANDOFF/run_tests.sh when it exists (the shared
-# slots), else run_all.sh directly. Every editor runs in an Xvfb of its own,
-# never on the user's display. The editor is $HAUMEA_BINARY, else
-# bin/linux-amd64-gl3/Release/haumea, built from this checkout.
+# Steps 1-2 use HANDOFF/run_tests.sh (shared slots) when it exists. Editor:
+# $HAUMEA_BINARY, else bin/linux-amd64-gl3/Release/haumea.
 set -u
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 TESTS=$ROOT/tools/haumea/tests
 RUN_TESTS=/mnt/devfast/Projects/Other/ariane-wt/HANDOFF/run_tests.sh
 
-# Steps 3-6 start editors: only ever in an Xvfb of this run's own, with
-# Wayland pointed nowhere (as run_all.sh does), never on the user's desktop,
-# and two software render threads each (Mesa starts one per CPU otherwise).
+# Editors only in our own Xvfb with Wayland pointed nowhere (as run_all.sh),
+# two llvmpipe threads each (else one per CPU).
 if [ "$(uname -s)" = Linux ] && [ "${HAUMEA_RC_XVFB:-}" != 1 ]; then
 	command -v xvfb-run > /dev/null || { echo "FAIL: xvfb-run is needed" >&2; exit 1; }
 	RUNTIME=$(mktemp -d)
@@ -68,8 +58,7 @@ step() {
 	start=$(date +%s)
 	"$@" > "$log" 2>&1
 	rc=$?
-	# sh has no locals: the step's command may reuse these names (asan's
-	# loop did), so the row uses the copies saved before it ran.
+	# sh has no locals and the command may reuse these names: use the saved copies.
 	name=$step_name; log=$step_log
 	secs=$(( $(date +%s) - start ))
 	if [ $rc = 0 ]; then row "$name" PASS "$secs" "$(basename "$log")"; else row "$name" FAIL "$secs" "$(basename "$log") (exit $rc)"; fi
@@ -84,11 +73,9 @@ suite() {	# suite [run_all args]: through the shared slots when there are any
 	fi
 }
 
-# 1-2. The full runs.
 step "run_all, real game + Windows (gl3, d3d9)" run_all_real.log suite --windows
 step "run_all --fixture" run_all_fixture.log suite --fixture
 
-# 3. AddressSanitizer build and runs.
 asan() {
 	LIBRW=${LIBRW:-/opt/librw}
 	sed -e "s#/opt/librw#$LIBRW#g" \
@@ -126,7 +113,7 @@ asan() {
 }
 step "ASan: round trip of every test map + undo self-test" asan.log asan
 
-# 4-6. Single tests, each editor in its own Xvfb (test_ui_scripts) or this run's.
+# 4-6. Each editor in its own Xvfb (test_ui_scripts) or this run's.
 unit() {	# unit game-dir unittest-args...: from the tests folder
 	game=$1; shift
 	(cd "$TESTS" && HAUMEA_TEST_XVFB=1 HAUMEA_GAME_DIR=$game python3 -m unittest -v "$@")
@@ -143,7 +130,7 @@ fresh() {
 step "Fresh config: start screen, new workspace, place, save, reopen" smoke.log fresh &&
 	{ needs_ok "$LOGS/smoke.log" || sed -i 's/^\(Fresh config[^|]*\)|PASS|/\1|FAIL|/' "$WORK/rows"; }
 
-# Namaka needs its wheelhouse: run_all.sh fetched it into tests/.wheelhouse.
+# run_all.sh fetched the wheelhouse into tests/.wheelhouse.
 NAMAKA_WHEELHOUSE=${NAMAKA_WHEELHOUSE:-$TESTS/.wheelhouse}
 export NAMAKA_WHEELHOUSE
 namaka() {
@@ -158,7 +145,6 @@ else
 	row "Updater vs fake server (production, beta)" SKIP 0 "not on this commit"
 fi
 
-# The table.
 echo
 printf '%-62s %-5s %6s  %s\n' "Check" "Result" "Time" "Log"
 printf '%-62s %-5s %6s  %s\n' "-----" "------" "----" "---"

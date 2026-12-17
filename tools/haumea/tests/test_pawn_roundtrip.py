@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Open a mixed Pawn map in the real editor, save it twice, and check the result.
 
-Needs a built editor, a GTA San Andreas directory with SA-MP installed and a
-display: set HAUMEA_GAME_DIR (and HAUMEA_BINARY if it is not in bin/).
+Needs the editor, a display and the real game with SA-MP (HAUMEA_GAME_DIR).
 """
 from pathlib import Path
 import glob
@@ -15,7 +14,6 @@ import unittest
 
 import sys
 
-# The helper sits next to the tests: found as a script and with python -m unittest.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from haumea_test_env import editor_env, game_slot, is_real_game, run_editor  # noqa: E402
 
@@ -31,7 +29,6 @@ HAVE_DISPLAY = bool(os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY
                      'set HAUMEA_GAME_DIR and build the editor to run')
 class PawnRoundtripTests(unittest.TestCase):
     def roundtrip(self, source, target):
-        # Haumea runs from anywhere: the game folder comes from --game.
         result = run_editor([BINARY, '--game', GAME_DIR, '--pawn-roundtrip', str(source), str(target)],
                                 cwd=target.parent, env=editor_env(target.parent),
                                 capture_output=True, text=True)
@@ -39,9 +36,7 @@ class PawnRoundtripTests(unittest.TestCase):
         return target.read_text()
 
     def test_area_removal_is_kept_as_written(self):
-        # Model -1 removes every building in the sphere (the hospital and its
-        # LOD here) and is saved back as that one line, not one per building;
-        # a model removal still removes only that model.
+        # Model -1 removes everything in the sphere and must save back as one line.
         with tempfile.TemporaryDirectory() as tmp:
             out = self.roundtrip(Path(__file__).resolve().parent / 'pawn' / 'maps' / 'hv_removals.pwn', Path(tmp, 'hv_removals.pwn'))
         self.assertIn('RemoveBuildingForPlayer(playerid, -1, 2063.0, -1731.0, 15.0, 5.0);', out)
@@ -51,17 +46,15 @@ class PawnRoundtripTests(unittest.TestCase):
 
     @unittest.skipUnless(is_real_game(GAME_DIR), 'needs the real game (the skatepark in lae_stream0.ipl)')
     def test_area_removals_clear_the_skatepark(self):
-        # A beta tester's map: two model -1 spheres over the Glen Park skatepark
-        # must remove its ground 5390 (and that one's LOD 5575) and the ramp 5415.
-        # Removed buildings drop out of the agent's zone listing. It never lists
-        # LODs, so 5575 isn't checked here (hv_removals.pwn covers an HD and its LOD).
+        # Two model -1 spheres must remove ground 5390 and ramp 5415. The zone listing
+        # omits LODs, so LOD 5575 is covered by hv_removals.pwn instead.
         import shutil
         import signal
         import time
         sys.path.insert(0, str(ROOT / 'tools' / 'agent'))
         from haumea_ipc import HaumeaClient
         skatepark = {5390, 5415}
-        tmp = Path(tempfile.mkdtemp(prefix='hsk-', dir='/tmp'))	# short: AF_UNIX paths
+        tmp = Path(tempfile.mkdtemp(prefix='hsk-', dir='/tmp'))	# short: AF_UNIX path limit
         self.addCleanup(shutil.rmtree, tmp, True)
         (tmp / 'skatepark.pwn').write_text(
             'public OnPlayerConnect(playerid)\n{\n'
@@ -100,7 +93,7 @@ class PawnRoundtripTests(unittest.TestCase):
                 editor.wait()
 
     def test_streamer_interiors_come_back_as_written(self):
-        # The streamer's interiorid 0 means only interior 0, -1 every interior: both stay as they were.
+        # Streamer interiorid 0 is interior 0 only, -1 is every interior: keep both.
         source = (
             '#include <a_samp>\n#include <streamer>\n\nstock Interiors()\n{\n'
             '\tCreateDynamicObject(1271, 1600.0, -1900.0, 14.0, 0.0, 0.0, 0.0, -1, 0, -1, 300.0, 300.0);\n'
@@ -132,7 +125,7 @@ class PawnRoundtripTests(unittest.TestCase):
             second = self.roundtrip(copy, Path(tmp, 'map.pwn'))
             self.assertEqual(first, second, 'saving an opened map must not change it')
 
-        # RemoveBuildingForPlayer removes exactly the listed model (no LOD cascade).
+        # No LOD cascade.
         self.assertEqual(len(re.findall(r'RemoveBuildingForPlayer\(playerid, 3563,', first)), 1)
         self.assertNotIn('RemoveBuildingForPlayer(playerid, 3555,', first)
         # Texture Studio's reused tmpobjid: each object keeps its own material.
@@ -141,20 +134,17 @@ class PawnRoundtripTests(unittest.TestCase):
         # Variables as optional arguments keep the object (defaults are used).
         self.assertRegex(first, r'CreateDynamicObject\(3578, 1620\.0[^\n]*-1, -1, -1, 300\.0, 300\.0\)')
         self.assertIn('"a51", "concretewall22_256", 0x00000000', first)
-        # CreateDynamicObjectEx stream/draw distances.
         self.assertRegex(first, r'1608\.0[^\n]*, 150\.0, 120\.0\);')
-        # Streamer world/interior/distances, names, groups and notes.
         self.assertIn('new sign = CreateDynamicObject(19353, 1612.0, -1890.0, 14.0, '
                       '10.0, 20.0, 30.0, 5, 3, -1, 200.0, 150.0); '
                       '// wall001', first)
         # Streamer material text puts the index before the text.
         self.assertIn('SetDynamicObjectMaterialText(sign, 1, "OPEN"', first)
-        # The attached crate sits on its parent and the attachment is kept.
         self.assertIn('new crate = CreateDynamicObject(1271, 1616.0, -1890.0, 14.3, '
                       '15.0, 25.0, 80.0', first)
         self.assertIn('AttachDynamicObjectToObject(crate, base, 0.0, 0.0, 0.8, '
                       '15.0, 25.0, 35.0, true);', first)
-        # Vehicle paintjob, parts (one per slot, only fitting ones) and plate.
+        # Parts: one per slot, fitting ones only.
         self.assertRegex(first, r'new (\w+) = AddStaticVehicleEx\(562, 1600\.0, -1900\.0, '
                          r'13\.2, 90\.0, 140, 201, 300\);[^\n]*\n'
                          r'\tChangeVehiclePaintjob\(\1, 1\);\n'
@@ -165,21 +155,18 @@ class PawnRoundtripTests(unittest.TestCase):
                          r'\tSetVehicleNumberPlate\(\1, "NEU \\"FOX\\""\);\n')
         self.assertNotIn('1010)', first)
         self.assertNotIn('1100)', first)
-        # Sound places: the stream goes to _ShowForPlayer, the game sound to this
-        # map's own _AddSound helper with a streamer sphere behind it.
+        # Streams go in _ShowForPlayer; game sounds in _AddSound with a streamer sphere.
         self.assertIn('PlayAudioStreamForPlayer(playerid, "http://example.com/radio.pls", 1630.0, '
                       '-1890.0, 13.5, 60.0, true); // sound', first)
         self.assertRegex(first, r'\tHaumea_\w+_AddSound\(1142, 1634\.0, -1890\.0, 13\.5, '
                          r'40\.0, false, 3, 1\); // sound')
         self.assertIn('CreateDynamicSphere(x, y, z, radius, worldid, interiorid);', first)
         self.assertNotIn('Haumea_old_', first)
-        # A hand-written name nothing else uses keeps its name and is marked
-        # used, so pawncc does not warn (204).
+        # Unused hand-written names get #pragma unused to avoid pawncc warning 204.
         self.assertRegex(first, r'\tnew lamp = CreateDynamicObject\(1215, [^\n]*\n\t#pragma unused lamp\n')
         self.assertRegex(first, r'\tnew bike = AddStaticVehicleEx\(468, [^\n]*\n\t#pragma unused bike\n')
         self.assertEqual(first.count('#pragma unused'), 2)
-        # Checkpoints (streamer only): a race is chained by its next points,
-        # written in order; the XML retains its name.
+        # Race checkpoints are written in order; the XML keeps the race name.
         self.assertIn('CreateDynamicCP(1644.0, -1890.0, 13.5, 3.0, -1, -1, -1, '
                       'STREAMER_CP_SD); // checkpoint', first)
         self.assertRegex(first, r'CreateDynamicRaceCP\(0, 1650\.0, -1890\.0, 13\.5, '

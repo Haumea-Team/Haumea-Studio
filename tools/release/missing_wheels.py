@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """missing_wheels.py <wheelhouse> <constraints.txt>: the pins this Python has no bundled wheel for.
 
-Run with the Python being installed into (setup-agent): prints one
-"name==version" per line for each pin in constraints.txt that no wheel in
-the wheelhouse can satisfy on this interpreter, so only those are downloaded.
+Run with the target Python (setup-agent). Prints "name==version" for each pin
+no wheelhouse wheel satisfies, so only those get downloaded.
 """
 import sys
 from pathlib import Path

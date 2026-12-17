@@ -2,9 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -eu
 
-# Haumea finds the game folder itself (its saved setting, or the folder it is
-# started from or installed in). HAUMEA_GAME_DIR and HAUMEA_WORKSPACE override
-# them for this run.
+# HAUMEA_GAME_DIR and HAUMEA_WORKSPACE override the game folder Haumea finds itself.
 BUNDLE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 HAUMEA_EXECUTABLE=${HAUMEA_EXECUTABLE:-"$BUNDLE_DIR/haumea"}
 HAUMEA_ENGINE_SOCKET=${HAUMEA_ENGINE_SOCKET:-"$HOME/.cache/haumea-agent.sock"}

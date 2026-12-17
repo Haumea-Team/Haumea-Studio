@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Writes ui_tstudio.db, a two-object Texture Studio map for import_export.uis.
 
-Run it again only to change the map: python3 make_ui_tstudio_db.py
-Texture Studio keeps maps in SQLite with these tables (only the columns
-Haumea reads). TextureIndex is Texture Studio's compressed array: a 4-byte
-length (7 bits a byte, bit 7 set in each, as Texture Studio reads it as a
-string), then one byte per small value with bit 7 set.
+Run it again only to change the map. The tables hold only the columns Haumea
+reads. TextureIndex is a compressed array: a 4-byte length (7 bits a byte, bit 7
+set, since Texture Studio reads it as a string), then one byte per small value
+with bit 7 set.
 """
 from pathlib import Path
 import sqlite3

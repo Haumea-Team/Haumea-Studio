@@ -20,7 +20,7 @@ BUNDLE_ID = 'io.github.itsneufox.haumea'
 
 
 def write_icon(path):
-    # Reuse the editor's generated RGBA mark; no extra image tools are needed.
+    # Reuse the editor's RGBA mark; no extra image tools needed.
     header = (ROOT / 'tools/haumea/haumea_icon.h').read_text()
     match = re.search(r'haumeaIcon128\[65536\] = \{(.*?)\};', header, re.S)
     pixels = bytes(int(n) for n in re.findall(r'\d+', match.group(1)))
@@ -48,8 +48,8 @@ def create_app(bundle, stage, version, minimum_os):
     shutil.copytree(bundle, resources)
     shutil.move(str(resources / 'haumea'), str(macos / 'haumea'))
     (macos / 'haumea').chmod(0o755)
-    # The editor resolves resources beside its executable. Keep the data in
-    # Resources and give those existing lookups relative links inside the app.
+    # The editor looks for resources beside its executable: keep them in
+    # Resources and symlink them there.
     for path in resources.iterdir():
         (macos / path.name).symlink_to('../Resources/' + path.name, target_is_directory=path.is_dir())
     write_icon(resources / 'haumea.icns')
@@ -60,8 +60,7 @@ def create_app(bundle, stage, version, minimum_os):
         'CFBundleShortVersionString': '.'.join(version.split('.')[:3]),
         'CFBundleVersion': version.split('.')[3], 'CFBundleIconFile': 'haumea.icns',
         'LSMinimumSystemVersion': minimum_os, 'NSHighResolutionCapable': True,
-        # Finder launches do not read the user's shell startup files. These
-        # standard Python locations let the Namaka panel find its interpreter.
+        # Finder launches skip shell startup files; these let the Namaka panel find Python.
         'LSEnvironment': {'PATH': '/opt/homebrew/opt/python@3.14/bin:/usr/local/opt/python@3.14/bin:'
                                 '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin'},
     }

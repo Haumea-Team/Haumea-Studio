@@ -1,17 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Namaka's installer (tools/release/namaka_install.py) with the network cut off.
 
-Builds the wheel from this checkout (make_bundle, also used by namaka.uis), puts it with a wheelhouse and the
-installer in a scratch bundle, then installs into a scratch venv with no
-network: Python 3.14 installs everything from the wheelhouse. The MCP server
-must start and list as many tools as CI expects (AGENT_MCP_TOOLS). Then
-status, repair (the venv is rebuilt, the old one kept until it works) and
-uninstall.
-
-Needs NAMAKA_WHEELHOUSE (a wheelhouse from tools/release/fetch_wheelhouse.sh
-or an Agent Alpha/Namaka bundle) and a CPython 3.14 (python3.14, or this
-Python). The network is cut with `unshare -rn` when it works, else pip gets
-a proxy that goes nowhere.
+Installs from a wheelhouse into a scratch venv; the MCP server must list
+AGENT_MCP_TOOLS tools. Needs NAMAKA_WHEELHOUSE (tools/release/fetch_wheelhouse.sh)
+and CPython 3.14. Network is cut with `unshare -rn`, else via a dead proxy.
 """
 from pathlib import Path
 import os
@@ -40,27 +32,25 @@ def expected_tools():
 
 
 def no_network_prefix():
-    """unshare -rn when this system allows it (a user namespace without network)."""
+    """unshare -rn if user namespaces are allowed."""
     if shutil.which('unshare') and subprocess.run(['unshare', '-rn', 'true'], capture_output=True).returncode == 0:
         return ['unshare', '-rn']
     return []
 
 
 def offline_env():
-    # Without unshare: any download goes to a proxy that isn't there.
     return dict(os.environ, HTTP_PROXY='http://127.0.0.1:9', HTTPS_PROXY='http://127.0.0.1:9',
                 http_proxy='http://127.0.0.1:9', https_proxy='http://127.0.0.1:9', PIP_NO_INDEX='1')
 
 
 def make_bundle(work):
-    """A Namaka bundle in work/bundle: the wheel built from this checkout, the
-    wheelhouse and the installer. None without NAMAKA_WHEELHOUSE or Python 3.14."""
+    """Wheel from this checkout, wheelhouse and installer in work/bundle; also used by namaka.uis."""
     if not (WHEELHOUSE and Path(WHEELHOUSE).is_dir() and python314()):
         return None
     work = Path(work)
     src = work / 'src'
     src.mkdir(parents=True)
-    # Built from a copy, so no egg-info lands in the checkout.
+    # A copy, so no egg-info lands in the checkout.
     shutil.copy2(ROOT / 'pyproject.toml', src / 'pyproject.toml')
     shutil.copytree(ROOT / 'tools' / 'agent', src / 'tools' / 'agent',
                     ignore=shutil.ignore_patterns('__pycache__'))
@@ -110,7 +100,6 @@ class NamakaInstallTests(unittest.TestCase):
         self.assertRegex(out, r'VERSION \S+')
         self.assertIn('TOOLS %d' % expected_tools(), out)
 
-        # Repair rebuilds it in place; nothing is left aside.
         code, out = self.run_installer('repair')
         self.assertEqual(code, 0, out[-3000:])
         self.assertIn('Setting the old install aside', out)
@@ -121,7 +110,7 @@ class NamakaInstallTests(unittest.TestCase):
         self.assertFalse(self.venv.exists())
 
     def test_cancelled_run_is_put_back(self):
-        # A repair stopped after moving the old install aside: the next run restores it.
+        # A repair interrupted after moving the old install aside.
         code, out = self.run_installer('install')
         self.assertEqual(code, 0, out[-3000:])
         old = self.venv.with_name('venv.old')

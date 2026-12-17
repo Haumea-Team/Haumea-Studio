@@ -39,10 +39,9 @@ newoption {
 	default     = "production",
 }
 
--- gmake (gmake2 before premake 5.0 beta 8): objects built with other defines
--- are stale (make tracks files, not flags), so every object depends on
--- $(OBJDIR)/.defines, which is rewritten only when the defines change. Without it a define added later (like the
--- ImGui test engine hooks) never reaches objects built before.
+-- make tracks files, not flags: every object depends on $(OBJDIR)/.defines,
+-- rewritten only when the defines change, so objects rebuild on a new define.
+-- (gmake2 before premake 5.0 beta 8.)
 for _, name in ipairs({ "gmake", "gmake2" }) do
 	local loaded, gmake = pcall(require, name)
 	if loaded and type(gmake) == "table" and gmake.cpp and gmake.cpp.pchRules then
@@ -308,21 +307,20 @@ project "haumea"
 	targetname "haumea"
 	characterset ("MBCS")
 	defines { 'HAUMEA_CHANNEL="' .. _OPTIONS["channel"] .. '"' }
-	-- The key of Namaka's mark in the files (namakamark.cpp): CI's secret, a
-	-- development one otherwise.
+	-- Namaka mark key (namakamark.cpp): CI's secret, else a development key.
 	local markKey = os.getenv("HAUMEA_MARK_KEY")
 	if markKey and markKey:match("^[%w%-_]+$") then
 		defines { 'HAUMEA_MARK_KEY="' .. markKey .. '"' }
 	end
-	-- ImGui's item hooks, used only by --ui-script tests (off at run time otherwise)
+	-- ImGui item hooks for --ui-script tests (inert otherwise)
 	defines { "IMGUI_ENABLE_TEST_ENGINE" }
 	filter { "system:windows" }
 		entrypoint("WinMainCRTStartup")
-		-- UTF-8 as the process code page: paths with any characters work.
+		-- UTF-8 process code page, so paths with any characters work.
 		files { "tools/haumea/haumea.exe.manifest" }
 	links { "winhttp", "ws2_32" }
-	-- An 8 MB main stack, as Linux gives it: Windows' 1 MB default made code
-	-- that works there overflow (placing a prefab crashed with 0xC00000FD).
+	-- 8 MB main stack like Linux: Windows' 1 MB default overflowed (prefab
+	-- placement crashed with 0xC00000FD).
 	filter { "system:windows", "toolset:msc*" }
 		linkoptions { "/STACK:8388608" }
 	filter { "system:windows", "toolset:not msc*" }
@@ -338,26 +336,22 @@ project "haumea"
 		includedirs { path.join(Librw, "skeleton/imgui") }
 		links { "dwmapi" }
 	filter {}
-	-- Debug information in release builds too, for crash reports: CI splits it
-	-- out (haumea.debug, haumea.dSYM, haumea.pdb) into haumea-symbols-<version>.zip
+	-- Debug info in release too: CI splits it into haumea-symbols-<version>.zip
 	-- and ships the editor stripped.
 	filter "configurations:Release*"
 		symbols "On"
 	filter {}
 	includedirs { "tools/haumea" }
 	files { "tools/haumea/minilzo/minilzo.c", "tools/haumea/monocypher/monocypher.c" }
-	-- SQLite, for writing Texture Studio maps (tstudio.cpp). Only the main
-	-- thread uses it, and it never loads extensions.
+	-- SQLite for Texture Studio maps (tstudio.cpp): main thread only, no extensions.
 	files { "tools/haumea/sqlite3/sqlite3.c" }
 	defines { "SQLITE_THREADSAFE=0", "SQLITE_OMIT_LOAD_EXTENSION", "SQLITE_DEFAULT_MEMSTATUS=0",
 		"SQLITE_OMIT_DEPRECATED",
-		-- Schema format 1: SA-MP's own older SQLite opens the file too.
+		-- Schema format 1 so SA-MP's older SQLite can open the file.
 		"SQLITE_DEFAULT_FILE_FORMAT=1" }
-	-- The build number and commit, as open.mp does it (tools/release/gen_buildinfo.py):
-	-- remade every build, rewritten only when they change, so only versionutil follows.
-	-- These lines come before the configs set OBJDIR, so a rule on
-	-- $(OBJDIR)/versionutil.o would be /versionutil.o; prebuild runs before every
-	-- object, and versionutil.d (-MD) has versionutil.o follow the header.
+	-- Build number and commit (gen_buildinfo.py), rewritten only on change.
+	-- These lines precede OBJDIR, so a rule on $(OBJDIR)/versionutil.o can't be
+	-- written; prebuild runs first and versionutil.d (-MD) tracks the header.
 	filter { "action:gmake*" }
 		makesettings {
 			".DEFAULT_GOAL := all",

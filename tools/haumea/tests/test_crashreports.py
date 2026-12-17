@@ -1,12 +1,9 @@
 """Crash and error reports: written at the crash, sent only as the user says.
 
-Each case runs the editor on the synthetic game with its own config folder
-and a short UI script. A crash is made with --crash-test (only with
-HAUMEA_CRASH_TEST=1); the next start turns it into reports/pending/<id>.json,
-which must pass the receiving server's own checks (haumea-telemetry's haumea_telemetry.py
-validate_report and signature_of) and leave out the user's folders and map
-names. Sending goes to HAUMEA_REPORTS_URL: a counting server, and once the real
-receiving server with a private database.
+--crash-test (with HAUMEA_CRASH_TEST=1) crashes; the next start writes
+reports/pending/<id>.json, which must pass haumea-telemetry's validate_report and
+signature_of and leave out the user's folders and map names. HAUMEA_REPORTS_URL
+points at a counting server, once at the real one with a private database.
 """
 from pathlib import Path
 import glob
@@ -129,12 +126,10 @@ class CrashReportTests(unittest.TestCase):
         self.assertEqual(r['os'], 'linux')
         self.assertTrue(any(f['module'] == 'haumea' for f in r['frames']), r['frames'])
         if kind == 'crash':
-            # The stack starts where it crashed: in haumea, or for abort() in the
-            # C library's raise and abort, just above it.
+            # The stack starts in haumea, or for abort() in libc's raise and abort just above it.
             first = next(i for i, f in enumerate(r['frames']) if f['module'] == 'haumea')
             self.assertLessEqual(first, 3, r['frames'])
         self.assertNotIn('uid', data)	# the daily ping is off
-        # Nothing that names the user or their folders.
         for secret in (str(self.game), str(self.work), str(self.config), os.environ.get('HOME', '/nonexistent')):
             self.assertNotIn(secret, text)
         return data

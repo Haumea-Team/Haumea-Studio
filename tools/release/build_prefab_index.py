@@ -2,16 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Write index.json for the community prefabs repository (Haumea-Team/prefabs).
 
-The editor's Prefabs tab (Get community prefabs) reads index.json and fetches
-each file it lists. Run this in a checkout of that repository after merging a
-reviewed prefab:
+Run in a checkout of that repository after merging a reviewed prefab:
 
     python3 build_prefab_index.py path/to/prefabs [--author "file.haumea=name" ...]
 
-Every .haumea file under the folder is listed with its SHA-256, so the editor
-keeps the copy it already has when nothing changed. Authors already in the old
-index stay; --author sets or changes one. A file that isn't a Haumea prefab, or
-whose path the editor would refuse, stops the run.
+Each .haumea file is listed with its SHA-256 so the editor skips unchanged ones.
+Authors from the old index are kept; --author sets one. A non-prefab file or a
+path the editor would refuse stops the run.
 """
 import argparse
 import hashlib

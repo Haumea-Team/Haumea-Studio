@@ -65,7 +65,7 @@ def run(output: Path):
                     continue
                 receipt=s.apply_resolved_plan(plan['plan_id'])
                 trial['validation']=s.validate_composition()
-                # Every theme uses two fixed poses; the same rig is reused between its variants.
+                # Two fixed poses per theme; the rig is reused across its variants.
                 rig=ReviewRig(s)
                 if i==0:
                     extent=max(16, max(math.hypot(o['x']-1450,o['y']-1600) for o in built['operations'])*2+10)
@@ -76,7 +76,7 @@ def run(output: Path):
                     rig.create(str(target/'source.json'),str(target/'rig.json'))
                 rig.capture(str(target/'rig.json'),str(target/f'variant-{i}'))
                 s.checkpoint_save(f'creative-{token}-{name}-{i}')
-                # Exercise real selective undo, checking the scratch layer is empty again.
+                # Real selective undo; the scratch layer must be empty again.
                 s.vibe.undo(receipt['edit_id'])
                 trial['undo_empty']=len(s.enumerate_scene())==0
                 if not trial['undo_empty']:raise RuntimeError('undo left test objects behind')

@@ -1,17 +1,11 @@
 """Trains stand where the SA-MP client puts them, with its carriages.
 
-On the synthetic game's tracks (fixture/make_game.py: tracks.dat a 400 x 300 m
-loop with a node every 10 m, tracks3.dat a small square, and a decoy
-tracks2.dat that SA-MP leaves out), one editor opens a map of trains over the
-agent socket and reads back each engine's "train": the cars the client makes
-and where, as CTrain::CreateMissionTrain (0x6F7550, types 5, 3 and 9 from the
-table at 0x8D44F8), FindClosestTrackNode (0x6F6BD0),
-FindPositionOnTrackFromCoors (0x6F6CC0) and CTrain::ProcessControl place them
-(SA-MP's ConstructVehicleSlot, 0x100b83d0: clockwise = angle > 180).
-The fixture's cars are boxes: engines 18 m long, Streak coaches 20 m, flat
-freights 16 m, the tram 14 m, with handling lower limits -0.1 (Streak and its
-coaches), 0.25 (Freight), 0.0 (flat) and -1.0 (tram).
-Then Map check and the export.
+Mirrors CTrain::CreateMissionTrain (0x6F7550, types 5/3/9 from 0x8D44F8),
+FindClosestTrackNode (0x6F6BD0), FindPositionOnTrackFromCoors (0x6F6CC0) and
+SA-MP's ConstructVehicleSlot (0x100b83d0: clockwise = angle > 180).
+Synthetic tracks: tracks.dat a 400 x 300 m loop, node every 10 m; tracks3.dat a
+square; tracks2.dat a decoy SA-MP ignores. Car lengths: engine 18, Streak coach 20,
+flat 16, tram 14 m; handling lower limits -0.1, 0.25 (Freight), 0.0, -1.0.
 """
 from pathlib import Path
 import glob
@@ -59,7 +53,7 @@ class TrainTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix='htr-', dir='/tmp'))
         game = cls.tmp / 'game'
-        # Always the synthetic game: its tracks and car sizes are what the numbers expect.
+        # Always synthetic: the expected numbers depend on its tracks and car sizes.
         subprocess.run([sys.executable, str(HERE / 'fixture' / 'make_game.py'), str(game)],
                        check=True, capture_output=True)
         (cls.tmp / 'trains.pwn').write_text(MAP)
@@ -109,14 +103,13 @@ class TrainTests(unittest.TestCase):
         self.assertIn('Trains: tracks.dat 140 nodes, tracks3.dat 40 nodes', self.output())
 
     def test_brown_streak_has_three_coaches_behind(self):
-        # Not clockwise (0): the engine faces down the track (-x here) and the
-        # coaches follow on, each the previous car's length further.
+        # Not clockwise: engine faces -x, coaches follow one car length apart.
         train = self.vehicle(538, 2000, -3098)['train']
         self.assertEqual(train['vehicle_ids'], 4)
         self.assertFalse(train['clockwise'])
         cars = train['cars']
         self.assertEqual([c['model'] for c in cars], [538, 570, 570, 570])
-        # 2 m off the track: the segment ending at x 2000 takes it, centred there.
+        # 2 m off the track: snapped to the segment ending at x 2000.
         z = 10 - 0.1 + 2.0
         for car, x in zip(cars, (2000, 2019, 2039, 2059)):
             self.assertTrue(close(car['position'], [x, -3100, z]), car)
@@ -124,7 +117,7 @@ class TrainTests(unittest.TestCase):
         self.assertAlmostEqual(train['off_track'], 2.0, delta=0.02)
 
     def test_freight_clockwise_runs_the_other_way(self):
-        # Over 180: clockwise, facing +x, each flat freight its own length back.
+        # Over 180: clockwise, facing +x.
         train = self.vehicle(537, 2000, -3098)['train']
         self.assertTrue(train['clockwise'])
         cars = train['cars']
@@ -141,14 +134,13 @@ class TrainTests(unittest.TestCase):
         self.assertTrue(close(train['cars'][0]['position'], [-2000, 50, 30 - 1.0 + 1.75]), train)
 
     def test_tracks2_is_left_out(self):
-        # 2 m from tracks2.dat, which SA-MP doesn't use: it goes to the
-        # nearest node of tracks.dat instead (x 2000 on the south side), 148 m away.
+        # SA-MP ignores tracks2.dat: snaps to tracks.dat 148 m away instead.
         train = self.vehicle(538, 2000, -2952)['train']
         self.assertTrue(close(train['cars'][0]['position'][:2], [2009, -3100]), train)
         self.assertGreater(train['off_track'], 140)
 
     def test_angle_keeps_the_direction(self):
-        # -90 is not over 180 in game, so it stays not clockwise.
+        # The game compares the raw angle: -90 is not over 180.
         self.assertFalse(self.vehicle(537, 1900, -3098)['train']['clockwise'])
 
     def test_map_check(self):
@@ -157,7 +149,7 @@ class TrainTests(unittest.TestCase):
         self.assertTrue(any('only made with AddStaticVehicle' in t for t in texts), texts)
         self.assertTrue(any('m off the track' in t and '148' in t for t in texts), texts)
         self.assertTrue(any('bad train carriages' in t for t in texts), texts)
-        # The others are within the 3 m the client moves a train onto its track.
+        # The client snaps trains within 3 m of the track.
         self.assertEqual(sum('m off the track' in t for t in texts), 1, texts)
 
     def test_export_writes_the_engine_only(self):
@@ -168,7 +160,7 @@ class TrainTests(unittest.TestCase):
         self.assertEqual(text.count('(537,'), 2, text)
         self.assertNotIn('(569,', text)
         self.assertEqual(text.count('(570,'), 1, text)	# the lone coach, as written
-        # Placed through the agent bridge: Namaka's, so within a millimetre (namakamark.cpp).
+        # Placed through the agent bridge, so within a millimetre (namakamark.cpp).
         self.assertRegex(text, r'AddStaticVehicle\(537, 2000\.0(01)?, -3098\.0(01)?, 10\.0(01)?, 270\.0')
         self.assertRegex(text, r'AddStaticVehicle\(537, 1900\.0(01)?, -3098\.0(01)?, 10\.0(01)?, 90\.0')
 

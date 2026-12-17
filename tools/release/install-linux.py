@@ -13,7 +13,7 @@ MARKER = '.haumea-install.json'
 
 
 def desktop_quote(path):
-    # Desktop Exec strings have their own escaping rules; they aren't shell commands.
+    # Desktop Exec strings have their own escaping rules, not the shell's.
     value = str(path).replace('\\', '\\\\\\\\').replace('"', '\\\\"')
     value = value.replace('`', '\\\\`').replace('$', '\\\\$').replace('%', '%%')
     return '"' + value + '"'
@@ -30,7 +30,7 @@ def install(source):
         raise ValueError(f'{target} already exists and is not managed by this installer. Move it aside first.')
     if source == target:
         raise ValueError('Already installed here. Run haumea, or use --uninstall.')
-    # Check collisions before copying anything; don't replace another app's launcher.
+    # Check collisions before copying; never replace another app's launcher.
     previous = json.loads((target / MARKER).read_text()) if (target / MARKER).is_file() else {}
     for path in (launcher, desktop):
         if path.exists() or path.is_symlink():
@@ -69,7 +69,7 @@ def uninstall(source):
     if not marker.is_file():
         raise ValueError('Run --uninstall with the installed copy of install-linux.py.')
     record = json.loads(marker.read_text())
-    # Only remove files recorded by the installer. Maps or other added files stay.
+    # Only remove files the installer recorded; user files stay.
     for name in record['files']:
         path = source / name
         if path.resolve().is_relative_to(source) and (path.is_file() or path.is_symlink()):

@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Map check's client limits from open.mp's docs (Scripting > Limits).
 
-On the synthetic game, one editor opens a map with 52 actors around one spot
-(a client shows 51 at once) and 52 more spread far apart, then adds textdraws:
-101 sprites on one board (a screen shows 100) and a text with a colour code
-past its 255th character (which can crash the client).
+A client shows 51 actors at once and 100 sprites on a screen, and a colour code
+past a text's 255th character can crash it.
 """
 from pathlib import Path
 import glob

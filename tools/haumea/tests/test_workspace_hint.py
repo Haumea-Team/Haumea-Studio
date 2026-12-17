@@ -33,7 +33,6 @@ class WorkspaceHintTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout)
 
             try:
-                # Right-click hides a dot without opening its editor.
                 play('''assert new_dot textdraws == 1
 assert new_dot code == 1
 assert work_area_top < 140
@@ -44,7 +43,6 @@ wait 3
 assert new_dot textdraws == 0
 assert new_dot code == 1
 ''')
-                # Opening an editor hides its dot too.
                 play('''assert new_dot textdraws == 0
 assert new_dot code == 1
 click_item '*' '##editor'

@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Translation: the extractor, the pt-BR and zh-CN catalogs, and the editor loading a
-catalog (a language is a lang/<code>.po file), keeping the saved layout of
-windows whose labels became "translated###English" IDs.
+"""Translation: the extractor, the pt-BR and zh-CN catalogs, and the editor loading them.
 
-The editor parts need the editor binary and Xvfb, and skip without them.
+The editor tests need the editor binary and Xvfb.
 """
 from pathlib import Path
 import os
@@ -58,7 +56,6 @@ class ExtractTests(unittest.TestCase):
 
 class CatalogTests(unittest.TestCase):
     def test_zh_cn_matches_current_ui(self):
-        """Every current UI key is translated, with no stale or duplicate keys."""
         entries = [(key, value, fuzzy) for key, value, fuzzy in extract.parse_po(
             (ROOT / 'tools/haumea/lang/zh-CN.po').read_text(encoding='utf-8')) if key]
         keys = [key for key, _, _ in entries]
@@ -76,7 +73,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(merge.build()[2], [], 'staging msgids no source file marks; remove them')
 
     def test_pt_br_is_complete(self):
-        """Every marked string has a pt-BR translation (lang/pt-BR.po or a staging file)."""
+        """lang/pt-BR.po or a staging file counts."""
         done = extract.translated(extract.pt_br_paths())
         found = extract.collect()
         missing = sorted(t for t in found if t not in done)
@@ -86,8 +83,6 @@ class CatalogTests(unittest.TestCase):
         report = '\n'.join('%s: %d, e.g. %r' % (f, len(v), v[0]) for f, v in sorted(by_file.items()))
         self.assertEqual(missing, [], 'untranslated into pt-BR:\n' + report)
 
-
-# ---- the editor ----
 
 try:
     from test_ui_scripts import BINARY, XVFB, shared, start_xvfb
@@ -99,14 +94,12 @@ ICONS = (ROOT / 'tools' / 'haumea' / 'icons.h').read_text()
 
 
 def icon_text(name):
-    """The UTF-8 of ICON_FA_<name> from icons.h."""
     m = re.search(r'#define\s+%s\s+"((?:\\x[0-9a-fA-F]{2})+)"' % re.escape(name), ICONS)
     return bytes(int(x, 16) for x in re.findall(r'\\x([0-9a-fA-F]{2})', m.group(1))).decode('utf-8') if m else None
 
 
 def old_titles():
-    """{'###Tools': '<icon> Tools'}: the title each LI(ICON, "Text") window had
-    before its label became an ID, read from the source so no window is missed."""
+    """{'###Tools': '<icon> Tools'}: each LI() window's title before labels became IDs."""
     out = {}
     pattern = re.compile(r'\bLI\(\s*(ICON_FA_\w+)\s*,\s*"((?:[^"\\]|\\.)*)"')
     for path in (ROOT / 'tools' / 'haumea').glob('*.cpp'):
@@ -134,7 +127,6 @@ msgstr "Auto %d"
 
 
 def run_editor_script(work, env, script_text, seconds_of_frames=600):
-    """Play a UI script in a private Xvfb; the editor's output."""
     script = Path(work, 'script.uis')
     script.write_text(script_text)
     tmp, game = shared()
@@ -158,7 +150,6 @@ def ini_sections(text):
 @unittest.skipUnless(BINARY and XVFB, 'needs the editor and Xvfb')
 class EditorTests(unittest.TestCase):
     def test_zh_cn_glyphs_and_redesigned_controls(self):
-        """The bundled font draws Chinese, including the new feature and settings labels."""
         self.editor('''open "$UI_FIXTURES/ui_floor.pwn"
 wait 50
 assert missing_catalog_glyphs == 0
@@ -223,7 +214,6 @@ exit
                result.stdout + result.stderr
 
     def test_mapping_tool_controls_fit(self):
-        """New curve controls remain usable in each bundled language at panel width."""
         script = '''open "$UI_FIXTURES/ui_map.pwn"
 shortcut window_tools
 wait 5
@@ -249,19 +239,17 @@ exit
                 self.editor(script, savesettings='settings_version 8\nlanguage ' + language +
                             '\nshow_browser_window 0\nshow_instance_window 0\n')
 
-    # Windows renamed since: their settings were saved under the old name.
+    # Renamed windows: settings saved under the old name.
     RENAMED = {'###Asset Browser': 'Object Browser'}
 
     def test_old_layout_survives(self):
-        """An imgui.ini saved before a window's label became ###English keeps its place and dock."""
         self.layout_survives(lambda name, icon_title: icon_title.replace(name[3:], self.RENAMED.get(name, name[3:])))
 
     def test_renamed_window_keeps_layout(self):
-        """A window saved as ###Old Name, before it was renamed, keeps its place and dock."""
         self.layout_survives(lambda name, icon_title: '###' + self.RENAMED[name] if name in self.RENAMED else name)
 
     def layout_survives(self, old_title):
-        # Panels show once a map is open; the saved flags carry them to the second run.
+        # Panels only show with a map open.
         ini_a, saved_a, _ = self.editor('open "$UI_FIXTURES/ui_floor.pwn"\nwait 100\n' +
                                         'shortcut window_object_info\nshortcut window_browser\n' +
                                         'shortcut window_map_objects\nshortcut window_tools\nwait 600\nexit\n')
@@ -269,7 +257,6 @@ exit
         marked = [n for n in windows if n.startswith('###')]
         if not marked:
             self.skipTest('no window uses L()/LI() yet')
-        # Write it as the old editor did: each window under its old title.
         icon_of = old_titles()
         old = ini_a
         for name in marked:
@@ -304,12 +291,11 @@ exit
 
     @staticmethod
     def clipped(output):
-        """The labels the script logged as cut off. Not by window: its title is translated too."""
+        """Not keyed by window: its title is translated too."""
         return set(re.findall(r"clipped '(.*?)' in '", output))
 
     def test_pt_br_labels_and_overflow(self):
-        """The same panels in pt-BR: the labels are Portuguese, and none runs past its
-        window unless it already does in English."""
+        """No pt-BR label may overflow unless English already does."""
         _, _, english = self.editor(self.panels(['Asset Browser', 'Preferences']), savesettings='language en\n' + self.PANEL_FLAGS)
         _, _, portuguese = self.editor(self.panels(['Navegador de recursos', 'Informações do objeto', 'Objetos do mapa', 'Preferências']),
                                      savesettings='language pt-BR\n' + self.PANEL_FLAGS)
@@ -318,7 +304,7 @@ exit
                          '\n'.join(grew))
 
     def test_code_workspace_is_translated(self):
-        # Code is a workspace now: it hides the map's panels while selected.
+        # The Code workspace hides the map's panels.
         self.editor('''open "$UI_FIXTURES/ui_floor.pwn"
 wait 10
 click_item '*' '##editor'
@@ -339,8 +325,7 @@ exit
 ''', savesettings='language pt-BR\n' + self.PANEL_FLAGS)
 
     def test_catalog_and_picker(self):
-        """A catalog in HAUMEA_LANG_DIR is a language: the setting loads it, a
-        translation with other printf conversions is ignored, and the picker saves its choice."""
+        """A translation with mismatched printf conversions is ignored."""
         script = '''shortcut window_preferences
 wait 5
 assert window "Preferences"

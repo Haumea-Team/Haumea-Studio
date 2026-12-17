@@ -1,15 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """QA: the Camera Path window's Pawn (camerapath.cpp).
 
-One editor run (seeded camera_path.txt) saves the code for several paths: three
-views with a cut, name edge cases, a 16+ character name, one view, many views.
-Each is compiled in a minimal gamemode with open.mp's includes and SA-MP 0.3.7's
-a_samp, and its arrays are checked against the views. With the toolchain's
-open.mp server, the code runs with InterpolateCamera* wrapped to log each step
-and its time, which must follow the views and their times.
+Each saved path compiles against open.mp's includes and SA-MP 0.3.7's a_samp; on
+the toolchain's open.mp server, logged InterpolateCamera* calls must follow its views.
 
-Needs the editor and Xvfb (as test_ui_scripts) and the Pawn toolchain
-(tests/pawn/fetch_toolchain.sh, PAWN_TOOLCHAIN)."""
+Needs the editor, Xvfb and the Pawn toolchain (tests/pawn/fetch_toolchain.sh, PAWN_TOOLCHAIN)."""
 import json
 import os
 import re
@@ -60,14 +55,13 @@ assert file_contains "{path}" "_Play(playerid)"
 
 def generation_script():
     s = OPEN
-    # Copy Pawn: the clipboard has the code.
     s += '''click_item 'Camera Path' 'Copy Pawn'
 wait 2
 assert clipboard_contains "static const Cam_intro_Time[3] = { 1000, 2000, 0 };"
 assert clipboard_contains "static const Cam_intro_Cut[3] = { 0, 1, 0 };"
 assert toast_contains "copied"
 '''
-    # The default place: the workspace's gamemodes, camera_<name>.pwn.
+    # Default place: the workspace's gamemodes/camera_<name>.pwn.
     s += '''click_item 'Camera Path' 'Save .pwn...'
 wait 3
 click_item '*' 'Save'
@@ -80,17 +74,15 @@ assert file_contains "$SERVER/gamemodes/camera_intro.pwn" "Cam_intro_Play(player
 wait 3
 '''
     s += save('$WORK/b.pwn')
-    # Longer than 16 characters: cut to 16.
     s += '''set_item 'Camera Path' 'Name' "abcdefghijklmnopqrstuvwxyz"
 wait 3
 '''
     s += save('$WORK/c.pwn')
-    # Underscore only.
     s += '''set_item 'Camera Path' 'Name' "_"
 wait 3
 '''
     s += save('$WORK/u.pwn')
-    # One view: remove the second twice (the third moves up; it may be scrolled out).
+    # Remove the second view twice: the third moves up, and may be scrolled out.
     s += '''set_item 'Camera Path' 'Name' "one"
 wait 3
 click_item 'Camera Path' '##remove' 2
@@ -180,9 +172,8 @@ class CameraPathPawnTests(unittest.TestCase):
 
     def test_names(self):
         self.assertIn('Cam_intro_Play(playerid)', self.code('a'))
-        # "9 lives-x!" -> letters/digits/_ kept, a leading digit gets a "p".
+        # A leading digit gets a "p".
         self.assertIn('stock Cam_p9livesx_Play(playerid)', self.code('b'))
-        # At most 16 characters.
         self.assertIn('stock Cam_abcdefghijklmnop_Play(playerid)', self.code('c'))
         self.assertIn('stock Cam___Play(playerid)', self.code('u'))
         self.assertIn('stock Cam_one_Play(playerid)', self.code('d'))
@@ -196,11 +187,11 @@ class CameraPathPawnTests(unittest.TestCase):
         self.assertEqual((n, look), (3, [4, 5, 6, 40, 50, 60, 4, 5, 6]))
         self.assertEqual(array(code, 'Cam_intro_Time'), (3, [1000, 2000, 0]))
         self.assertEqual(array(code, 'Cam_intro_Cut'), (3, [0, 1, 0]))
-        # One view: no move at all, Play only sets it.
+        # One view: Play only sets it.
         code = self.code('d')
         self.assertEqual(array(code, 'Cam_one_Pos'), (1, [1, 2, 3]))
         self.assertEqual(array(code, 'Cam_one_Time'), (1, [0]))
-        # Thirteen views; 750 ms for the first, a negative time is 0 and written as 1.
+        # A negative time is 0, written as 1.
         code = self.code('e')
         n, pos = array(code, 'Cam_many_Pos')
         self.assertEqual(n, 13)
@@ -244,7 +235,7 @@ class CameraPathPawnTests(unittest.TestCase):
         self.assertEqual(warnings, [])
 
     def test_inline_mode_would_compile_cleanly(self):
-        # The suggested fix: the ternary as the argument itself (no untagged variable).
+        # The suggested fix: the ternary as the argument, no untagged variable.
         code = self.code('a').replace('\tnew mode = Cam_intro_Cut[i] ? CAMERA_CUT : CAMERA_MOVE;\n', '')
         code = code.replace(', mode);', ', Cam_intro_Cut[i] ? CAMERA_CUT : CAMERA_MOVE);')
         fixed = self.work / 'fixed.pwn'
@@ -255,7 +246,6 @@ class CameraPathPawnTests(unittest.TestCase):
             self.assertEqual(warnings, [], out)
 
     def test_two_paths_in_one_gamemode(self):
-        # Two saved paths with different names live side by side.
         folder = self.work / 'two'
         folder.mkdir()
         shutil.copy(self.files['a'], folder / 'a.inc')
@@ -272,8 +262,7 @@ class CameraPathPawnTests(unittest.TestCase):
         self.assertTrue(any(s.startswith('done') for s in steps), '\n'.join(log[-40:]))
         calls = [s for s in steps if s.startswith(('pos', 'look', 'setpos', 'setlook')) and s.split()[1] == '0']
         p1 = [s for s in steps if s.startswith(('pos', 'look', 'setpos', 'setlook')) and s.split()[1] == '1']
-        # Play: the first view, then 0 -> 1 over 1000 ms (glide), then at 1000 ms a
-        # jump cut to view 2, held for 2000 ms.
+        # First view, glide 0 -> 1 over 1000 ms, then a cut to view 2 held 2000 ms.
         self.assertRegex(calls[0], r'^setpos 0 1\.00 2\.00 3\.00 @\d+$')
         self.assertEqual(calls[1], 'setlook 0 4.00 5.00 6.00')
         self.assertRegex(calls[2], r'^pos 0 1\.00 2\.00 3\.00 -> 10\.00 20\.00 30\.00 1000 1 @\d+$')

@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # gen_anim_flags.py <path/to/animation_catalog.h>
-# Writes anim_flags.h: the animations a ped skin can't play (they move only
-# an object's parts) and the ones that deform it.
+# Writes anim_flags.h: animations a ped skin can't play (object-only) and ones that deform it.
 #
 
 import os

@@ -4,22 +4,15 @@
 #
 #   tools/release/build-windows-mingw.sh [gl3|d3d9]
 #
-# Needs x86_64-w64-mingw32-g++ and python3. It uses the librw submodule
-# (the Haumea-Team/librw fork; `git submodule update --init` fetches it) and,
-# for gl3, GLFW's official Windows binaries, kept under $WORK (default
-# build/windows-mingw), then builds librw, librwgta and haumea there. The result is
-# $WORK/win-amd64-<gfx>/haumea.exe, a single static exe (GLFW, libstdc++ and
-# libgcc are linked in). The source lists come from build/librwgta.make and
-# build/haumea.make, so files added there are built here too; premake5
-# makes them when they are missing (build/ is generated, not in git).
+# Needs x86_64-w64-mingw32-g++ and python3, the librw submodule and, for gl3,
+# GLFW's Windows binaries (downloaded into $WORK, default build/windows-mingw).
+# Output: $WORK/win-amd64-<gfx>/haumea.exe, fully static. Source lists come from
+# build/librwgta.make and build/haumea.make (premake5 makes them if missing).
+# d3d9 uses ImGui's Win32/DX9 backends and the fork's releaseDeviceResources hook.
 #
-# d3d9 uses ImGui's Win32 and DX9 backends from librw/skeleton/imgui/backends
-# and the fork's releaseDeviceResources hook.
-#
-# Running it under Wine on Linux, with its own prefix and config folder:
+# Under Wine, with its own prefix and config folder (Wine sets APPDATA itself):
 #   WINEPREFIX=/tmp/haumea-wine HAUMEA_CONFIG_DIR='Z:\tmp\haumea-cfg' \
 #     wine build/windows-mingw/win-amd64-gl3/haumea.exe --game 'Z:\path\to\GTA San Andreas'
-# (Wine sets APPDATA itself, hence HAUMEA_CONFIG_DIR.)
 set -eu
 
 GFX=${1:-gl3}
@@ -36,8 +29,7 @@ AR=${AR:-x86_64-w64-mingw32-ar}
 OUT=$WORK/win-amd64-$GFX
 mkdir -p "$WORK" "$OUT"
 
-# --- librw, the submodule ---
-# When the librw commit changes, objects built against its old headers are stale.
+# A new librw commit makes objects built against its old headers stale.
 LIBRW=$ROOT/librw
 if [ ! -f "$LIBRW/rw.h" ]; then
 	echo "librw is missing: run git submodule update --init" >&2
@@ -49,7 +41,6 @@ if [ "$(cat "$WORK/.librw-rev" 2>/dev/null)" != "$LIBRW_REV" ]; then
 	echo "$LIBRW_REV" > "$WORK/.librw-rev"
 fi
 
-# --- GLFW (gl3 only) ---
 GLFW=$WORK/glfw-3.4.bin.WIN64
 if [ "$GFX" = gl3 ] && [ ! -d "$GLFW" ]; then
 	curl -sSL -o "$WORK/glfw.zip" "$GLFW_ZIP_URL"
@@ -68,20 +59,19 @@ else
 fi
 COMMON="-O2 -DNDEBUG $GFXDEFS -DLODEPNG_NO_COMPILE_CPP $GFXINC"
 
-# compile <objdir> <extra flags> <sources...>: in parallel, only what changed.
 compile() {
 	objdir=$1; flags=$2; shift 2
 	cppstd=c++14
 	case "$objdir" in */haumea) cppstd=c++17 ;; esac
 	stampflags="$flags -std=$cppstd"
-	# Objects built with other flags (a define added to a makefile) are stale.
+	# Objects built with other flags are stale.
 	if [ "$(cat "$objdir/.flags" 2>/dev/null)" != "$stampflags" ]; then
 		rm -rf "$objdir"
 	fi
 	mkdir -p "$objdir"
 	printf '%s' "$stampflags" > "$objdir/.flags"
 	for src in "$@"; do
-		# The folder goes into the name: librw's skeleton has a camera.cpp too.
+		# Folder in the name: librw's skeleton has a camera.cpp too.
 		obj="$objdir/$(echo "$src" | sed 's|\.[^.]*$||; s|.*/\([^/]*/[^/]*\)$|\1|; s|/|_|g').o"
 		if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ]; then
 			echo "$src|$obj"
@@ -91,8 +81,7 @@ compile() {
 		case "$src" in *.c) comp="$2" ;; *) comp="$3 -std=$5" ;; esac
 		echo "  $(basename "$src")"
 		$comp $4 -c "$src" -o "$obj"' _ {} "$CC" "$CXX" "$flags" "$cppstd"
-	# Objects of sources no longer listed (a removed file, or a header an older
-	# script took for a source) would be archived or linked by the *.o globs.
+	# Drop objects of sources no longer listed, or the *.o globs would link them.
 	keep=$(for src in "$@"; do
 		echo "$objdir/$(echo "$src" | sed 's|\.[^.]*$||; s|.*/\([^/]*/[^/]*\)$|\1|; s|/|_|g').o"
 	done)
@@ -102,13 +91,11 @@ compile() {
 	done
 }
 
-# Sources a makefile builds, with /opt/librw pointing at our librw.
 make_sources() {
 	python3 -I -c '
 import re, sys
 s = open(sys.argv[1]).read()
-# Object rules name their C/C++ source; other prerequisites (a generated
-# header) are not sources.
+# Only C/C++ prerequisites are sources (not generated headers).
 for src in re.findall(r"^\$\(OBJDIR\)/\S+\.o: (\S+\.(?:c|cc|cpp))$", s, re.M):
     src = src.replace("/opt/librw", sys.argv[2])
     print(src if src.startswith("/") else sys.argv[3] + "/build/" + src)
@@ -134,8 +121,7 @@ $AR rcs "$OUT/librwgta.a" "$OUT"/obj/librwgta/*.o
 
 echo "haumea"
 HAUMEA_SOURCES=$(make_sources "$ROOT/build/haumea.make")
-# haumea.make's own defines beyond the graphics ones (e.g. ImGui's test
-# engine hooks for --ui-script).
+# haumea.make's non-graphics defines (e.g. ImGui test engine hooks for --ui-script).
 HAUMEA_DEFINES=$(python3 -I -c '
 import re, sys
 s = open(sys.argv[1]).read()
@@ -144,22 +130,19 @@ skip = ("-DNDEBUG", "-DDEBUG", "-DRW_GL3", "-DRW_D3D9", "-DLIBRW_GLFW")
 print(" ".join(d for d in m.group(1).split() if d not in skip and not d.startswith("-DHAUMEA_CHANNEL")))
 ' "$ROOT/build/haumea.make")
 if [ "$GFX" = d3d9 ]; then
-	# As premake5.lua does for d3d9: ImGui's own Win32 and DX9 backends.
+	# As premake5.lua does: ImGui's own Win32/DX9 backends for d3d9.
 	HAUMEA_SOURCES=$(echo "$HAUMEA_SOURCES" | grep -v 'imgui_impl_rw.cpp')
 	HAUMEA_SOURCES="$HAUMEA_SOURCES $LIBRW/skeleton/imgui/backends/imgui_impl_win32.cpp $LIBRW/skeleton/imgui/backends/imgui_impl_dx9.cpp"
 fi
-# The build number and commit (versionutil.cpp, haumea.rc), as the makefile does.
 python3 "$ROOT/tools/release/gen_buildinfo.py" --header "$ROOT/tools/haumea/haumea_buildinfo.h"
-# compile() follows sources, not headers: a new build number rebuilds versionutil.
+# compile() tracks sources, not headers: a new build number rebuilds versionutil.
 [ "$ROOT/tools/haumea/haumea_buildinfo.h" -nt "$OUT/obj/haumea/haumea_versionutil.o" ] &&
 	rm -f "$OUT/obj/haumea/haumea_versionutil.o"
 compile "$OUT/obj/haumea" "$COMMON -I$LIBRW -I$ROOT/src -I$LIBRW/skeleton -I$ROOT -I$ROOT/tools/haumea -I$ROOT/vendor/imgui-texteditor -I$ROOT/vendor/libvterm/include -I$LIBRW/skeleton/imgui -DHAUMEA_CHANNEL=\"$CHANNEL\" -D_MBCS $HAUMEA_DEFINES" \
 	$HAUMEA_SOURCES "$ROOT/tools/haumea/minilzo/minilzo.c" "$ROOT/tools/haumea/monocypher/monocypher.c"
-# The manifest (UTF-8 code page) goes in as a resource, as MSVC embeds it
-# itself, and the version info (haumea.rc).
+# Embed the manifest (UTF-8 code page), as MSVC does, and haumea.rc's version info.
 WINDRES=${WINDRES:-x86_64-w64-mingw32-windres}
-# haumea.rc by its full path: a relative include would find a file of that
-# name in $OUT first (an older build wrote its own haumea.rc there).
+# Full path: a relative include could find an old haumea.rc in $OUT first.
 printf '1 24 "%s"\n#include "%s"\n' "$ROOT/tools/haumea/haumea.exe.manifest" "$ROOT/tools/haumea/haumea.rc" \
 	> "$OUT/haumea_res.rc"
 $WINDRES -I "$ROOT/tools/haumea" "$OUT/haumea_res.rc" -O coff -o "$OUT/haumea_res.o"

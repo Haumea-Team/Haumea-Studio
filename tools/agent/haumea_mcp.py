@@ -47,8 +47,7 @@ owner_service = HaumeaService(
 	state_dir=Path(os.environ.get("HAUMEA_AGENT_STATE_DIR", DEFAULT_STATE_DIR)),
 )
 team = NamakaTeam(owner_service)
-# Which editor this call works in: the user's, or a background Namaka's. Per
-# call, so agents working in parallel through one server can't cross.
+# Per-call target editor (user's or a background Namaka's), so parallel agents can't cross.
 _current_service = contextvars.ContextVar("haumea_service", default=owner_service)
 
 
@@ -105,8 +104,7 @@ mcp = MCPServer(
 _register_tool = mcp.tool
 
 
-# Arguments that name instance ids, or a plan or patch made of them: only these go stale when the
-# background Namaka restarts. Everything else (poses, models, areas, keys) means the same to the next one.
+# Only arguments naming instance ids go stale when the background Namaka restarts.
 _INSTANCE_ID_ARGUMENTS = {"instance_id", "instance_ids", "ids", "plan_id"}
 
 
@@ -130,7 +128,6 @@ def _guarded_tool(*args, **kwargs):
 
 	def decorate(function):
 		def enter(namaka, call_kwargs):
-			# The tool runs in the editor of the Namaka named, or the user's.
 			tool = function.__name__
 			if namaka == USER_EDITOR or (namaka is None and tool in EDITOR_TOOLS):
 				return _current_service.set(owner_service)
@@ -171,7 +168,7 @@ def _guarded_tool(*args, **kwargs):
 					raise ToolError(str(error) or type(error).__name__) from error
 				finally:
 					_current_service.reset(token)
-		# Every tool takes namaka: which background Namaka it works as.
+		# Every tool takes namaka: which background Namaka to work as.
 		signature = inspect.signature(function, eval_str=True)
 		guarded.__signature__ = signature.replace(parameters=[*signature.parameters.values(), inspect.Parameter(
 			"namaka", inspect.Parameter.KEYWORD_ONLY, default=None, annotation=str | None)])
@@ -261,8 +258,7 @@ def haumea_status() -> dict:
 		session.update(active=hidden.get("active"), session_id=hidden.get("session_id"))
 	camera = service.engine("camera_context").get("camera", {})
 	capabilities = service.engine("capabilities")
-	# The user's editor may be in a multiplayer session: say so up front, so
-	# "the map" is understood as the shared one.
+	# Mention a multiplayer session up front, so "the map" means the shared one.
 	try:
 		mp = service.engine("multiplayer_status")
 	except HaumeaError:
@@ -428,8 +424,7 @@ def move_camera(look_at: int | str | list[float] | None = None,
 	and camera_revision. Refused with "busy" while the user drags the gizmo, places or
 	looks around: wait and try again. Always tell the user you moved the view and that
 	camera_back returns."""
-	# An id, group or zone means what it does in the hidden editor: it finds the
-	# pose from the user's own view, and the user's camera flies there.
+	# Ids, groups and zones resolve in the hidden editor; the user's camera flies to the pose.
 	hidden = team.default_running()
 	if hidden and service is not hidden and _current_service.get() is owner_service and look_at is not None and \
 	   not isinstance(look_at, (list, tuple)) and str(look_at).strip().lower() not in {"selection", "the selection"}:
@@ -700,7 +695,7 @@ def _capture_view(output_path, label, position, target, fov, up, expected_camera
 		if target is None or len(target) != 3 or (position is not None and len(position) != 3):
 			raise ValueError("target must be [x, y, z]; position too when given")
 		if position is None:
-			# Try the four diagonals and keep the clearest line of sight.
+			# Try the four diagonals; keep the clearest line of sight.
 			best = None
 			candidates = [(dx, dy, dz) for dz in (14, 30) for dx, dy in
 			              ((18, -18), (-18, -18), (18, 18), (-18, 18))] + [(4, -6, 45)]
@@ -739,8 +734,7 @@ def render_scene_views(output_directory: str, fov: float = 58.0,
 	for item in manifest["views"]:
 		name, path = item["label"], item["path"]
 		view = PILImage.open(path).convert("RGB")
-		# Full-resolution captures stay on disk; the MCP review sheet is bounded so
-		# one visual feedback pass does not consume tens of megabytes of context.
+		# Full-size captures stay on disk; the review sheet is bounded to save context.
 		view.thumbnail((960, 540), PILImage.Resampling.LANCZOS)
 		views.append((name, view))
 	width = max(view.width for _, view in views)
@@ -796,7 +790,7 @@ def survey_mapping_area(output_directory: str, radius: float = 30, grid: int = 7
                         pixel_x: float | None = None, pixel_y: float | None = None) -> list:
     """Observe the camera target or selected pixel: annotated RGB, sampled depth/IDs, terrain and native objects."""
     result = service.vibe.observe(output_directory, radius, grid, pixel_x, pixel_y)
-    # Full spatial payload stays available on disk; avoid duplicating hundreds of rays in the model context.
+    # Full payload stays on disk; don't put hundreds of rays in the model context.
     return [{"center": result["center"], "scene_revision": result["scene_revision"],
              "objects": result["objects"][:64], "total_objects": result["total_objects"],
              "surface": result["surface"], "survey_path": str(Path(output_directory).resolve() / "survey.json"),
@@ -886,7 +880,7 @@ def selected_mapping_objects() -> dict:
     Its instance ids are the ones this tool's Namaka uses."""
     if not service.is_worker:
         return service.engine("selection")
-    # The ids of their selection as this hidden editor knows it, from what they show the session.
+    # Their selection's ids as this hidden editor knows them.
     selected = owner_service.engine("selection").get("items", [])
     me = owner_service.engine("multiplayer_status")["self"]
     time.sleep(0.25)    # their presence goes out ten times a second

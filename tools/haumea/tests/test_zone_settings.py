@@ -1,13 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The zones' start-up population comes from the game's own main.scm.
+"""Zone population comes from SET_ZONE_* in main.scm's INITIAL mission, not compiled-in data.
 
-Haumea reads the SET_ZONE_* commands of main.scm's INITIAL mission (nothing
-of Rockstar's is compiled in); --dump-zone-settings writes what it read. On
-the synthetic game (fixture/make_game.py) the small main.scm sets three
-things for GAN1; without main.scm every zone keeps the defaults. On the
-real game (HAUMEA_GAME_DIR) INITIAL sets 476.
-
-Needs a built editor and a display (run_all.sh starts its own Xvfb).
+The synthetic main.scm sets three things for GAN1; the real one sets 476.
+Needs the editor and a display.
 """
 from pathlib import Path
 import glob
@@ -27,9 +22,8 @@ BINARY = os.environ.get('HAUMEA_BINARY') or next(iter(sorted(
     glob.glob(str(ROOT / 'bin' / '*' / 'Release' / 'haumea')))), None)
 HAVE_DISPLAY = bool(os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY'))
 
-# SET_ZONE_POPULATION_TYPE 7 (gangland), SET_ZONE_POPULATION_RACE 1 (black),
-# SET_ZONE_GANG_STRENGTH gang 1 (Grove) 40; the rest stays as it was.
 # label popType raceMask noCops dealer gang0..gang9
+# The fixture sets popType 7 (gangland), race 1 (black), Grove (gang 1) strength 40.
 DEFAULT_GAN1 = 'GAN1 5 15 0 0 0 0 0 0 0 0 0 0 0 0'
 FIXTURE_GAN1 = 'GAN1 7 1 0 0 0 40 0 0 0 0 0 0 0 0'
 

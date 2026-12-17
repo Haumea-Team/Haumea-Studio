@@ -88,7 +88,7 @@ def _size_class(max_dim: float | None) -> str:
 
 def _role_hits(text: str) -> set[str]:
 	haystack = text.lower().replace("_", " ")
-	# Legacy category labels are usually plural while role keywords are singular.
+	# Legacy category labels are plural; role keywords singular.
 	haystack += " " + " ".join(
 		token[:-1] for token in re.findall(r"[a-z0-9]+", haystack)
 		if len(token) > 3 and token.endswith("s")
@@ -197,7 +197,7 @@ def _gta_models(gta_dir: Path) -> list[dict]:
 			fields = [f.strip() for f in line.split(",")]
 			try:
 				asset_id = int(fields[0])
-				# III/VC: mesh count followed by 1-3 distances; SA: one distance.
+				# III/VC: mesh count then 1-3 distances; SA: one distance.
 				start = 4 if section == "anim" else 3
 				count = int(fields[3]) if section != "anim" and len(fields) >= (8 if section == "tobj" else 6) else 0
 				if count in (1, 2, 3):
@@ -310,8 +310,7 @@ def build_index(database: Path = DEFAULT_DATABASE, semantic_assets: Path | None 
 			semantic_description = semantic.get("AiDescription", "")
 			lod = model.get("associatedLod") or {}
 			parent = model.get("parentModel") or {}
-			# External captions and tags are valuable recall hints but are not
-			# reliable enough to define functional families: they stay in FTS only.
+			# External captions/tags help recall but are too unreliable for families: FTS only.
 			role_tags, style_tags, placement_tags, family_key, size_class = classify_asset(
 				model, size, description)
 			asset_ipls = location.get("ipls", [])
@@ -393,9 +392,8 @@ class AssetIndex:
 				tokens = ["unknown"]
 			join = "JOIN asset_search s ON s.rowid = a.id"
 			clauses.append("asset_search MATCH ?")
-			# Agent prompts are descriptive while GTA names are abbreviated and often
-			# misspelled. OR keeps useful visual candidates in the shortlist even when
-			# only one prompt term appears in the legacy metadata.
+			# Prompts are descriptive, GTA names abbreviated and misspelled: OR keeps
+			# candidates matching a single term.
 			values.append(" OR ".join(f'"{token}"*' for token in tokens))
 			order = "bm25(asset_search), a.native_count DESC"
 		if category:

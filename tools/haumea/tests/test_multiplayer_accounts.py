@@ -1,18 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """haumea-server with accounts, invites, roles, rooms and its identity (mprelay.cpp, mpaccounts.cpp).
 
-The server's owner makes the first invite from the command line; Ana makes her
-account with it and starts room "main". She invites Bia (a builder) and Cid (a
-viewer) from inside Haumea. Then:
-- Cid can look and chat, but an edit of his snaps back and nobody else gets it;
-- a wrong password and a name nobody has are refused the same way;
-- Bia, signed in without a room, gets the lobby's list; as a builder she can't make
-  a room, as the admin Ana makes her (at once, while she's in) she can, and lock it;
-- Ana removes Cid; an agent with Ana's token comes in tagged as hers, at most a
-  builder, and not at all once she bars agents;
-- everyone's ping is measured; the log has who came, the chat and every admin act;
-- the server keeps it all over a restart, and an editor refuses a server whose
-  identity changed since it first joined.
+Ana signs up with the owner's command-line invite and invites Bia (builder) and
+Cid (viewer); the test then walks roles, rooms, agents, the log, a restart and a
+changed server identity.
 """
 import glob
 import os
@@ -104,7 +95,6 @@ class AccountTests(base.EditorsMixin, unittest.TestCase):
         self.assertEqual(s['state'], 'off')
         self.assertIn('wrong password', s['status'])
 
-        # Invites from inside Haumea: a builder and a viewer.
         builder = self.admin(ana, ADMIN_INVITE, 'builder', '1', '7')
         viewer = self.admin(ana, ADMIN_INVITE, 'viewer', '1', '7')
         self.assertTrue(builder['ok'] and viewer['ok'], (builder, viewer))
@@ -124,18 +114,16 @@ class AccountTests(base.EditorsMixin, unittest.TestCase):
         self.assertIsNone(self.find(ana, 1650.0, -1950.0))
         self.assertIn('viewer', self.status(cid)['status'])
         cid.command('session_rollback')
-        # He can chat.
         self.assertTrue(cid.command('multiplayer_chat', 'looks good').get('ok'))
         base.wait_for(lambda: any(m['text'] == 'looks good' for m in ana.command('multiplayer_chat_read', 0)['messages']),
                       'the viewer\'s chat')
-        # Bia (a builder) edits for real.
         self.assertTrue(bia.command('session_begin').get('ok'))
         crate = self.find(bia, 1600.0, -1890.0)
         self.assertTrue(bia.command('transform', crate['instance_id'], 1611.0, -1890.0, 14.0, 0, 0).get('ok'))
         base.wait_for(lambda: self.find(ana, 1611.0, -1890.0), 'the builder\'s edit')
         bia.command('session_commit')
 
-        # Wrong password, and a name nobody has: the same answer.
+        # A wrong password and an unknown name get the same answer.
         bia.command('multiplayer_leave')
         wrong = self.join(bia, 'not-it-at-all', 'x', 'account', 'Bia', 'main')
         nobody = self.join(bia, 'whatever-123', 'x', 'account', 'Nobody', 'main')
@@ -143,14 +131,14 @@ class AccountTests(base.EditorsMixin, unittest.TestCase):
         self.assertIn('wrong password', wrong['status'])
         self.assertEqual(wrong['status'], nobody['status'])
 
-        # Bia without a room: the lobby. A builder can't make one.
+        # No room: the lobby. A builder can't make a room.
         s = self.join(bia, 'bia-pass-123', 'x', 'account', 'Bia', '', state='lobby')
         self.assertEqual(s['state'], 'lobby')
         self.assertEqual([(r['name'], r['people'], r['role']) for r in s['lobby']], [('main', 2, 'builder')])
         self.assertTrue(bia.command('multiplayer_enter', 'side').get('ok'))
         s = base.wait_for(lambda: (lambda s: s if s['state'] == 'lobby' and 'admin can make it' in s['status'] else None)(self.status(bia)),
                           'the refusal to make a room')
-        # Ana makes her an admin while she's in: it takes at once.
+        # Promoted while in: it takes at once.
         self.assertTrue(self.admin(ana, ADMIN_SET_ROLE, 'Bia', 'admin', '')['ok'])
         self.assertEqual(self.users().get('Bia'), 'admin')
         side = self.tmp / 'side.pwn'
@@ -168,25 +156,24 @@ class AccountTests(base.EditorsMixin, unittest.TestCase):
         s = self.join(cid, 'cid-pass-123', 'x', 'account', 'Cid', 'side', 'secret-room')
         self.assertEqual((s['state'], s['room'], s['role']), ('joined', 'side', 'viewer'))
 
-        # Bia removes Cid from her room.
         cid_id = next(p['id'] for p in self.status(bia)['peers'] if p['name'] == 'Cid')
         self.assertTrue(self.admin(bia, ADMIN_KICK, str(cid_id))['ok'])
         s = base.wait_for(lambda: (lambda s: s if s['state'] == 'off' else None)(self.status(cid)), 'the removal')
         self.assertIn('removed by Bia', s['status'])
 
-        # An agent with Ana's token: hers, tagged, at most a builder.
+        # An agent with Ana's token is tagged as hers, at most a builder.
         token = base.wait_for(lambda: ana.command('multiplayer_agent_token').get('token'), 'the agent token')
         s = self.join(robo, token, 'Robo', 'agent', '', 'main')
         self.assertEqual((s['state'], s['role']), ('joined', 'builder'))
         robot = base.wait_for(lambda: next((p for p in self.status(ana)['peers'] if p['name'] == 'Robo'), None), 'Robo')
         self.assertEqual((robot['agent'], robot['owner'], robot['role']), (True, 'Ana', 'builder'))
-        # Barred: an agent can't come in (Cid's editor tries, as one: Robo goes when it leaves a session).
+        # Agents barred: Cid's editor tries as one (Robo goes when it leaves a session).
         self.assertTrue(self.admin(ana, ADMIN_AGENTS, 'none')['ok'])
         s = self.join(cid, token, 'Robo2', 'agent', '', 'main')
         self.assertEqual(s['state'], 'off')
         self.assertIn('agents', s['status'])
 
-        # Bia moves between rooms without signing in again: side to main, the lobby, a new empty room.
+        # Bia changes rooms without signing in again.
         self.assertTrue(bia.command('multiplayer_enter', 'main').get('ok'))
         s = base.wait_for(lambda: (lambda s: s if s['state'] == 'joined' and s['room'] == 'main' else None)(self.status(bia)),
                           'Bia in main')
@@ -202,19 +189,16 @@ class AccountTests(base.EditorsMixin, unittest.TestCase):
         self.assertTrue(bia.command('place_element', 'object', 1337, 1750.0, -1750.0, 13.5, 0, 0).get('ok'))
         self.assertTrue(bia.command('session_commit').get('ok'))
         base.wait_for(lambda: self.find(bia, 1750.0, -1750.0), 'the object in scratch')
-        # A new empty map for everyone in the room.
         self.assertTrue(bia.command('multiplayer_load_for_everyone', '').get('ok'))
         base.wait_for(lambda: self.status(bia)['state'] == 'joined' and self.find(bia, 1750.0, -1750.0) is None,
                       'the empty map')
         self.assertEqual(self.status(bia)['room'], 'scratch')
         bia.command('multiplayer_enter', 'side')
 
-        # Ping, measured both ways.
         base.wait_for(lambda: self.status(ana)['ping'] >= 0 and all(p['ping'] >= 0 for p in self.status(ana)['peers']),
                       'the pings')
         self.assertGreaterEqual(self.status(bia)['ping'], 0)
 
-        # The log: who came, the chat, what admins did.
         log = (self.state / 'log.txt').read_text()
         for line in ('[Info] Ana joined room main', '[chat] [main] Cid: looks good', 'Ana (owner) made Bia a admin',
                      'Bia (admin) locked room side', 'Bia (admin) removed Cid from room side', 'refused 127.0.0.1',
@@ -231,7 +215,7 @@ class AccountTests(base.EditorsMixin, unittest.TestCase):
         self.assertIsNotNone(self.find(bia, 1611.0, -1890.0))
         bia.command('multiplayer_leave')
 
-        # Another server answering at the same address: refused, as SSH would.
+        # A different server at the same address is refused, as SSH would.
         self.stop_server()
         (self.state / 'identity.key').unlink()
         self.start_server()

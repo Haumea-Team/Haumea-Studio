@@ -1,16 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# check_pawn.sh [maps-dir]: compile every generated map as a gamemode with
-# 0 errors and 0 warnings: against open.mp's includes, and against SA-MP
-# 0.3.7's for maps without open.mp-only calls (no <open.mp> include).
-# The default maps are the expected exporter output in expected/.
-# Compiles run several at once (TEST_JOBS, default CPUs/8, at least 1); results
-# print in map order.
+# check_pawn.sh [maps-dir]: every generated map (default expected/) must compile
+# as a gamemode with 0 errors and 0 warnings against open.mp's includes, and
+# SA-MP 0.3.7's when it doesn't include <open.mp>. Runs TEST_JOBS at once
+# (default CPUs/8, min 1); results print in map order.
 set -eu
 HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 DIR=${PAWN_TOOLCHAIN:-$HERE/.toolchain}
 
-# check_pawn.sh --one work map target: one compile, its result in work/<name>_<target>.result
+# check_pawn.sh --one work map target: one compile, result in work/<name>_<target>.result
 if [ "${1:-}" = --one ]; then
 	WORK=$2; map=$3; target=$4
 	name=$(basename "$map" .pwn)

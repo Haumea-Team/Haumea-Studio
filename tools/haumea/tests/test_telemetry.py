@@ -1,18 +1,8 @@
 """The daily ping: opt-in, once a day, only {uid, version, channel, os}.
 
-Each case starts the editor on the synthetic game with a short UI script and
-its own config folder, and points it with HAUMEA_TELEMETRY_URL at a server on
-127.0.0.1 (which also lets this automated run send). A counting server records
-every request; one case uses the real receiving server, haumea-telemetry's haumea_telemetry.py,
-with a private database, as deployed.
-- Never asked, or asked and no: nothing is sent and no ID is made.
-- Yes: one POST of exactly the four fields; the ID and the day are kept; a
-  second start the same day sends nothing.
-- HAUMEA_NO_TELEMETRY: nothing, even with yes.
-- A refused ping (HTTP 500) isn't marked sent and isn't retried.
-- The start screen's Yes sends at once; leaving the question unanswered
-  is no; Preferences > Privacy off deletes the ID.
-- The real server takes the ping (204) and stores the install.
+HAUMEA_TELEMETRY_URL points each editor at a 127.0.0.1 server, which also lets an
+automated run send. One case uses the real receiving server (haumea-telemetry's
+haumea_telemetry.py) with a private database.
 """
 from pathlib import Path
 import datetime
@@ -162,7 +152,6 @@ class TelemetryTests(unittest.TestCase):
         self.assertEqual(state.get('uid'), ping['uid'])
         self.assertEqual(state.get('last_sent'), datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'))
         self.assertIn('Telemetry: sent today', out)
-        # The same day again: nothing.
         self.run_editor(server.url)
         self.assertEqual(len(server.bodies), 1)
 

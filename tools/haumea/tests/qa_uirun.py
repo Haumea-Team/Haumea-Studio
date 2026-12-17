@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""QA helper: play a UI script written by a test, with files put in the
-editor's config folder first (camera_path.txt, savesettings.txt...) and
-extra environment variables. Used by test_qa_cam*.py and test_qa_community*.py."""
+"""QA helper for test_qa_cam*.py and test_qa_community*.py: plays a UI script
+with files seeded in the editor's config folder and extra env vars."""
 import os
 import shutil
 import subprocess
@@ -21,10 +20,9 @@ def available():
 
 def run(script, config_files=None, env_extra=None, work=None, settings=DEFAULT_SETTINGS, timeout=None,
         keep_settings=False):
-    """Plays script (text) and returns (CompletedProcess, work folder, config folder).
+    """Returns (CompletedProcess, work folder, config folder).
     config_files: {relative name: text} written into the config folder first.
-    work: reuse a folder (and its config) from an earlier run, for restarts; its
-    savesettings.txt is written again unless keep_settings (the editor's own, as saved)."""
+    work: an earlier run's folder, for restarts; its savesettings.txt is rewritten unless keep_settings."""
     tmp, game = ui.shared()
     first = work is None
     if first:

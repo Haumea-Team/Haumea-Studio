@@ -17,7 +17,7 @@ if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
 	printf 'Python 3.10 or newer is needed; this is %s.\n' "$(python3 --version 2>&1)" >&2
 	exit 1
 fi
-# A failed earlier run can leave a venv without pip: make it again.
+# A failed earlier run can leave a venv without pip: recreate it.
 if [ -d .venv-agent ] && ! .venv-agent/bin/python -m pip --version >/dev/null 2>&1; then
 	rm -rf .venv-agent
 fi
@@ -30,15 +30,14 @@ if [ ! -d .venv-agent ]; then
 fi
 
 pyver=$(.venv-agent/bin/python -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-# The wheelhouse holds every wheel for Python 3.14 and the pure-Python ones
-# for 3.10-3.13; another version downloads only its binary wheels, pinned to
-# the same versions (wheelhouse/constraints-<version>.txt).
+# The wheelhouse has every 3.14 wheel and the pure-Python ones for 3.10-3.13;
+# other versions download only their binary wheels, same pins
+# (wheelhouse/constraints-<version>.txt).
 if [ -d wheelhouse ] && [ "$pyver" = 3.14 ] &&
 	.venv-agent/bin/python -m pip install --no-input --no-index --find-links wheelhouse "${wheel}[mcp]"; then
 	:
 elif [ -f "wheelhouse/constraints-$pyver.txt" ]; then
-	# Download only the pins no bundled wheel fits (the binary ones), then
-	# install from the two folders with no index.
+	# Download only pins no bundled wheel fits, then install from both folders with no index.
 	missing=$(.venv-agent/bin/python missing_wheels.py wheelhouse "wheelhouse/constraints-$pyver.txt")
 	printf 'Python %s: downloading the %s parts Namaka bundles only for Python 3.14...\n' \
 		"$pyver" "$(printf '%s\n' "$missing" | grep -c .)" >&2
@@ -54,7 +53,7 @@ elif [ -f "wheelhouse/constraints-$pyver.txt" ]; then
 	fi
 	rm -rf .wheels-download
 else
-	# A Python the bundle has no pins for: everything from the package index.
+	# No pins for this Python: everything from the package index.
 	.venv-agent/bin/python -m pip install --no-input "${wheel}[mcp]"
 fi
 

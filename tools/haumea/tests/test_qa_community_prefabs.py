@@ -1,14 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""QA: community prefabs (communityprefabs.cpp, the Prefabs tab's "Get community
-prefabs" and "Share with the community...").
+"""QA: community prefabs download and sharing (communityprefabs.cpp).
 
-A local http server (HAUMEA_UPDATE_URL, HAUMEA_PREFABS_URL) serves an index with
-good prefabs, a wrong checksum, a non-prefab, one too big and unsafe paths.
-Then a second refresh with one prefab dropped and one unchanged (not fetched
-again), a refresh with the server down and one with a broken index. Sharing
-goes through a stand-in xdg-open that writes the address it gets.
-
-Needs the editor and Xvfb, as test_ui_scripts."""
+A local http server stands in for HAUMEA_UPDATE_URL/HAUMEA_PREFABS_URL; a fake
+xdg-open records the share URL. Needs the editor and Xvfb."""
 import hashlib
 import http.server
 import json
@@ -76,7 +70,7 @@ def sha(data):
 
 
 class Server:
-    """http.server on a folder, in a thread, keeping the paths asked for."""
+    """Threaded http.server that records requested paths."""
     def __init__(self, root):
         self.root = root
         self.requests = []
@@ -134,7 +128,7 @@ class CommunityPrefabTests(unittest.TestCase):
         }
         for name, data in cls.files.items():
             (pre / name).write_bytes(data)
-        # Where the unsafe paths would lead if they were fetched.
+        # Targets of the unsafe paths, to prove they aren't fetched.
         (site / 'escape.haumea').write_bytes(prefab(1))
         (site / 'up.haumea').write_bytes(prefab(1))
         (pre / 'evil.txt').write_bytes(prefab(1))
@@ -144,7 +138,7 @@ class CommunityPrefabTests(unittest.TestCase):
             {'file': 'sub/nested.haumea', 'name': 'nested', 'author': '', 'tags': 'qa', 'instances': 3,
              'sha256': sha(cls.files['sub/nested.haumea'])},
             {'file': 'nosha.haumea', 'name': 'nosha', 'author': 'Bob', 'sha256': sha(cls.files['nosha.haumea'])},
-            # No checksum: nothing says it's the file reviewed, so it's skipped.
+            # No checksum: can't prove it's the reviewed file, so skipped.
             {'file': 'unsummed.haumea', 'name': 'unsummed', 'author': 'Eve'},
             {'file': 'With space.haumea', 'name': 'With space', 'author': 'Carol', 'instances': 4,
              'sha256': sha(cls.files['With space.haumea'])},
@@ -207,7 +201,6 @@ assert no_item 'Asset Browser' 'Share with the community...'
         allowed = {'index.json', 'files/good.haumea', 'files/sub/nested.haumea', 'files/nosha.haumea',
                    'files/With space.haumea'}
         self.assertFalse(set(self.after1) - allowed, self.after1)
-        # Nothing next to the community folder either.
         self.assertFalse((self.config / 'escape.haumea').exists())
         self.assertFalse((self.dir / 'escape.haumea').exists())
         self.assertFalse((self.config / 'up.haumea').exists())
@@ -219,14 +212,13 @@ assert no_item 'Asset Browser' 'Share with the community...'
         pre = self.site / 'prefabs'
         index = json.loads((pre / 'index.json').read_text())
         index['prefabs'] = [p for p in index['prefabs'] if p['file'] != 'sub/nested.haumea']
-        # nosha changes: fetched again.
         changed = prefab(6)
         (pre / 'nosha.haumea').write_bytes(changed)
         for p in index['prefabs']:
             if p['file'] == 'nosha.haumea':
                 p['sha256'] = sha(changed)
         (pre / 'index.json').write_text(json.dumps(index))
-        # A file of the user's own in there goes too (only what the index lists stays).
+        # Files not in the index are removed, even the user's own.
         (self.dir / 'files' / 'stray.haumea').write_bytes(prefab(1))
         self.server.requests.clear()
         result, _, _ = qa_uirun.run(BROWSER + FETCH + search('qa') + '''
@@ -242,7 +234,7 @@ assert no_item 'Asset Browser' 'stray  (1)'
         self.assertFalse((self.dir / 'files' / 'stray.haumea').exists())
         self.assertEqual((self.dir / 'files' / 'nosha.haumea').read_bytes(), changed)
 
-        # 3: the server down: a message, the button back, the files kept.
+        # 3: server down: files kept.
         port = closed_port()
         base = f'http://127.0.0.1:{port}'
         result, _, _ = qa_uirun.run(BROWSER + FETCH + '''
@@ -255,7 +247,7 @@ grab "$WORK/community_down.png" 'Asset Browser'
         self.assertEqual(result.returncode, 0, qa_uirun.tail(result, 60))
         self.assertTrue((self.dir / 'files' / 'good.haumea').exists())
 
-        # 4: a broken index: nothing removed.
+        # 4: broken index: nothing removed.
         (pre / 'index.json').write_text('{"version": 1, "prefabs": ')
         result, _, _ = qa_uirun.run(BROWSER + FETCH + search('qa') + '''
 assert item 'Asset Browser' 'good  (2)'
@@ -264,7 +256,7 @@ assert item 'Asset Browser' 'good  (2)'
         self.assertTrue((self.dir / 'files' / 'good.haumea').exists())
         self.assertTrue((self.dir / 'files' / 'nosha.haumea').exists())
 
-        # 5: plain http that isn't the updater's test server is refused.
+        # 5: plain http is refused unless it's the updater's test server.
         self.server.requests.clear()
         result, _, _ = qa_uirun.run(BROWSER + FETCH + search('qa') + '''
 assert item 'Asset Browser' 'good  (2)'
@@ -286,7 +278,7 @@ class CommunityShareTests(unittest.TestCase):
         opener = bindir / 'xdg-open'
         opener.write_text('#!/bin/sh\nprintf "%s\\n" "$1" >> "$WORK/opened.txt"\n')
         opener.chmod(0o755)
-        big = prefab(60)	# about 4 KB: more than 6000 characters encoded
+        big = prefab(60)	# over 6000 characters once encoded
         files = {
             'prefabs/share ok.haumea': prefab(2, tags='a & b?'),
             'prefabs/custom model.haumea': prefab(1, model=-1000),
@@ -333,7 +325,7 @@ assert clipboard_contains "count 60"
             parts = urllib.parse.urlsplit(url)
             self.assertEqual(parts.scheme + '://' + parts.netloc + parts.path,
                              'https://github.com/Haumea-Team/prefabs/issues/new')
-            # Every reserved character is encoded: nothing but these in the query.
+            # Every reserved character is encoded.
             self.assertRegex(parts.query, r'^[A-Za-z0-9%&=._~-]+$')
             self.assertLess(len(url), 8000)
         small = urllib.parse.parse_qs(urllib.parse.urlsplit(urls[0]).query)

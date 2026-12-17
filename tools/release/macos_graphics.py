@@ -26,16 +26,15 @@ def probe(library=None):
     for name, (arguments, result) in signatures.items():
         fn = getattr(gl, name)
         fn.argtypes, fn.restype = arguments, result
-    # OpenGL/CGLTypes.h; these match GLFW's NSGL default framebuffer and
-    # modern core profile. No multisampling, so AA cannot cause a false skip.
+    # OpenGL/CGLTypes.h values matching GLFW's NSGL default core profile.
+    # No multisampling, so AA can't cause a false skip.
     attrs = (C.c_int * 16)(73, 74, 99, 0x3200, 8, 24, 11, 8, 12, 24, 13, 8, 5, 55, 0, 0)
     pixel, count, context = C.c_void_p(), C.c_int(), C.c_void_p()
     previous = gl.CGLGetCurrentContext()
     current = False
     try:
         code = gl.CGLChoosePixelFormat(attrs, C.byref(pixel), C.byref(count))
-        # Bad attributes, allocation failures, etc. are probe/host errors,
-        # not evidence that the graphics check may be skipped.
+        # Other errors are probe/host failures, not a reason to skip.
         if code not in (0, 10002, 10009):
             raise RuntimeError(f'CGLChoosePixelFormat failed: {code}')
         if code or not pixel.value or count.value == 0:

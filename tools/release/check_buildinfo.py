@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """check_buildinfo.py BINARY: the editor must carry this checkout's commit.
 
-A build that never wrote haumea_buildinfo.h still compiles (versionutil.cpp
-falls back to build 0 of an unknown commit), and the updater then calls every
-release out of date. CI runs this on each editor it builds: the commit
-gen_buildinfo.py reports must be a real one and appear in the binary. Exit
-status 0 when it does.
+A build without haumea_buildinfo.h still compiles (as build 0, unknown commit),
+and the updater then calls every release out of date. Exit 0 when the commit
+gen_buildinfo.py reports is real and appears in the binary.
 """
 import sys
 from pathlib import Path

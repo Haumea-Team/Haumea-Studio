@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Haumea refuses to write into the game folder, however the path is spelled.
 
-Saves a map to the game folder directly, through a symlink to it and through
-"x/../": each must be refused and leave nothing behind. Needs a built editor
-and a game folder (HAUMEA_GAME_DIR, the real one or run_all.sh's synthetic one).
+Directly, through a symlink and through "x/../": refused, leaving nothing behind.
+Needs a built editor and HAUMEA_GAME_DIR.
 """
 from pathlib import Path
 import glob

@@ -203,7 +203,7 @@ class SimulatedHaumeaEngine(AbstractContextManager):
 		if command in {"capture", "capture_pose"}:
 			path = Path(fields[0])
 			path.parent.mkdir(parents=True, exist_ok=True)
-			# A tiny valid PNG is sufficient for provenance/transport tests.
+			# A tiny valid PNG is enough for provenance/transport tests.
 			from PIL import Image
 			original = dict(self.camera)
 			label = fields[1] if len(fields) > 1 else "current"
@@ -350,7 +350,7 @@ class SimulatedHaumeaEngine(AbstractContextManager):
 		try:
 			heading, semantic_role = float(fields[4]), "prop"
 		except ValueError:
-			# Preserve the original harness shorthand used by semantic-zone tests.
+			# Old harness shorthand used by semantic-zone tests.
 			heading, semantic_role = 0.0, fields[4]
 		item = {"instance_id": sequence,
 		        "object_key": f"{layer['layer_id']}:{sequence:08d}", "model_id": int(fields[0]),

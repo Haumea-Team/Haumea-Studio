@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Write a tiny synthetic GTA San Andreas folder for Haumea's tests.
 
-No game files are copied: every model is a coloured box written here in the
-PC RenderWare format, and the data files hold only the entries the test maps
-use (with the game's model names, so the generated Pawn reads the same as
-with the real game). The path nodes are made by the Nodes tool's code, so it
-needs g++. Usage: make_game.py <dir>
+Every model is a coloured box in PC RenderWare format; the data files hold
+only the entries the test maps use, under the game's model names. The path
+nodes come from the Nodes tool's code, so it needs g++. Usage: make_game.py <dir>
 """
 import struct
 import sys
@@ -14,8 +12,7 @@ from pathlib import Path
 
 RW_VERSION = 0x1803FFFF	# GTA San Andreas (RW 3.6.0.3)
 
-# Models the tests and the test maps use, and the stand-ins Haumea draws
-# elements with: id -> (name, txd, draw distance, flags).
+# id -> (name, txd, draw distance, flags)
 OBJECTS = {
 	728: ('tree_hipoly06', 'gtatreeshi', 299, 2105348),
 	754: ('sm_des_cactiigrp', 'gta_deserttrees', 75, 2097284),
@@ -84,11 +81,10 @@ VEHICLES = [
 	'560, sultan, sultan, car, SULTAN, SULTAN, null, richfamily, 7, 0, 0, -1, 0.7, 0.7, 1',
 	'562, elegy, elegy, car, ELEGY, ELEGY, null, richfamily, 7, 0, 0, -1, 0.68, 0.68, 1',
 ]
-# Train cars are long boxes (x, length, z), so their spacing along the track shows.
+# Long boxes (x, length, z), so car spacing along the track shows.
 TRAIN_SIZES = {'tram': (2.5, 14.0, 3.5), 'freight': (3.0, 18.0, 4.0), 'streak': (3.0, 18.0, 4.0),
                'freiflat': (3.0, 16.0, 2.0), 'streakc': (3.0, 20.0, 4.0)}
-# handling.cfg lines for the trains (as the game's, with the suspension lower limit
-# (e) changed so it shows).
+# The game's train lines, with the suspension lower limit (e) changed so it shows.
 HANDLING = [
 	'TRAM 1900.0 4795.9 1.0 0.0 -0.3 0.0 85 0.97 0.77 0.51 5 150.0 25.0 5.0 R P 8.5 0.45 0 30.0 1.3 0.08 0.0 0.0 -1.00 0.4 0.5 0.2 0.50 26000 1 400000 0 1 13',
 	'FREIGHT 5500.0 65000.0 3.0 0.0 0.0 0.0 90 0.58 0.8 0.5 4 110.0 20.0 20.0 R D 03.17 0.40 0 30.0 1.4 0.06 0.0 0.45 0.25 0.55 0.0 0.45 0.20 5000 8 200 0 1 2',
@@ -110,9 +106,7 @@ def track_loop(corners, step):
 	return nodes
 
 
-# tracks.dat: a 400 x 300 m loop south of the fixture floor; tracks3.dat (the
-# trams'): a small square in SF. tracks2.dat runs through the middle of the
-# first: SA-MP leaves it out, so nothing may stick to it.
+# tracks2.dat crosses tracks.dat; SA-MP leaves it out, so nothing may stick to it.
 TRACKS = {
 	'tracks.dat': track_loop([(1800, -3100, 10), (2200, -3100, 10), (2200, -2800, 12), (1800, -2800, 12)], 10),
 	'tracks3.dat': track_loop([(-2050, 50, 30), (-1950, 50, 30), (-1950, 150, 30), (-2050, 150, 30)], 10),
@@ -136,19 +130,17 @@ PEDS = [
 	'280, lapd1, lapd1, COP, STAT_COP, swat, 1FFF, 0, null, 9,9, PED_TYPE_EMG,VOICE_EMG_LAPD1,VOICE_EMG_LAPD8',
 	'255, WMYCH, WMYCH, CIVMALE, STAT_TOUGH_GUY, man, 0,1, null,7,0,PED_TYPE_GEN,VOICE_GEN_WMYCH,VOICE_GEN_WMYCH',
 ]
-# The world building the round-trip fixture removes, with its LOD.
+# The building the round-trip fixture removes, with its LOD.
 WORLD = [
 	# index, id, name, x, y, z, lod index
 	(0, 3563, 'LODpmedhos2_LAe', 2063.132813, -1731.78125, 15.2734375, -1),
 	(1, 3555, 'compmedhos2_LAe', 2063.132813, -1731.78125, 15.2734375, 0),
 	(2, 4206, 'PershingPool_LAn', 1479.554688, -1639.609375, 13.648438, -1),
 ]
-# Models with prelit (vertex) colours, as the game's are.
-# sm_des_cactiigrp's warm prelight: a material colour ignored, or blended
-# with the prelight, shows orange instead of the colour.
+# Vertex colours, as the game's models have: a material colour that is ignored
+# or blended with this prelight shows orange.
 PRELIT = {'sm_des_cactiigrp': (230, 120, 40, 255)}
-# More textures in a model's TXD, with their colours: gtatreeshi's
-# berrybush1, a dull green-brown, which maps take for SetObjectMaterial.
+# Maps use berrybush1 with SetObjectMaterial.
 EXTRA_TEXTURES = {'gtatreeshi': [('berrybush1', (110, 120, 70, 255))]}
 PARTICLE_TEXTURES = ['waterclear256', 'cloud1', 'cloud2', 'cloud3', 'cloudhilit', 'sunrays', 'coronastar',
 	'coronamoon', 'coronaringa', 'coronaheadlightline', 'coronaringb', 'lensflare1', 'lensflare2',
@@ -183,7 +175,6 @@ def main_scm():
 		+ struct.pack('<ii', mission0, mission1))
 	return seg1 + seg2 + seg3 + main + struct.pack('<H', 0x004E) + initial
 
-# ---- RenderWare streams ----
 
 def chunk(kind, payload):
 	return struct.pack('<III', kind, len(payload), RW_VERSION) + payload
@@ -220,8 +211,7 @@ def texture_dictionary(textures):
 
 
 def box_geometry(size, texture, centre=(0, 0, 0), prelit=None, particle=None):
-	"""A box with normals, UVs and one textured material, around centre;
-	prelit: one vertex colour for every vertex."""
+	"""A textured box around centre; prelit gives every vertex one colour."""
 	sx, sy, sz = (s / 2 for s in size)
 	cx, cy, cz = centre
 	faces = [((1, 0, 0), [(sx, -sy, -sz), (sx, sy, -sz), (sx, sy, sz), (sx, -sy, sz)]),
@@ -378,40 +368,35 @@ def main(target):
 	(root / 'data' / 'default.ide').write_text('')
 	(root / 'data' / 'maps' / 'fixture.ipl').write_text('inst\n' + ''.join(
 		f'{i[1]}, {i[2]}, 0, {i[3]}, {i[4]}, {i[5]}, 0, 0, 0, 1, {i[6]}\n' for i in WORLD) + 'end\n'
-		# One interior entrance, as in the game's IPLs, for the Interiors window.
+		# For the Interiors window.
 		'enex\n286.149, -41.5444, 1000.57, 0, 1.5, 1, 8, 286.149, -40.6444, 1000.57, -0.100006, 1, 8, '
 		'"AMMUN1", 4, 2, 0, 24\nend\n')
 	(root / 'data' / 'default.dat').write_text('IDE DATA\\DEFAULT.IDE\nIDE DATA\\VEHICLES.IDE\nIDE DATA\\PEDS.IDE\n')
 	(root / 'data' / 'gta.dat').write_text('IDE DATA\\MAPS\\FIXTURE.IDE\nCOLFILE 0 MODELS\\FIXTURE.COL\n'
 	                                       'IPL DATA\\MAPS\\FIXTURE.IPL\n')
 	(root / 'data' / 'water.dat').write_text('processed\n')
-	# object.dat as the game writes it: names end in a comma, column L (the
-	# 12th) is "causes explosion". barrel4 blows up; sm_des_cactiigrp moves only.
+	# Names end in a comma, as the game writes them; column L (12th) is "causes explosion".
 	(root / 'data' / 'object.dat').write_text(
 		'; (L) Causes Explosion\n'
 		'barrel4,\t100.0,\t100.0\t0.99,\t0.05,\t50.0,\t0.0,\t10.0,\t20,\t0,\t1,\t1,\t2,\t0.0, 0.0, 0.0,\texplosion_medium\n'
 		'sm_des_cactiigrp\t50.0,\t50.0\t0.99,\t0.05,\t50.0,\t0.0,\t1.0,\t0,\t0,\t1,\t0,\t0,\t0.0, 0.0, 0.0,\tnone\n')
-	# One clear midday for every weather and hour (8 x 23 lines), so objects
-	# the timecycle lights (material colours) aren't black: ambient, object
-	# ambient, sun, sky, ..., far clip 800, fog start 100, then 1.0 sun scale.
+	# Clear midday for every weather and hour, so timecycle-lit material colours aren't black.
 	hour = ('80 80 80  120 120 120  255 255 255  90 140 200  180 200 220  255 255 255  255 200 100  '
 	        '1 1 1  100 100 100  800 100 1  200 200 200  200 200 200  90 120 130 200  '
 	        '0 0 0 0  0 0 0 0  0 0 0 1.0\n')
 	(root / 'data' / 'timecyc.dat').write_text(hour * (8 * 23))
-	# A main.scm laid out like the game's (three header segments, then MAIN and
-	# the missions), with zone population commands in mission 1, INITIAL, where
-	# the editor reads them (sapaths.cpp applyPreviewZoneSettingsFromScm).
+	# Zone population commands sit in mission 1 (INITIAL), where
+	# sapaths.cpp applyPreviewZoneSettingsFromScm reads them.
 	(root / 'data' / 'script').mkdir(parents=True, exist_ok=True)
 	(root / 'data' / 'script' / 'main.scm').write_bytes(main_scm())
-	# The zones it sets: Grove Street (GAN1) and one it leaves alone, with
-	# empty population cycles and ped groups (only the traffic preview reads them).
+	# GAN1 is set by main.scm, MARKST is not. Only the traffic preview reads popcycle and pedgrp.
 	(root / 'data' / 'info.zon').write_text('zone\n'
 		'GAN1, 0, 2222.5, -1852.8, -50.0, 2632.8, -1599.0, 200.0, 1, GAN1\n'
 		'MARKST, 0, 926.9, -1577.5, -50.0, 1370.8, -1374.1, 200.0, 1, MARKST\n'
 		'end\n')
 	(root / 'data' / 'popcycle.dat').write_text('// none\n')
 	(root / 'data' / 'pedgrp.dat').write_text('# none\n')
-	# The open.mp NPC path nodes, written by the Nodes tool's own code.
+	# open.mp NPC path nodes, written by the Nodes tool's code.
 	sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 	from test_nodes_edit import write_synthetic_nodes
 	write_synthetic_nodes(root / 'data' / 'Paths')

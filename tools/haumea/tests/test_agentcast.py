@@ -1,12 +1,6 @@
-"""What Namaka is doing shows on the keycast overlay.
+"""Namaka's actions show on the keycast overlay, unless keycast_agent is 0.
 
-One editor in its own Xvfb with a private config and the agent socket at a
-short private path. The test places two pickups and moves the camera through
-HaumeaService (what the MCP tools call); the editor's UI script waits for the
-overlay to show "Namaka: placing elements: 2" (two place_element calls added
-up in one line) and then "Namaka: moving the camera", and the editor's exit
-code says whether it saw them. With keycast_agent 0 in savesettings.txt, the
-same edits show nothing.
+Repeated calls add up in one line ("placing elements: 2"); the UI script's exit code reports what it saw.
 """
 from pathlib import Path
 import contextlib
@@ -33,7 +27,7 @@ GAME_DIR = os.environ.get('HAUMEA_GAME_DIR')
 
 
 def waits(condition, times=20):
-    # Each wait_until gives up after 600 frames; repeated, it outlasts a slow start.
+    # wait_until gives up after 600 frames: repeat it to cover a slow start.
     return ''.join(['wait_until %s\n' % condition] * times)
 
 
@@ -41,7 +35,7 @@ SHOWN = ('open "$AGENTCAST_MAP"\nwait 5\n' + waits('keycast_contains "placing el
          'assert keycast_contains "Namaka: placing elements: 2"\n' +
          waits('keycast_contains "moving the camera"') +
          'assert keycast_contains "Namaka: moving the camera"\n')
-# Off: the edits are done (the trigger file says so) and nothing showed.
+# Off: nothing shows once the trigger file says done.
 HIDDEN = ('open "$AGENTCAST_MAP"\nwait 5\n' + waits('file_contains "$AGENTCAST_TRIGGER" "done"') +
           'assert keycast_lacks "Namaka"\n')
 

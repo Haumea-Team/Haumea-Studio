@@ -148,7 +148,7 @@ class XMLMigrationTests(unittest.TestCase):
         xml.write(str(target)+'.xml', encoding='utf-8', xml_declaration=True)
         self.run_pairs((target, copy))
         self.assertIn('17.25, 20.0, 30.0', copy.read_text())
-        # Changed Pawn keeps its runtime values; the named object's notes survive.
+        # Edited Pawn wins for runtime values; XML notes survive.
         target.write_text(target.read_text().replace('10.0, 20.0', '42.0, 20.0'))
         self.run_pairs((target, copy))
         self.assertIn('42.0, 20.0', copy.read_text())

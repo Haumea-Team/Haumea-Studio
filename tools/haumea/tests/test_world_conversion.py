@@ -27,7 +27,7 @@ class WorldConversionTests(unittest.TestCase):
             game = work / 'game'
             subprocess.run([sys.executable, str(HERE / 'fixture/make_game.py'), str(game)],
                            check=True, capture_output=True)
-            # 150 additional originals plus the fixture's original Pershing pool.
+            # 150 plus the fixture's Pershing pool: past the history limit.
             ipl = game / 'data/maps/fixture.ipl'
             extra = ''.join(f'4206, PershingPool_LAn, 0, {1000 + i * 3}, -1900, 10, 0, 0, 0, 1, -1\n'
                             for i in range(150))

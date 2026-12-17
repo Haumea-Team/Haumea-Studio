@@ -2,10 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Retakes docs/images' editor screenshots.
 
-Each shot is a UI script (docs/screenshots/<name>.uis) played in its own Xvfb
-with a fresh config, against the real game, on the Grove Street scene
-(docs/screenshots/grove.pwn); the script ends with grab "$OUT", which
-becomes docs/images/<name>.png (or <name>.pt-BR.png with --lang pt-BR).
+Each shot is a UI script (docs/screenshots/<name>.uis) run in its own Xvfb with
+a fresh config against the real game on docs/screenshots/grove.pwn; its
+grab "$OUT" becomes docs/images/<name>.png (<name>.pt-BR.png with --lang pt-BR).
 
     screenshots.py [--game DIR] [--lang LANG] [--out DIR] [name ...]
 

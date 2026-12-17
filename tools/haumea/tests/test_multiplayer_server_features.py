@@ -1,18 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """haumea-server's chat, kept maps and maps loaded for everyone (mprelay.cpp).
 
-Ana and Bia (people) and Robo (a --background editor, an agent's) join a
-server started with --maps-dir, --map-out, --autosave and --admin-password:
-- chat reaches everyone, with the sender's name, Robo's messages tagged as an
-  agent's; a joining editor gets what was said before; so does one after the
-  server restarts;
-- Ana saving the map leaves it in the maps folder (and a dated copy) and in
-  --map-out, and tells the chat; an edit afterwards reaches --map-out by
-  itself (autosave);
-- loading a map for everyone needs the admin password: a wrong one leaves the
-  session's map alone; the right one gives everyone the new map, keeps a copy
-  of the session as it was, and the chat;
-- the server Ana joined is in her recent servers.
+Ana, Bia and Robo (a --background agent editor) join a server started with
+--maps-dir, --map-out, --autosave and --admin-password.
 """
 import glob
 import os
@@ -101,11 +91,10 @@ class ServerFeatureTests(base.EditorsMixin, unittest.TestCase):
         self.join(bia, 'Bia')
         self.join(robo, 'Robo')
 
-        # Robo is an agent's editor: everyone sees it so.
+        # Everyone sees Robo as an agent.
         base.wait_for(lambda: {p['name']: p['agent'] for p in self.status(ana)['peers']} == {'Bia': False, 'Robo': True},
                       'the agent tag')
 
-        # Chat, with who said it.
         self.assertTrue(ana.command('multiplayer_chat', 'hello @Bia').get('ok'))
         self.assertTrue(robo.command('multiplayer_chat', 'parking lot done').get('ok'))
         base.wait_for(lambda: self.said(bia, 'hello @Bia') and self.said(bia, 'parking lot done'), 'the chat on Bia')
@@ -128,7 +117,7 @@ class ServerFeatureTests(base.EditorsMixin, unittest.TestCase):
         self.assertEqual(len(glob.glob(str(self.maps / 'history' / 'crewmap-*.pwn'))), 1)
         base.wait_for(lambda: any('Ana saved the map' in m['text'] for m in self.chat(bia)), 'the save in the chat')
 
-        # An edit reaches the game server's file by itself.
+        # Autosave: an edit reaches --map-out by itself.
         self.assertTrue(bia.command('session_begin').get('ok'))
         pickup = self.find(bia, 1600.0, -1900.0)
         self.assertTrue(bia.command('transform', pickup['instance_id'], 1633.25, -1901.5, 13.5, 0, 0).get('ok'))
@@ -171,7 +160,6 @@ class ServerFeatureTests(base.EditorsMixin, unittest.TestCase):
         self.assertTrue(self.said(bia, 'parking lot done'))
         self.assertIsNotNone(self.find(bia, 1701.5, -1700.0))
 
-        # Ana's recent servers.
         servers = glob.glob(str(self.tmp / 'ana' / '**' / 'multiplayer_servers.txt'), recursive=True)
         self.assertTrue(servers, 'no server list')
         self.assertIn('127.0.0.1\t%d\tCrew' % self.port, Path(servers[0]).read_text())

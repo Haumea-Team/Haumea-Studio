@@ -1,8 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# fetch_toolchain.sh [dir]: the Pawn compiler and include sets the generated
-# maps are checked against, at pinned versions. Nothing is kept in the repo;
-# the default dir is tools/haumea/tests/pawn/.toolchain (git-ignored).
+# fetch_toolchain.sh [dir]: pinned Pawn compiler and include sets for checking
+# generated maps. Default dir tools/haumea/tests/pawn/.toolchain (git-ignored).
 set -eu
 HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 DIR=${1:-${PAWN_TOOLCHAIN:-$HERE/.toolchain}}
@@ -18,7 +17,7 @@ STREAMER_TAG=v2.9.6
 STREAMER_ZIP_URL=https://github.com/samp-incognito/samp-streamer-plugin/releases/download/$STREAMER_TAG/samp-streamer-plugin-2.9.6.zip
 STREAMER_ZIP_SHA256=bf30ab50a8d44e9e0fbf0d02cacf128fc36f147d9711881928716e76288f4700
 
-# The plugin on its own, so a toolchain fetched before it was added gets it too.
+# Fetched separately so older toolchain dirs get it too.
 if [ ! -f "$DIR/streamer/streamer.so" ]; then
 	mkdir -p "$DIR/streamer"
 	TMPZIP=$(mktemp)
@@ -48,9 +47,8 @@ rm -rf pawn-stdlib-$PAWN_STDLIB samp-stdlib-$SAMP_STDLIB
 mkdir -p streamer
 curl -fsSL -o streamer/streamer.inc \
 	"https://raw.githubusercontent.com/samp-incognito/samp-streamer-plugin/$STREAMER_TAG/streamer.inc"
-# bin/pawncc runs a copy of qawno's compiler kept apart from qawno/include,
-# which pawncc would otherwise always search: a SA-MP 0.3.7 compile must see
-# only the 0.3.7 includes, or #tryinclude <open.mp> finds open.mp's.
+# bin/pawncc uses a copy of qawno's compiler away from qawno/include, which
+# pawncc always searches: a 0.3.7 compile must not find open.mp's includes.
 rm -rf bin && mkdir -p bin/compiler
 cp omp/Server/qawno/pawncc omp/Server/qawno/libpawnc.so bin/compiler/
 cat > bin/pawncc <<'WRAP'

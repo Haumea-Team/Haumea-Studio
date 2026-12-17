@@ -1,8 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""QA: the Camera Path window in the editor (camerapath.cpp): looking through a
-view, Preview (linear moves, a cut jumps), Stop, reorder, replace, the time,
-persistence in camera_path.txt across a restart, and the saved name.
-Also the one-time camera hint's setting across a restart (gui.cpp).
+"""QA: the Camera Path window (camerapath.cpp) and the one-time camera hint (gui.cpp).
 
 Needs the editor and Xvfb, as test_ui_scripts."""
 import re

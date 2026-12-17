@@ -111,7 +111,7 @@ def arrow(a, b, col, w=5, head=14):
 
 
 # ---------------------------------------------------------------- scenes
-# Each takes (cx, cy) = the centre of the drawing area of a card.
+# Each takes (cx, cy), the centre of a card's drawing area.
 
 def scene_objects(cx, cy):
     iso = Iso(cx, cy + 10, 52)
@@ -133,14 +133,12 @@ def scene_vehicles(cx, cy):
     iso = Iso(cx - 10, cy + 20, 44)
     o = [floor_grid(iso, 6), shadow(iso, 0, 0, 2.6, 0.22)]
     body = "#d6453d"
-    # rear wheels (hidden side) first
     for wx in (-1.3, 1.3):
         c = iso.p(wx, -1.0, 0.38)
         o.append(f'<ellipse cx="{f(c[0])}" cy="{f(c[1])}" rx="17" ry="20" fill="#1d1f24" transform="rotate(-30 {f(c[0])} {f(c[1])})"/>')
     o.append(box(iso, -2.2, -1.0, 0.3, 4.4, 2.0, 0.65, **tinted(body)))
     o.append(box(iso, -1.0, -0.9, 0.95, 2.0, 1.8, 0.6, top=shade(body, 1.12),
                  left="#9fc4e6", right="#b9d6f0"))
-    # plate on the front (x = max) face
     P = iso.p
     plate = [P(2.2, -0.4, 0.42), P(2.2, 0.4, 0.42), P(2.2, 0.4, 0.66), P(2.2, -0.4, 0.66)]
     o.append(poly(plate, "#f4f4ee", "#2a2a2a", 1.2))
@@ -148,14 +146,12 @@ def scene_vehicles(cx, cy):
         a = P(2.2, -0.28 + k * 0.17, 0.48)
         b = P(2.2, -0.28 + k * 0.17 + 0.09, 0.6)
         o.append(line(a, (a[0], b[1]), "#30353f", 2))
-    # lights
     for ly in (-0.85, 0.65):
         o.append(poly([P(2.2, ly, 0.72), P(2.2, ly + 0.2, 0.72), P(2.2, ly + 0.2, 0.86), P(2.2, ly, 0.86)], "#fff6c8"))
     for wx in (-1.3, 1.3):
         c = iso.p(wx, 1.0, 0.38)
         o.append(f'<ellipse cx="{f(c[0])}" cy="{f(c[1])}" rx="17" ry="20" fill="#1d1f24" transform="rotate(-30 {f(c[0])} {f(c[1])})"/>')
         o.append(f'<ellipse cx="{f(c[0])}" cy="{f(c[1])}" rx="8" ry="9.5" fill="#c9ccd2" transform="rotate(-30 {f(c[0])} {f(c[1])})"/>')
-    # colour swatches
     sx, sy = cx + 150, cy - 110
     for i, col in enumerate((body, "#f1f1f1", "#2f6fd6", "#1f1f22")):
         o.append(circle((sx + i * 28, sy), 10, col, "#ffffff", 2 if i == 0 else 1.2))
@@ -168,7 +164,7 @@ def scene_elements(cx, cy):
     o = [floor_grid(iso, 6)]
     zone = [P(-3, -3), P(1.5, -3), P(1.5, 1.5), P(-3, 1.5)]
     o.append(poly(zone, "#9b5de5", "#c9a6ff", 2, op=0.55))
-    # pickup: a floating octahedron (heart pickups are rounder, this reads at a glance)
+    # pickup: an octahedron reads better than a heart at this size
     px, py, pz = -0.8, -0.8, 1.6
     o.append(shadow(iso, px, py, 0.5, 0.25))
     c = P(px, py, pz)
@@ -177,14 +173,12 @@ def scene_elements(cx, cy):
     lft, rgt, frt = (c[0] - r, c[1]), (c[0] + r, c[1]), (c[0] + r * 0.15, c[1] + r * 0.35)
     o += [poly([top, lft, frt], "#7be38a"), poly([top, frt, rgt], "#45c157"),
           poly([bot, lft, frt], "#2f9a3f"), poly([bot, frt, rgt], "#237a31")]
-    # 3D text label
     lc = P(1.6, 1.4, 2.6)
     o.append(f'<rect x="{f(lc[0] - 70)}" y="{f(lc[1] - 18)}" width="140" height="34" rx="8" fill="#0d1526" opacity="0.72"/>')
     o.append(text(lc[0], lc[1] + 5, "Grove Street", 15, "#ffd75a", 600, "middle"))
     a = P(1.6, 1.4, 0)
     o.append(line((lc[0], lc[1] + 16), a, "#ffffff", 1.5, 0.6, "3 4"))
     o.append(circle(a, 4, "#ffffff"))
-    # map icon pin
     mc = P(2.4, -1.8, 0)
     o.append(f'<path d="M{f(mc[0])} {f(mc[1])} l-14 -22 a16 16 0 1 1 28 0 z" fill="#ffffff"/>')
     o.append(circle((mc[0], mc[1] - 32), 9, BLUE))
@@ -235,7 +229,7 @@ def scene_materials(cx, cy):
             q = [P(x0 + 0.03, 1.2, z0 + 0.03), P(x1 - 0.03, 1.2, z0 + 0.03),
                  P(x1 - 0.03, 1.2, z0 + 2.0 / rows - 0.03), P(x0 + 0.03, 1.2, z0 + 2.0 / rows - 0.03)]
             o.append(poly(q, "#b4553e" if (r + c) % 3 else "#a14a36"))
-    # material text on the x=max face (screen right), mapped with a matrix
+    # material text on the x=max face (screen right)
     oo, ux, vx = P(1.2, 1.2, 2.0), P(1.2, -1.2, 2.0), P(1.2, 1.2, 0.0)
     u = (ux[0] - oo[0], ux[1] - oo[1])
     v = (vx[0] - oo[0], vx[1] - oo[1])
@@ -257,7 +251,6 @@ def scene_textdraws(cx, cy):
     w, h = 400, 240
     x, y = cx - w / 2, cy - h / 2 + 10
     o = [f'<rect x="{f(x)}" y="{f(y)}" width="{w}" height="{h}" rx="12" fill="#2b3a52" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>']
-    # a little skyline in the "game"
     o.append(f'<clipPath id="tdclip"><rect x="{f(x)}" y="{f(y)}" width="{w}" height="{h}" rx="12"/></clipPath>')
     o.append('<g clip-path="url(#tdclip)">')
     o.append(f'<rect x="{f(x)}" y="{f(y)}" width="{w}" height="{h}" fill="url(#tdsky)"/>')
@@ -265,13 +258,11 @@ def scene_textdraws(cx, cy):
         bx = x + 10 + sum(v[0] for v in ((50, 80), (36, 120), (60, 70), (44, 140), (70, 90), (40, 110), (64, 60), (50, 95))[:i])
         o.append(f'<rect x="{f(bx)}" y="{f(y + h - bh)}" width="{bw - 4}" height="{bh}" fill="#1a2436" opacity="0.8"/>')
     o.append('</g>')
-    # HUD: money, health, armour
     o.append(text(x + w - 18, y + 44, "$00012345", 26, "#5fbf5a", 800, "end", MONO))
     for i, (col, frac) in enumerate((("#b4191d", 0.8), ("#e1e1e1", 0.45))):
         by = y + 60 + i * 20
         o.append(f'<rect x="{f(x + w - 158)}" y="{f(by)}" width="140" height="12" fill="#000000" opacity="0.6"/>')
         o.append(f'<rect x="{f(x + w - 155)}" y="{f(by + 3)}" width="{f(134 * frac)}" height="6" fill="{col}"/>')
-    # a selected box with handles
     bx, by, bw, bh = x + 22, y + 140, 170, 76
     o.append(f'<rect x="{f(bx)}" y="{f(by)}" width="{bw}" height="{bh}" fill="#000000" opacity="0.55"/>')
     o.append(text(bx + 12, by + 30, "MISSION PASSED", 16, "#ffd75a", 800))
@@ -312,10 +303,8 @@ def scene_radar(cx, cy):
     o.append(circle((cx, cy + 10), R + 8, "#0d1526"))
     o.append('<g clip-path="url(#radarclip)">')
     o.append(f'<rect x="{f(cx - R)}" y="{f(cy + 10 - R)}" width="{2 * R}" height="{2 * R}" fill="#5c7a54"/>')
-    # roads
     o.append(f'<rect x="{f(cx - R)}" y="{f(cy + 52)}" width="{2 * R}" height="16" fill="#3f4448"/>')
     o.append(f'<rect x="{f(cx + 48)}" y="{f(cy + 10 - R)}" width="16" height="{2 * R}" fill="#3f4448"/>')
-    # gang-zone pixel art: a little house with a heart
     art = [
         "....rr....",
         "...rrrr...",
@@ -337,7 +326,6 @@ def scene_radar(cx, cy):
     o.append('</g>')
     o.append(circle((cx, cy + 10), R + 4, "none", "#0d1526", 8))
     o.append(circle((cx, cy + 10), R + 9, "none", "#ffffff", 1.5, 0.4))
-    # player arrow
     px, py = cx + 56, cy + 60
     o.append(poly([(px, py - 14), (px + 10, py + 10), (px, py + 4), (px - 10, py + 10)], "#ffffff", "#0d1526", 2))
     o.append(circle((cx, cy + 10 - R - 4), 14, "#0d1526", "#ffffff", 1.5))
@@ -361,7 +349,6 @@ def scene_pathnodes(cx, cy):
     for k, n in nodes.items():
         sel = k == "c"
         o.append(circle(P(*n), 9 if sel else 7, "#ffffff" if sel else "#ffd75a", SEL if sel else "#8a6a00", 3 if sel else 2))
-    # little car on the road
     o.append(box(iso, -2.9, -1.35, 0, 1.0, 0.7, 0.4, **tinted("#2f6fd6")))
     return "".join(o)
 
@@ -380,12 +367,10 @@ def scene_mapcheck(cx, cy):
     iso = Iso(cx, cy + 30, 44)
     P = iso.p
     o = [floor_grid(iso, 6)]
-    # a floating object: the shadow far below it
     o.append(shadow(iso, -1.6, 0.6, 1.0, 0.25))
     o.append(line(P(-1.6, 0.6, 0), P(-1.6, 0.6, 1.4), "#ffffff", 1.5, 0.7, "4 5"))
     o.append(box(iso, -2.4, -0.2, 1.4, 1.6, 1.6, 1.0, outline=RED))
     o.append(badge(P(-1.6, 0.6, 3.4), RED, "!"))
-    # a grounded one
     o.append(shadow(iso, 1.4, -1.2, 1.0))
     o.append(box(iso, 0.6, -2.0, 0, 1.6, 1.6, 1.4, outline="#ffffff", sw=1.4))
     o.append(badge(P(1.4, -1.2, 2.4), "#2fa84a", "ok"))
@@ -488,11 +473,9 @@ def scene_namaka(cx, cy):
     P = iso.p
     o = [floor_grid(iso, 6), shadow(iso, -1.2, 0.6, 1.0)]
     o.append(box(iso, -2, -0.2, 0, 1.6, 1.6, 1.4))
-    # ghost of the object Namaka is about to place
     o.append(box(iso, 0.4, -2.0, 0, 1.6, 1.6, 1.0, top="#ffffff", left="#ffffff", right="#ffffff",
                  outline=SEL, op=0.35))
     o.append(line(P(1.2, -1.2, 1.0), P(1.2, -1.2, 3.0), SEL, 2, 0.8, "5 5"))
-    # the marker: a sparkle
     c = P(1.2, -1.2, 3.0)
     r1, r2 = 30, 9
     star = []
@@ -502,7 +485,6 @@ def scene_namaka(cx, cy):
         star.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
     o.append(circle(c, 40, "#ffffff", op=0.18))
     o.append(poly(star, "#ffffff", SEL, 2))
-    # chat bubble
     bx, by = c[0] - 250, c[1] - 70
     o.append(f'<rect x="{f(bx)}" y="{f(by)}" width="190" height="44" rx="12" fill="#ffffff" opacity="0.95"/>')
     o.append(poly([(bx + 150, by + 44), (bx + 170, by + 44), (bx + 186, by + 60)], "#ffffff", op=0.95))

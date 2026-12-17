@@ -1,19 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Run the UI scripts in ui/ through the editor's own input driver.
+"""Plays ui/*.uis with --ui-script, each in its own Xvfb and config folder.
 
-Each script (ui/*.uis) is played with --ui-script in its own Xvfb, against
-the real game when HAUMEA_GAME_DIR names one (not a synthetic one), else against the synthetic
-game from fixture/make_game.py; scripts with a "# needs: game" line only run
-against the real game, and those with "# needs: server" only when PAWN_TOOLCHAIN
-has open.mp's server (they get a free port in UI_SERVER_PORT; a server still
-running from the test's folder afterwards fails it and is stopped). Every run
-has its own config folder. A failing script prints its log.
-
-Scripts run several at once (UI_JOBS, default CPUs/8, at least 1): when the module
-is loaded as a whole (run_all.sh, discover, `-m unittest test_ui_scripts`),
-every selected script starts on a worker pool and each test then takes its
-own result; a single test named on the command line runs by itself. A summary
-of the times follows the run.
+Uses the real game if HAUMEA_GAME_DIR is one, else the synthetic game. "# needs: game"
+scripts need the real game; "# needs: server" ones need open.mp's server from
+PAWN_TOOLCHAIN, and fail if they leave it running.
+Loaded as a module, scripts run on a pool of UI_JOBS (default CPUs/8) in the background.
 """
 from pathlib import Path
 import atexit
@@ -55,7 +46,7 @@ def img_entries(path):
 
 
 def real_game():
-    """HAUMEA_GAME_DIR when it is the real game: run_all.sh --fixture points it at the synthetic one."""
+    """HAUMEA_GAME_DIR if it is the real game (run_all.sh --fixture points it at the synthetic one)."""
     game = os.environ.get('HAUMEA_GAME_DIR')
     try:
         return game if game and len(img_entries(Path(game, 'models', 'gta3.img'))) > 1000 else None
@@ -67,7 +58,6 @@ REAL_GAME = real_game()
 
 
 def server_package():
-    """The Pawn toolchain's open.mp server, for scripts with "# needs: server"."""
     toolchain = os.environ.get('PAWN_TOOLCHAIN')
     package = Path(toolchain, 'omp', 'Server') if toolchain else None
     return package if package and (package / 'omp-server').is_file() else None
@@ -78,7 +68,7 @@ _ports_given = set()
 
 
 def free_port():
-    """A free TCP port, never the same one twice in this run (scripts run at once)."""
+    """Never the same port twice in a run: scripts run concurrently."""
     with _ports_lock:
         while True:
             with socket.socket() as s:
@@ -90,7 +80,7 @@ def free_port():
 
 
 def servers_in(folder):
-    """PIDs of omp-servers running from inside folder (a test's own; never anyone else's)."""
+    """omp-server PIDs whose cwd is inside folder, so only this test's."""
     pids = []
     for proc in Path('/proc').glob('[0-9]*'):
         try:
@@ -103,12 +93,10 @@ def servers_in(folder):
 
 
 def start_xvfb():
-    """A private Xvfb and its DISPLAY. Not xvfb-run -a: its -displayfd takes no
-    lock file, so two runs starting at once (parallel sessions) can pick the
-    same display; the loser's Xvfb exits, its editor runs on the other test's
-    server, and xvfb-run then fails a passing script. Here a random display is
-    asked for by number, which X locks, and used only once its lock holds this
-    Xvfb's PID and its socket is up."""
+    """A private Xvfb and its DISPLAY.
+
+    Not xvfb-run -a: it takes no lock, so parallel runs can share a display. A
+    random numbered display is locked by X; use it once the lock holds our PID."""
     for attempt in range(20):
         number = random.randint(400, 9999)
         lock, sock = Path(f'/tmp/.X{number}-lock'), Path(f'/tmp/.X11-unix/X{number}')
@@ -142,12 +130,7 @@ _shared = {}
 
 
 def release_shared():
-    """Removes the shared temp folder once nothing still runs in it.
-
-    The script pool plays in the background while other test classes run: one
-    of them removing the folder in its tearDownClass took the fixtures, game
-    and work folders from under scripts still playing (CI failed a different
-    script each time). With scripts pending it is left to the exit handler."""
+    """Removes the shared temp folder unless pool scripts still run in it (then atexit does)."""
     with _shared_lock:
         if not _shared or any(not future.done() for future in _futures.values()):
             return
@@ -166,7 +149,7 @@ atexit.register(_remove_shared_at_exit)
 
 
 def shared():
-    """The run's temp folder and game folder (the synthetic one made once)."""
+    """The run's temp folder and game folder, made once."""
     with _shared_lock:
         if not _shared:
             tmp = tempfile.mkdtemp(prefix='haumea-ui-')
@@ -180,9 +163,7 @@ def shared():
 
 
 def run_script(name):
-    """Play ui/<name> in its own Xvfb, config and workspace: {'skip': why}, or the
-    editor's result, the test servers it left running (stopped) and its time.
-    Safe to run several at once."""
+    """Returns {'skip': why} or the result, leftover servers (killed) and time. Thread-safe."""
     script = UI / name
     script = UI / name
     if 'game' in needs(script) and not REAL_GAME:
@@ -193,38 +174,35 @@ def run_script(name):
     started = time.monotonic()
     work = tempfile.mkdtemp(dir=tmp)
     env = editor_env(work, virtual_display=True)	# start_xvfb below
-    # Scripts open the panels they use. Pin that starting state explicitly
-    # instead of depending on the editor's defaults or one-time migrations.
+    # Pin the panels closed; don't depend on defaults or migrations.
     config = Path(env['XDG_CONFIG_HOME'], 'haumea')
     config.mkdir(parents=True, exist_ok=True)
     (config / 'savesettings.txt').write_text(
         'settings_version 13\nshow_browser_window 0\nshow_instance_window 0\nshow_map_objects_window 0\n')
-    # A copy, so scripts can save over the maps they open.
+    # A copy, so scripts can save over them.
     shutil.copytree(UI / 'fixtures', Path(work, 'fixtures'))
     env['UI_FIXTURES'] = str(Path(work, 'fixtures'))
     server = Path(work, 'server')
     (server / 'gamemodes').mkdir(parents=True)
     (server / 'models').mkdir()
     env['SERVER'] = str(server)
-    env['UI_SERVER_PORT'] = str(free_port())	# Test in game, beside other sessions' servers
+    env['UI_SERVER_PORT'] = str(free_port())	# Test in game, beside other scripts' servers
     args = [BINARY, '--ui-script', str(script)]
     if name == 'first_run.uis':
         env.pop('HAUMEA_GAME_DIR', None)	# no game folder known
     else:
         args[1:1] = ['--game', game, '--workspace', str(server)]
     if name == 'terminal.uis':
-        # A shell that starts plainly in an empty HOME (zsh opens its new-user wizard there).
+        # zsh opens its new-user wizard in an empty HOME.
         env['SHELL'] = shutil.which('bash') or '/bin/sh'
-        # A HOME of its own with a numbered prompt (a login shell reads .bash_profile
-        # after the system's files): after Ctrl+C the script waits for the next one,
-        # since bash drops a key typed before it is back at its prompt.
+        # Numbered prompt: after Ctrl+C the script waits for the next one, since bash
+        # drops keys typed before its prompt is back. .bash_profile runs after system files.
         home = Path(work, 'home')
         home.mkdir()
         (home / '.bash_profile').write_text("PS1='ready-\\#$ '\n")
         env['HOME'] = str(home)
     if name in ('startscreen_launch.uis', 'rc_smoke.uis'):
-        # Scripts skip it otherwise. It only shows the screen; settings still go to
-        # editor_env's private config, like every script's.
+        # Scripts skip the start screen otherwise.
         env['HAUMEA_START_SCREEN'] = '1'
     if name == 'namaka.uis':
         from test_namaka_install import make_bundle, python314
@@ -245,7 +223,6 @@ def run_script(name):
     xvfb, env['DISPLAY'] = start_xvfb()
     env.pop('XAUTHORITY', None)
     try:
-        # Scripts play many frames: longer than a load, still a hard limit.
         limit = 600 if '--game' in args and is_real_game(game) else 300
         result = run_editor(args, cwd=work, env=env, timeout=limit)
     except EditorTimeout as error:
@@ -263,7 +240,7 @@ def run_script(name):
     return {'result': result, 'left': left, 'seconds': time.monotonic() - started}
 
 
-_futures = {}	# script name -> the pool's run of it (ParallelUiSuite)
+_futures = {}	# script name -> pool future
 _times = {}
 
 
@@ -291,19 +268,17 @@ class UiScriptTests(unittest.TestCase):
         self.assertEqual(left, [], 'a test server was still running after the script')
         self.assertEqual(result.returncode, 0, log or result.stdout[-3000:] + result.stderr[-2000:])
         if sys.platform.startswith('linux') and 'GLFW platform:' in result.stdout:
-            # The editor must have been in its Xvfb, not on the desktop's Wayland.
+            # Must run in Xvfb, not on the desktop's Wayland.
             self.assertIn('GLFW platform: X11', result.stdout)
 
 
-# Scripts that take longest start first, so they don't finish last alone.
+# Longest first, so they don't finish last alone.
 SLOW_FIRST = ['namaka.uis', 'workspace.uis', 'test_in_game.uis', 'ctrl_keys.uis', 'el_sound.uis']
 _pool = None
 
 
 def start_pool(suite):
-    """Start every UI script in suite on a pool now: when the module is loaded
-    with others (run_all.sh's discover), they run while the other modules'
-    tests do."""
+    """Start the suite's scripts on a pool now, so they run alongside other modules' tests."""
     global _pool
     def flatten(s):
         for test in s:
@@ -321,8 +296,6 @@ def start_pool(suite):
 
 
 class ParallelUiSuite(unittest.TestSuite):
-    """Takes the pool's results; prints a summary of the times at the end."""
-
     def run(self, result, debug=False):
         global _pool
         started = time.monotonic()
@@ -354,7 +327,7 @@ def add_script_test(path):
     setattr(UiScriptTests, 'test_' + path.stem, test)
 
 
-# UI_ONLY='a.uis b.uis' plays only those (run_all.sh --quick); unset or ALL, every one.
+# UI_ONLY='a.uis b.uis' plays only those (run_all.sh --quick).
 _only = os.environ.get('UI_ONLY', 'ALL').split()
 for path in sorted(UI.glob('*.uis')):
     if 'ALL' in _only or path.name in _only:

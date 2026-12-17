@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """quick_select.py [path...]: which real-game tests run_all.sh --quick runs.
 
---quick runs everything on the synthetic game, then only the real-game tests
-that the changed files touch. The paths are the arguments (--touch), else
-`git diff --name-only main...HEAD` plus uncommitted changes. Prints shell
-assignments for run_all.sh:
+Paths default to `git diff --name-only main...HEAD` plus uncommitted changes.
+Prints shell assignments for run_all.sh, with the reasons as comments:
 
   UI_ONLY='a.uis b.uis'   UI scripts to play on the real game (ALL: every one)
   ROUNDTRIP=0|1           the Pawn round trip on the real game
   SHOWCASE=0|1            test_showcase on the real game
 
-and, as comments, why each was picked. A changed source file this table
-doesn't know selects every real-game test: when unsure, test more.
+An unknown source file selects everything: when unsure, test more.
 """
 from pathlib import Path
 import subprocess
@@ -22,14 +19,12 @@ ROOT = HERE.parents[2]
 SRC = 'tools/haumea/'
 UI_DIR = SRC + 'tests/ui/'
 
-# Paths that need no real-game test (the synthetic run covers them, or they
-# aren't code).
+# Paths that need no real-game test.
 NONE = ('docs/', 'README', 'CHANGELOG', '.github/', 'tools/release/', 'tools/agent/',
         'patches/', SRC + 'tests/fixture/', SRC + 'tests/windows_check.py', SRC + 'tests/run_all.sh',
         SRC + 'tests/quick_select.py', SRC + 'tests/test_i18n.py', 'tools/i18n/', SRC + 'lang/', SRC + 'tests/test_namaka_install.py', SRC + 'tests/test_downloads.py', SRC + 'prefabs/')
 
-# Source files and the real-game tests they need: UI scripts (without .uis),
-# 'roundtrip', 'showcase'. Files not listed here (and not in NONE) select all.
+# Source file -> real-game tests: UI scripts (no .uis), 'roundtrip', 'showcase'.
 SOURCES = {
 	'tempstream.h': ['pawn_ide', 'import_export', 'roundtrip', 'textdraws', 'textdraws_boards'],
 	'discordrpc.cpp': ['discord_presence'],

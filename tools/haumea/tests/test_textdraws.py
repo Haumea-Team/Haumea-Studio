@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Textdraws in the real editor: an old map's are saved back with it, and a
-textdraw file of their own is written and compiles beside that map.
+"""Textdraws in the real editor: a map's are saved back, and a textdraw file compiles beside it.
 
-Needs a built editor, a GTA San Andreas directory with SA-MP installed and a
-display: set HAUMEA_GAME_DIR (and HAUMEA_BINARY if it is not in bin/).
-With PAWNCC (the compiler) and OMP_INCLUDE / SAMP037_INCLUDE (include
-folders) set, the result is also compiled and must have no warnings.
+Needs the editor, a display and the real game with SA-MP (HAUMEA_GAME_DIR). With PAWNCC
+and OMP_INCLUDE / SAMP037_INCLUDE set, output must also compile without warnings.
 """
 from pathlib import Path
 import glob
@@ -17,7 +14,6 @@ import unittest
 
 import sys
 
-# The helper sits next to the tests: found as a script and with python -m unittest.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from haumea_test_env import editor_env, run_editor  # noqa: E402
 
@@ -62,7 +58,6 @@ public OnPlayerConnect(playerid)
 }
 '''
 
-# The map with its old read-only textdraws and a textdraw file, together.
 GAMEMODE_WITH_FILE = '''#include "map.pwn"
 #include "hud.pwn"
 main(){}
@@ -94,7 +89,7 @@ public OnPlayerConnect(playerid)
 }
 '''
 
-# A textdraw file from before the arrays: one variable per textdraw.
+# Pre-array format: one variable per textdraw.
 OLD_NAMES = '''new Text:Haumea_old_td0;
 new Text:Banner;
 new PlayerText:Haumea_old_ptd2[MAX_PLAYERS];
@@ -131,7 +126,6 @@ public OnPlayerConnect(playerid)
                      'set HAUMEA_GAME_DIR and build the editor to run')
 class TextDrawTests(unittest.TestCase):
     def compile(self, tmp, gamemode, targets=('OMP_INCLUDE', 'SAMP037_INCLUDE')):
-        """0 errors and 0 warnings on every include set given."""
         if not PAWNCC:
             return
         Path(tmp, 'gm.pwn').write_text(gamemode)
@@ -150,7 +144,6 @@ class TextDrawTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp, 'in.pwn')
             source.write_text(MAP)
-            # The file's own textdraws, named apart from the map's.
             hud_source = Path(tmp, 'hud_in.pwn')
             hud_source.write_text(MAP.replace('Title', 'HudTitle').replace('Box', 'HudBox')
                                   .replace('PlayerTD', 'HudTD'))
@@ -164,7 +157,6 @@ class TextDrawTests(unittest.TestCase):
             self.assertIn('stock Haumea_hud_ShowTextDraws(playerid)', hud)
             self.assertIn('HudTitle = TextDrawCreate(320.000, 10.000,', hud)
             self.assertNotIn('CreateObject', hud)
-            # Opened again, the file gives the same file back.
             result = run_editor([BINARY, '--game', GAME_DIR, '--textdraw-roundtrip', str(Path(tmp, 'hud.pwn')),
                                      str(Path(tmp, 'hud2.pwn'))],
                                     cwd=tmp, env=env, capture_output=True, text=True)
@@ -194,7 +186,6 @@ class TextDrawTests(unittest.TestCase):
             self.assertIn('TextDrawFont(Title, TEXT_DRAW_FONT:3);', out)
             self.assertIn('TextDrawColour(Title, 0xFFFFFFFF);', out)
             self.assertIn('TextDrawUseBox(Box, true);', out)
-            # The two per-player textdraws of one array stay apart.
             self.assertEqual(len(re.findall(r'\] = CreatePlayerTextDraw\(playerid', out)), 2)
             self.assertIn('SetSelectable(playerid', out)
             self.assertIn('PlayerTextDrawSetPreviewVehicleColours(playerid', out)
@@ -203,8 +194,7 @@ class TextDrawTests(unittest.TestCase):
             self.compile(tmp, GAMEMODE)
 
     def test_unnamed_textdraws_share_arrays(self):
-        """Textdraws without a name of their own go into one array per kind;
-        an older file's Haumea_..._ptd2 variables join them."""
+        """An older file's Haumea_..._ptd2 variables join the arrays too."""
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, 'old.pwn').write_text(OLD_NAMES)
             result = run_editor([BINARY, '--game', GAME_DIR, '--textdraw-roundtrip', str(Path(tmp, 'old.pwn')),
@@ -213,12 +203,11 @@ class TextDrawTests(unittest.TestCase):
             self.assertIn(': 4 textdraw(s)', result.stdout, result.stdout[-2000:])
             hud = Path(tmp, 'hud.pwn').read_text()
             self.assertIn('new Text:Banner;', hud)
-            self.assertIn('new Text:Haumea_hud_td0;', hud)	# the only unnamed global: no array of one
+            self.assertIn('new Text:Haumea_hud_td0;', hud)	# no array of one
             self.assertIn('new PlayerText:Haumea_hud_ptd[MAX_PLAYERS][2];', hud)
             self.assertIn('Haumea_hud_ptd[playerid][1] = CreatePlayerTextDraw(playerid, 110.000, 110.000, "Two");', hud)
             self.assertIn('PlayerTextDrawColour(playerid, Haumea_hud_ptd[playerid][1], 0xFF0000FF);', hud)
             self.assertNotIn('Haumea_old_', hud)
-            # Read back, the arrays give the same file.
             result = run_editor([BINARY, '--game', GAME_DIR, '--textdraw-roundtrip', str(Path(tmp, 'hud.pwn')),
                                  str(Path(tmp, 'hud2.pwn'))],
                                 cwd=tmp, env=editor_env(tmp), capture_output=True, text=True)

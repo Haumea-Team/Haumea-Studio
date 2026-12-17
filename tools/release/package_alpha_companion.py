@@ -37,7 +37,7 @@ stage.mkdir()
 
 shutil.copy2(wheel, stage / wheel.name)
 shutil.copy2(root / 'tools/release/setup-agent.ps1', stage / 'setup-agent.ps1')
-# GPL-2.0-or-later: the licence and the third-party notices go in every bundle.
+# GPL: every bundle carries the licence and third-party notices.
 for notice in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
     if not (root / notice).is_file():
         raise SystemExit(f'{notice} is missing: every bundle ships it')
@@ -45,13 +45,12 @@ for notice in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
 shutil.copy2(root / 'tools/release/NAMAKA_WINDOWS_README.md', stage / 'README.md')
 if args.engine:
     shutil.copy2(args.engine, stage / 'haumea.exe')
-    # What the editor finds next to itself, as in the plain Windows bundle.
     shutil.copytree(root / 'fonts', stage / 'fonts', ignore=shutil.ignore_patterns('.DS_Store'))
     shutil.copytree(root / 'tools/haumea/prefabs', stage / 'prefabs', ignore=shutil.ignore_patterns('.DS_Store'))
     shutil.copy2(root / 'tools/haumea/minilzo/COPYING', stage / 'COPYING-LZO')
 if args.wheelhouse:
     shutil.copytree(args.wheelhouse, stage / 'wheelhouse', ignore=shutil.ignore_patterns('.DS_Store'))
-    # setup-agent's helper: another Python downloads only its binary wheels.
+    # setup-agent's helper: other Pythons download only their binary wheels.
     shutil.copy2(root / 'tools/release/missing_wheels.py', stage / 'missing_wheels.py')
 commit = subprocess.check_output(
     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
