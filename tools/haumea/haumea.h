@@ -201,6 +201,11 @@ void GetEditorWindowRect(int *x, int *y, int *width, int *height);
 void SetEditorWindowRect(int x, int y, int width, int height, bool setPosition);
 void SetEditorWindowDecorated(bool decorated);
 // titlebar.cpp: the window's own title bar in place of the system's.
+// GLFW 3.4's platforms, of the GLFW loaded at run time (the Linux release is
+// compiled against 3.3's headers); 0 from an older GLFW, or after none started.
+enum { HAUMEA_GLFW_WAYLAND = 0x00060003, HAUMEA_GLFW_X11 = 0x00060004 };
+bool GlfwRuntimeHasPlatforms(void);
+int GlfwRuntimePlatform(void);
 bool TitleBarOwned(void);
 void TitleBarInstall(void);
 void TitleBarSetLayout(float height, float captionX0, float captionX1);	// client pixels

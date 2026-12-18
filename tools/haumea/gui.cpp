@@ -643,11 +643,7 @@ getEditorGlfwWindow(void)
 static bool
 glfwCanPositionWindows(void)
 {
-#if GLFW_VERSION_MAJOR > 3 || (GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 4)
-	return glfwGetPlatform() != GLFW_PLATFORM_WAYLAND;
-#else
-	return true;
-#endif
+	return GlfwRuntimePlatform() != HAUMEA_GLFW_WAYLAND;
 }
 
 // Work area of the monitor whose work area contains the point, or of the

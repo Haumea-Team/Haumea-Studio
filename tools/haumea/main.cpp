@@ -1041,10 +1041,8 @@ setWindowIcon(void)
 	GLFWwindow *window = engineOpenParams.window ? *engineOpenParams.window : nil;
 	if(window == nil)
 		return;
-#if GLFW_VERSION_MAJOR > 3 || (GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 4)
-	if(glfwGetPlatform() == GLFW_PLATFORM_WAYLAND)
+	if(GlfwRuntimePlatform() == HAUMEA_GLFW_WAYLAND)
 		return;
-#endif
 	GLFWimage images[IM_ARRAYSIZE(haumeaIcons)];
 	for(int i = 0; i < (int)IM_ARRAYSIZE(haumeaIcons); i++){
 		images[i].width = haumeaIcons[i].size;
@@ -1074,9 +1072,8 @@ InitRW(void)
 			glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 #endif
 		// Taskbars find the icon through this name (haumea.desktop on Wayland).
-#ifdef GLFW_WAYLAND_APP_ID
-		glfwWindowHintString(GLFW_WAYLAND_APP_ID, "haumea");
-#endif
+		if(GlfwRuntimeHasPlatforms())
+			glfwWindowHintString(0x00026001, "haumea");	// GLFW_WAYLAND_APP_ID
 #ifdef GLFW_X11_CLASS_NAME
 		glfwWindowHintString(GLFW_X11_CLASS_NAME, "haumea");
 		glfwWindowHintString(GLFW_X11_INSTANCE_NAME, "haumea");
@@ -1294,17 +1291,18 @@ AppEventHandler(sk::Event e, void *param)
 
 	switch(e){
 	case INITIALIZE:
-#if defined(LIBRW_GLFW) && defined(__linux__) && defined(GLFW_PLATFORM_X11)
-		// Tests run in their own Xvfb: with Wayland available GLFW would
-		// prefer it and open on the user's desktop instead.
-		if(getenv("HAUMEA_TEST_XVFB") && strcmp(getenv("HAUMEA_TEST_XVFB"), "1") == 0)
-			glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
-#endif
-#if defined(LIBRW_GLFW) && defined(GLFW_WAYLAND_LIBDECOR)
-		// Our own title bar draws the frame; without libdecor GLFW keeps the
-		// window's xdg_toplevel, which moving and resizing need (titlebar.cpp).
-		if(TitleBarOwned())
-			glfwInitHint(GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR);
+#if defined(LIBRW_GLFW) && !defined(_WIN32)
+		// GLFW 3.4's hints, given only to a 3.4 or later: the values are its own.
+		if(GlfwRuntimeHasPlatforms()){
+			// Tests run in their own Xvfb: with Wayland available GLFW would
+			// prefer it and open on the user's desktop instead.
+			if(getenv("HAUMEA_TEST_XVFB") && strcmp(getenv("HAUMEA_TEST_XVFB"), "1") == 0)
+				glfwInitHint(0x00050003, HAUMEA_GLFW_X11);	// GLFW_PLATFORM
+			// Our own title bar draws the frame; without libdecor GLFW keeps the
+			// window's xdg_toplevel, which moving and resizing need (titlebar.cpp).
+			if(TitleBarOwned())
+				glfwInitHint(0x00053001, 0x00038002);	// GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR
+		}
 #endif
 /*
 		AllocConsole();
@@ -1321,9 +1319,9 @@ AppEventHandler(sk::Event e, void *param)
 	case RWINITIALIZE:
 		if(!::InitRW())
 			return EVENTERROR;
-#if defined(LIBRW_GLFW) && defined(__linux__) && defined(GLFW_PLATFORM_X11)
-		log("GLFW platform: %s\n", glfwGetPlatform() == GLFW_PLATFORM_X11 ? "X11" :
-			glfwGetPlatform() == GLFW_PLATFORM_WAYLAND ? "Wayland" : "other");
+#if defined(LIBRW_GLFW) && defined(__linux__)
+		log("GLFW %s, platform: %s\n", glfwGetVersionString(), GlfwRuntimePlatform() == HAUMEA_GLFW_X11 ? "X11" :
+			GlfwRuntimePlatform() == HAUMEA_GLFW_WAYLAND ? "Wayland" : GlfwRuntimeHasPlatforms() ? "other" : "X11 (GLFW 3.3)");
 #endif
 		if(!BeginSplashWindow(HAUMEA_SPLASH_WIDTH, HAUMEA_SPLASH_HEIGHT))
 			ApplyInitialEditorWindowState();

@@ -75,6 +75,34 @@ hitTest(float x, float y, float w, float h, bool maximized)
 }
 
 #ifdef LIBRW_GLFW
+// Asked of the GLFW that is loaded, not the one compiled against: the Linux
+// release is built with GLFW 3.3's headers (Ubuntu 24.04), and a 3.4 or later
+// on the player's system opens the window on Wayland.
+static int (*glfwGetPlatformLoaded(void))(void)
+{
+#ifdef __linux__
+	static int (*getPlatform)(void) = (int(*)(void))dlsym(RTLD_DEFAULT, "glfwGetPlatform");
+	return getPlatform;
+#elif GLFW_VERSION_MAJOR > 3 || (GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 4)
+	return glfwGetPlatform;
+#else
+	return nil;
+#endif
+}
+
+bool
+GlfwRuntimeHasPlatforms(void)
+{
+	return glfwGetPlatformLoaded() != nil;
+}
+
+int
+GlfwRuntimePlatform(void)
+{
+	int (*getPlatform)(void) = glfwGetPlatformLoaded();
+	return getPlatform ? getPlatform() : 0;
+}
+
 static GLFWwindow*
 glfwEditorWindow(void)
 {
@@ -84,11 +112,7 @@ glfwEditorWindow(void)
 static bool
 glfwWayland(void)
 {
-#if GLFW_VERSION_MAJOR > 3 || (GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 4)
-	return glfwGetPlatform() == GLFW_PLATFORM_WAYLAND;
-#else
-	return false;
-#endif
+	return GlfwRuntimePlatform() == HAUMEA_GLFW_WAYLAND;
 }
 #endif
 
