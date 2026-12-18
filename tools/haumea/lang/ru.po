@@ -3074,9 +3074,6 @@ msgstr "Экспорт кода Pawn"
 msgid "Export TXD"
 msgstr "Экспорт TXD"
 
-msgid "Export needs a selection."
-msgstr "Для экспорта нужно выделение."
-
 msgid "Export open.mp Pawn object code"
 msgstr "Экспорт кода объектов Pawn для open.mp"
 
@@ -11050,18 +11047,8 @@ msgstr "Автор: %s"
 msgid "Share with the community..."
 msgstr "Поделиться с сообществом..."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "Prefab в буфере обмена, страница отправки открыта. После проверки он появится у всех в Сообщество."
-
 msgid "Can't share it: %s"
 msgstr "Не удаётся поделиться: %s"
-
-msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
-"Prefabs with custom models can't be shared: other people don't have them."
-msgstr ""
-"Отправляет на проверку на странице Haumea-Team/prefabs (нужен аккаунт GitHub).\n"
-"Prefab со своими моделями нельзя опубликовать: у других их нет."
 
 msgid "Materials copied from %s"
 msgstr "Материалы скопированы с %s"
@@ -11440,3 +11427,108 @@ msgstr "Что увидел бы игрок на месте камеры: дал
 
 msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
 msgstr "Вид > Перейти к координатам и Вид > Настройки камеры (%s) — для точных мест. Настройки > Камера меняет кнопку обзора."
+
+msgid "Couldn't send the prefab: %s"
+msgstr "Не удалось отправить префаб: %s"
+
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "Он уходит команде Haumea на проверку; после добавления он появится у всех в «Сообществе»."
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "Открывает issue на странице Haumea-Team/prefabs в GitHub (нужен аккаунт GitHub)."
+
+msgid "Sending the prefab..."
+msgstr "Отправка префаба..."
+
+msgid "Sends it to the Haumea team for review; no account needed.\nPrefabs with custom models can't be shared: other people don't have them."
+msgstr "Отправляет команде Haumea на проверку; аккаунт не нужен.\nПрефабы с собственными моделями нельзя поделиться: у других их нет."
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "Отправлено на проверку. После добавления он появится у всех в «Сообществе»."
+
+msgid "Share with the Community"
+msgstr "Поделиться с сообществом"
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "Показывается вместе с префабом. Оставьте пустым, чтобы поделиться без имени."
+
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "Префаб в буфере обмена, страница отправки открыта."
+
+msgid "Use GitHub Instead"
+msgstr "Через GitHub"
+
+msgid "Where it fits"
+msgstr "Где подходит"
+
+msgid "a street, a park, an interior..."
+msgstr "улица, парк, интерьер..."
+
+msgid "bench, park, small"
+msgstr "скамейка, парк, маленький"
+
+msgid "optional"
+msgstr "необязательно"
+
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d прикреплённых объектов записаны там, где стоят, без прикрепления."
+
+msgid "%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n1000 removed buildings, 200 groups)."
+msgstr "%d элементов не вошли сверх лимитов Texture Studio (10000 объектов, 1000 транспортных средств,\n1000 удалённых зданий, 200 групп)."
+
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "%d текстов материалов не вошли: в Texture Studio текст есть только на материале 0."
+
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d движущихся объектов или ворот записаны в начальной точке."
+
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d объектов, %d транспортных средств, %d удалённых зданий."
+
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "%d других элементов не вошли (пикапы, метки, актёры, ...)."
+
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d текстов или заметок обрезаны до длины Texture Studio."
+
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d текстов используют шрифт, которого нет в Texture Studio; записаны как Arial."
+
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "%d текстур не вошли: их нет в списке текстур Texture Studio."
+
+msgid "Could not export %s: %s"
+msgstr "Не удалось экспортировать %s: %s"
+
+msgid "Export Texture Studio Map"
+msgstr "Экспорт карты Texture Studio"
+
+msgid "Exported %d object(s) to %s"
+msgstr "Экспортировано объектов: %d в %s"
+
+msgid "Map as Texture Studio .db..."
+msgstr "Карта как .db Texture Studio..."
+
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "Объекты в разных мирах или интерьерах; карта записана для всех (-1)."
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "Прочие элементы (пикапы, метки, актёры, ...) не входят в карту Texture Studio."
+
+msgid "Selection as Pawn needs a selection."
+msgstr "Для «Выделение как Pawn» нужно выделение."
+
+msgid "Selection as Prefab needs a selection."
+msgstr "Для «Выделение как префаб» нужно выделение."
+
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "Номера текстур из списка Texture Studio: %s"
+
+msgid "Where to save the .db file"
+msgstr "Куда сохранить файл .db"
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "Записывает всю карту как карту Texture Studio (.db), чтобы открыть её через /loadmap."
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "Записывает всю карту как карту Texture Studio (.db): объекты, текстуры, текст материалов, группы, заметки, транспорт и удалённые здания. Положите её в scriptfiles/tstudio/SavedMaps Texture Studio и откройте там через /loadmap."

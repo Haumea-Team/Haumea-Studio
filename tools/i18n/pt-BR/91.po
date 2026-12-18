@@ -2603,3 +2603,45 @@ msgstr "O que um jogador na câmera veria: distâncias de desenho, interiores e 
 
 msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
 msgstr "Exibir > Ir para coordenadas e Exibir > Configurações da câmera (%s) para lugares exatos. Preferências > Câmera muda o botão de olhar."
+
+msgid "Couldn't send the prefab: %s"
+msgstr "Não foi possível enviar o prefab: %s"
+
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "Ele vai para a equipe do Haumea para revisão; depois de adicionado, todos o recebem em Comunidade."
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "Abre uma issue na página Haumea-Team/prefabs do GitHub (precisa de uma conta do GitHub)."
+
+msgid "Sending the prefab..."
+msgstr "Enviando o prefab..."
+
+msgid "Sends it to the Haumea team for review; no account needed.\nPrefabs with custom models can't be shared: other people don't have them."
+msgstr "Envia para a equipe do Haumea revisar; não precisa de conta.\nPrefabs com modelos personalizados não podem ser compartilhados: as outras pessoas não os têm."
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "Enviado para revisão. Depois de adicionado, todos o recebem em Comunidade."
+
+msgid "Share with the Community"
+msgstr "Compartilhar com a comunidade"
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "Mostrado com o prefab. Deixe vazio para compartilhar sem nome."
+
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "O prefab está na área de transferência e a página de envio está aberta."
+
+msgid "Use GitHub Instead"
+msgstr "Usar o GitHub"
+
+msgid "Where it fits"
+msgstr "Onde se encaixa"
+
+msgid "a street, a park, an interior..."
+msgstr "uma rua, um parque, um interior..."
+
+msgid "bench, park, small"
+msgstr "banco, parque, pequeno"
+
+msgid "optional"
+msgstr "opcional"

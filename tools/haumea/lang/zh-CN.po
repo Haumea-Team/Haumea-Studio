@@ -11592,18 +11592,8 @@ msgstr "作者：%s"
 msgid "Share with the community..."
 msgstr "分享到社区..."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "prefab 已复制到剪贴板，提交页面已打开。审核通过后，所有人都会在 社区 中获得它。"
-
 msgid "Can't share it: %s"
 msgstr "无法分享：%s"
-
-msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
-"Prefabs with custom models can't be shared: other people don't have them."
-msgstr ""
-"在 Haumea-Team/prefabs 页面提交审核（需要 GitHub 帐号）。\n"
-"包含自定义模型的 prefabs 无法分享：其他人没有这些模型。"
 
 msgid "Materials copied from %s"
 msgstr "已从 %s 复制材质"
@@ -11982,3 +11972,45 @@ msgstr "玩家在相机位置会看到的画面：绘制距离、内部和虚拟
 
 msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
 msgstr "视图 > 前往坐标 和 视图 > 相机设置 (%s) 用于精确位置。首选项 > 相机 可更改环视按钮。"
+
+msgid "Couldn't send the prefab: %s"
+msgstr "无法发送预制件：%s"
+
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "它会发送给 Haumea 团队审核；添加后，所有人都会在“社区”中获得它。"
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "改为在 GitHub 的 Haumea-Team/prefabs 页面上新建 issue（需要 GitHub 账号）。"
+
+msgid "Sending the prefab..."
+msgstr "正在发送预制件……"
+
+msgid "Sends it to the Haumea team for review; no account needed.\nPrefabs with custom models can't be shared: other people don't have them."
+msgstr "发送给 Haumea 团队审核；无需账号。\n含自定义模型的预制件无法分享：其他人没有这些模型。"
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "已发送审核。添加后，所有人都会在“社区”中获得它。"
+
+msgid "Share with the Community"
+msgstr "分享到社区"
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "与预制件一起显示。留空则匿名分享。"
+
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "预制件已在剪贴板中，提交页面已打开。"
+
+msgid "Use GitHub Instead"
+msgstr "改用 GitHub"
+
+msgid "Where it fits"
+msgstr "适用场景"
+
+msgid "a street, a park, an interior..."
+msgstr "街道、公园、室内……"
+
+msgid "bench, park, small"
+msgstr "长椅, 公园, 小型"
+
+msgid "optional"
+msgstr "可选"

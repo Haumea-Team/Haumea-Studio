@@ -3074,9 +3074,6 @@ msgstr "Ekspor kode Pawn"
 msgid "Export TXD"
 msgstr "Ekspor TXD"
 
-msgid "Export needs a selection."
-msgstr "Ekspor memerlukan pilihan."
-
 msgid "Export open.mp Pawn object code"
 msgstr "Ekspor kode objek Pawn open.mp"
 
@@ -11050,18 +11047,8 @@ msgstr "Oleh %s"
 msgid "Share with the community..."
 msgstr "Bagikan ke komunitas..."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "Prefab ada di clipboard dan halaman pengiriman terbuka. Setelah ditinjau, semua orang mendapatkannya di Komunitas."
-
 msgid "Can't share it: %s"
 msgstr "Tidak bisa membagikannya: %s"
-
-msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
-"Prefabs with custom models can't be shared: other people don't have them."
-msgstr ""
-"Mengirimnya untuk ditinjau di halaman Haumea-Team/prefabs (perlu akun GitHub).\n"
-"Prefab dengan model kustom tidak bisa dibagikan: orang lain tidak memilikinya."
 
 msgid "Materials copied from %s"
 msgstr "Material disalin dari %s"
@@ -11440,3 +11427,108 @@ msgstr "Apa yang dilihat pemain di posisi kamera: jarak gambar, interior, dan du
 
 msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
 msgstr "Tampilan > Pergi ke koordinat dan Tampilan > Pengaturan kamera (%s) untuk tempat yang tepat. Preferensi > Kamera mengubah tombol melihat."
+
+msgid "Couldn't send the prefab: %s"
+msgstr "Tidak bisa mengirim prefab: %s"
+
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "Dikirim ke tim Haumea untuk ditinjau; setelah ditambahkan, semua orang mendapatkannya di Komunitas."
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "Membuka issue di halaman GitHub Haumea-Team/prefabs (perlu akun GitHub)."
+
+msgid "Sending the prefab..."
+msgstr "Mengirim prefab..."
+
+msgid "Sends it to the Haumea team for review; no account needed.\nPrefabs with custom models can't be shared: other people don't have them."
+msgstr "Mengirimnya ke tim Haumea untuk ditinjau; tidak perlu akun.\nPrefab dengan model kustom tidak bisa dibagikan: orang lain tidak memilikinya."
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "Dikirim untuk ditinjau. Setelah ditambahkan, semua orang mendapatkannya di Komunitas."
+
+msgid "Share with the Community"
+msgstr "Bagikan ke komunitas"
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "Ditampilkan bersama prefab. Biarkan kosong untuk berbagi tanpa nama."
+
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "Prefab ada di clipboard dan halaman pengiriman terbuka."
+
+msgid "Use GitHub Instead"
+msgstr "Pakai GitHub"
+
+msgid "Where it fits"
+msgstr "Cocok di mana"
+
+msgid "a street, a park, an interior..."
+msgstr "jalan, taman, interior..."
+
+msgid "bench, park, small"
+msgstr "bangku, taman, kecil"
+
+msgid "optional"
+msgstr "opsional"
+
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d objek terlampir ditulis di tempatnya, tanpa dilampirkan."
+
+msgid "%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n1000 removed buildings, 200 groups)."
+msgstr "%d item dilewati karena melebihi batas Texture Studio (10000 objek, 1000 kendaraan,\n1000 bangunan dihapus, 200 grup)."
+
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "%d teks material dilewati: Texture Studio hanya punya teks di material 0."
+
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d objek bergerak atau gerbang ditulis di posisi awalnya."
+
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d objek, %d kendaraan, %d bangunan dihapus."
+
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "%d elemen lain dilewati (pickup, label, aktor, ...)."
+
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d teks atau catatan dipotong ke panjang Texture Studio."
+
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d teks memakai font yang tidak ada di Texture Studio; ditulis sebagai Arial."
+
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "%d tekstur dilewati: tidak ada di daftar tekstur Texture Studio."
+
+msgid "Could not export %s: %s"
+msgstr "Tidak bisa mengekspor %s: %s"
+
+msgid "Export Texture Studio Map"
+msgstr "Ekspor peta Texture Studio"
+
+msgid "Exported %d object(s) to %s"
+msgstr "%d objek diekspor ke %s"
+
+msgid "Map as Texture Studio .db..."
+msgstr "Peta sebagai .db Texture Studio..."
+
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "Objek ada di dunia atau interior berbeda; peta ditulis untuk semuanya (-1)."
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "Elemen lain (pickup, label, aktor, ...) bukan bagian dari peta Texture Studio."
+
+msgid "Selection as Pawn needs a selection."
+msgstr "Pilihan sebagai Pawn perlu pilihan."
+
+msgid "Selection as Prefab needs a selection."
+msgstr "Pilihan sebagai prefab perlu pilihan."
+
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "Nomor tekstur dari daftar Texture Studio: %s"
+
+msgid "Where to save the .db file"
+msgstr "Tempat menyimpan file .db"
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "Menulis seluruh peta sebagai peta Texture Studio (.db), untuk dibuka dengan /loadmap."
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "Menulis seluruh peta sebagai peta Texture Studio (.db): objek, tekstur, teks material, grup, catatan, kendaraan, dan bangunan yang dihapus. Taruh di scriptfiles/tstudio/SavedMaps milik Texture Studio dan buka di sana dengan /loadmap."

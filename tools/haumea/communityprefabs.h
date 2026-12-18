@@ -6,9 +6,8 @@
 // Community prefabs: ones other people made, reviewed and published in the
 // Haumea-Team/prefabs repository (index.json and the .haumea files). The
 // Prefabs tab downloads them into the config folder's community_prefabs,
-// where they are listed as the Community folder. Sharing one opens a
-// submission on that repository with the prefab in it; once it is reviewed
-// and added, everyone gets it at their next refresh.
+// where they are listed as the Community folder. Sharing one sends it for
+// review; once it is reviewed and added, everyone gets it at their next refresh.
 //
 // HAUMEA_PREFABS_URL names another place for the index and files (a folder
 // URL ending in /), for tests and forks; plain http only for the test
@@ -26,8 +25,20 @@ bool CommunityPrefabsTakeChanged(void);
 std::string CommunityPrefabsDir(void);
 // Who made a downloaded prefab, from the index ("" when it doesn't say).
 std::string CommunityPrefabAuthor(const std::string &path);
-// The prefab's text on the clipboard and the submission page opened with it.
-// False (and why) when it can't be shared: unreadable, or custom models in it.
-bool CommunityPrefabShare(const std::string &path, const std::string &name, std::string *error);
+// Sharing: the prefab and what the form says about it go to the reports
+// server (HAUMEA_PREFABS_SUBMIT_URL for tests), which opens the review on
+// Haumea-Team/prefabs: no GitHub account needed. False (and why) when it
+// can't be shared: unreadable, too big, or custom models in it.
+struct CommunityPrefabSubmission
+{
+	std::string path, name, place, tags, author;
+};
+bool CommunityPrefabShareable(const std::string &path, std::string *text, std::string *error);
+bool CommunityPrefabSend(const CommunityPrefabSubmission &sub, std::string *error);
+// COMMUNITY_RUNNING while sending; DONE or FAILED (and why) once, then IDLE.
+int CommunityPrefabSendState(std::string *message);
+// The old way, for people who'd rather: the prefab on the clipboard and the
+// GitHub issue page opened with it.
+bool CommunityPrefabShareOnGitHub(const std::string &path, const std::string &name, std::string *error);
 // The submission page's address for a prefab (for tests).
 std::string CommunityPrefabSubmitUrl(const std::string &name, const std::string &text);

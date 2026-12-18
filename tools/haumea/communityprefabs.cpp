@@ -4,6 +4,8 @@
 #include "updater.h"
 #include "updatecore.h"
 #include "simplejson.h"
+#include "telemetry.h"
+#include "versionutil.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -26,6 +28,10 @@ namespace {
 
 const char *DEFAULT_URL = "https://raw.githubusercontent.com/Haumea-Team/prefabs/main/";
 const char *SUBMIT_URL = "https://github.com/Haumea-Team/prefabs/issues/new";
+// Where Share sends a prefab: the reports server, which opens the review
+// issue itself, so no one needs a GitHub account (haumea-telemetry's
+// /haumea/prefabs).
+const char *SEND_URL = "https://reports.itsneufox.xyz/haumea/prefabs";
 const size_t MAX_PREFAB_BYTES = 512 * 1024;	// 256 objects with every material are far less
 const int MAX_PREFABS = 2000;
 
@@ -315,19 +321,22 @@ CommunityPrefabSubmitUrl(const std::string &name, const std::string &text)
 }
 
 bool
-CommunityPrefabShare(const std::string &path, const std::string &name, std::string *error)
+CommunityPrefabShareable(const std::string &path, std::string *text, std::string *error)
 {
-	std::string text;
-	if(!UpdateReadFile(path, &text) || text.compare(0, 13, "HAUMEA_PREFAB") != 0){
+	if(!UpdateReadFile(path, text) || text->compare(0, 13, "HAUMEA_PREFAB") != 0){
 		*error = "could not read the prefab";
 		return false;
 	}
 	// A workspace's custom models (negative ids) aren't in anyone else's game.
+	if(text->size() > 256*1024){
+		*error = "it is too big (over 256 KB)";
+		return false;
+	}
 	size_t at = 0;
-	while(at < text.size()){
-		size_t end = text.find('\n', at);
-		std::string line = text.substr(at, end == std::string::npos ? std::string::npos : end - at);
-		at = end == std::string::npos ? text.size() : end + 1;
+	while(at < text->size()){
+		size_t end = text->find('\n', at);
+		std::string line = text->substr(at, end == std::string::npos ? std::string::npos : end - at);
+		at = end == std::string::npos ? text->size() : end + 1;
 		int model = 0, index, slot, source;
 		bool custom = (sscanf(line.c_str(), "%d,", &model) == 1 && model < 0) ||
 			(sscanf(line.c_str(), "material %d %d %d", &index, &slot, &source) == 3 && source < 0);
@@ -336,6 +345,103 @@ CommunityPrefabShare(const std::string &path, const std::string &name, std::stri
 			return false;
 		}
 	}
+	return true;
+}
+
+namespace {
+
+std::atomic<int> gSendState(COMMUNITY_IDLE);
+std::atomic<int> gSendStatus(0);
+
+std::string
+jsonString(const std::string &s)
+{
+	std::string out = "\"";
+	for(unsigned char c : s){
+		if(c == '"' || c == '\\'){
+			out += '\\';
+			out += (char)c;
+		}else if(c < 0x20){
+			char esc[8];
+			snprintf(esc, sizeof(esc), "\\u%04x", c);
+			out += esc;
+		}else
+			out += (char)c;
+	}
+	return out + "\"";
+}
+
+// The server takes a version like 1.1.1.439 or none.
+std::string
+plainVersion(void)
+{
+	std::string v = HaumeaFullVersion();
+	int dots = 0;
+	for(char c : v){
+		if(c == '.')
+			dots++;
+		else if(!isdigit((unsigned char)c))
+			return "";
+	}
+	return dots == 3 ? v : "";
+}
+
+}
+
+bool
+CommunityPrefabSend(const CommunityPrefabSubmission &sub, std::string *error)
+{
+	if(gSendState == COMMUNITY_RUNNING){
+		*error = "one is being sent";
+		return false;
+	}
+	std::string text;
+	if(!CommunityPrefabShareable(sub.path, &text, error))
+		return false;
+	const char *env = getenv("HAUMEA_PREFABS_SUBMIT_URL");
+	std::string url = env && env[0] ? env : SEND_URL;
+	if(!TelemetryUrlAllowed(url, env && env[0])){
+		*error = "the address isn't https";
+		return false;
+	}
+	std::string body = "{\"name\":" + jsonString(sub.name) + ",\"place\":" + jsonString(sub.place) +
+		",\"tags\":" + jsonString(sub.tags) + ",\"author\":" + jsonString(sub.author);
+	std::string version = plainVersion();
+	if(!version.empty())
+		body += ",\"version\":" + jsonString(version);
+	body += ",\"prefab\":" + jsonString(text) + "}";
+	gSendState = COMMUNITY_RUNNING;
+	std::thread([url, body](){
+		gSendStatus = TelemetryPostJson(url, body);
+		int status = gSendStatus;
+		gSendState = status >= 200 && status < 300 ? COMMUNITY_DONE : COMMUNITY_FAILED;
+	}).detach();
+	return true;
+}
+
+int
+CommunityPrefabSendState(std::string *message)
+{
+	int state = gSendState;
+	if(state == COMMUNITY_FAILED && message){
+		int status = gSendStatus;
+		*message = status == 0 ? "no connection" :
+			status == 429 ? "too many at once: try again in a minute" :
+			status == 503 ? "enough prefabs arrived today: try again tomorrow" :
+			status == 400 ? "the server didn't take it" :
+			"the server answered " + std::to_string(status);
+	}
+	if(state == COMMUNITY_DONE || state == COMMUNITY_FAILED)
+		gSendState = COMMUNITY_IDLE;	// reported once
+	return state;
+}
+
+bool
+CommunityPrefabShareOnGitHub(const std::string &path, const std::string &name, std::string *error)
+{
+	std::string text;
+	if(!CommunityPrefabShareable(path, &text, error))
+		return false;
 	ImGui::SetClipboardText(text.c_str());
 	std::string url = CommunityPrefabSubmitUrl(name, text);
 	ImGuiPlatformIO &platform = ImGui::GetPlatformIO();

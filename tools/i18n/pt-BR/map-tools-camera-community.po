@@ -225,18 +225,8 @@ msgstr "Por %s"
 msgid "Share with the community..."
 msgstr "Compartilhar com a comunidade..."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "O prefab está na sua área de transferência e a página de envio está aberta. Depois de revisado, todos o recebem em Comunidade."
-
 msgid "Can't share it: %s"
 msgstr "Não é possível compartilhar: %s"
-
-msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
-"Prefabs with custom models can't be shared: other people don't have them."
-msgstr ""
-"Envia para revisão na página Haumea-Team/prefabs (é preciso uma conta no GitHub).\n"
-"Prefabs com modelos personalizados não podem ser compartilhados: outras pessoas não os têm."
 
 msgid "Materials copied from %s"
 msgstr "Materiais copiados de %s"

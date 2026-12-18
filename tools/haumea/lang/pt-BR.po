@@ -3056,6 +3056,10 @@ msgstr "Não foi possível salvar os nós: %s"
 msgid "Couldn't save the prefab"
 msgstr "Não foi possível salvar o prefab"
 
+#, c-format
+msgid "Couldn't send the prefab: %s"
+msgstr "Não foi possível enviar o prefab: %s"
+
 msgid "Couldn't snapshot files for rollback."
 msgstr "Não foi possível fazer uma cópia dos arquivos para reverter."
 
@@ -5175,6 +5179,9 @@ msgstr "Ela já tem um servidor."
 msgid "It goes into the workspace's models folder; maps that use it register it in their code."
 msgstr "Ele vai para a pasta models do workspace; os mapas que o usam o registram no próprio código."
 
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "Ele vai para a equipe do Haumea para revisão; depois de adicionado, todos o recebem em Comunidade."
+
 msgid "It installs the next time Haumea starts."
 msgstr "É instalada na próxima vez que o Haumea abrir."
 
@@ -7042,6 +7049,9 @@ msgstr "Abrindo a porta no seu roteador..."
 
 msgid "Opens an autosaved copy. Use Save As to keep it as your map."
 msgstr "Abre uma cópia salva automaticamente. Use Salvar como para mantê-la como seu mapa."
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "Abre uma issue na página Haumea-Team/prefabs do GitHub (precisa de uma conta do GitHub)."
 
 msgid "Opens it in TextDraw mode."
 msgstr "Abre no modo TextDraw."
@@ -9119,15 +9129,21 @@ msgstr "Envie em particular: ele cria uma conta."
 msgid "Send them the port and session code above."
 msgstr "Envie a eles a porta e o código da sessão acima."
 
+msgid "Sending the prefab..."
+msgstr "Enviando o prefab..."
+
 msgid "Sending..."
 msgstr "Enviando..."
 
 msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+"Sends it to the Haumea team for review; no account needed.\n"
 "Prefabs with custom models can't be shared: other people don't have them."
 msgstr ""
-"Envia para revisão na página Haumea-Team/prefabs (é preciso uma conta no GitHub).\n"
-"Prefabs com modelos personalizados não podem ser compartilhados: outras pessoas não os têm."
+"Envia para a equipe do Haumea revisar; não precisa de conta.\n"
+"Prefabs com modelos personalizados não podem ser compartilhados: as outras pessoas não os têm."
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "Enviado para revisão. Depois de adicionado, todos o recebem em Comunidade."
 
 msgid "Sent with your install ID too, since the daily ping is on."
 msgstr "Enviado com o seu ID de instalação também, já que o ping diário está ligado."
@@ -9193,6 +9209,9 @@ msgstr "Cor da sombra/contorno"
 
 msgid "Shape"
 msgstr "Forma"
+
+msgid "Share with the Community"
+msgstr "Compartilhar com a comunidade"
 
 msgid "Share with the community..."
 msgstr "Compartilhar com a comunidade..."
@@ -9328,6 +9347,9 @@ msgid ""
 msgstr ""
 "Mostrado só a jogadores dentro desta dynamic area (o areaid do streamer).\n"
 "Selecione vários itens para defini-la em todos."
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "Mostrado com o prefab. Deixe vazio para compartilhar sem nome."
 
 msgid "Shows collision bounding boxes without the collision mesh. Collisions takes precedence when both are enabled."
 msgstr "Mostra os limites de colisão sem a malha. Colisões tem prioridade quando ambos estão ativados."
@@ -10256,8 +10278,8 @@ msgstr "O formato da tela do jogador. Os textdraws esticam com ele; o chat não.
 msgid "The point the copies go around (a vertical axis)."
 msgstr "O ponto em volta do qual as cópias vão (um eixo vertical)."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "O prefab está na sua área de transferência e a página de envio está aberta. Depois de revisado, todos o recebem em Comunidade."
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "O prefab está na área de transferência e a página de envio está aberta."
 
 msgid "The saved file's first lines say which functions to call."
 msgstr "As primeiras linhas do arquivo salvo dizem quais funções chamar."
@@ -10858,6 +10880,9 @@ msgstr "Usar"
 msgid "Use Attach selected to target or select two objects to attach them."
 msgstr "Use Anexar selecionados ao alvo ou selecione dois objetos para anexá-los."
 
+msgid "Use GitHub Instead"
+msgstr "Usar o GitHub"
+
 msgid "Use a vehicle..."
 msgstr "Usar um veículo..."
 
@@ -11168,6 +11193,9 @@ msgstr "Onde"
 
 msgid "Where in the 3D view the pressed keys and Namaka's actions show."
 msgstr "Em que lugar da vista 3D aparecem as teclas pressionadas e as ações do Namaka."
+
+msgid "Where it fits"
+msgstr "Onde se encaixa"
 
 msgid "Where it's used"
 msgstr "Onde é usado"
@@ -11498,6 +11526,9 @@ msgstr "um download do servidor está em andamento; tente de novo quando termina
 msgid "a sprite needs its text as TXD:texture."
 msgstr "um sprite precisa do texto como TXD:textura."
 
+msgid "a street, a park, an interior..."
+msgstr "uma rua, um parque, um interior..."
+
 msgid "actors"
 msgstr "atores"
 
@@ -11530,6 +11561,9 @@ msgstr "traseiro esquerdo"
 
 msgid "back right"
 msgstr "traseiro direito"
+
+msgid "bench, park, small"
+msgstr "banco, parque, pequeno"
 
 msgid "blank white"
 msgstr "branco liso"
@@ -11869,6 +11903,9 @@ msgstr ""
 
 msgid "opening a map"
 msgstr "abrindo um mapa"
+
+msgid "optional"
+msgstr "opcional"
 
 msgid "other sound"
 msgstr "outro som"

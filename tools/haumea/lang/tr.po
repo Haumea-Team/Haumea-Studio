@@ -3074,9 +3074,6 @@ msgstr "Pawn kodunu dışa aktar"
 msgid "Export TXD"
 msgstr "TXD'yi dışa aktar"
 
-msgid "Export needs a selection."
-msgstr "Dışa aktarmak için bir seçim gerekir."
-
 msgid "Export open.mp Pawn object code"
 msgstr "open.mp Pawn nesne kodunu dışa aktar"
 
@@ -11050,18 +11047,8 @@ msgstr "Hazırlayan: %s"
 msgid "Share with the community..."
 msgstr "Toplulukla paylaş..."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "Prefab panonuzda ve gönderim sayfası açık. İncelendikten sonra herkes onu Topluluk içinde alır."
-
 msgid "Can't share it: %s"
 msgstr "Paylaşılamıyor: %s"
-
-msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
-"Prefabs with custom models can't be shared: other people don't have them."
-msgstr ""
-"Haumea-Team/prefabs sayfasında incelemeye gönderir (bir GitHub hesabı gerekir).\n"
-"Özel modelli prefab'lar paylaşılamaz: başkalarında o modeller yok."
 
 msgid "Materials copied from %s"
 msgstr "Malzemeler %s nesnesinden kopyalandı"
@@ -11440,3 +11427,108 @@ msgstr "Kameradaki bir oyuncunun göreceği: çizim mesafeleri, interior'lar ve 
 
 msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
 msgstr "Kesin yerler için Görünüm > Koordinatlara git ve Görünüm > Kamera ayarları (%s). Tercihler > Kamera bakış düğmesini değiştirir."
+
+msgid "Couldn't send the prefab: %s"
+msgstr "Prefab gönderilemedi: %s"
+
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "İnceleme için Haumea ekibine gider; eklendiğinde herkes Topluluk'ta alır."
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "Bunun yerine GitHub'daki Haumea-Team/prefabs sayfasında bir issue açar (GitHub hesabı gerekir)."
+
+msgid "Sending the prefab..."
+msgstr "Prefab gönderiliyor..."
+
+msgid "Sends it to the Haumea team for review; no account needed.\nPrefabs with custom models can't be shared: other people don't have them."
+msgstr "İnceleme için Haumea ekibine gönderir; hesap gerekmez.\nÖzel modeller içeren prefablar paylaşılamaz: başkalarında yoktur."
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "İncelemeye gönderildi. Eklendiğinde herkes Topluluk'ta alır."
+
+msgid "Share with the Community"
+msgstr "Toplulukla paylaş"
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "Prefab ile birlikte gösterilir. Adsız paylaşmak için boş bırakın."
+
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "Prefab panoda ve gönderim sayfası açık."
+
+msgid "Use GitHub Instead"
+msgstr "GitHub'ı kullan"
+
+msgid "Where it fits"
+msgstr "Nereye uyar"
+
+msgid "a street, a park, an interior..."
+msgstr "bir sokak, bir park, bir interior..."
+
+msgid "bench, park, small"
+msgstr "bank, park, küçük"
+
+msgid "optional"
+msgstr "isteğe bağlı"
+
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d bağlı nesne durduğu yere, bağlı olmadan yazıldı."
+
+msgid "%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n1000 removed buildings, 200 groups)."
+msgstr "Texture Studio sınırlarını aşan %d öğe dışarıda bırakıldı (10000 nesne, 1000 araç,\n1000 kaldırılmış bina, 200 grup)."
+
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "%d malzeme metni dışarıda bırakıldı: Texture Studio'da metin yalnızca malzeme 0'da olur."
+
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d hareketli nesne veya kapı başladığı yere yazıldı."
+
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d nesne, %d araç, %d kaldırılmış bina."
+
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "%d diğer öğe dışarıda bırakıldı (pickup'lar, etiketler, aktörler, ...)."
+
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d metin veya not Texture Studio uzunluğuna kısaltıldı."
+
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d metin Texture Studio'da olmayan bir yazı tipi kullanıyor; Arial olarak yazıldı."
+
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "%d doku dışarıda bırakıldı: Texture Studio'nun doku listesinde yok."
+
+msgid "Could not export %s: %s"
+msgstr "%s dışa aktarılamadı: %s"
+
+msgid "Export Texture Studio Map"
+msgstr "Texture Studio haritasını dışa aktar"
+
+msgid "Exported %d object(s) to %s"
+msgstr "%d nesne %s konumuna dışa aktarıldı"
+
+msgid "Map as Texture Studio .db..."
+msgstr "Texture Studio .db olarak harita..."
+
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "Nesneler farklı dünyalarda veya interior'larda; harita hepsi için yazıldı (-1)."
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "Diğer öğeler (pickup'lar, etiketler, aktörler, ...) Texture Studio haritasının parçası değildir."
+
+msgid "Selection as Pawn needs a selection."
+msgstr "Seçimi Pawn olarak için bir seçim gerekir."
+
+msgid "Selection as Prefab needs a selection."
+msgstr "Seçimi prefab olarak için bir seçim gerekir."
+
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "Texture Studio listesinden doku numaraları: %s"
+
+msgid "Where to save the .db file"
+msgstr ".db dosyasının kaydedileceği yer"
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "Tüm haritayı /loadmap ile açılacak bir Texture Studio haritası (.db) olarak yazar."
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "Tüm haritayı bir Texture Studio haritası (.db) olarak yazar: nesneleri, dokuları, malzeme metinlerini, grupları, notları, araçları ve kaldırılmış binaları. Texture Studio'nun scriptfiles/tstudio/SavedMaps klasörüne koyup orada /loadmap ile açın."

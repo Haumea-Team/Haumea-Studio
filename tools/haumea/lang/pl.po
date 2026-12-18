@@ -3074,9 +3074,6 @@ msgstr "Eksportuj kod Pawn"
 msgid "Export TXD"
 msgstr "Eksportuj TXD"
 
-msgid "Export needs a selection."
-msgstr "Eksport wymaga zaznaczenia."
-
 msgid "Export open.mp Pawn object code"
 msgstr "Eksportuj kod obiektów Pawn dla open.mp"
 
@@ -11050,18 +11047,8 @@ msgstr "Autor: %s"
 msgid "Share with the community..."
 msgstr "Udostępnij społeczności..."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "Prefab jest w schowku, a strona zgłoszenia jest otwarta. Po weryfikacji każdy dostanie go w Społeczność."
-
 msgid "Can't share it: %s"
 msgstr "Nie można udostępnić: %s"
-
-msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
-"Prefabs with custom models can't be shared: other people don't have them."
-msgstr ""
-"Wysyła go do weryfikacji na stronie Haumea-Team/prefabs (potrzebne konto GitHub).\n"
-"Prefabów z własnymi modelami nie można udostępniać: inni ich nie mają."
 
 msgid "Materials copied from %s"
 msgstr "Skopiowano materiały z %s"
@@ -11440,3 +11427,108 @@ msgstr "Co zobaczyłby gracz w miejscu kamery: zasięgi rysowania, wnętrza i wi
 
 msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
 msgstr "Widok > Idź do współrzędnych i Widok > Ustawienia kamery (%s) dla dokładnych miejsc. Ustawienia > Kamera zmienia przycisk rozglądania."
+
+msgid "Couldn't send the prefab: %s"
+msgstr "Nie udało się wysłać prefabu: %s"
+
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "Trafia do zespołu Haumea do przeglądu; po dodaniu każdy dostanie go w Społeczności."
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "Otwiera zgłoszenie na stronie Haumea-Team/prefabs w GitHubie (potrzebne konto GitHub)."
+
+msgid "Sending the prefab..."
+msgstr "Wysyłanie prefabu..."
+
+msgid "Sends it to the Haumea team for review; no account needed.\nPrefabs with custom models can't be shared: other people don't have them."
+msgstr "Wysyła go do zespołu Haumea do przeglądu; konto nie jest potrzebne.\nPrefabów z własnymi modelami nie można udostępnić: inni ich nie mają."
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "Wysłano do przeglądu. Po dodaniu każdy dostanie go w Społeczności."
+
+msgid "Share with the Community"
+msgstr "Udostępnij społeczności"
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "Wyświetlana przy prefabie. Zostaw puste, aby udostępnić bez nazwy."
+
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "Prefab jest w schowku, a strona zgłoszenia jest otwarta."
+
+msgid "Use GitHub Instead"
+msgstr "Użyj GitHuba"
+
+msgid "Where it fits"
+msgstr "Gdzie pasuje"
+
+msgid "a street, a park, an interior..."
+msgstr "ulica, park, wnętrze..."
+
+msgid "bench, park, small"
+msgstr "ławka, park, mały"
+
+msgid "optional"
+msgstr "opcjonalne"
+
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d przyczepionych obiektów zapisano tam, gdzie stoją, bez przyczepienia."
+
+msgid "%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n1000 removed buildings, 200 groups)."
+msgstr "Pominięto %d elementów ponad limity Texture Studio (10000 obiektów, 1000 pojazdów,\n1000 usuniętych budynków, 200 grup)."
+
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "Pominięto %d tekstów materiałów: Texture Studio ma tekst tylko na materiale 0."
+
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d ruchomych obiektów lub bram zapisano w miejscu startu."
+
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d obiektów, %d pojazdów, %d usuniętych budynków."
+
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "Pominięto %d innych elementów (pickupy, etykiety, aktorzy, ...)."
+
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d tekstów lub notatek przycięto do długości Texture Studio."
+
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d tekstów używa czcionki, której Texture Studio nie ma; zapisano jako Arial."
+
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "Pominięto %d tekstur: nie ma ich na liście tekstur Texture Studio."
+
+msgid "Could not export %s: %s"
+msgstr "Nie udało się wyeksportować %s: %s"
+
+msgid "Export Texture Studio Map"
+msgstr "Eksportuj mapę Texture Studio"
+
+msgid "Exported %d object(s) to %s"
+msgstr "Wyeksportowano %d obiektów do %s"
+
+msgid "Map as Texture Studio .db..."
+msgstr "Mapa jako .db Texture Studio..."
+
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "Obiekty są w różnych światach lub wnętrzach; mapa jest zapisana dla wszystkich (-1)."
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "Inne elementy (pickupy, etykiety, aktorzy, ...) nie są częścią mapy Texture Studio."
+
+msgid "Selection as Pawn needs a selection."
+msgstr "Zaznaczenie jako Pawn wymaga zaznaczenia."
+
+msgid "Selection as Prefab needs a selection."
+msgstr "Zaznaczenie jako prefab wymaga zaznaczenia."
+
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "Numery tekstur z listy Texture Studio: %s"
+
+msgid "Where to save the .db file"
+msgstr "Gdzie zapisać plik .db"
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "Zapisuje całą mapę jako mapę Texture Studio (.db), do otwarcia przez /loadmap."
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "Zapisuje całą mapę jako mapę Texture Studio (.db): obiekty, tekstury, tekst materiałów, grupy, notatki, pojazdy i usunięte budynki. Umieść ją w scriptfiles/tstudio/SavedMaps Texture Studio i otwórz tam przez /loadmap."

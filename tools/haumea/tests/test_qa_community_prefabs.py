@@ -6,6 +6,7 @@ A local http server (HAUMEA_UPDATE_URL, HAUMEA_PREFABS_URL) serves an index with
 good prefabs, a wrong checksum, a non-prefab, one too big and unsafe paths.
 Then a second refresh with one prefab dropped and one unchanged (not fetched
 again), a refresh with the server down and one with a broken index. Sharing
+sends to the same server (HAUMEA_PREFABS_SUBMIT_URL), and its GitHub way
 goes through a stand-in xdg-open that writes the address it gets.
 
 Needs the editor and Xvfb, as test_ui_scripts."""
@@ -80,6 +81,8 @@ class Server:
     def __init__(self, root):
         self.root = root
         self.requests = []
+        self.posts = []	# (path, JSON) of each POST
+        self.answers = []	# the status for each POST, then 202
         outer = self
 
         class Handler(http.server.SimpleHTTPRequestHandler):
@@ -92,6 +95,13 @@ class Server:
             def do_GET(self):
                 outer.requests.append(urllib.parse.unquote(self.path))
                 return super().do_GET()
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers['Content-Length']))
+                outer.posts.append((self.path, json.loads(body)))
+                self.send_response(outer.answers.pop(0) if outer.answers else 202)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
 
         self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.port = self.httpd.server_address[1]
@@ -286,6 +296,8 @@ class CommunityShareTests(unittest.TestCase):
         opener = bindir / 'xdg-open'
         opener.write_text('#!/bin/sh\nprintf "%s\\n" "$1" >> "$WORK/opened.txt"\n')
         opener.chmod(0o755)
+        server = Server(bindir)
+        server.answers = [202, 503]
         big = prefab(60)	# about 4 KB: more than 6000 characters encoded
         files = {
             'prefabs/share ok.haumea': prefab(2, tags='a & b?'),
@@ -293,40 +305,55 @@ class CommunityShareTests(unittest.TestCase):
             'prefabs/custom material.haumea': prefab(1, extra='material 0 0 -1001 1 0x00000000 "x" "y"\n'),
             'prefabs/zz big.haumea': big,
         }
-        script = (BROWSER + search('custom model') + '''
-click_item 'Asset Browser' 'custom model  (1)'
+
+        def share(name, count):
+            return search(name) + f'''
+click_item 'Asset Browser' '{name}  ({count})'
 wait 3
 scroll_until 'Asset Browser' 'Share with the community...'
 click_item 'Asset Browser' 'Share with the community...'
 wait 3
-assert toast_contains "custom models"
-''' + search('custom material') + '''
-click_item 'Asset Browser' 'custom material  (1)'
-wait 3
-scroll_until 'Asset Browser' 'Share with the community...'
-click_item 'Asset Browser' 'Share with the community...'
-wait 3
-assert toast_contains "custom models"
-''' + search('share ok') + '''
-click_item 'Asset Browser' 'share ok  (2)'
-wait 3
-scroll_until 'Asset Browser' 'Share with the community...'
-click_item 'Asset Browser' 'Share with the community...'
+'''
+        script = (BROWSER + share('custom model', 1) + '''assert toast_contains "custom models"
+assert no_window 'Share with the Community'
+''' + share('custom material', 1) + '''assert toast_contains "custom models"
+''' + share('share ok', 2) + '''assert window 'Share with the Community'
+click_item '*' 'Where it fits'
+type "a small park"
+click_item '*' 'Your name'
+type "neu"
+click_item '*' 'Send'
 wait 10
+assert toast_contains "Sent for review"
+''' + share('zz big', 60) + '''click_item '*' 'Send'
+wait 10
+assert toast_contains "tomorrow"
+''' + share('share ok', 2) + '''click_item '*' 'Use GitHub Instead'
+wait 5
 assert clipboard_contains "tags a & b?"
 assert toast_contains "clipboard"
-''' + search('zz big') + '''
-click_item 'Asset Browser' 'zz big  (60)'
-wait 3
-scroll_until 'Asset Browser' 'Share with the community...'
-click_item 'Asset Browser' 'Share with the community...'
-wait 10
+''' + share('zz big', 60) + '''click_item '*' 'Use GitHub Instead'
+wait 5
 assert clipboard_contains "count 60"
 ''')
-        env = {'PATH': f'{bindir}:{os.environ["PATH"]}'}
+        env = {'PATH': f'{bindir}:{os.environ["PATH"]}',
+               'HAUMEA_PREFABS_SUBMIT_URL': f'http://127.0.0.1:{server.port}/haumea/prefabs'}
         result, work, config = qa_uirun.run(script, files, env_extra=env)
+        server.stop()
         shutil.rmtree(bindir, ignore_errors=True)
         self.assertEqual(result.returncode, 0, qa_uirun.tail(result, 60))
+        # Sent: what the form said, the file, and nothing else (no install ID).
+        self.assertEqual(len(server.posts), 2, server.posts)
+        path, sent = server.posts[0]
+        self.assertEqual(path, '/haumea/prefabs')
+        self.assertLessEqual(set(sent), {'name', 'place', 'tags', 'author', 'version', 'prefab'})
+        self.assertEqual(sent['name'], 'share ok')
+        self.assertEqual(sent['place'], 'a small park')
+        self.assertEqual(sent['author'], 'neu')
+        self.assertEqual(sent['tags'], 'a & b?')
+        self.assertEqual(sent['prefab'], files['prefabs/share ok.haumea'].decode())
+        self.assertEqual(server.posts[1][1]['author'], 'neu')	# the name is kept for the next one
+        # The GitHub way: the issue page, with the prefab in it or on the clipboard.
         urls = (work / 'opened.txt').read_text().splitlines()
         self.assertEqual(len(urls), 2, urls)
         for url in urls:

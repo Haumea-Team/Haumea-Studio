@@ -3074,9 +3074,6 @@ msgstr "Exportă cod Pawn"
 msgid "Export TXD"
 msgstr "Exportă TXD"
 
-msgid "Export needs a selection."
-msgstr "Exportul necesită o selecție."
-
 msgid "Export open.mp Pawn object code"
 msgstr "Exportă codul Pawn de obiecte open.mp"
 
@@ -11050,18 +11047,8 @@ msgstr "De %s"
 msgid "Share with the community..."
 msgstr "Partajează cu comunitatea..."
 
-msgid "The prefab is on your clipboard and the submission page is open. Once it is reviewed, everyone gets it in Community."
-msgstr "Prefab-ul e în clipboard și pagina de trimitere e deschisă. După verificare, toată lumea îl primește în Comunitate."
-
 msgid "Can't share it: %s"
 msgstr "Nu se poate partaja: %s"
-
-msgid ""
-"Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
-"Prefabs with custom models can't be shared: other people don't have them."
-msgstr ""
-"Îl trimite spre verificare pe pagina Haumea-Team/prefabs (e nevoie de un cont GitHub).\n"
-"Prefab-urile cu modele personalizate nu pot fi partajate: alții nu le au."
 
 msgid "Materials copied from %s"
 msgstr "Materiale copiate de la %s"
@@ -11440,3 +11427,108 @@ msgstr "Vizualizare > Mergi la coordonate și Vizualizare > Setări cameră (%s)
 
 msgid "Save them from Game > Nodes. The game's own files are never changed."
 msgstr "Salvează-le din Joc > Noduri. Fișierele proprii ale jocului nu sunt modificate niciodată."
+
+msgid "Couldn't send the prefab: %s"
+msgstr "Prefabul nu a putut fi trimis: %s"
+
+msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
+msgstr "Ajunge la echipa Haumea pentru verificare; după ce e adăugat, toată lumea îl primește în Comunitate."
+
+msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
+msgstr "Deschide un issue pe pagina Haumea-Team/prefabs de pe GitHub (e nevoie de un cont GitHub)."
+
+msgid "Sending the prefab..."
+msgstr "Se trimite prefabul..."
+
+msgid "Sends it to the Haumea team for review; no account needed.\nPrefabs with custom models can't be shared: other people don't have them."
+msgstr "Îl trimite echipei Haumea pentru verificare; nu e nevoie de cont.\nPrefaburile cu modele personalizate nu pot fi partajate: ceilalți nu le au."
+
+msgid "Sent for review. Once it is added, everyone gets it in Community."
+msgstr "Trimis spre verificare. După ce e adăugat, toată lumea îl primește în Comunitate."
+
+msgid "Share with the Community"
+msgstr "Partajează cu comunitatea"
+
+msgid "Shown with the prefab. Leave it empty to share without a name."
+msgstr "Afișat lângă prefab. Lasă gol pentru a partaja fără nume."
+
+msgid "The prefab is on your clipboard and the submission page is open."
+msgstr "Prefabul e în clipboard și pagina de trimitere e deschisă."
+
+msgid "Use GitHub Instead"
+msgstr "Folosește GitHub"
+
+msgid "Where it fits"
+msgstr "Unde se potrivește"
+
+msgid "a street, a park, an interior..."
+msgstr "o stradă, un parc, un interior..."
+
+msgid "bench, park, small"
+msgstr "bancă, parc, mic"
+
+msgid "optional"
+msgstr "opțional"
+
+msgid "%d attached object(s) written where they stand, not attached."
+msgstr "%d obiect(e) atașat(e) scris(e) unde se află, neatașat(e)."
+
+msgid "%d item(s) left out past Texture Studio's limits (10000 objects, 1000 vehicles,\n1000 removed buildings, 200 groups)."
+msgstr "%d element(e) omis(e) peste limitele Texture Studio (10000 obiecte, 1000 vehicule,\n1000 clădiri eliminate, 200 grupuri)."
+
+msgid "%d material text(s) left out: Texture Studio has text only on material 0."
+msgstr "%d text(e) de material omis(e): Texture Studio are text doar pe materialul 0."
+
+msgid "%d moving object(s) or gate(s) written where they start."
+msgstr "%d obiect(e) mobil(e) sau porți scrise unde pornesc."
+
+msgid "%d object(s), %d vehicle(s), %d removed building(s)."
+msgstr "%d obiect(e), %d vehicul(e), %d clădire(i) eliminată(e)."
+
+msgid "%d other element(s) left out (pickups, labels, actors, ...)."
+msgstr "%d alt(e) element(e) omis(e) (pickup-uri, etichete, actori, ...)."
+
+msgid "%d text(s) or note(s) cut to Texture Studio's length."
+msgstr "%d text(e) sau notă(e) tăiate la lungimea Texture Studio."
+
+msgid "%d text(s) use a font Texture Studio doesn't have; written as Arial."
+msgstr "%d text(e) folosesc un font pe care Texture Studio nu îl are; scrise ca Arial."
+
+msgid "%d texture(s) left out: not in Texture Studio's texture list."
+msgstr "%d textură(i) omisă(e): nu sunt în lista de texturi Texture Studio."
+
+msgid "Could not export %s: %s"
+msgstr "Nu s-a putut exporta %s: %s"
+
+msgid "Export Texture Studio Map"
+msgstr "Exportă harta Texture Studio"
+
+msgid "Exported %d object(s) to %s"
+msgstr "Au fost exportate %d obiect(e) în %s"
+
+msgid "Map as Texture Studio .db..."
+msgstr "Harta ca .db Texture Studio..."
+
+msgid "Objects are in different worlds or interiors; the map is written for all of them (-1)."
+msgstr "Obiectele sunt în lumi sau interioare diferite; harta e scrisă pentru toate (-1)."
+
+msgid "Other elements (pickups, labels, actors, ...) aren't part of a Texture Studio map."
+msgstr "Celelalte elemente (pickup-uri, etichete, actori, ...) nu fac parte dintr-o hartă Texture Studio."
+
+msgid "Selection as Pawn needs a selection."
+msgstr "Selecția ca Pawn are nevoie de o selecție."
+
+msgid "Selection as Prefab needs a selection."
+msgstr "Selecția ca prefab are nevoie de o selecție."
+
+msgid "Texture numbers from Texture Studio's list: %s"
+msgstr "Numerele texturilor din lista Texture Studio: %s"
+
+msgid "Where to save the .db file"
+msgstr "Unde să salvezi fișierul .db"
+
+msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
+msgstr "Scrie toată harta ca hartă Texture Studio (.db), de deschis cu /loadmap."
+
+msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
+msgstr "Scrie toată harta ca hartă Texture Studio (.db): obiectele, texturile, textul de material, grupurile, notele, vehiculele și clădirile eliminate. Pune-o în scriptfiles/tstudio/SavedMaps din Texture Studio și deschide-o acolo cu /loadmap."

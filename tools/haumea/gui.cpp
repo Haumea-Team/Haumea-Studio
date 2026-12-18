@@ -269,6 +269,9 @@ static std::unordered_set<ObjectInst*> uiLiveInstances(void);
 static int uiSavedSelectionCount(const SavedSelection &set, const std::unordered_set<ObjectInst*> &live);
 static void uiSelectSavedSelection(const SavedSelection &set, bool add);
 static void uiSaveSelectionPopup(void);
+static void uiSharePrefabPopup(void);
+static std::string gSharePrefabPath, gSharePrefabName, gSharePrefabTags;
+static bool gOpenSharePrefab;
 static void uiRunShortcut(int action);
 static void uiOpenObjectDiscovery(int model, bool similar, const char *ids = nil);
 static bool gBrowserDiscoveryFocusPending;
@@ -4443,6 +4446,7 @@ uiMainmenu(void)
 	uiExportTStudioPopup();
 	uiOpenReportWindow();
 	uiSaveSelectionPopup();
+	uiSharePrefabPopup();
 	uiCustomImportPopup();
 	uiReloadGamePopup();
 }
@@ -5746,6 +5750,75 @@ uiSaveSelectionPopup(void)
 	ImGui::SameLine();
 	if(ImGui::Button(_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
 		ImGui::CloseCurrentPopup();
+	ImGui::EndPopup();
+}
+
+// Share with the community: a few words about the prefab, then it goes to
+// the reports server for review. No account needed; GitHub stays an option.
+static void
+uiSharePrefabPopup(void)
+{
+	static char name[81], place[201], tags[201];
+	static char author[41];	// kept for the next share
+	std::string message;
+	int state = CommunityPrefabSendState(&message);
+	if(state == COMMUNITY_DONE)
+		ToastFor(TOAST_SAVE, 8.0f, "%s", _("Sent for review. Once it is added, everyone gets it in Community."));
+	else if(state == COMMUNITY_FAILED)
+		ToastFor(TOAST_SAVE, 8.0f, _("Couldn't send the prefab: %s"), message.c_str());
+	if(gOpenSharePrefab){
+		gOpenSharePrefab = false;
+		snprintf(name, sizeof(name), "%s", gSharePrefabName.c_str());
+		snprintf(tags, sizeof(tags), "%s", gSharePrefabTags.c_str());
+		place[0] = '\0';
+		ImGui::OpenPopup(L("Share with the Community"));
+	}
+	if(!ImGui::BeginPopupModal(L("Share with the Community"), nil, ImGuiWindowFlags_AlwaysAutoResize))
+		return;
+	ImGui::TextDisabled("%s", _("It goes to the Haumea team for review; once it is added, everyone gets it in Community."));
+	float w = ImGui::GetFontSize() * 20.0f;
+	if(ImGui::IsWindowAppearing())
+		ImGui::SetKeyboardFocusHere();
+	ImGui::SetNextItemWidth(w);
+	UiInputText(_("Name"), name, sizeof(name));
+	ImGui::SetNextItemWidth(w);
+	UiInputTextWithHint(_("Where it fits"), _("a street, a park, an interior..."), place, sizeof(place));
+	ImGui::SetNextItemWidth(w);
+	UiInputTextWithHint(_("Tags"), _("bench, park, small"), tags, sizeof(tags));
+	ImGui::SetNextItemWidth(w);
+	UiInputTextWithHint(_("Your name"), _("optional"), author, sizeof(author));
+	ImGui::SetItemTooltip("%s", _("Shown with the prefab. Leave it empty to share without a name."));
+	ImGui::Spacing();
+	bool sending = state == COMMUNITY_RUNNING;
+	ImGui::BeginDisabled(name[0] == '\0' || sending);
+	if(ImGui::Button(TI(ICON_FA_GLOBE, "Send"), ImVec2(ImGui::GetFontSize() * 7.0f, 0))){
+		CommunityPrefabSubmission sub;
+		sub.path = gSharePrefabPath;
+		sub.name = name;
+		sub.place = place;
+		sub.tags = tags;
+		sub.author = author;
+		std::string error;
+		if(CommunityPrefabSend(sub, &error))
+			Toast(TOAST_SAVE, "%s", _("Sending the prefab..."));
+		else
+			ToastFor(TOAST_SAVE, 6.0f, _("Can't share it: %s"), error.c_str());
+		ImGui::CloseCurrentPopup();
+	}
+	ImGui::EndDisabled();
+	ImGui::SameLine();
+	if(ImGui::Button(_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+		ImGui::CloseCurrentPopup();
+	ImGui::SameLine();
+	if(ImGui::SmallButton(L("Use GitHub Instead"))){
+		std::string error;
+		if(CommunityPrefabShareOnGitHub(gSharePrefabPath, name, &error))
+			ToastFor(TOAST_SAVE, 8.0f, "%s", _("The prefab is on your clipboard and the submission page is open."));
+		else
+			ToastFor(TOAST_SAVE, 6.0f, _("Can't share it: %s"), error.c_str());
+		ImGui::CloseCurrentPopup();
+	}
+	ImGui::SetItemTooltip("%s", _("Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."));
 	ImGui::EndPopup();
 }
 
@@ -15057,14 +15130,16 @@ uiBrowserPrefabsTab(void)
 			ImGui::SetItemTooltip(_("Put what is placed in a group named after the prefab."));
 			if(!community && prefab.folder.compare(0, 7, "Starter") != 0){
 				if(ImGui::Button(TI(ICON_FA_GLOBE, "Share with the community..."), ImVec2(-FLT_MIN, 0))){
-					std::string error;
-					if(CommunityPrefabShare(prefab.path, prefab.name, &error))
-						ToastFor(TOAST_SAVE, 8.0f, "%s", _("The prefab is on your clipboard and the submission page is open. "
-							"Once it is reviewed, everyone gets it in Community."));
-					else
+					std::string text, error;
+					if(CommunityPrefabShareable(prefab.path, &text, &error)){
+						gSharePrefabPath = prefab.path;
+						gSharePrefabName = prefab.name;
+						gSharePrefabTags = prefab.info.tags;
+						gOpenSharePrefab = true;
+					}else
 						ToastFor(TOAST_SAVE, 6.0f, _("Can't share it: %s"), error.c_str());
 				}
-				ImGui::SetItemTooltip("%s", _("Sends it for review on the Haumea-Team/prefabs page (a GitHub account is needed).\n"
+				ImGui::SetItemTooltip("%s", _("Sends it to the Haumea team for review; no account needed.\n"
 					"Prefabs with custom models can't be shared: other people don't have them."));
 			}
 			ImGui::Spacing();
