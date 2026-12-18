@@ -6,8 +6,8 @@ shortcut window_object_info
 wait 5
 assert selected.model == 4206
 assert pawn_lacks 'RemoveBuildingForPlayer(playerid, 4206'
-assert item 'Object Info' 'Convert to map object'
-click_item 'Object Info' 'Convert to map object'
+assert item 'Object Info' 'Convert to Map Object'
+click_item 'Object Info' 'Convert to Map Object'
 wait 5
 assert selected.z == 13.648438
 assert pawn_count 'RemoveBuildingForPlayer(playerid, 4206' == 1
@@ -15,7 +15,7 @@ assert pawn_count 'CreateObject(4206,' == 1
 assert pawn_contains 'CreateObject(4206, 1479.5547, -1639.6094, 13.648438'
 assert pawn_contains 'CreateDynamicObject(4206, 1479.5547, -1639.6094, 13.648438' streamer
 assert xml_contains 'forceWorldReplacement="true"'
-assert no_item 'Object Info' 'Convert to map object'
+assert no_item 'Object Info' 'Convert to Map Object'
 move 800 400
 key Ctrl+Z
 wait 5
@@ -36,8 +36,10 @@ assert xml_contains 'forceWorldReplacement="true"'
 # Select all the occurrences of another world model through Instances.
 click_world 2063.1328 -1731.7812 15.273438 right
 wait 5
-assert item '*' 'Convert to map object'
-click_item '*' 'Find instances'
+assert item '*' 'Convert to Map Object'
+click_item '*' 'Find'
+wait 3
+click_item '*' 'Instances of This Model'
 wait 5
 click_item 'Asset Browser' 'Select all'
 wait 5
@@ -51,7 +53,7 @@ click_world 2063.1328 -1731.7812 15.273438
 wait 5
 assert selected == 1
 click_world 2063.1328 -1731.7812 15.273438 right
-click_item '*' 'Convert to map object'
+click_item '*' 'Convert to Map Object'
 wait 5
 assert pawn_count 'RemoveBuildingForPlayer(playerid, 3555' == 1
 assert pawn_count 'CreateObject(3555,' == 1

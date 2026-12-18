@@ -1,7 +1,9 @@
 # Multi-ID counts and separate yellow highlights inside the Asset Browser.
 open "$UI_FIXTURES/ui_map.pwn"
 click_object model=1271 right
-click_item '*' 'Find instances'
+click_item '*' 'Find'
+wait 3
+click_item '*' 'Instances of This Model'
 wait 5
 assert window 'Asset Browser'
 assert discovery_count 1271 == 2
@@ -32,7 +34,9 @@ click_item 'Asset Browser' 'Back to models'
 wait 3
 assert discovery_highlights == 0
 click_object model=1271 right
-click_item '*' 'Find similar models'
+click_item '*' 'Find'
+wait 3
+click_item '*' 'Similar Models'
 wait 5
 assert item 'Asset Browser' 'Reference ID'
 assert item 'Asset Browser' 'Match'

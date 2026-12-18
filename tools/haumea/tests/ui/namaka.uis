@@ -1,11 +1,9 @@
-# Windows > Extensions > Namaka: it finds Python 3.14, installs from the bundle offline,
+# Windows > Namaka (AI Assistant): it finds Python 3.14, installs from the bundle offline,
 # copies the MCP command, and uninstalls. The runner makes the bundle and
 # sets HAUMEA_NAMAKA_BUNDLE/PYTHON (skipped without NAMAKA_WHEELHOUSE).
 click_item '*' 'Windows'
 wait 3
-click_item '*' 'Extensions'
-wait 3
-click_item '*' 'Namaka'
+click_item '*' 'Namaka (AI Assistant)'
 wait 5
 assert window "Namaka"
 wait_until item 'Namaka' 'Look again'

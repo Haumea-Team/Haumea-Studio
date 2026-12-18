@@ -1,4 +1,4 @@
-# Windows > Show Pressed Keys: the overlay shows each combo the editor gets,
+# View > Show Pressed Keys: the overlay shows each combo the editor gets,
 # with the shortcut's name when one ran, counts repeats, shows the WASD fly
 # with the right button, and never shows text typed into a field.
 open "$UI_FIXTURES/ui_map.pwn"
@@ -6,8 +6,7 @@ click_object model=1634
 wait 5
 assert selected == 1
 assert keycast_lacks "LMB"
-click_item '*' 'Windows'
-click_item '*' 'Viewport'
+click_item '*' 'View'
 wait 3
 click_item '*' 'Show Pressed Keys'
 wait 5

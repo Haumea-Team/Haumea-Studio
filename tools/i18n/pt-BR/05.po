@@ -502,10 +502,6 @@ msgstr "Alterações"
 msgid "Channel"
 msgstr "Canal"
 
-#: tools/haumea/updater.cpp:973
-msgid "Check for updates"
-msgstr "Procurar atualizações"
-
 #: tools/haumea/updater.cpp:996
 msgid "Check for updates when Haumea starts"
 msgstr "Procurar atualizações quando o Haumea abrir"
@@ -1097,10 +1093,6 @@ msgstr "Abrir um mapa Pawn"
 msgid "Open map"
 msgstr "Abrir mapa"
 
-#: tools/haumea/startscreen.cpp:427
-msgid "Open the folder"
-msgstr "Abrir a pasta"
-
 #: tools/haumea/namaka.cpp:781
 msgid "Open the log"
 msgstr "Abrir o log"
@@ -1292,15 +1284,6 @@ msgstr "Redefinir o tamanho da interface"
 #: tools/haumea/startscreen.cpp:303 tools/haumea/updater.cpp:880 tools/haumea/workspace.cpp:890
 msgid "Restart now"
 msgstr "Reiniciar agora"
-
-#: tools/haumea/updater.cpp:982
-#, c-format
-msgid "Roll back to %s"
-msgstr "Voltar para %s"
-
-#: tools/haumea/updater.cpp:980
-msgid "Roll back to the previous version"
-msgstr "Voltar para a versão anterior"
 
 #: tools/haumea/updater.cpp:760
 #, c-format

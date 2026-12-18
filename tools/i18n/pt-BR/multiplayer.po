@@ -355,9 +355,6 @@ msgstr "Ainda não há salas."
 msgid "Password"
 msgstr "Senha"
 
-msgid "Remove from the room"
-msgstr "Remover da sala"
-
 msgid "Room password"
 msgstr "Senha da sala"
 

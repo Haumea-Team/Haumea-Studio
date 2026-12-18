@@ -7433,7 +7433,7 @@ DrawInfoPanel(void)
 	// tooltip.
 	if(dirtyAreas > 0){
 		ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), _("Changed areas: %d"), dirtyAreas);
-		ImGui::SetItemTooltip("%s", _("Save them from Windows > Nodes. The game's own files are never changed."));
+		ImGui::SetItemTooltip("%s", _("Save them from Game > Nodes. The game's own files are never changed."));
 	}
 
 	// The guide, folded, above the fields it talks about.

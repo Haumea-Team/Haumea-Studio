@@ -568,7 +568,7 @@ class HaumeaService:
 	                password: str | None = None, name: str = "Namaka", discard_changes: bool = False,
 	                open_router_port: bool = True, room: str | None = None, empty_map: bool = False,
 	                admin: str | None = None, args: list[str] | None = None) -> dict:
-		"""Multiplayer editing (File > Multiplayer): join a session, host the open map, leave, or status."""
+		"""Multiplayer editing (Game > Multiplayer): join a session, host the open map, leave, or status."""
 		if action == "status":
 			return self.engine("multiplayer_status")
 		if action == "leave":
@@ -717,7 +717,7 @@ class HaumeaService:
 		return self.engine("delete", [int(instance_id)])
 
 	def test_in_game(self, action: str = "status", log_lines: int = 40) -> dict:
-		"""File > Test in game: run, status, stop or restart the private test server."""
+		"""Game > Test in Game: run, status, stop or restart the private test server."""
 		if action not in ("run", "status", "stop", "restart", "launch"):
 			raise ValueError("test_in_game takes run, status, stop, restart or launch")
 		return self.engine("test_in_game", [action, int(log_lines)])

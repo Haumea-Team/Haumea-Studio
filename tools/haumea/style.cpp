@@ -225,8 +225,8 @@ UiSemanticColor(int color)
 	return ImGui::GetStyleColorVec4(ImGuiCol_Text);
 }
 
-// A section of a panel, folding: its title in small capitals in the label
-// grey, flat, with a faint wash on hover; no bar of colour. Takes what
+// A section of a panel, folding: its title as written, in the text colour,
+// flat, with a faint wash on hover; no bar of colour. Takes what
 // ImGui::CollapsingHeader takes. The ID stays the label's own.
 bool
 UiSection(const char *label, ImGuiTreeNodeFlags flags)
@@ -234,16 +234,15 @@ UiSection(const char *label, ImGuiTreeNodeFlags flags)
 	const char *hash = strstr(label, "###");
 	const char *end = ImGui::FindRenderedTextEnd(label);
 	std::string shown(label, end);
-	for(char &ch : shown)
-		if((unsigned char)ch < 128)
-			ch = (char)toupper((unsigned char)ch);
 	std::string full = shown + (hash ? std::string(hash) : std::string("###") + label);
 	bool light = UiThemeIsLight();
 	ImVec4 wash = light ? ImVec4(0, 0, 0, 1) : ImVec4(1, 1, 1, 1);
 	ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0, 0, 0, 0));
 	ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(wash.x, wash.y, wash.z, 0.05f));
 	ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(wash.x, wash.y, wash.z, 0.10f));
-	ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+	ImVec4 text = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+	text.w *= 0.88f;
+	ImGui::PushStyleColor(ImGuiCol_Text, text);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 5.0f));
 	bool open = ImGui::TreeNodeEx(full.c_str(), flags | ImGuiTreeNodeFlags_CollapsingHeader);
 	ImGui::PopStyleVar();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "haumea.h"
+#include "imgui_internal.h"
 #include "i18n.h"
 #include "icons.h"
 #include "interiors.h"
@@ -345,10 +346,10 @@ InteriorsWindow(bool *open)
 		bool rowHovered = ImGui::IsItemHovered();
 		ImGui::SetItemTooltip("%s\n%.1f, %.1f, %.1f", in.name.c_str(), in.pos.x, in.pos.y, in.pos.z);
 		if(ImGui::BeginPopupContextItem()){
-			if(ImGui::MenuItem(TI(ICON_FA_COPY, "Copy as Pawn")))
-				ImGui::SetClipboardText(interiorPawn(in).c_str());
-			if(ImGui::MenuItem(TI(ICON_FA_LOCATION_DOT, "Go there")))
+			if(ImGui::MenuItemEx(L("Go There"), ICON_FA_LOCATION_DOT))
 				goToInterior(in);
+			if(ImGui::MenuItemEx(L("Copy as Pawn"), ICON_FA_COPY))
+				ImGui::SetClipboardText(interiorPawn(in).c_str());
 			ImGui::EndPopup();
 		}
 		// The name, and its key: many places share a name ("House").

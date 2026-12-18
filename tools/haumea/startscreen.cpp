@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "haumea.h"
+#include "imgui_internal.h"
 #include "i18n.h"
 #include "telemetry.h"
 #include "workspace.h"
@@ -569,9 +570,9 @@ workspaceList(float height)
 		}
 		if(ImGui::BeginPopup("workspace_actions")){
 			ImGui::BeginDisabled(missing);
-			if(ImGui::MenuItem(_("Open the folder"))) OpenInFileManager(w.path);
+			if(ImGui::MenuItemEx(L("Open Folder"), ICON_FA_FOLDER_OPEN)) OpenInFileManager(w.path);
 			ImGui::EndDisabled();
-			if(ImGui::MenuItem(_("Remove from recent"))){
+			if(ImGui::MenuItemEx(L("Remove from Recent"), ICON_FA_XMARK)){
 				RemoveRecentWorkspace(w.path.c_str());
 				if(gSelected == w.path) gSelected.clear();
 			}

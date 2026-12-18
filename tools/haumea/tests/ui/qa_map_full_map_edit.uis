@@ -1,15 +1,13 @@
 # Full Map editing: Draw zone makes a gang zone of the dragged rectangle,
 # Map icon puts an icon where clicked, Pan selects, moves and resizes them;
 # tiny drags change nothing, Esc returns to Pan, each edit is one undo step.
-# The map opens from Windows > Game tools, centred on the camera (2000, -3000)
+# The map opens from Game > Full Map, centred on the camera (2000, -3000)
 # at 4 m a pixel, its middle at (300, 422) in this layout.
 open "$UI_FIXTURES/ui_floor.pwn"
 wait 5
 camera 2000 -3000 50 2000 -2990 0
 wait 5
-click_item '*' 'Windows'
-wait 3
-click_item '*' 'Game tools'
+click_item '*' 'Game'
 wait 3
 click_item '*' 'Full Map'
 wait 10

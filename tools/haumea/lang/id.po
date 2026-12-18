@@ -170,9 +170,6 @@ msgstr "%d tersembunyi"
 msgid "%d in"
 msgstr "%d di dalam"
 
-msgid "%d in map"
-msgstr "%d di peta"
-
 msgid "%d in the map (read-only)"
 msgstr "%d di peta (hanya baca)"
 
@@ -1368,9 +1365,6 @@ msgstr "Pasang %s ke objek ini"
 msgid "Attach selected objects"
 msgstr "Pasang objek terpilih"
 
-msgid "Attach selected to target"
-msgstr "Pasang terpilih ke target"
-
 msgid "Attach this to %s"
 msgstr "Pasang objek ini ke %s"
 
@@ -1687,9 +1681,6 @@ msgstr ""
 msgid "Brush mode"
 msgstr "Mode kuas"
 
-msgid "Brush with this object"
-msgstr "Kuas dengan objek ini"
-
 msgid "Build an NPC path, one point at a time."
 msgstr "Buat jalur NPC, satu titik demi satu."
 
@@ -1855,9 +1846,6 @@ msgstr "Obrolan"
 msgid "Check again"
 msgstr "Periksa lagi"
 
-msgid "Check for updates"
-msgstr "Periksa pembaruan"
-
 msgid "Check for updates when Haumea starts"
 msgstr "Periksa pembaruan saat Haumea dimulai"
 
@@ -1991,9 +1979,6 @@ msgstr "Bersihkan pemandu yang ada"
 msgid "Clear guides"
 msgstr "Bersihkan pemandu"
 
-msgid "Clear list"
-msgstr "Bersihkan daftar"
-
 msgid "Clear log"
 msgstr "Bersihkan log"
 
@@ -2117,9 +2102,6 @@ msgstr "Klik untuk memilihnya, klik dua kali untuk pergi ke sana."
 
 msgid "Click to select it."
 msgstr "Klik untuk memilihnya."
-
-msgid "Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."
-msgstr "Klik untuk menampilkan zona di tampilan 3D. Radar (Jendela > Tampilkan radar) selalu menampilkannya."
 
 msgid ""
 "Clicks on a locked textdraw go to what is under it.\n"
@@ -2336,12 +2318,6 @@ msgstr "Salin untuk Codex"
 
 msgid "Copy limited to first %d selected instance(s)"
 msgstr "Salinan dibatasi pada %d instans terpilih pertama"
-
-msgid "Copy model ID"
-msgstr "Salin ID model"
-
-msgid "Copy model name"
-msgstr "Salin nama model"
 
 msgid "Copy selection"
 msgstr "Salin pilihan"
@@ -2994,9 +2970,6 @@ msgstr "Discord editor"
 msgid "Editor list"
 msgstr "Daftar editor"
 
-msgid "Editor panels"
-msgstr "Panel editor"
-
 msgid "Electricity"
 msgstr "Listrik"
 
@@ -3133,9 +3106,6 @@ msgstr "%d TXD diekspor ke %s"
 
 msgid "Exported %d TXD(s) to %s (some skipped)"
 msgstr "%d TXD diekspor ke %s (sebagian dilewati)"
-
-msgid "Extensions"
-msgstr "Ekstensi"
 
 msgid "Exterior model"
 msgstr "Model eksterior"
@@ -3302,14 +3272,8 @@ msgstr "Cari semua"
 msgid "Find duplicates"
 msgstr "Cari duplikat"
 
-msgid "Find instances"
-msgstr "Cari instans"
-
 msgid "Find it in Asset Browser > Custom models and place it like any object."
 msgstr "Temukan di Penjelajah aset > Model kustom dan taruh seperti objek biasa."
-
-msgid "Find similar models"
-msgstr "Cari model serupa"
 
 msgid "Fire"
 msgstr "Api"
@@ -3454,9 +3418,6 @@ msgstr "Untuk model yang teksturnya tidak bisa dibaca."
 msgid "For objects without a group."
 msgstr "Untuk objek tanpa grup."
 
-msgid "For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."
-msgstr "Untuk jalan game, pilih \"Telusuri node\" (Jendela > Node, %s)."
-
 msgid "For the layout and the presets: the board's guides go first."
 msgstr "Untuk tata letak dan preset: pemandu board didahulukan."
 
@@ -3564,9 +3525,6 @@ msgstr ""
 "Hanya suara game: -1 memutarnya di setiap world. Interior diatur\n"
 "di bawah Posisi."
 
-msgid "Game tools"
-msgstr "Alat game"
-
 msgid "Gang (Ballas)"
 msgstr "Gang (Ballas)"
 
@@ -3672,9 +3630,6 @@ msgstr "Pergi"
 msgid "Go back to the latest Production now"
 msgstr "Kembali ke Production terbaru sekarang"
 
-msgid "Go there"
-msgstr "Pergi ke sana"
-
 msgid "Go to"
 msgstr "Pergi ke"
 
@@ -3723,14 +3678,8 @@ msgstr "Grup"
 msgid "Group %d selected"
 msgstr "Masukkan %d yang dipilih ke grup"
 
-msgid "Group & note"
-msgstr "Grup & catatan"
-
 msgid "Group selected"
 msgstr "Kelompokkan terpilih"
-
-msgid "Group selected..."
-msgstr "Kelompokkan terpilih..."
 
 msgid "Group: %s"
 msgstr "Grup: %s"
@@ -3862,9 +3811,6 @@ msgstr "Dipegang oleh"
 msgid "Help"
 msgstr "Bantuan"
 
-msgid "Help > Getting started shows it again."
-msgstr "Bantuan > Memulai menampilkannya lagi."
-
 msgid "Help count Haumea Studio's users? Once a day it would send a random install ID, the version, the channel and the operating system: nothing about you, your computer or your maps."
 msgstr "Bantu menghitung pengguna Haumea Studio? Sekali sehari ia mengirim ID instalasi acak, versi, kanal, dan sistem operasi: tidak ada data tentang Anda, komputer, atau peta Anda."
 
@@ -3888,9 +3834,6 @@ msgstr "Sembunyikan radar"
 
 msgid "Hide Selection"
 msgstr "Sembunyikan pilihan"
-
-msgid "Hide all"
-msgstr "Sembunyikan semua"
 
 msgid "Hide behind walls (test LOS)"
 msgstr "Sembunyi di balik dinding (uji LOS)"
@@ -4170,9 +4113,6 @@ msgstr "Di dalam"
 
 msgid "Install"
 msgstr "Pasang"
-
-msgid "Install Namaka and connect an AI assistant (Claude, Codex…), like Windows > Namaka."
-msgstr "Pasang Namaka dan hubungkan asisten AI (Claude, Codex…), seperti Jendela > Namaka."
 
 msgid "Install Namaka, point your MCP client at it (Copy below), then delete this folder."
 msgstr "Pasang Namaka, arahkan klien MCP Anda ke sana (Salin di bawah), lalu hapus folder ini."
@@ -4741,9 +4681,6 @@ msgstr "Buat ruang"
 msgid "Make the layout"
 msgstr "Buat tata letak"
 
-msgid "Make upright"
-msgstr "Tegakkan"
-
 msgid ""
 "Makes it plain sprites, to fine-tune one by one. It is no longer\n"
 "changed as a shape, so changes here would undo that tuning."
@@ -5001,9 +4938,6 @@ msgstr "ID model tidak bisa diubah untuk objek yang terhubung ke LOD atau di lua
 msgid "Model IDs: 1337, 19353-19355"
 msgstr "ID model: 1337, 19353-19355"
 
-msgid "Model details"
-msgstr "Detail model"
-
 msgid "Model files"
 msgstr "File model"
 
@@ -5092,9 +5026,6 @@ msgstr "Pindahkan ke folder models server"
 
 msgid "Move to a separate file..."
 msgstr "Pindahkan ke file terpisah..."
-
-msgid "Move to artboard"
-msgstr "Pindahkan ke artboard"
 
 msgid "MoveObject (MoveDynamicObject with the streamer) right after the object is made."
 msgstr "MoveObject (MoveDynamicObject dengan streamer) tepat setelah objek dibuat."
@@ -5197,14 +5128,8 @@ msgstr ""
 msgid "NPCs"
 msgstr "NPC"
 
-msgid "Namaka"
-msgstr "Namaka"
-
 msgid "Namaka %s is installed"
 msgstr "Namaka %s terpasang"
-
-msgid "Namaka (AI assistant)..."
-msgstr "Namaka (asisten AI)..."
 
 msgid "Namaka is not installed."
 msgstr "Namaka tidak terpasang."
@@ -5899,9 +5824,6 @@ msgstr "Buka skrip"
 msgid "Open script..."
 msgstr "Buka skrip..."
 
-msgid "Open the folder"
-msgstr "Buka folder"
-
 msgid "Open the log"
 msgstr "Buka log"
 
@@ -6032,9 +5954,6 @@ msgstr "Geser kamera"
 
 msgid "Pan or orbit camera while brushing"
 msgstr "Geser atau orbit kamera saat menyikat"
-
-msgid "Panel layout"
-msgstr "Tata letak panel"
 
 msgid "Panel under the mouse"
 msgstr "Panel di bawah mouse"
@@ -6792,9 +6711,6 @@ msgstr "Menerima peta..."
 msgid "Recent maps"
 msgstr "Peta terbaru"
 
-msgid "Recent textdraw files"
-msgstr "File textdraw terbaru"
-
 msgid "Recent workspaces"
 msgstr "Workspace terbaru"
 
@@ -6898,12 +6814,6 @@ msgstr "Hapus dari Favorit"
 msgid "Remove from favourites"
 msgstr "Hapus dari favorit"
 
-msgid "Remove from recent"
-msgstr "Hapus dari terbaru"
-
-msgid "Remove from the room"
-msgstr "Keluarkan dari room"
-
 msgid "Remove last"
 msgstr "Hapus terakhir"
 
@@ -6925,14 +6835,8 @@ msgstr "Ganti nama"
 msgid "Rename group"
 msgstr "Ganti nama grup"
 
-msgid "Rename group..."
-msgstr "Ganti nama grup..."
-
 msgid "Rename the selected object's variable (Map Objects)"
 msgstr "Ganti nama variabel objek terpilih (Objek peta)"
-
-msgid "Rename variable"
-msgstr "Ganti nama variabel"
 
 msgid "Rename..."
 msgstr "Ganti nama..."
@@ -7013,9 +6917,6 @@ msgstr "Atur ulang ukuran antarmuka"
 msgid "Reset panel layout"
 msgstr "Atur ulang tata letak panel"
 
-msgid "Reset rotation"
-msgstr "Atur ulang rotasi"
-
 msgid "Resolves in game: custom model %d's TXD has %s."
 msgstr "Teratasi di game: TXD model kustom %d memiliki %s."
 
@@ -7063,9 +6964,6 @@ msgstr "Kembali ke peta"
 
 msgid "Return to the editor."
 msgstr "Kembali ke editor."
-
-msgid "Review"
-msgstr "Tinjau"
 
 msgid "Right"
 msgstr "Kanan"
@@ -7140,12 +7038,6 @@ msgstr "Peluncur roket"
 
 msgid "Rocks and cliffs"
 msgstr "Batu dan tebing"
-
-msgid "Roll back to %s"
-msgstr "Kembali ke %s"
-
-msgid "Roll back to the previous version"
-msgstr "Kembali ke versi sebelumnya"
 
 msgid "Rolled back to %s: restart Haumea to use it"
 msgstr "Dikembalikan ke %s: mulai ulang Haumea untuk memakainya"
@@ -7378,9 +7270,6 @@ msgstr "Simpan peta sebagai"
 msgid "Save the map as Pawn source. It holds every placed object and only the changed or removed GTA world objects, and Haumea opens it again as the map."
 msgstr "Simpan peta sebagai source Pawn. Isinya setiap objek yang ditempatkan dan hanya objek dunia GTA yang diubah atau dihapus, dan Haumea membukanya lagi sebagai peta."
 
-msgid "Save them from Windows > Nodes. The game's own files are never changed."
-msgstr "Simpan dari Jendela > Node. File bawaan game tidak pernah diubah."
-
 msgid "Save this colour"
 msgstr "Simpan warna ini"
 
@@ -7407,9 +7296,6 @@ msgstr "%s disimpan: %d operasi objek"
 
 msgid "Saved %s: %d object operation(s) (some unsupported objects skipped)"
 msgstr "%s disimpan: %d operasi objek (beberapa objek yang tidak didukung dilewati)"
-
-msgid "Saved - %s"
-msgstr "Disimpan - %s"
 
 msgid "Saved as CreateDynamicCP / CreateDynamicRaceCP."
 msgstr "Disimpan sebagai CreateDynamicCP / CreateDynamicRaceCP."
@@ -7549,9 +7435,6 @@ msgstr "Pilih TXD..."
 
 msgid "Select a TXD to see its textures."
 msgstr "Pilih TXD untuk melihat teksturnya."
-
-msgid "Select a node in the Nodes window (Windows > Nodes) first."
-msgstr "Pilih node di jendela Node (Jendela > Node) dahulu."
 
 msgid "Select a parent with attached objects, or one of its children."
 msgstr "Pilih induk yang punya objek terlampir, atau salah satu anaknya."
@@ -7860,7 +7743,6 @@ msgid ""
 msgstr ""
 "Menampilkan workspace aktif dan waktu sesi lewat Discord desktop.\n"
 "Nama peta, nama file, dan path proyek tidak pernah dibagikan."
-
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Menampilkan tombol keyboard dan mouse yang Anda tekan di atas tampilan 3D, untuk tutorial dan rekaman."
@@ -8203,9 +8085,6 @@ msgstr "Berhenti menambah"
 
 msgid "Stop and put the element back where it was"
 msgstr "Berhenti dan kembalikan elemen ke tempat semula"
-
-msgid "Stop brush"
-msgstr "Hentikan kuas"
 
 msgid "Stop hosting"
 msgstr "Berhenti hosting"
@@ -9134,9 +9013,6 @@ msgstr "Lepas pin"
 msgid "Unsaved changes"
 msgstr "Perubahan belum disimpan"
 
-msgid "Unsaved changes - %s"
-msgstr "Perubahan belum disimpan - %s"
-
 msgid "Unsaved code"
 msgstr "Kode belum disimpan"
 
@@ -9314,9 +9190,6 @@ msgstr "Lihat laporan"
 
 msgid "Viewer camera (longer draw distance)"
 msgstr "Kamera penampil (jarak gambar lebih jauh)"
-
-msgid "Viewport"
-msgstr "Viewport"
 
 msgid "Virtual world"
 msgstr "Dunia virtual"
@@ -9525,9 +9398,6 @@ msgstr "Jendela"
 msgid "Windows"
 msgstr "Jendela"
 
-msgid "Windows > TextDraws starts TextDraw mode: a canvas instead of the world."
-msgstr "Jendela > TextDraws memulai mode TextDraw: kanvas sebagai ganti dunia."
-
 msgid "Wine prefix"
 msgstr "Prefix Wine"
 
@@ -9557,9 +9427,6 @@ msgstr "Workspace..."
 
 msgid "World"
 msgstr "Dunia"
-
-msgid "World & streaming"
-msgstr "Dunia & streaming"
 
 msgid "World origin"
 msgstr "Titik asal dunia"
@@ -10539,9 +10406,6 @@ msgstr "Atau jelajahi satu TXD:"
 msgid "Outlines"
 msgstr "Garis tepi"
 
-msgid "Pick them all again later from Map Objects or Edit > Saved selections."
-msgstr "Pilih semuanya lagi nanti dari Objek Peta atau Edit > Pilihan tersimpan."
-
 msgid "Replace with the current selection"
 msgstr "Ganti dengan pilihan saat ini"
 
@@ -10556,9 +10420,6 @@ msgstr "Timpa"
 
 msgid "Save selection"
 msgstr "Simpan pilihan"
-
-msgid "Save selection..."
-msgstr "Simpan pilihan..."
 
 msgid "Saved selections"
 msgstr "Pilihan tersimpan"
@@ -11062,9 +10923,6 @@ msgstr "Dunia virtual berlaku di Tampilan pemain."
 msgid "Back to the outside world (0, 0)"
 msgstr "Kembali ke dunia luar (0, 0)"
 
-msgid "Windows > Interiors lists GTA's interiors to go to."
-msgstr "Jendela > Interior menampilkan interior GTA yang bisa dituju."
-
 msgid "Middle"
 msgstr "Tengah"
 
@@ -11073,9 +10931,6 @@ msgstr "Kamera: tahan tombol mouse %s dan seret untuk melihat; W A S D terbang s
 
 msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
 msgstr "Seret tombol tengah untuk menggeser, roda untuk zoom, F memfokuskan pilihan."
-
-msgid "Hide this hint. Help > How do I... has it again."
-msgstr "Sembunyikan petunjuk ini. Bantuan > Bagaimana cara... menampilkannya lagi."
 
 msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
 msgstr "Shot kamera untuk cutscene atau layar login, sebagai kode InterpolateCameraPos."
@@ -11097,9 +10952,6 @@ msgstr "Seret tombol tengah untuk menggeser, Alt+seret tengah untuk mengorbit, r
 
 msgid "%s focuses the selection; double-click an object to fly to it."
 msgstr "%s memfokuskan pilihan; klik dua kali objek untuk terbang ke sana."
-
-msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
-msgstr "Edit > Pergi ke koordinat dan Jendela > Kamera (%s) untuk tempat yang pasti. Preferensi > Kamera mengubah tombol untuk melihat."
 
 msgid "Save objects as a prefab"
 msgstr "Simpan objek sebagai prefab"
@@ -11131,14 +10983,8 @@ msgstr "Lihat interior atau dunia virtual lain"
 msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
 msgstr "Mata (Dunia) di samping Kuas pada ribbon mengatur interior dan dunia virtual yang ditampilkan."
 
-msgid "Windows > Interiors lists GTA's interiors: click one to go there."
-msgstr "Jendela > Interior menampilkan interior GTA: klik salah satu untuk ke sana."
-
 msgid "Animate the camera (cutscene, login screen)"
 msgstr "Animasikan kamera (cutscene, layar login)"
-
-msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
-msgstr "Jendela > Jalur kamera. Pindahkan tampilan 3D ke shot pertama lalu Tambah tampilan saat ini."
 
 msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
 msgstr "Tambahkan shot berikutnya; atur waktu tiap shot dan Meluncur atau Potong langsung. Pratinjau memutarnya."
@@ -11148,9 +10994,6 @@ msgstr "Salin Pawn atau Simpan .pwn, lalu panggil Cam_<name>_Play(playerid) di g
 
 msgid "Draw gang zones and map icons on the map"
 msgstr "Gambar gang zone dan map icon di peta"
-
-msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
-msgstr "Jendela > Peta penuh. Gambar zona: seret persegi panjang. Map icon: klik tempatnya."
 
 msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
 msgstr "Geser: klik untuk memilih, seret untuk memindahkan, seret sudut zona untuk mengubah ukurannya."
@@ -11172,9 +11015,6 @@ msgstr "Tempel material"
 
 msgid "The textures, colours and material text of %s, on the selected objects."
 msgstr "Tekstur, warna, dan teks material dari %s, pada objek yang dipilih."
-
-msgid "Copy an object's materials first (right-click it > Copy materials)."
-msgstr "Salin dulu material sebuah objek (klik kanan objek > Salin material)."
 
 msgid "Edit on the Full Map"
 msgstr "Edit di Peta penuh"
@@ -11337,17 +11177,11 @@ msgstr "%s menulis .pwn: baris pertamanya menyebut apa yang dipanggil gamemode A
 msgid "Don't know where something is? %s searches every command and how-to."
 msgstr "Tidak tahu letak sesuatu? %s mencari di semua perintah dan panduan."
 
-msgid "All done. Help > How do I... has more, and the search finds the rest."
-msgstr "Selesai. Bantuan > Bagaimana... punya lebih banyak, dan pencarian menemukan sisanya."
-
 msgid "What do you want to do? (prefab, texture, camera...)"
 msgstr "Apa yang ingin dilakukan? (prefab, tekstur, kamera...)"
 
 msgid "Type what you want to do: commands, windows and how-to answers come up."
 msgstr "Ketik yang ingin dilakukan: perintah, jendela, dan jawaban muncul."
-
-msgid "Nothing matches. Help > How do I... and the user guide have more."
-msgstr "Tidak ada yang cocok. Bantuan > Bagaimana... dan panduan pengguna punya lebih banyak."
 
 msgid "Line arrow"
 msgstr "Panah garis"
@@ -11357,3 +11191,252 @@ msgstr "Goresan kepala panah adalah kotak bertangga: makin banyak tangga, makin 
 
 msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
 msgstr "Server uji: peta dimuat ulang. %d bangunan yang dihapus peta sebelumnya tetap hilang di game sampai Anda menyambung ulang: SA-MP tidak bisa mengembalikannya."
+
+msgid "Check for Updates"
+msgstr "Periksa pembaruan"
+
+msgid "Clear List"
+msgstr "Bersihkan daftar"
+
+msgid "Copy Model ID"
+msgstr "Salin ID model"
+
+msgid "Copy Model Name"
+msgstr "Salin nama model"
+
+msgid "Find Instances"
+msgstr "Cari instans"
+
+msgid "Find Similar Models"
+msgstr "Cari model serupa"
+
+msgid "Go There"
+msgstr "Pergi ke sana"
+
+msgid "Group & Note"
+msgstr "Grup & catatan"
+
+msgid "Group Selection..."
+msgstr "Kelompokkan terpilih..."
+
+msgid "Hide All"
+msgstr "Sembunyikan semua"
+
+msgid "Model Details"
+msgstr "Detail model"
+
+msgid "Move to Artboard"
+msgstr "Pindahkan ke artboard"
+
+msgid "Open Folder"
+msgstr "Buka folder"
+
+msgid "Panel Layout"
+msgstr "Tata letak panel"
+
+msgid "Remove from Recent"
+msgstr "Hapus dari terbaru"
+
+msgid "Remove from Room"
+msgstr "Keluarkan dari room"
+
+msgid "Rename Group..."
+msgstr "Ganti nama grup..."
+
+msgid "Rename Variable"
+msgstr "Ganti nama variabel"
+
+msgid "Roll Back to %s"
+msgstr "Kembali ke %s"
+
+msgid "Roll Back to the Previous Version"
+msgstr "Kembali ke versi sebelumnya"
+
+msgid "Save Selection..."
+msgstr "Simpan pilihan..."
+
+msgid "Stop Brush"
+msgstr "Hentikan kuas"
+
+msgid "World & Streaming"
+msgstr "Dunia & streaming"
+
+msgid "Brush with This Object"
+msgstr "Kuas dengan objek ini"
+
+msgid "Saved Selections"
+msgstr "Pilihan tersimpan"
+
+msgid "Getting Started"
+msgstr "Memulai"
+
+msgid "Test Server"
+msgstr "Server uji"
+
+msgid "Launch Game"
+msgstr "Luncurkan game"
+
+msgid "Test in Game"
+msgstr "Uji di game"
+
+msgid "Search Commands and Help"
+msgstr "Cari perintah dan bantuan"
+
+msgid "Select All"
+msgstr "Pilih semua"
+
+msgid "Player View"
+msgstr "Tampilan pemain"
+
+msgid "Namaka (AI Assistant)"
+msgstr "Namaka (asisten AI)..."
+
+msgid "Convert to Map Object"
+msgstr "Ubah ke objek peta"
+
+msgid "Copy Materials"
+msgstr "Salin material"
+
+msgid "Paste Materials"
+msgstr "Tempel material"
+
+msgid "Open Script..."
+msgstr "Buka skrip..."
+
+msgid "New Script"
+msgstr "Skrip baru"
+
+msgid "Reopen Last Map on Startup"
+msgstr "Buka kembali peta terakhir saat startup"
+
+msgid "Similar Models"
+msgstr "Model serupa"
+
+msgid "All done. Help > How Do I... has more, and the search finds the rest."
+msgstr "Selesai. Bantuan > Bagaimana... punya lebih banyak, dan pencarian menemukan sisanya."
+
+msgid "Hide this hint. Help > How Do I... has it again."
+msgstr "Sembunyikan petunjuk ini. Bantuan > Bagaimana cara... menampilkannya lagi."
+
+msgid "Nothing matches. Help > How Do I... and the user guide have more."
+msgstr "Tidak ada yang cocok. Bantuan > Bagaimana... dan panduan pengguna punya lebih banyak."
+
+msgid "Help > Getting Started shows it again."
+msgstr "Bantuan > Memulai menampilkannya lagi."
+
+msgid "Pick them all again later from Map Objects or Edit > Saved Selections."
+msgstr "Pilih semuanya lagi nanti dari Objek Peta atau Edit > Pilihan tersimpan."
+
+msgid "How Do I..."
+msgstr "Bagaimana cara..."
+
+msgid "For the game's roads, pick \"Walk the nodes\" (Game > Nodes, %s)."
+msgstr "Untuk jalan game, pilih \"Telusuri node\" (Game > Node, %s)."
+
+msgid "Game > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Game > Jalur kamera. Pindahkan tampilan 3D ke shot pertama lalu Tambah tampilan saat ini."
+
+msgid "Game > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Game > Peta penuh. Gambar zona: seret persegi panjang. Map icon: klik tempatnya."
+
+msgid "Game > Interiors lists GTA's interiors to go to."
+msgstr "Game > Interior menampilkan interior GTA yang bisa dituju."
+
+msgid "Game > Interiors lists GTA's interiors: click one to go there."
+msgstr "Game > Interior menampilkan interior GTA: klik salah satu untuk ke sana."
+
+msgid "Save them from Game > Nodes. The game's own files are never changed."
+msgstr "Simpan dari Game > Node. File bawaan game tidak pernah diubah."
+
+msgid "Select a node in the Nodes window (Game > Nodes) first."
+msgstr "Pilih node di jendela Node (Game > Node) dahulu."
+
+msgid "Click to show the zones in the 3D view. The radar (View > Show Radar) always shows them."
+msgstr "Klik untuk menampilkan zona di tampilan 3D. Radar (Tampilan > Tampilkan radar) selalu menampilkannya."
+
+msgid "%s menu"
+msgstr "Menu %s"
+
+msgid "Answers to common questions, each with the place in Haumea that does it."
+msgstr "Jawaban untuk pertanyaan umum, masing-masing dengan tempat di Haumea yang melakukannya."
+
+msgid "Attach Selected to..."
+msgstr "Lampirkan pilihan ke..."
+
+msgid "Attach to..."
+msgstr "Lampirkan ke..."
+
+msgid "Attach objects to a player, a vehicle or another object and see them move together."
+msgstr "Lampirkan objek ke pemain, kendaraan, atau objek lain dan lihat mereka bergerak bersama."
+
+msgid "Camera Settings"
+msgstr "Pengaturan kamera"
+
+msgid "Copied model ID %s"
+msgstr "ID model %s disalin"
+
+msgid "Copied the position and rotation"
+msgstr "Posisi dan rotasi disalin"
+
+msgid "Copy an object's materials first (right-click it > Materials > Copy Materials)."
+msgstr "Salin dulu material sebuah objek (klik kanan > Material > Salin material)."
+
+msgid "Copy the position and rotation, to paste on another object."
+msgstr "Salin posisi dan rotasi, untuk ditempel ke objek lain."
+
+msgid "Ctrl+click a name to add it to the selection."
+msgstr "Ctrl+klik sebuah nama untuk menambahkannya ke pilihan."
+
+msgid "Every place the game and this map use this model."
+msgstr "Setiap tempat game dan peta ini memakai model ini."
+
+msgid "Game"
+msgstr "Game"
+
+msgid "Instances of This Model"
+msgstr "Instans model ini"
+
+msgid "Manage..."
+msgstr "Kelola..."
+
+msgid "Nothing to paste: Copy a position and rotation first."
+msgstr "Tidak ada yang bisa ditempel: salin posisi dan rotasi dulu."
+
+msgid "Outline Map Objects"
+msgstr "Garis tepi objek peta"
+
+msgid "Paste a copied position and rotation."
+msgstr "Tempel posisi dan rotasi yang disalin."
+
+msgid "Puts the selection in a named group, shown together in Map Objects."
+msgstr "Masukkan pilihan ke grup bernama, ditampilkan bersama di Objek peta."
+
+msgid "Select All in Group"
+msgstr "Pilih semua dalam grup"
+
+msgid "Select All in Map (%d)"
+msgstr "Pilih semua di peta (%d)"
+
+msgid "Selections"
+msgstr "Pilihan"
+
+msgid "The Map button at the top left switches to TextDraws: a canvas instead of the world."
+msgstr "Tombol Peta di kiri atas beralih ke TextDraws: kanvas sebagai ganti dunia."
+
+msgid "The View panel: draw distance, what is drawn, particles, collision and more."
+msgstr "Panel Tampilan: jarak gambar, apa yang digambar, partikel, tabrakan, dan lainnya."
+
+msgid "Then click the object, vehicle or player to attach to."
+msgstr "Lalu klik objek, kendaraan, atau pemain yang dituju."
+
+msgid "Upright"
+msgstr "Tegakkan"
+
+msgid "View Options"
+msgstr "Opsi tampilan"
+
+msgid "What a player at the camera would see: draw distances, interiors and the virtual world as in game."
+msgstr "Apa yang dilihat pemain di posisi kamera: jarak gambar, interior, dan dunia virtual seperti di game."
+
+msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Tampilan > Pergi ke koordinat dan Tampilan > Pengaturan kamera (%s) untuk tempat yang tepat. Preferensi > Kamera mengubah tombol melihat."

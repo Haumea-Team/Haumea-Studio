@@ -2918,7 +2918,7 @@ peerList(float reserve)
 						MultiplayerAdmin(MP_ADMIN_SET_ROLE, peer.name, MpRoleName(to), "");
 				}
 				ImGui::Separator();
-				if(ImGui::MenuItem(_("Remove from the room")))
+				if(ImGui::MenuItemEx(L("Remove from Room"), ICON_FA_RIGHT_FROM_BRACKET))
 					MultiplayerAdmin(MP_ADMIN_KICK, std::to_string(peer.id).c_str());
 				ImGui::EndPopup();
 			}

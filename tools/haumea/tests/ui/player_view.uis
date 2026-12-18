@@ -20,7 +20,7 @@ set_item 'Object Info' 'Text' "World one" tab
 wait 3
 set_item 'Object Info' 'Draw distance' "500" tab
 wait 3
-click_item 'Object Info' 'World & streaming'
+click_item 'Object Info' 'World & Streaming'
 wait 3
 set_item 'Object Info' 'Virtual world' "1"
 wait 3

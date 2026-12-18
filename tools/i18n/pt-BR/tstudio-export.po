@@ -15,9 +15,6 @@ msgstr "Mapa como .db do Texture Studio..."
 msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
 msgstr "Grava o mapa inteiro como um mapa do Texture Studio (.db), para abrir com o /loadmap dele."
 
-msgid "Export map elements to different formats."
-msgstr "Exporta elementos do mapa para outros formatos."
-
 msgid "Export Texture Studio Map"
 msgstr "Exportar mapa do Texture Studio"
 

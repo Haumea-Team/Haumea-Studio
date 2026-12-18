@@ -5776,8 +5776,8 @@ TextDrawsFileCommand(int which)
 void
 TextDrawsFileOptionsItems(void)
 {
-	if(ImGui::MenuItem(L("Save As..."))) showFileDialog(true);
-	if(ImGui::BeginMenu(L("Recent textdraw files"), !gRecent.empty())){
+	if(ImGui::MenuItemEx(L("Save As..."), ICON_FA_FLOPPY_DISK)) showFileDialog(true);
+	if(ImGui::BeginMenuEx(L("Open Recent"), ICON_FA_CLOCK_ROTATE_LEFT, !gRecent.empty())){
 		static std::string chosen;
 		for(size_t i = 0; i < gRecent.size(); i++){
 			ImGui::PushID((int)i);
@@ -5789,7 +5789,8 @@ TextDrawsFileOptionsItems(void)
 			ImGui::SetItemTooltip("%s", gRecent[i].c_str());
 			ImGui::PopID();
 		}
-		if(ImGui::MenuItem(L("Clear list"))){ gRecent.clear(); SaveEditorSettings(); }
+		ImGui::Separator();
+		if(ImGui::MenuItem(L("Clear List"))){ gRecent.clear(); SaveEditorSettings(); }
 		ImGui::EndMenu();
 	}
 	panelSection(_("Code target"), "##code_target");
@@ -5945,21 +5946,21 @@ rowMenu(int i)
 			selectOnly(i);
 	}
 	gLayerSelection = true;
-	if(ImGui::MenuItem(L("Duplicate"), ShortcutLabel(SC_DUPLICATE)))
+	if(ImGui::MenuItemEx(L("Duplicate"), ICON_FA_CLONE, ShortcutLabel(SC_DUPLICATE)))
 		appendCopies(selectedCopies(), 10.0f);
-	if(ImGui::MenuItem(L("Delete"), ShortcutLabel(SC_DELETE)))
+	if(ImGui::MenuItemEx(L("Delete"), ICON_FA_TRASH, ShortcutLabel(SC_DELETE)))
 		deleteSelected();
 	ImGui::Separator();
-	if(ImGui::MenuItem(L("Group"), ShortcutLabel(SC_GROUP_SELECTION)))
+	if(ImGui::MenuItemEx(L("Group"), ICON_FA_LAYER_GROUP, ShortcutLabel(SC_GROUP_SELECTION)))
 		groupSelected(newGroupName().c_str());
-	if(ImGui::MenuItem(L("Ungroup"))){
+	if(ImGui::MenuItemEx(L("Ungroup"), "")){
 		for(int k : gSel)
 			tds[k].group.clear();
 		TextDrawsChanged();
 	}
 	std::vector<std::string> boards;
 	listBoards(boards);
-	if(boards.size() > 1 && ImGui::BeginMenu(L("Move to artboard"))){
+	if(boards.size() > 1 && ImGui::BeginMenuEx(L("Move to Artboard"), ICON_FA_SQUARE)){
 		for(const std::string &b : boards)
 			if(b != gBoard && ImGui::MenuItem(boardLabel(b))){
 				for(int k : gSel)

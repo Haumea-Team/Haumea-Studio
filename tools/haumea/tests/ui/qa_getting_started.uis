@@ -4,7 +4,7 @@ open "$UI_FIXTURES/ui_map.pwn"
 wait 5
 click_item '*' 'Help'
 wait 2
-click_item '*' 'Getting started'
+click_item '*' 'Getting Started'
 wait 5
 # The map has objects: placing is done already.
 assert getting_started == 2

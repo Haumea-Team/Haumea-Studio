@@ -228,10 +228,6 @@ msgid "%d in"
 msgstr "%d dentro"
 
 #, c-format
-msgid "%d in map"
-msgstr "%d no mapa"
-
-#, c-format
 msgid "%d in the map (read-only)"
 msgstr "%d no mapa (somente leitura)"
 
@@ -702,6 +698,10 @@ msgstr "%s saiu da sessão"
 #, c-format
 msgid "%s lists every keyboard shortcut; change them in Preferences."
 msgstr "%s lista todos os atalhos de teclado; mude-os em Preferências."
+
+#, c-format
+msgid "%s menu"
+msgstr "Menu %s"
 
 #, c-format
 msgid "%s moves 0 m and doesn't turn, so its MoveObject does nothing."
@@ -1460,7 +1460,7 @@ msgstr "Todos os TXDs: buscar todas as texturas"
 msgid "All brush settings"
 msgstr "Todas as configurações do pincel"
 
-msgid "All done. Help > How do I... has more, and the search finds the rest."
+msgid "All done. Help > How Do I... has more, and the search finds the rest."
 msgstr "Tudo pronto. Ajuda > Como faço... tem mais, e a busca encontra o resto."
 
 msgid "All kinds"
@@ -1597,6 +1597,9 @@ msgstr "Outro NPC já tem esse nome."
 #, c-format
 msgid "Another object is already called %s"
 msgstr "Outro objeto já se chama %s"
+
+msgid "Answers to common questions, each with the place in Haumea that does it."
+msgstr "Respostas às dúvidas comuns, cada uma com o lugar no Haumea que faz aquilo."
 
 msgid "Anti-aliasing"
 msgstr "Antisserrilhamento"
@@ -1751,11 +1754,14 @@ msgstr "No máximo uma vez por dia: um ID de instalação aleatório, a versão 
 msgid "Attach %s to this"
 msgstr "Anexar %s a este"
 
+msgid "Attach Selected to..."
+msgstr "Anexar seleção a..."
+
+msgid "Attach objects to a player, a vehicle or another object and see them move together."
+msgstr "Anexe objetos a um jogador, um veículo ou outro objeto e veja-os se moverem juntos."
+
 msgid "Attach selected objects"
 msgstr "Anexar objetos selecionados"
-
-msgid "Attach selected to target"
-msgstr "Anexar selecionados ao alvo"
 
 #, c-format
 msgid "Attach this to %s"
@@ -1763,6 +1769,9 @@ msgstr "Anexar este a %s"
 
 msgid "Attach to target"
 msgstr "Anexar ao alvo"
+
+msgid "Attach to..."
+msgstr "Anexar a..."
 
 #, c-format
 msgid "Attached %d object(s) to the selected target."
@@ -2112,7 +2121,7 @@ msgstr ""
 msgid "Brush mode"
 msgstr "Modo pincel"
 
-msgid "Brush with this object"
+msgid "Brush with This Object"
 msgstr "Pintar com este objeto"
 
 msgid "Build Replay"
@@ -2185,6 +2194,9 @@ msgstr "Câmera"
 
 msgid "Camera Path"
 msgstr "Trajeto da câmera"
+
+msgid "Camera Settings"
+msgstr "Configurações da câmera"
 
 #, c-format
 msgid "Camera at %.2f, %.2f, %.2f"
@@ -2331,7 +2343,7 @@ msgstr "Chat"
 msgid "Check again"
 msgstr "Verificar de novo"
 
-msgid "Check for updates"
+msgid "Check for Updates"
 msgstr "Procurar atualizações"
 
 msgid "Check for updates when Haumea starts"
@@ -2466,6 +2478,9 @@ msgstr "Classe %d  skin %d  time %d"
 msgid "Clear"
 msgstr "Limpar"
 
+msgid "Clear List"
+msgstr "Limpar lista"
+
 msgid "Clear all"
 msgstr "Limpar tudo"
 
@@ -2474,9 +2489,6 @@ msgstr "Limpar as guias existentes"
 
 msgid "Clear guides"
 msgstr "Limpar guias"
-
-msgid "Clear list"
-msgstr "Limpar lista"
 
 msgid "Clear log"
 msgstr "Limpar registro"
@@ -2622,8 +2634,8 @@ msgstr "Clique para selecionar."
 msgid "Click to select these objects; Ctrl+click adds them to the selection."
 msgstr "Clique para selecionar estes objetos; Ctrl+clique os adiciona à seleção."
 
-msgid "Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."
-msgstr "Clique para mostrar as zonas na vista 3D. O radar (Janelas > Mostrar radar) sempre as mostra."
+msgid "Click to show the zones in the 3D view. The radar (View > Show Radar) always shows them."
+msgstr "Clique para mostrar as zonas na vista 3D. O radar (Exibir > Mostrar radar) sempre as mostra."
 
 msgid ""
 "Clicks on a locked textdraw go to what is under it.\n"
@@ -2748,6 +2760,9 @@ msgstr "Ponto de controle"
 msgid "Controls:"
 msgstr "Controles:"
 
+msgid "Convert to Map Object"
+msgstr "Converter em objeto do mapa"
+
 msgid "Convert to map object"
 msgstr "Converter em objeto do mapa"
 
@@ -2775,6 +2790,10 @@ msgid "Copied %d textdraws"
 msgstr "%d textdraws copiados"
 
 #, c-format
+msgid "Copied model ID %s"
+msgstr "ID do modelo %s copiado"
+
+#, c-format
 msgid "Copied the camera position: %s"
 msgstr "Posição da câmera copiada: %s"
 
@@ -2789,6 +2808,9 @@ msgstr "Comando codex mcp add copiado"
 
 msgid "Copied the mcpServers entry"
 msgstr "Entrada mcpServers copiada"
+
+msgid "Copied the position and rotation"
+msgstr "Posição e rotação copiadas"
 
 msgid "Copies"
 msgstr "Cópias"
@@ -2838,14 +2860,23 @@ msgstr "Copiar posição da câmera"
 msgid "Copy MCP JSON"
 msgstr "Copiar JSON MCP"
 
+msgid "Copy Materials"
+msgstr "Copiar materiais"
+
+msgid "Copy Model ID"
+msgstr "Copiar ID do modelo"
+
+msgid "Copy Model Name"
+msgstr "Copiar nome do modelo"
+
 msgid "Copy Pawn"
 msgstr "Copiar Pawn"
 
 msgid "Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."
 msgstr "Copiar Pawn ou Salvar .pwn, depois chame Cam_<name>_Play(playerid) no seu gamemode."
 
-msgid "Copy an object's materials first (right-click it > Copy materials)."
-msgstr "Copie primeiro os materiais de um objeto (botão direito nele > Copiar materiais)."
+msgid "Copy an object's materials first (right-click it > Materials > Copy Materials)."
+msgstr "Copie os materiais de um objeto primeiro (clique com o botão direito > Materiais > Copiar materiais)."
 
 msgid "Copy as Pawn"
 msgstr "Copiar como Pawn"
@@ -2875,12 +2906,6 @@ msgstr "Cópia limitada às primeiras %d instância(s) selecionada(s)"
 msgid "Copy materials"
 msgstr "Copiar materiais"
 
-msgid "Copy model ID"
-msgstr "Copiar ID do modelo"
-
-msgid "Copy model name"
-msgstr "Copiar nome do modelo"
-
 msgid "Copy selection"
 msgstr "Copiar seleção"
 
@@ -2890,6 +2915,9 @@ msgstr "Copiar streaming para %d selecionados"
 
 msgid "Copy the camera position"
 msgstr "Copiar a posição da câmera"
+
+msgid "Copy the position and rotation, to paste on another object."
+msgstr "Copia a posição e a rotação, para colar em outro objeto."
 
 msgid "Copy the visible X Y Z values"
 msgstr "Copiar os valores X Y Z visíveis"
@@ -3097,6 +3125,9 @@ msgstr "Ctrl+F"
 
 msgid "Ctrl+Shift+LMB drag"
 msgstr "Ctrl+Shift+LMB + arrastar"
+
+msgid "Ctrl+click a name to add it to the selection."
+msgstr "Ctrl+clique em um nome para adicioná-lo à seleção."
 
 msgid "Ctrl+click object"
 msgstr "Ctrl+clique no objeto"
@@ -3627,10 +3658,6 @@ msgstr "Cada ponto é um textdraw: o SA-MP permite 2048 globais e 256 por jogado
 msgid "Edit"
 msgstr "Editar"
 
-#, c-format
-msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
-msgstr "Editar > Ir para coordenadas e Janelas > Câmera (%s) para lugares exatos. Preferências > Câmera muda o botão de olhar."
-
 msgid "Edit all selected"
 msgstr "Editar todos os selecionados"
 
@@ -3670,9 +3697,6 @@ msgstr "Dados do editor"
 
 msgid "Editor list"
 msgstr "Lista do editor"
-
-msgid "Editor panels"
-msgstr "Painéis do editor"
 
 msgid "Effects and particles"
 msgstr "Efeitos e partículas"
@@ -3734,6 +3758,9 @@ msgstr "Cada comando e sua tecla (%s). Mude-os em Preferências > Atalhos."
 msgid "Every interior at once"
 msgstr "Todos os interiores de uma vez"
 
+msgid "Every place the game and this map use this model."
+msgstr "Todos os lugares em que o jogo e este mapa usam este modelo."
+
 msgid "Everyone here gets an empty map."
 msgstr "Todos aqui recebem um mapa vazio."
 
@@ -3793,9 +3820,6 @@ msgstr "Exportar TXD"
 msgid "Export Texture Studio Map"
 msgstr "Exportar mapa do Texture Studio"
 
-msgid "Export map elements to different formats."
-msgstr "Exporta elementos do mapa para outros formatos."
-
 msgid "Export open.mp Pawn object code"
 msgstr "Exportar código Pawn de objetos open.mp"
 
@@ -3837,9 +3861,6 @@ msgstr "%d TXD(s) exportado(s) para %s (alguns ignorados)"
 #, c-format
 msgid "Exported %d object(s) to %s"
 msgstr "%d objeto(s) exportado(s) para %s"
-
-msgid "Extensions"
-msgstr "Extensões"
 
 msgid "Exterior model"
 msgstr "Modelo de exterior"
@@ -4011,6 +4032,12 @@ msgstr "Localizar"
 msgid "Find / Replace"
 msgstr "Localizar / Substituir"
 
+msgid "Find Instances"
+msgstr "Encontrar instâncias"
+
+msgid "Find Similar Models"
+msgstr "Buscar modelos semelhantes"
+
 msgid "Find all"
 msgstr "Localizar todos"
 
@@ -4024,17 +4051,11 @@ msgstr "Encontre qualquer comando ou resposta digitando o que quer fazer (%s)."
 msgid "Find duplicates"
 msgstr "Encontrar duplicados"
 
-msgid "Find instances"
-msgstr "Encontrar instâncias"
-
 msgid "Find it in Asset Browser > Custom models and place it like any object."
 msgstr "Encontre-o em Navegador de recursos > Modelos personalizados e coloque-o como qualquer objeto."
 
 msgid "Find objects"
 msgstr "Encontrar objetos"
-
-msgid "Find similar models"
-msgstr "Buscar modelos semelhantes"
 
 msgid "Fire"
 msgstr "Fogo"
@@ -4191,8 +4212,8 @@ msgid "For objects without a group."
 msgstr "Para objetos sem grupo."
 
 #, c-format
-msgid "For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."
-msgstr "Para as ruas do jogo, escolha \"Andar pelos nós\" (Janelas > Nós, %s)."
+msgid "For the game's roads, pick \"Walk the nodes\" (Game > Nodes, %s)."
+msgstr "Para as ruas do jogo, escolha \"Andar pelos nós\" (Jogo > Nós, %s)."
 
 msgid "For the layout and the presets: the board's guides go first."
 msgstr "Para o layout e as predefinições: as guias da prancheta são removidas antes."
@@ -4289,6 +4310,21 @@ msgstr "Mundo do GTA"
 msgid "GTA world object"
 msgstr "Objeto do mundo do GTA"
 
+msgid "Game"
+msgstr "Jogo"
+
+msgid "Game > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Jogo > Trajeto da câmera. Leve a vista 3D até a primeira tomada e use Adicionar vista atual."
+
+msgid "Game > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Jogo > Mapa completo. Desenhar zona: arraste um retângulo. Map icon: clique onde ele fica."
+
+msgid "Game > Interiors lists GTA's interiors to go to."
+msgstr "Jogo > Interiores lista os interiores do GTA para onde ir."
+
+msgid "Game > Interiors lists GTA's interiors: click one to go there."
+msgstr "Jogo > Interiores lista os interiores do GTA: clique num para ir até lá."
+
 msgid "Game HUD"
 msgstr "HUD do jogo"
 
@@ -4304,9 +4340,6 @@ msgid ""
 msgstr ""
 "Só sons do jogo: -1 toca em todos os worlds. O interior fica\n"
 "em Posição."
-
-msgid "Game tools"
-msgstr "Ferramentas do jogo"
 
 msgid "Gang (Ballas)"
 msgstr "Gangue (Ballas)"
@@ -4363,6 +4396,9 @@ msgstr "Obter prefabs da comunidade"
 
 msgid "Get out"
 msgstr "Sair"
+
+msgid "Getting Started"
+msgstr "Primeiros passos"
 
 msgid "Getting community prefabs..."
 msgstr "Obtendo prefabs da comunidade..."
@@ -4443,11 +4479,11 @@ msgstr ""
 msgid "Go"
 msgstr "Ir"
 
+msgid "Go There"
+msgstr "Ir até lá"
+
 msgid "Go back to the latest Production now"
 msgstr "Voltar para a Produção mais recente agora"
-
-msgid "Go there"
-msgstr "Ir até lá"
 
 msgid "Go to"
 msgstr "Ir até"
@@ -4512,14 +4548,14 @@ msgstr "Grupo"
 msgid "Group %d selected"
 msgstr "Agrupar %d selecionados"
 
-msgid "Group & note"
+msgid "Group & Note"
 msgstr "Grupo e nota"
+
+msgid "Group Selection..."
+msgstr "Agrupar seleção..."
 
 msgid "Group selected"
 msgstr "Agrupar seleção"
-
-msgid "Group selected..."
-msgstr "Agrupar seleção..."
 
 #, c-format
 msgid "Group: %s"
@@ -4663,7 +4699,7 @@ msgstr "Helicópteros"
 msgid "Help"
 msgstr "Ajuda"
 
-msgid "Help > Getting started shows it again."
+msgid "Help > Getting Started shows it again."
 msgstr "Ajuda > Primeiros passos mostra de novo."
 
 msgid "Help count Haumea Studio's users? Once a day it would send a random install ID, the version, the channel and the operating system: nothing about you, your computer or your maps."
@@ -4688,14 +4724,14 @@ msgstr "Oculto na viewport. Clique para mostrar."
 msgid "Hide"
 msgstr "Ocultar"
 
+msgid "Hide All"
+msgstr "Ocultar todos"
+
 msgid "Hide Radar"
 msgstr "Esconder radar"
 
 msgid "Hide Selection"
 msgstr "Ocultar seleção"
-
-msgid "Hide all"
-msgstr "Ocultar todos"
 
 msgid "Hide behind walls (test LOS)"
 msgstr "Esconder atrás de paredes (test LOS)"
@@ -4709,7 +4745,7 @@ msgstr "Esconder a lista. A Ajuda mostra de novo."
 msgid "Hide the selection in the viewport"
 msgstr "Ocultar a seleção na viewport"
 
-msgid "Hide this hint. Help > How do I... has it again."
+msgid "Hide this hint. Help > How Do I... has it again."
 msgstr "Ocultar esta dica. Ajuda > Como eu... mostra de novo."
 
 msgid "Hiding is only for editing: hidden objects stay in the map and are saved as usual."
@@ -4809,6 +4845,9 @@ msgstr "Casas"
 
 msgid "Hover over any field below for a description of what it does in-game"
 msgstr "Passe o mouse sobre qualquer campo abaixo para ver o que ele faz no jogo"
+
+msgid "How Do I..."
+msgstr "Como eu..."
 
 msgid "How close the NPC has to get before it heads for the next point."
 msgstr "Quão perto o NPC precisa chegar antes de seguir para o próximo ponto."
@@ -5025,9 +5064,6 @@ msgstr "Interior"
 msgid "Install"
 msgstr "Instalar"
 
-msgid "Install Namaka and connect an AI assistant (Claude, Codex…), like Windows > Namaka."
-msgstr "Instale o Namaka e conecte um assistente de IA (Claude, Codex…), como em Janelas > Namaka."
-
 msgid "Install Namaka, point your MCP client at it (Copy below), then delete this folder."
 msgstr "Instale o Namaka, aponte seu cliente MCP para ele (Copiar abaixo) e depois apague esta pasta."
 
@@ -5070,6 +5106,9 @@ msgstr "Instala offline a partir do pacote."
 
 msgid "Instances"
 msgstr "Instâncias"
+
+msgid "Instances of This Model"
+msgstr "Instâncias deste modelo"
 
 msgid "Interface"
 msgstr "Interface"
@@ -5294,6 +5333,9 @@ msgstr "Depois"
 
 msgid "Later: swap it with the next one"
 msgstr "Depois: trocar com a próxima"
+
+msgid "Launch Game"
+msgstr "Iniciar o jogo"
 
 msgid "Launch game"
 msgstr "Iniciar o jogo"
@@ -5652,9 +5694,6 @@ msgstr "Criar sala"
 msgid "Make the layout"
 msgstr "Criar o layout"
 
-msgid "Make upright"
-msgstr "Endireitar"
-
 msgid ""
 "Makes it plain sprites, to fine-tune one by one. It is no longer\n"
 "changed as a shape, so changes here would undo that tuning."
@@ -5664,6 +5703,9 @@ msgstr ""
 
 msgid "Makes the zones, as one undo step."
 msgstr "Cria as zonas, num único passo de desfazer."
+
+msgid "Manage..."
+msgstr "Gerenciar..."
 
 msgid "Map"
 msgstr "Mapa"
@@ -5952,6 +5994,9 @@ msgstr "Modelo -1: mantém a textura original; só a cor se aplica."
 msgid "Model 0: SA-MP's plain white \"blanktex\"; TXD and texture names are ignored."
 msgstr "Modelo 0: o \"blanktex\" branco liso do SA-MP; os nomes de TXD e de textura são ignorados."
 
+msgid "Model Details"
+msgstr "Detalhes do modelo"
+
 msgid "Model ID"
 msgstr "ID do modelo"
 
@@ -5960,9 +6005,6 @@ msgstr "Não é possível mudar IDs de modelo de objetos ligados a um LOD ou for
 
 msgid "Model IDs: 1337, 19353-19355"
 msgstr "IDs de modelos: 1337, 19353-19355"
-
-msgid "Model details"
-msgstr "Detalhes do modelo"
 
 msgid "Model files"
 msgstr "Arquivos de modelos"
@@ -6072,11 +6114,11 @@ msgstr ""
 msgid "Move them to the server's models folder"
 msgstr "Movê-los para a pasta models do servidor"
 
+msgid "Move to Artboard"
+msgstr "Mover para a prancheta"
+
 msgid "Move to a separate file..."
 msgstr "Mover para um arquivo separado..."
-
-msgid "Move to artboard"
-msgstr "Mover para a prancheta"
 
 msgid "MoveObject (MoveDynamicObject with the streamer) right after the object is made."
 msgstr "MoveObject (MoveDynamicObject com o streamer) logo depois de o objeto ser criado."
@@ -6189,14 +6231,11 @@ msgstr ""
 msgid "NPCs"
 msgstr "NPCs"
 
-msgid "Namaka"
-msgstr "Namaka"
-
 #, c-format
 msgid "Namaka %s is installed"
 msgstr "Namaka %s está instalado"
 
-msgid "Namaka (AI assistant)..."
+msgid "Namaka (AI Assistant)"
 msgstr "Namaka (assistente de IA)..."
 
 msgid "Namaka is not installed."
@@ -6308,6 +6347,9 @@ msgstr "Novo"
 
 msgid "New Map"
 msgstr "Novo mapa"
+
+msgid "New Script"
+msgstr "Novo script"
 
 msgid "New artboard"
 msgstr "Nova prancheta"
@@ -6641,7 +6683,7 @@ msgstr "Notas"
 msgid "Nothing matches."
 msgstr "Nada corresponde."
 
-msgid "Nothing matches. Help > How do I... and the user guide have more."
+msgid "Nothing matches. Help > How Do I... and the user guide have more."
 msgstr "Nada encontrado. Ajuda > Como faço... e o guia do usuário têm mais."
 
 msgid "Nothing placed yet. Pick an object in the Asset Browser and click Place."
@@ -6652,6 +6694,9 @@ msgstr "Nada selecionado"
 
 msgid "Nothing that will break in game."
 msgstr "Nada que vá quebrar no jogo."
+
+msgid "Nothing to paste: Copy a position and rotation first."
+msgstr "Nada para colar: copie uma posição e rotação primeiro."
 
 msgid "Nothing to walk yet: pick a path with points, or a node."
 msgstr "Nada para andar ainda: escolha um caminho com pontos, ou um nó."
@@ -6903,6 +6948,9 @@ msgstr "Opacidade do tom desenhado sobre os objetos selecionados."
 msgid "Open"
 msgstr "Abrir"
 
+msgid "Open Folder"
+msgstr "Abrir a pasta"
+
 msgid "Open Map..."
 msgstr "Abrir mapa..."
 
@@ -6911,6 +6959,9 @@ msgstr "Abrir o Namaka..."
 
 msgid "Open Recent"
 msgstr "Abrir recente"
+
+msgid "Open Script..."
+msgstr "Abrir script..."
 
 msgid "Open TextDraws"
 msgstr "Abrir textdraws"
@@ -6960,9 +7011,6 @@ msgstr "Abrir script"
 
 msgid "Open script..."
 msgstr "Abrir script..."
-
-msgid "Open the folder"
-msgstr "Abrir a pasta"
 
 msgid "Open the log"
 msgstr "Abrir o log"
@@ -7062,6 +7110,9 @@ msgstr ""
 msgid "Outline"
 msgstr "Contorno"
 
+msgid "Outline Map Objects"
+msgstr "Contornar objetos do mapa"
+
 msgid "Outline every map object"
 msgstr "Contornar todos os objetos do mapa"
 
@@ -7140,7 +7191,7 @@ msgstr "Deslocar ou orbitar a câmera enquanto pinta"
 msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
 msgstr "Arrastar: clique num deles para selecioná-lo, arraste para movê-lo, arraste os cantos de uma zona para redimensioná-la."
 
-msgid "Panel layout"
+msgid "Panel Layout"
 msgstr "Layout dos painéis"
 
 msgid "Panel under the mouse"
@@ -7177,6 +7228,12 @@ msgstr "Senha"
 
 msgid "Paste"
 msgstr "Colar"
+
+msgid "Paste Materials"
+msgstr "Colar materiais"
+
+msgid "Paste a copied position and rotation."
+msgstr "Cola uma posição e rotação copiadas."
 
 msgid "Paste a position: x, y, z (an angle after it is fine) or a SetPlayerPos line."
 msgstr "Cole uma posição: x, y, z (um ângulo depois não tem problema) ou uma linha SetPlayerPos."
@@ -7336,7 +7393,7 @@ msgstr "Primeiro escolha no Navegador de recursos o objeto a pintar."
 msgid "Pick the recordings folder first"
 msgstr "Escolha a pasta de gravações primeiro"
 
-msgid "Pick them all again later from Map Objects or Edit > Saved selections."
+msgid "Pick them all again later from Map Objects or Edit > Saved Selections."
 msgstr "Selecione todos de novo depois em Objetos do mapa ou Editar > Seleções salvas."
 
 msgid ""
@@ -7486,6 +7543,9 @@ msgstr "Velocidade no jogo (4.1 é a normal). O editor toca na velocidade normal
 
 msgid "Player"
 msgstr "Jogador"
+
+msgid "Player View"
+msgstr "Visão do jogador"
 
 msgid "Player class"
 msgstr "Classe de jogador"
@@ -7822,6 +7882,9 @@ msgstr "Põe cada objeto no chão abaixo da linha."
 msgid "Puts the NPC in a vehicle as its driver."
 msgstr "Põe o NPC num veículo como motorista."
 
+msgid "Puts the selection in a named group, shown together in Map Objects."
+msgstr "Coloca a seleção em um grupo com nome, mostrado junto em Objetos do mapa."
+
 msgid ""
 "Puts your DFF and TXD in the server's models folder; maps that use it register it\n"
 "in their own code. Players on the SA-MP 0.3.DL client download it. The game folder isn't touched."
@@ -7999,9 +8062,6 @@ msgstr "Recebendo o mapa..."
 msgid "Recent maps"
 msgstr "Mapas recentes"
 
-msgid "Recent textdraw files"
-msgstr "Arquivos de textdraw recentes"
-
 msgid "Recent workspaces"
 msgstr "Áreas de trabalho recentes"
 
@@ -8120,14 +8180,14 @@ msgstr "Remover duplicados"
 msgid "Remove from Favourites"
 msgstr "Remover dos favoritos"
 
-msgid "Remove from favourites"
-msgstr "Remover dos favoritos"
-
-msgid "Remove from recent"
+msgid "Remove from Recent"
 msgstr "Remover dos recentes"
 
-msgid "Remove from the room"
+msgid "Remove from Room"
 msgstr "Remover da sala"
+
+msgid "Remove from favourites"
+msgstr "Remover dos favoritos"
 
 msgid "Remove last"
 msgstr "Remover último"
@@ -8148,23 +8208,26 @@ msgstr "Remove o nó e as suas ligações. Os nós seguintes em NODES%d.DAT sobe
 msgid "Rename"
 msgstr "Renomear"
 
+msgid "Rename Group..."
+msgstr "Renomear grupo..."
+
+msgid "Rename Variable"
+msgstr "Renomear variável"
+
 msgid "Rename group"
 msgstr "Renomear grupo"
 
-msgid "Rename group..."
-msgstr "Renomear grupo..."
-
 msgid "Rename the selected object's variable (Map Objects)"
 msgstr "Renomear a variável do objeto selecionado (Objetos do mapa)"
-
-msgid "Rename variable"
-msgstr "Renomear variável"
 
 msgid "Rename..."
 msgstr "Renomear..."
 
 msgid "Renderer"
 msgstr "Renderizador"
+
+msgid "Reopen Last Map on Startup"
+msgstr "Reabrir o último mapa ao iniciar"
 
 msgid "Reopen last map on startup"
 msgstr "Reabrir o último mapa ao iniciar"
@@ -8247,9 +8310,6 @@ msgstr "Redefinir o tamanho da interface"
 msgid "Reset panel layout"
 msgstr "Redefinir disposição dos painéis"
 
-msgid "Reset rotation"
-msgstr "Zerar rotação"
-
 #, c-format
 msgid "Resolves in game: custom model %d's TXD has %s."
 msgstr "Resolve no jogo: o TXD do modelo personalizado %d tem %s."
@@ -8302,9 +8362,6 @@ msgstr "Voltar ao mapa"
 
 msgid "Return to the editor."
 msgstr "Voltar ao editor."
-
-msgid "Review"
-msgstr "Revisão"
 
 msgid "Right"
 msgstr "Direita"
@@ -8393,10 +8450,10 @@ msgid "Rocks and cliffs"
 msgstr "Rochas e penhascos"
 
 #, c-format
-msgid "Roll back to %s"
+msgid "Roll Back to %s"
 msgstr "Voltar para %s"
 
-msgid "Roll back to the previous version"
+msgid "Roll Back to the Previous Version"
 msgstr "Voltar para a versão anterior"
 
 #, c-format
@@ -8619,6 +8676,9 @@ msgstr "Salvar mapa Pawn como"
 msgid "Save Prefab"
 msgstr "Salvar prefab"
 
+msgid "Save Selection..."
+msgstr "Salvar seleção..."
+
 msgid "Save TextDraws As"
 msgstr "Salvar textdraws como"
 
@@ -8662,9 +8722,6 @@ msgstr "Salvar script como"
 msgid "Save selection"
 msgstr "Salvar seleção"
 
-msgid "Save selection..."
-msgstr "Salvar seleção..."
-
 msgid "Save the filters under this name (an existing preset is replaced)."
 msgstr "Salva os filtros com este nome (uma predefinição existente é substituída)."
 
@@ -8677,8 +8734,8 @@ msgstr "Salvar o mapa como"
 msgid "Save the map as Pawn source. It holds every placed object and only the changed or removed GTA world objects, and Haumea opens it again as the map."
 msgstr "Salve o mapa como código Pawn. Ele contém todos os objetos colocados e só os objetos do mundo do GTA alterados ou removidos, e o Haumea o abre de novo como o mapa."
 
-msgid "Save them from Windows > Nodes. The game's own files are never changed."
-msgstr "Salve-as em Janelas > Nós. Os arquivos do próprio jogo nunca são alterados."
+msgid "Save them from Game > Nodes. The game's own files are never changed."
+msgstr "Salve-as em Jogo > Nós. Os arquivos do próprio jogo nunca são alterados."
 
 msgid "Save this colour"
 msgstr "Salvar esta cor"
@@ -8712,9 +8769,8 @@ msgstr "%s salvo: %d operação(ões) de objeto"
 msgid "Saved %s: %d object operation(s) (some unsupported objects skipped)"
 msgstr "%s salvo: %d operação(ões) de objeto (alguns objetos não suportados foram ignorados)"
 
-#, c-format
-msgid "Saved - %s"
-msgstr "Salvo - %s"
+msgid "Saved Selections"
+msgstr "Seleções salvas"
 
 msgid "Saved as CreateDynamicCP / CreateDynamicRaceCP."
 msgstr "Salvo como CreateDynamicCP / CreateDynamicRaceCP."
@@ -8819,6 +8875,9 @@ msgstr "Gaivotas"
 msgid "Search"
 msgstr "Buscar"
 
+msgid "Search Commands and Help"
+msgstr "Buscar comandos e ajuda"
+
 msgid "Search TXDs"
 msgstr "Procurar TXDs"
 
@@ -8884,14 +8943,24 @@ msgstr ""
 "Selecionar\n"
 "Clique nos objetos para selecioná-los, arraste-os para movê-los pelo chão."
 
+msgid "Select All"
+msgstr "Selecionar todos"
+
+msgid "Select All in Group"
+msgstr "Selecionar todos do grupo"
+
+#, c-format
+msgid "Select All in Map (%d)"
+msgstr "Selecionar todos no mapa (%d)"
+
 msgid "Select TXD..."
 msgstr "Selecionar TXD..."
 
 msgid "Select a TXD to see its textures."
 msgstr "Selecione um TXD para ver as texturas dele."
 
-msgid "Select a node in the Nodes window (Windows > Nodes) first."
-msgstr "Selecione um nó na janela Nós (Janelas > Nós) antes."
+msgid "Select a node in the Nodes window (Game > Nodes) first."
+msgstr "Selecione um nó na janela Nós (Jogo > Nós) antes."
 
 msgid "Select a parent with attached objects, or one of its children."
 msgstr "Selecione um pai com objetos vinculados ou um de seus filhos."
@@ -9031,6 +9100,9 @@ msgstr "Contorno da seleção"
 #, c-format
 msgid "Selection too large: some objects won't move (max %d)"
 msgstr "Seleção grande demais: alguns objetos não vão se mover (máx. %d)"
+
+msgid "Selections"
+msgstr "Seleções"
 
 msgid "Send"
 msgstr "Enviar"
@@ -9310,6 +9382,9 @@ msgstr "Pistola com silenciador"
 
 msgid "Silver vibrator"
 msgstr "Vibrador prateado"
+
+msgid "Similar Models"
+msgstr "Semelhantes"
 
 msgid "Similar models"
 msgstr "Semelhantes"
@@ -9630,6 +9705,9 @@ msgstr "Imagem congelada: o mundo como a câmera o via quando o modo textdraw co
 msgid "Stop"
 msgstr "Parar"
 
+msgid "Stop Brush"
+msgstr "Parar pincel"
+
 msgid "Stop Test in game first."
 msgstr "Pare o Testar no jogo primeiro."
 
@@ -9638,9 +9716,6 @@ msgstr "Parar de adicionar"
 
 msgid "Stop and put the element back where it was"
 msgstr "Parar e devolver o elemento para onde estava"
-
-msgid "Stop brush"
-msgstr "Parar pincel"
 
 msgid "Stop hosting"
 msgstr "Parar de hospedar"
@@ -9809,6 +9884,12 @@ msgstr "Tec-9"
 msgid "Terminal"
 msgstr "Terminal"
 
+msgid "Test Server"
+msgstr "Servidor de teste"
+
+msgid "Test in Game"
+msgstr "Testar no jogo"
+
 msgid "Test in game"
 msgstr "Testar no jogo"
 
@@ -9971,6 +10052,9 @@ msgstr ""
 "A grade 8x8 das áreas NODES0-63.DAT (750 unidades cada).\n"
 "Nós não podem ser movidos através desses limites."
 
+msgid "The Map button at the top left switches to TextDraws: a canvas instead of the world."
+msgstr "O botão Mapa no canto superior esquerdo alterna para TextDraws: uma tela em vez do mundo."
+
 msgid "The PC game's time-of-day colour grading."
 msgstr "A gradação de cor por hora do dia do jogo para PC."
 
@@ -9982,6 +10066,9 @@ msgstr "A aba SA-MP coloca pickups, 3D labels, atores, classes, gang zones e map
 
 msgid "The Truth"
 msgstr "The Truth"
+
+msgid "The View panel: draw distance, what is drawn, particles, collision and more."
+msgstr "O painel Exibir: distância de desenho, o que é desenhado, partículas, colisão e mais."
 
 msgid "The all-in-one editor for open.mp and SA-MP"
 msgstr "O editor tudo-em-um para open.mp e SA-MP"
@@ -10280,6 +10367,9 @@ msgstr "Tema"
 
 msgid "Then click on an image layer on the canvas (Esc stops)."
 msgstr "Depois clique numa camada de imagem na tela (Esc cancela)."
+
+msgid "Then click the object, vehicle or player to attach to."
+msgstr "Depois clique no objeto, veículo ou jogador a que anexar."
 
 msgid "Thermal goggles"
 msgstr "Óculos térmicos"
@@ -10708,10 +10798,6 @@ msgstr "Desafixar"
 msgid "Unsaved changes"
 msgstr "Alterações não salvas"
 
-#, c-format
-msgid "Unsaved changes - %s"
-msgstr "Alterações não salvas - %s"
-
 msgid "Unsaved changes were kept in an autosave (File > Recover Autosave)"
 msgstr "As alterações não salvas foram guardadas num salvamento automático (Arquivo > Recuperar salvamento automático)"
 
@@ -10762,6 +10848,9 @@ msgstr "As atualizações estão desligadas nesta execução"
 
 msgid "Updates for this platform are downloaded from the release page."
 msgstr "As atualizações para esta plataforma são baixadas na página da versão."
+
+msgid "Upright"
+msgstr "Endireitar"
 
 msgid "Use"
 msgstr "Usar"
@@ -10905,14 +10994,18 @@ msgstr "Exibir"
 msgid "View %d added"
 msgstr "Vista %d adicionada"
 
+#, c-format
+msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Exibir > Ir para coordenadas e Exibir > Configurações da câmera (%s) para lugares exatos. Preferências > Câmera muda o botão de olhar."
+
+msgid "View Options"
+msgstr "Opções de exibição"
+
 msgid "View report"
 msgstr "Ver relatório"
 
 msgid "Viewer camera (longer draw distance)"
 msgstr "Câmera de visualização (distância de desenho maior)"
-
-msgid "Viewport"
-msgstr "Visão 3D"
 
 msgid "Virtual world"
 msgstr "Mundo virtual"
@@ -11000,6 +11093,9 @@ msgstr "Só molhado"
 
 msgid "Wet Road Effect"
 msgstr "Efeito de pista molhada"
+
+msgid "What a player at the camera would see: draw distances, interiors and the virtual world as in game."
+msgstr "O que um jogador na câmera veria: distâncias de desenho, interiores e o mundo virtual como no jogo."
 
 msgid ""
 "What aligning lines them up with. The key one is the one clicked last\n"
@@ -11157,21 +11253,6 @@ msgstr "Janela"
 msgid "Windows"
 msgstr "Janelas"
 
-msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
-msgstr "Janelas > Trajeto da câmera. Leve a vista 3D até a primeira tomada e use Adicionar vista atual."
-
-msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
-msgstr "Janelas > Mapa completo. Desenhar zona: arraste um retângulo. Map icon: clique onde ele fica."
-
-msgid "Windows > Interiors lists GTA's interiors to go to."
-msgstr "Janelas > Interiores lista os interiores do GTA para onde ir."
-
-msgid "Windows > Interiors lists GTA's interiors: click one to go there."
-msgstr "Janelas > Interiores lista os interiores do GTA: clique num para ir até lá."
-
-msgid "Windows > TextDraws starts TextDraw mode: a canvas instead of the world."
-msgstr "Janelas > TextDraws inicia o modo TextDraw: uma tela em vez do mundo."
-
 msgid "Wine prefix"
 msgstr "Prefixo do Wine"
 
@@ -11202,7 +11283,7 @@ msgstr "Workspace..."
 msgid "World"
 msgstr "Mundo"
 
-msgid "World & streaming"
+msgid "World & Streaming"
 msgstr "Mundo e streaming"
 
 #, c-format

@@ -65,11 +65,6 @@ msgstr "%d favoritos"
 msgid "%d hidden"
 msgstr "%d ocultos"
 
-#: tools/haumea/gui.cpp:10368
-#, c-format
-msgid "%d in map"
-msgstr "%d no mapa"
-
 #: tools/haumea/gui.cpp:11181
 #, c-format
 msgid "%d item(s) only inside it"
@@ -1050,14 +1045,6 @@ msgstr "Copiar como anexos"
 msgid "Copy as offsets"
 msgstr "Copiar como deslocamentos"
 
-#: tools/haumea/gui.cpp:10163
-msgid "Copy model ID"
-msgstr "Copiar ID do modelo"
-
-#: tools/haumea/gui.cpp:10154
-msgid "Copy model name"
-msgstr "Copiar nome do modelo"
-
 #: tools/haumea/gui.cpp:9342
 #, c-format
 msgid "Copy streaming to %d selected"
@@ -1604,10 +1591,6 @@ msgstr ""
 "Streamed: zonas por jogador criadas em volta de cada jogador enquanto ele anda,\n"
 "em células de %.0f m (streamer areas), assim um mapa pode ter muito mais."
 
-#: tools/haumea/interiors.cpp:303
-msgid "Go there"
-msgstr "Ir até lá"
-
 #: tools/haumea/gui.cpp:8014
 msgid "Golf club"
 msgstr "Taco de golfe"
@@ -1625,17 +1608,9 @@ msgstr "Grupo"
 msgid "Group %d selected"
 msgstr "Agrupar %d selecionados"
 
-#: tools/haumea/gui.cpp:9461
-msgid "Group & note"
-msgstr "Grupo e nota"
-
 #: tools/haumea/gui.cpp:11777 tools/haumea/gui.cpp:11781
 msgid "Group selected"
 msgstr "Agrupar seleção"
-
-#: tools/haumea/gui.cpp:11438
-msgid "Group selected..."
-msgstr "Agrupar seleção..."
 
 #: tools/haumea/gui.cpp:9459
 #, c-format
@@ -1694,10 +1669,6 @@ msgstr "Sombreamento por altura"
 msgid "Help"
 msgstr "Ajuda"
 
-#: tools/haumea/gui.cpp:12227
-msgid "Help > Getting started shows it again."
-msgstr "Ajuda > Primeiros passos mostra de novo."
-
 #: tools/haumea/gui.cpp:12377
 #, c-format
 msgid "Hid %d instance(s) | %s: show all"
@@ -1710,10 +1681,6 @@ msgstr "Oculto na viewport. Clique para mostrar."
 #: tools/haumea/gui.cpp:11432 tools/haumea/gui.cpp:12223
 msgid "Hide"
 msgstr "Ocultar"
-
-#: tools/haumea/gui.cpp:11487
-msgid "Hide all"
-msgstr "Ocultar todos"
 
 #: tools/haumea/gui.cpp:8518
 msgid "Hide behind walls (test LOS)"
@@ -2166,10 +2133,6 @@ msgstr "O modelo %d não está carregado; o pickup é desenhado como o modelo %d
 #: tools/haumea/gui.cpp:6994
 msgid "Model (inc,-exc)"
 msgstr "Modelo (inc,-exc)"
-
-#: tools/haumea/gui.cpp:9465
-msgid "Model details"
-msgstr "Detalhes do modelo"
 
 #: tools/haumea/gui.cpp:8017
 msgid "Molotov"
@@ -2915,14 +2878,6 @@ msgstr "Renomear"
 msgid "Rename group"
 msgstr "Renomear grupo"
 
-#: tools/haumea/gui.cpp:11493
-msgid "Rename group..."
-msgstr "Renomear grupo..."
-
-#: tools/haumea/gui.cpp:11436
-msgid "Rename variable"
-msgstr "Renomear variável"
-
 #: tools/haumea/gui.cpp:7773
 msgid "Reopen last map on startup"
 msgstr "Reabrir o último mapa ao iniciar"
@@ -3124,10 +3079,6 @@ msgstr "Buscar nomes, tags e pastas"
 #: tools/haumea/gui.cpp:8394
 msgid "Seat"
 msgstr "Assento"
-
-#: tools/haumea/gui.cpp:8701
-msgid "Select a node in the Nodes window (Windows > Nodes) first."
-msgstr "Selecione um nó na janela Nós (Janelas > Nós) antes."
 
 #: tools/haumea/gui.cpp:9091 tools/haumea/gui.cpp:11481
 msgid "Select all"
@@ -3414,10 +3365,6 @@ msgstr "Parar"
 #: tools/haumea/gui.cpp:8883
 msgid "Stop adding"
 msgstr "Parar de adicionar"
-
-#: tools/haumea/gui.cpp:10183
-msgid "Stop brush"
-msgstr "Parar pincel"
 
 #: tools/haumea/maptools.cpp:936
 msgid "Stop picking"
@@ -3924,10 +3871,6 @@ msgstr "Workspace..."
 msgid "World"
 msgstr "Mundo"
 
-#: tools/haumea/gui.cpp:9448
-msgid "World & streaming"
-msgstr "Mundo e streaming"
-
 #: tools/haumea/maptools.cpp:783
 msgid "World origin"
 msgstr "Origem do mundo"
@@ -4307,9 +4250,6 @@ msgstr "Centralizar na câmera"
 
 msgid "Click for the full map. Right-click for the radar's range."
 msgstr "Clique para o mapa completo. Clique com o botão direito para o alcance do radar."
-
-msgid "Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."
-msgstr "Clique para mostrar as zonas na vista 3D. O radar (Janelas > Mostrar radar) sempre as mostra."
 
 msgid "Collision"
 msgstr "Colisão"

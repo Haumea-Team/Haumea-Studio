@@ -133,9 +133,6 @@ msgstr "Coluna"
 msgid "Top"
 msgstr "Superior"
 
-msgid "Attach selected to target"
-msgstr "Anexar selecionados ao alvo"
-
 msgid "Attach to target"
 msgstr "Anexar ao alvo"
 

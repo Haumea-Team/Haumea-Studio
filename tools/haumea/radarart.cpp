@@ -1046,7 +1046,7 @@ RadarArtLayersOutliner(void)
 		if(ImGui::Button(gLayersIn3D ? ICON_FA_EYE "##radar_layer_3d" : ICON_FA_EYE_SLASH "##radar_layer_3d", ImVec2(button, button)))
 			gLayersIn3D = !gLayersIn3D;
 		ImGui::SetItemTooltip("%s", gLayersIn3D ? _("Shown in the 3D view: click to hide.") :
-			_("Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."));
+			_("Click to show the zones in the 3D view. The radar (View > Show Radar) always shows them."));
 		ImGui::SameLine();
 		if(ImGui::Button(ICON_FA_TRASH "##radar_layer_delete", ImVec2(button, button)))
 			remove = (int)i;

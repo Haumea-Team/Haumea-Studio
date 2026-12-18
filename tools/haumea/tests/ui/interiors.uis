@@ -1,8 +1,6 @@
 # Interiors: open from the Windows menu, search by key, click to go there.
 open "$UI_FIXTURES/ui_floor.pwn"
-click_item '*' 'Windows'
-wait 3
-click_item '*' 'Game tools'
+click_item '*' 'Game'
 wait 3
 click_item '*' 'Interiors'
 wait 10

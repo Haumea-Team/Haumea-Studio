@@ -98,7 +98,7 @@ move 50% 45%
 shortcut window_map_objects
 wait 3
 click_item 'Map Objects' 'Ungrouped (2)' right
-click_item '*' 'Select all'
+click_item '*' 'Select All in Group'
 shortcut window_map_objects
 wait 3
 assert selected == 2

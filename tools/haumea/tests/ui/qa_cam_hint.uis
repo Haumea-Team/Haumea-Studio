@@ -31,7 +31,7 @@ assert file_contains "$UI_CONFIG_DIR/savesettings.txt" "camera_hint_done 1"
 # Help > Help: the new topics.
 click_item '*' 'Help'
 wait 3
-click_item 'Help' 'Help'
+click_item '*' 'How Do I...'
 wait 5
 assert window 'Help'
 scroll_until 'Help' 'Move the camera'

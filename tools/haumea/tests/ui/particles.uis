@@ -70,7 +70,7 @@ click_object model=18688
 shortcut window_object_info
 wait 5
 click_item 'Object Info' 'Position & Rotation'
-click_item 'Object Info' 'World & streaming'
+click_item 'Object Info' 'World & Streaming'
 set_item 'Object Info' 'Virtual world' '1'
 close_popup
 click_object model=18673

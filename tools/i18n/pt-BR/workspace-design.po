@@ -44,9 +44,6 @@ msgstr "Prévia dos mundos virtuais, interiores, áreas e limites de objetos do 
 msgid "Recent workspaces"
 msgstr "Áreas de trabalho recentes"
 
-msgid "Remove from recent"
-msgstr "Remover dos recentes"
-
 msgid "No recent maps"
 msgstr "Nenhum mapa recente"
 
@@ -146,9 +143,6 @@ msgstr "Nenhum ponto ainda. Escolha Caminhos no navegador para adicioná-los."
 msgid "Map elements"
 msgstr "Elementos do mapa"
 
-msgid "Brush with this object"
-msgstr "Pintar com este objeto"
-
 msgid "Choose Place, then click the world. Double-click a tile also works."
 msgstr "Escolha Colocar e clique no mundo. Um clique duplo na miniatura também funciona."
 
@@ -166,9 +160,6 @@ msgstr "Criar uma pasta de workspace."
 
 msgid "Dark"
 msgstr "Escuro"
-
-msgid "Find similar models"
-msgstr "Buscar modelos semelhantes"
 
 msgid "Follow ground"
 msgstr "Seguir o chão"

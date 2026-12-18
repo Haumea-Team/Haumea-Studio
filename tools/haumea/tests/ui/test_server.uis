@@ -1,9 +1,7 @@
-# Test in game's panel opens from the Windows menu (no server is started).
+# Test in game's panel opens from the Game menu (no server is started).
 open "$UI_FIXTURES/ui_map.pwn"
-click_item '*' 'Windows'
+click_item '*' 'Game'
 wait 3
-click_item '*' 'Game tools'
-wait 3
-click_item '*' 'Test server'
+click_item '*' 'Test Server'
 wait 5
 assert window "Test server"

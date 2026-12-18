@@ -12,7 +12,9 @@ wait 5
 # Nothing copied yet: Paste materials does nothing.
 click_item 'Map Objects' 'crate_b (gunbox)' right
 wait 5
-click_item '*' 'Paste materials'
+click_item '*' 'Materials'
+wait 3
+click_item '*' 'Paste Materials'
 wait 5
 assert pawn_count "QaOld" == 1
 close_popup
@@ -20,7 +22,9 @@ wait 3
 # No materials of its own: Copy materials does nothing.
 click_item 'Map Objects' 'plain_d (gunbox)' right
 wait 5
-click_item '*' 'Copy materials'
+click_item '*' 'Materials'
+wait 3
+click_item '*' 'Copy Materials'
 wait 5
 assert toast_contains "Opened"
 close_popup
@@ -41,7 +45,9 @@ assert selected == 3
 click_item 'Map Objects' 'wall_c (wall001)' right
 wait 5
 assert selected == 3
-click_item '*' 'Paste materials'
+click_item '*' 'Materials'
+wait 3
+click_item '*' 'Paste Materials'
 wait 5
 assert toast_contains "Materials pasted on 3"
 assert pawn_count "SetObjectMaterial(" == 4
@@ -82,12 +88,16 @@ wait 10
 click_object model=19353 right
 wait 5
 assert selected.model == 19353
-click_item '*' 'Copy materials'
+click_item '*' 'Materials'
+wait 3
+click_item '*' 'Copy Materials'
 wait 3
 assert toast_contains "Materials copied from wall001"
 click_object model=1271 right
 wait 5
-click_item '*' 'Paste materials'
+click_item '*' 'Materials'
+wait 3
+click_item '*' 'Paste Materials'
 wait 5
 assert toast_contains "Materials pasted on 1"
 assert pawn_count "0xFF00FF00" == 2

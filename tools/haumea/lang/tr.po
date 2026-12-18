@@ -170,9 +170,6 @@ msgstr "%d gizli"
 msgid "%d in"
 msgstr "%d kişi"
 
-msgid "%d in map"
-msgstr "Haritada %d"
-
 msgid "%d in the map (read-only)"
 msgstr "Haritada %d (salt okunur)"
 
@@ -1368,9 +1365,6 @@ msgstr "%s öğesini buna bağla"
 msgid "Attach selected objects"
 msgstr "Seçili nesneleri bağla"
 
-msgid "Attach selected to target"
-msgstr "Seçiliyi hedefe bağla"
-
 msgid "Attach this to %s"
 msgstr "Bunu %s öğesine bağla"
 
@@ -1687,9 +1681,6 @@ msgstr ""
 msgid "Brush mode"
 msgstr "Fırça modu"
 
-msgid "Brush with this object"
-msgstr "Bu nesneyle fırçala"
-
 msgid "Build an NPC path, one point at a time."
 msgstr "Bir NPC yolu oluştur, her seferinde bir nokta."
 
@@ -1855,9 +1846,6 @@ msgstr "Sohbet"
 msgid "Check again"
 msgstr "Yeniden denetle"
 
-msgid "Check for updates"
-msgstr "Güncellemeleri denetle"
-
 msgid "Check for updates when Haumea starts"
 msgstr "Haumea başlarken güncellemeleri denetle"
 
@@ -1991,9 +1979,6 @@ msgstr "Mevcut kılavuzları temizle"
 msgid "Clear guides"
 msgstr "Kılavuzları temizle"
 
-msgid "Clear list"
-msgstr "Listeyi temizle"
-
 msgid "Clear log"
 msgstr "Günlüğü temizle"
 
@@ -2117,9 +2102,6 @@ msgstr "Seçmek için tıkla, oraya gitmek için çift tıkla."
 
 msgid "Click to select it."
 msgstr "Seçmek için tıkla."
-
-msgid "Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."
-msgstr "Bölgeleri 3D görünümde göstermek için tıkla. Radar (Pencereler > Radarı göster) her zaman gösterir."
 
 msgid ""
 "Clicks on a locked textdraw go to what is under it.\n"
@@ -2336,12 +2318,6 @@ msgstr "Codex için kopyala"
 
 msgid "Copy limited to first %d selected instance(s)"
 msgstr "Kopyalama ilk %d seçili örnekle sınırlı"
-
-msgid "Copy model ID"
-msgstr "Model ID'sini kopyala"
-
-msgid "Copy model name"
-msgstr "Model adını kopyala"
 
 msgid "Copy selection"
 msgstr "Seçimi kopyala"
@@ -2994,9 +2970,6 @@ msgstr "Editör Discord"
 msgid "Editor list"
 msgstr "Editör listesi"
 
-msgid "Editor panels"
-msgstr "Editör panelleri"
-
 msgid "Electricity"
 msgstr "Elektrik"
 
@@ -3133,9 +3106,6 @@ msgstr "%d TXD, %s konumuna dışa aktarıldı"
 
 msgid "Exported %d TXD(s) to %s (some skipped)"
 msgstr "%d TXD, %s konumuna dışa aktarıldı (bazıları atlandı)"
-
-msgid "Extensions"
-msgstr "Uzantılar"
 
 msgid "Exterior model"
 msgstr "Dış mekân modeli"
@@ -3302,14 +3272,8 @@ msgstr "Tümünü bul"
 msgid "Find duplicates"
 msgstr "Kopyaları bul"
 
-msgid "Find instances"
-msgstr "Örnekleri bul"
-
 msgid "Find it in Asset Browser > Custom models and place it like any object."
 msgstr "Varlık tarayıcısı > Özel modeller içinde bulun ve diğer nesneler gibi yerleştirin."
-
-msgid "Find similar models"
-msgstr "Benzer modelleri bul"
 
 msgid "Fire"
 msgstr "Ateş"
@@ -3454,9 +3418,6 @@ msgstr "Dokuları okunamayan modeller için."
 msgid "For objects without a group."
 msgstr "Grubu olmayan nesneler için."
 
-msgid "For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."
-msgstr "Oyunun yolları için \"Node'lar boyunca yürü\" seçeneğini seçin (Pencereler > Node'lar, %s)."
-
 msgid "For the layout and the presets: the board's guides go first."
 msgstr "Düzen ve ön ayarlar için: panonun kılavuzları önce gelir."
 
@@ -3564,9 +3525,6 @@ msgstr ""
 "Yalnızca oyun sesleri: -1 her dünyada çalar. Interior,\n"
 "Konum altında ayarlanır."
 
-msgid "Game tools"
-msgstr "Oyun araçları"
-
 msgid "Gang (Ballas)"
 msgstr "Çete (Ballas)"
 
@@ -3672,9 +3630,6 @@ msgstr "Git"
 msgid "Go back to the latest Production now"
 msgstr "Şimdi en son Production sürümüne dön"
 
-msgid "Go there"
-msgstr "Oraya git"
-
 msgid "Go to"
 msgstr "Git"
 
@@ -3723,14 +3678,8 @@ msgstr "Grup"
 msgid "Group %d selected"
 msgstr "Seçili %d öğeyi grupla"
 
-msgid "Group & note"
-msgstr "Grup ve not"
-
 msgid "Group selected"
 msgstr "Seçileni grupla"
-
-msgid "Group selected..."
-msgstr "Seçileni grupla..."
 
 msgid "Group: %s"
 msgstr "Grup: %s"
@@ -3862,9 +3811,6 @@ msgstr "Tutan:"
 msgid "Help"
 msgstr "Yardım"
 
-msgid "Help > Getting started shows it again."
-msgstr "Yardım > Başlarken bunu yeniden gösterir."
-
 msgid "Help count Haumea Studio's users? Once a day it would send a random install ID, the version, the channel and the operating system: nothing about you, your computer or your maps."
 msgstr "Haumea Studio'nun kullanıcılarını saymaya yardım edilsin mi? Günde bir kez rastgele bir kurulum ID'si, sürüm, kanal ve işletim sistemi gönderilir: sizin, bilgisayarınızın veya haritalarınızın hiçbir şeyi değil."
 
@@ -3888,9 +3834,6 @@ msgstr "Radarı gizle"
 
 msgid "Hide Selection"
 msgstr "Seçimi gizle"
-
-msgid "Hide all"
-msgstr "Tümünü gizle"
 
 msgid "Hide behind walls (test LOS)"
 msgstr "Duvarların arkasında gizle (LOS testi)"
@@ -4170,9 +4113,6 @@ msgstr "İçinde"
 
 msgid "Install"
 msgstr "Kur"
-
-msgid "Install Namaka and connect an AI assistant (Claude, Codex…), like Windows > Namaka."
-msgstr "Namaka'yı kurun ve bir AI asistanı (Claude, Codex…) bağlayın, Pencereler > Namaka gibi."
 
 msgid "Install Namaka, point your MCP client at it (Copy below), then delete this folder."
 msgstr "Namaka'yı kurun, MCP istemcinizi ona yönlendirin (aşağıdan Kopyala), sonra bu klasörü silin."
@@ -4741,9 +4681,6 @@ msgstr "Oda oluştur"
 msgid "Make the layout"
 msgstr "Düzeni oluştur"
 
-msgid "Make upright"
-msgstr "Dikleştir"
-
 msgid ""
 "Makes it plain sprites, to fine-tune one by one. It is no longer\n"
 "changed as a shape, so changes here would undo that tuning."
@@ -5001,9 +4938,6 @@ msgstr "Model ID'leri, bir LOD'a bağlı veya etkin haritanın dışındaki nesn
 msgid "Model IDs: 1337, 19353-19355"
 msgstr "Model ID'leri: 1337, 19353-19355"
 
-msgid "Model details"
-msgstr "Model ayrıntıları"
-
 msgid "Model files"
 msgstr "Model dosyaları"
 
@@ -5092,9 +5026,6 @@ msgstr "Sunucunun models klasörüne taşı"
 
 msgid "Move to a separate file..."
 msgstr "Ayrı bir dosyaya taşı..."
-
-msgid "Move to artboard"
-msgstr "Artboard'a taşı"
 
 msgid "MoveObject (MoveDynamicObject with the streamer) right after the object is made."
 msgstr "Nesne oluşturulduktan hemen sonra MoveObject (streamer ile MoveDynamicObject)."
@@ -5197,14 +5128,8 @@ msgstr ""
 msgid "NPCs"
 msgstr "NPC'ler"
 
-msgid "Namaka"
-msgstr "Namaka"
-
 msgid "Namaka %s is installed"
 msgstr "Namaka %s kurulu"
-
-msgid "Namaka (AI assistant)..."
-msgstr "Namaka (AI asistanı)..."
 
 msgid "Namaka is not installed."
 msgstr "Namaka kurulu değil."
@@ -5899,9 +5824,6 @@ msgstr "Betik aç"
 msgid "Open script..."
 msgstr "Betik aç..."
 
-msgid "Open the folder"
-msgstr "Klasörü aç"
-
 msgid "Open the log"
 msgstr "Günlüğü aç"
 
@@ -6032,9 +5954,6 @@ msgstr "Kamerayı kaydır"
 
 msgid "Pan or orbit camera while brushing"
 msgstr "Fırçalarken kamerayı kaydır veya yörüngede döndür"
-
-msgid "Panel layout"
-msgstr "Panel düzeni"
 
 msgid "Panel under the mouse"
 msgstr "Fare altındaki panel"
@@ -6792,9 +6711,6 @@ msgstr "Harita alınıyor..."
 msgid "Recent maps"
 msgstr "Son haritalar"
 
-msgid "Recent textdraw files"
-msgstr "Son textdraw dosyaları"
-
 msgid "Recent workspaces"
 msgstr "Son workspace'ler"
 
@@ -6898,12 +6814,6 @@ msgstr "Favorilerden kaldır"
 msgid "Remove from favourites"
 msgstr "Favorilerden kaldır"
 
-msgid "Remove from recent"
-msgstr "Son kullanılanlardan kaldır"
-
-msgid "Remove from the room"
-msgstr "Odadan çıkar"
-
 msgid "Remove last"
 msgstr "Sonuncuyu kaldır"
 
@@ -6925,14 +6835,8 @@ msgstr "Yeniden adlandır"
 msgid "Rename group"
 msgstr "Grubu yeniden adlandır"
 
-msgid "Rename group..."
-msgstr "Grubu yeniden adlandır..."
-
 msgid "Rename the selected object's variable (Map Objects)"
 msgstr "Seçili nesnenin değişkenini yeniden adlandır (Harita nesneleri)"
-
-msgid "Rename variable"
-msgstr "Değişkeni yeniden adlandır"
 
 msgid "Rename..."
 msgstr "Yeniden adlandır..."
@@ -7013,9 +6917,6 @@ msgstr "Arayüz boyutunu sıfırla"
 msgid "Reset panel layout"
 msgstr "Panel düzenini sıfırla"
 
-msgid "Reset rotation"
-msgstr "Dönüşü sıfırla"
-
 msgid "Resolves in game: custom model %d's TXD has %s."
 msgstr "Oyunda çözülür: özel model %d'nin TXD'sinde %s var."
 
@@ -7063,9 +6964,6 @@ msgstr "Haritaya dön"
 
 msgid "Return to the editor."
 msgstr "Editöre dön."
-
-msgid "Review"
-msgstr "İncele"
 
 msgid "Right"
 msgstr "Sağ"
@@ -7140,12 +7038,6 @@ msgstr "Roketatar"
 
 msgid "Rocks and cliffs"
 msgstr "Kayalar ve uçurumlar"
-
-msgid "Roll back to %s"
-msgstr "%s sürümüne geri dön"
-
-msgid "Roll back to the previous version"
-msgstr "Önceki sürüme geri dön"
 
 msgid "Rolled back to %s: restart Haumea to use it"
 msgstr "%s sürümüne geri dönüldü: kullanmak için Haumea'yı yeniden başlatın"
@@ -7378,9 +7270,6 @@ msgstr "Haritayı farklı kaydet"
 msgid "Save the map as Pawn source. It holds every placed object and only the changed or removed GTA world objects, and Haumea opens it again as the map."
 msgstr "Haritayı Pawn kaynağı olarak kaydet. Yerleştirilen tüm nesneleri ve yalnızca değiştirilen veya kaldırılan GTA dünya nesnelerini içerir; Haumea onu harita olarak yeniden açar."
 
-msgid "Save them from Windows > Nodes. The game's own files are never changed."
-msgstr "Pencereler > Node'lar'dan kaydedin. Oyunun kendi dosyaları asla değiştirilmez."
-
 msgid "Save this colour"
 msgstr "Bu rengi kaydet"
 
@@ -7407,9 +7296,6 @@ msgstr "%s kaydedildi: %d nesne işlemi"
 
 msgid "Saved %s: %d object operation(s) (some unsupported objects skipped)"
 msgstr "%s kaydedildi: %d nesne işlemi (bazı desteklenmeyen nesneler atlandı)"
-
-msgid "Saved - %s"
-msgstr "Kaydedildi - %s"
 
 msgid "Saved as CreateDynamicCP / CreateDynamicRaceCP."
 msgstr "CreateDynamicCP / CreateDynamicRaceCP olarak kaydedilir."
@@ -7549,9 +7435,6 @@ msgstr "TXD seç..."
 
 msgid "Select a TXD to see its textures."
 msgstr "Dokularını görmek için bir TXD seçin."
-
-msgid "Select a node in the Nodes window (Windows > Nodes) first."
-msgstr "Önce Node'lar penceresinde (Pencereler > Node'lar) bir node seçin."
 
 msgid "Select a parent with attached objects, or one of its children."
 msgstr "Eklenmiş nesneleri olan bir ebeveyn veya çocuklarından birini seçin."
@@ -7860,7 +7743,6 @@ msgid ""
 msgstr ""
 "Etkin workspace'i ve oturum süresini Discord masaüstü üzerinden gösterir.\n"
 "Harita adları, dosya adları ve proje yolları asla paylaşılmaz."
-
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "3B görünüm üzerinde bastığınız tuşları ve fare düğmelerini gösterir; eğitimler ve kayıtlar için."
@@ -8203,9 +8085,6 @@ msgstr "Eklemeyi durdur"
 
 msgid "Stop and put the element back where it was"
 msgstr "Durdur ve öğeyi eski yerine geri koy"
-
-msgid "Stop brush"
-msgstr "Fırçayı durdur"
 
 msgid "Stop hosting"
 msgstr "Barındırmayı durdur"
@@ -9134,9 +9013,6 @@ msgstr "Sabitlemeyi kaldır"
 msgid "Unsaved changes"
 msgstr "Kaydedilmemiş değişiklikler"
 
-msgid "Unsaved changes - %s"
-msgstr "Kaydedilmemiş değişiklikler - %s"
-
 msgid "Unsaved code"
 msgstr "Kaydedilmemiş kod"
 
@@ -9314,9 +9190,6 @@ msgstr "Raporu görüntüle"
 
 msgid "Viewer camera (longer draw distance)"
 msgstr "Görüntüleyici kamerası (daha uzun çizim mesafesi)"
-
-msgid "Viewport"
-msgstr "Görünüm alanı"
 
 msgid "Virtual world"
 msgstr "Sanal dünya"
@@ -9525,9 +9398,6 @@ msgstr "Pencere"
 msgid "Windows"
 msgstr "Pencereler"
 
-msgid "Windows > TextDraws starts TextDraw mode: a canvas instead of the world."
-msgstr "Pencereler > TextDraw'lar, TextDraw modunu başlatır: dünya yerine bir tuval."
-
 msgid "Wine prefix"
 msgstr "Wine prefix"
 
@@ -9557,9 +9427,6 @@ msgstr "Workspace..."
 
 msgid "World"
 msgstr "Dünya"
-
-msgid "World & streaming"
-msgstr "Dünya ve streaming"
 
 msgid "World origin"
 msgstr "Dünya orijini"
@@ -10539,9 +10406,6 @@ msgstr "Ya da bir TXD'ye göz atın:"
 msgid "Outlines"
 msgstr "Dış hatlar"
 
-msgid "Pick them all again later from Map Objects or Edit > Saved selections."
-msgstr "Hepsini daha sonra Harita Nesneleri'nden veya Düzen > Kayıtlı seçimler'den yeniden seçin."
-
 msgid "Replace with the current selection"
 msgstr "Geçerli seçimle değiştir"
 
@@ -10556,9 +10420,6 @@ msgstr "Üzerine kaydet"
 
 msgid "Save selection"
 msgstr "Seçimi kaydet"
-
-msgid "Save selection..."
-msgstr "Seçimi kaydet..."
 
 msgid "Saved selections"
 msgstr "Kayıtlı seçimler"
@@ -11062,9 +10923,6 @@ msgstr "Oyuncu görünümünde sanal dünya geçerlidir."
 msgid "Back to the outside world (0, 0)"
 msgstr "Dış dünyaya dön (0, 0)"
 
-msgid "Windows > Interiors lists GTA's interiors to go to."
-msgstr "Pencereler > Interior'lar gidilebilecek GTA interior'larını listeler."
-
 msgid "Middle"
 msgstr "Orta"
 
@@ -11073,9 +10931,6 @@ msgstr "Kamera: bakmak için farenin %s tuşunu basılı tutup sürükleyin; bas
 
 msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
 msgstr "Orta tuşla sürükleme kaydırır, tekerlek yakınlaştırır, F seçime odaklanır."
-
-msgid "Hide this hint. Help > How do I... has it again."
-msgstr "Bu ipucunu gizle. Yardım > Nasıl yapılır... onu yeniden gösterir."
 
 msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
 msgstr "Ara sahne veya giriş ekranı için kamera çekimleri, InterpolateCameraPos kodu olarak."
@@ -11097,9 +10952,6 @@ msgstr "Orta tuşla sürükleme kaydırır, Alt+orta tuşla sürükleme etrafın
 
 msgid "%s focuses the selection; double-click an object to fly to it."
 msgstr "%s seçime odaklanır; bir nesneye uçmak için ona çift tıklayın."
-
-msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
-msgstr "Kesin yerler için Düzenle > Koordinatlara git ve Pencereler > Kamera (%s). Tercihler > Kamera bakma tuşunu değiştirir."
 
 msgid "Save objects as a prefab"
 msgstr "Nesneleri prefab olarak kaydet"
@@ -11131,14 +10983,8 @@ msgstr "Başka bir interior'ı veya sanal dünyayı görün"
 msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
 msgstr "Şeritte Fırça'nın yanındaki göz (Dünya), gösterilen interior'ı ve sanal dünyayı ayarlar."
 
-msgid "Windows > Interiors lists GTA's interiors: click one to go there."
-msgstr "Pencereler > Interior'lar GTA'nın interior'larını listeler: oraya gitmek için birine tıklayın."
-
 msgid "Animate the camera (cutscene, login screen)"
 msgstr "Kamerayı canlandırın (ara sahne, giriş ekranı)"
-
-msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
-msgstr "Pencereler > Kamera yolu. 3D görünümü ilk çekime götürün ve Geçerli görünümü ekle."
 
 msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
 msgstr "Sonraki çekimleri ekleyin; her birinin süresini ve Yumuşak veya Ani geçiş ayarını yapın. Önizleme oynatır."
@@ -11148,9 +10994,6 @@ msgstr "Pawn'ı kopyala veya .pwn kaydet, sonra gamemode'unuzda Cam_<name>_Play(
 
 msgid "Draw gang zones and map icons on the map"
 msgstr "Haritada gang zone ve map icon çizin"
-
-msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
-msgstr "Pencereler > Tam harita. Bölge çiz: bir dikdörtgen sürükleyin. Map icon: gideceği yere tıklayın."
 
 msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
 msgstr "Kaydır: seçmek için birine tıklayın, taşımak için sürükleyin, boyutlandırmak için bir bölgenin köşelerini sürükleyin."
@@ -11172,9 +11015,6 @@ msgstr "Malzemeleri yapıştır"
 
 msgid "The textures, colours and material text of %s, on the selected objects."
 msgstr "%s nesnesinin dokuları, renkleri ve malzeme metni, seçili nesnelere."
-
-msgid "Copy an object's materials first (right-click it > Copy materials)."
-msgstr "Önce bir nesnenin malzemelerini kopyalayın (ona sağ tıklayın > Malzemeleri kopyala)."
 
 msgid "Edit on the Full Map"
 msgstr "Tam haritada düzenle"
@@ -11337,17 +11177,11 @@ msgstr "%s bir .pwn yazar: ilk satırları gamemode'unuzun neyi çağıracağın
 msgid "Don't know where something is? %s searches every command and how-to."
 msgstr "Bir şeyin nerede olduğunu bilmiyor musunuz? %s tüm komutlarda ve nasıl yapılır'larda arar."
 
-msgid "All done. Help > How do I... has more, and the search finds the rest."
-msgstr "Hepsi tamam. Yardım > Nasıl... daha fazlasını içerir, arama gerisini bulur."
-
 msgid "What do you want to do? (prefab, texture, camera...)"
 msgstr "Ne yapmak istiyorsunuz? (prefab, doku, kamera...)"
 
 msgid "Type what you want to do: commands, windows and how-to answers come up."
 msgstr "Ne yapmak istediğinizi yazın: komutlar, pencereler ve cevaplar çıkar."
-
-msgid "Nothing matches. Help > How do I... and the user guide have more."
-msgstr "Eşleşen yok. Yardım > Nasıl... ve kullanıcı kılavuzunda daha fazlası var."
 
 msgid "Line arrow"
 msgstr "Çizgi ok"
@@ -11357,3 +11191,252 @@ msgstr "Ucun çizgileri basamaklı kutulardır: daha çok basamak, daha pürüzs
 
 msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
 msgstr "Test sunucusu: harita yeniden yüklendi. Önceki bir haritanın kaldırdığı %d bina, yeniden bağlanana kadar oyunda görünmez: SA-MP onları geri getiremez."
+
+msgid "Check for Updates"
+msgstr "Güncellemeleri denetle"
+
+msgid "Clear List"
+msgstr "Listeyi temizle"
+
+msgid "Copy Model ID"
+msgstr "Model ID'sini kopyala"
+
+msgid "Copy Model Name"
+msgstr "Model adını kopyala"
+
+msgid "Find Instances"
+msgstr "Örnekleri bul"
+
+msgid "Find Similar Models"
+msgstr "Benzer modelleri bul"
+
+msgid "Go There"
+msgstr "Oraya git"
+
+msgid "Group & Note"
+msgstr "Grup ve not"
+
+msgid "Group Selection..."
+msgstr "Seçileni grupla..."
+
+msgid "Hide All"
+msgstr "Tümünü gizle"
+
+msgid "Model Details"
+msgstr "Model ayrıntıları"
+
+msgid "Move to Artboard"
+msgstr "Artboard'a taşı"
+
+msgid "Open Folder"
+msgstr "Klasörü aç"
+
+msgid "Panel Layout"
+msgstr "Panel düzeni"
+
+msgid "Remove from Recent"
+msgstr "Son kullanılanlardan kaldır"
+
+msgid "Remove from Room"
+msgstr "Odadan çıkar"
+
+msgid "Rename Group..."
+msgstr "Grubu yeniden adlandır..."
+
+msgid "Rename Variable"
+msgstr "Değişkeni yeniden adlandır"
+
+msgid "Roll Back to %s"
+msgstr "%s sürümüne geri dön"
+
+msgid "Roll Back to the Previous Version"
+msgstr "Önceki sürüme geri dön"
+
+msgid "Save Selection..."
+msgstr "Seçimi kaydet..."
+
+msgid "Stop Brush"
+msgstr "Fırçayı durdur"
+
+msgid "World & Streaming"
+msgstr "Dünya ve streaming"
+
+msgid "Brush with This Object"
+msgstr "Bu nesneyle fırçala"
+
+msgid "Saved Selections"
+msgstr "Kayıtlı seçimler"
+
+msgid "Getting Started"
+msgstr "Başlarken"
+
+msgid "Test Server"
+msgstr "Test sunucusu"
+
+msgid "Launch Game"
+msgstr "Oyunu başlat"
+
+msgid "Test in Game"
+msgstr "Oyunda test et"
+
+msgid "Search Commands and Help"
+msgstr "Komut ve yardım ara"
+
+msgid "Select All"
+msgstr "Tümünü seç"
+
+msgid "Player View"
+msgstr "Oyuncu görünümü"
+
+msgid "Namaka (AI Assistant)"
+msgstr "Namaka (AI asistanı)..."
+
+msgid "Convert to Map Object"
+msgstr "Harita nesnesine dönüştür"
+
+msgid "Copy Materials"
+msgstr "Malzemeleri kopyala"
+
+msgid "Paste Materials"
+msgstr "Malzemeleri yapıştır"
+
+msgid "Open Script..."
+msgstr "Betik aç..."
+
+msgid "New Script"
+msgstr "Yeni betik"
+
+msgid "Reopen Last Map on Startup"
+msgstr "Açılışta son haritayı yeniden aç"
+
+msgid "Similar Models"
+msgstr "Benzer modeller"
+
+msgid "All done. Help > How Do I... has more, and the search finds the rest."
+msgstr "Hepsi tamam. Yardım > Nasıl... daha fazlasını içerir, arama gerisini bulur."
+
+msgid "Hide this hint. Help > How Do I... has it again."
+msgstr "Bu ipucunu gizle. Yardım > Nasıl yapılır... onu yeniden gösterir."
+
+msgid "Nothing matches. Help > How Do I... and the user guide have more."
+msgstr "Eşleşen yok. Yardım > Nasıl... ve kullanıcı kılavuzunda daha fazlası var."
+
+msgid "Help > Getting Started shows it again."
+msgstr "Yardım > Başlarken bunu yeniden gösterir."
+
+msgid "Pick them all again later from Map Objects or Edit > Saved Selections."
+msgstr "Hepsini daha sonra Harita Nesneleri'nden veya Düzen > Kayıtlı seçimler'den yeniden seçin."
+
+msgid "How Do I..."
+msgstr "Nasıl yapılır..."
+
+msgid "For the game's roads, pick \"Walk the nodes\" (Game > Nodes, %s)."
+msgstr "Oyunun yolları için \"Node'lar boyunca yürü\" seçeneğini seçin (Oyun > Node'lar, %s)."
+
+msgid "Game > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Oyun > Kamera yolu. 3D görünümü ilk çekime götürün ve Geçerli görünümü ekle."
+
+msgid "Game > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Oyun > Tam harita. Bölge çiz: bir dikdörtgen sürükleyin. Map icon: gideceği yere tıklayın."
+
+msgid "Game > Interiors lists GTA's interiors to go to."
+msgstr "Oyun > Interior'lar gidilebilecek GTA interior'larını listeler."
+
+msgid "Game > Interiors lists GTA's interiors: click one to go there."
+msgstr "Oyun > Interior'lar GTA'nın interior'larını listeler: oraya gitmek için birine tıklayın."
+
+msgid "Save them from Game > Nodes. The game's own files are never changed."
+msgstr "Oyun > Node'lar'dan kaydedin. Oyunun kendi dosyaları asla değiştirilmez."
+
+msgid "Select a node in the Nodes window (Game > Nodes) first."
+msgstr "Önce Node'lar penceresinde (Oyun > Node'lar) bir node seçin."
+
+msgid "Click to show the zones in the 3D view. The radar (View > Show Radar) always shows them."
+msgstr "Bölgeleri 3D görünümde göstermek için tıkla. Radar (Görünüm > Radarı göster) her zaman gösterir."
+
+msgid "%s menu"
+msgstr "%s menüsü"
+
+msgid "Answers to common questions, each with the place in Haumea that does it."
+msgstr "Sık sorulan soruların yanıtları, her biri Haumea'da bunu yapan yerle birlikte."
+
+msgid "Attach Selected to..."
+msgstr "Seçileni şuna bağla..."
+
+msgid "Attach to..."
+msgstr "Şuna bağla..."
+
+msgid "Attach objects to a player, a vehicle or another object and see them move together."
+msgstr "Nesneleri bir oyuncuya, araca veya başka bir nesneye bağlayın ve birlikte hareket edişlerini görün."
+
+msgid "Camera Settings"
+msgstr "Kamera ayarları"
+
+msgid "Copied model ID %s"
+msgstr "Model ID %s kopyalandı"
+
+msgid "Copied the position and rotation"
+msgstr "Konum ve dönüş kopyalandı"
+
+msgid "Copy an object's materials first (right-click it > Materials > Copy Materials)."
+msgstr "Önce bir nesnenin malzemelerini kopyalayın (sağ tıklayın > Malzemeler > Malzemeleri kopyala)."
+
+msgid "Copy the position and rotation, to paste on another object."
+msgstr "Konumu ve dönüşü başka bir nesneye yapıştırmak için kopyalar."
+
+msgid "Ctrl+click a name to add it to the selection."
+msgstr "Seçime eklemek için bir ada Ctrl+tıklayın."
+
+msgid "Every place the game and this map use this model."
+msgstr "Oyunun ve bu haritanın bu modeli kullandığı her yer."
+
+msgid "Game"
+msgstr "Oyun"
+
+msgid "Instances of This Model"
+msgstr "Bu modelin örnekleri"
+
+msgid "Manage..."
+msgstr "Yönet..."
+
+msgid "Nothing to paste: Copy a position and rotation first."
+msgstr "Yapıştırılacak bir şey yok: önce bir konum ve dönüş kopyalayın."
+
+msgid "Outline Map Objects"
+msgstr "Harita nesnelerinin dış hatlarını göster"
+
+msgid "Paste a copied position and rotation."
+msgstr "Kopyalanan konum ve dönüşü yapıştırır."
+
+msgid "Puts the selection in a named group, shown together in Map Objects."
+msgstr "Seçimi adlandırılmış bir gruba koyar; Harita nesnelerinde birlikte gösterilir."
+
+msgid "Select All in Group"
+msgstr "Gruptakilerin tümünü seç"
+
+msgid "Select All in Map (%d)"
+msgstr "Haritadakilerin tümünü seç (%d)"
+
+msgid "Selections"
+msgstr "Seçimler"
+
+msgid "The Map button at the top left switches to TextDraws: a canvas instead of the world."
+msgstr "Sol üstteki Harita düğmesi TextDraw'lara geçer: dünya yerine bir tuval."
+
+msgid "The View panel: draw distance, what is drawn, particles, collision and more."
+msgstr "Görünüm paneli: çizim mesafesi, neyin çizildiği, parçacıklar, çarpışma ve daha fazlası."
+
+msgid "Then click the object, vehicle or player to attach to."
+msgstr "Ardından bağlanacak nesneye, araca veya oyuncuya tıklayın."
+
+msgid "Upright"
+msgstr "Dikleştir"
+
+msgid "View Options"
+msgstr "Görünüm seçenekleri"
+
+msgid "What a player at the camera would see: draw distances, interiors and the virtual world as in game."
+msgstr "Kameradaki bir oyuncunun göreceği: çizim mesafeleri, interior'lar ve sanal dünya oyundaki gibi."
+
+msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Kesin yerler için Görünüm > Koordinatlara git ve Görünüm > Kamera ayarları (%s). Tercihler > Kamera bakış düğmesini değiştirir."

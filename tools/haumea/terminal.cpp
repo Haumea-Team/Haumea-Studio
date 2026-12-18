@@ -2,6 +2,7 @@
 #include "haumea.h"
 #include "agentbridge.h"
 #include "i18n.h"
+#include "icons.h"
 #include "terminal.h"
 #include "imgui_internal.h"
 
@@ -1013,9 +1014,9 @@ DrawTerminalWindow(bool *open, const char *folder)
 
 	if(gTerm.mouseMode == VTERM_PROP_MOUSE_NONE || ImGui::GetIO().KeyShift){
 		if(ImGui::BeginPopupContextItem("##terminal menu")){
-			if(ImGui::MenuItem(L("Copy"), "Ctrl+Shift+C", false, gTerm.hasSelection))
+			if(ImGui::MenuItemEx(L("Copy"), ICON_FA_COPY, "Ctrl+Shift+C", false, gTerm.hasSelection))
 				copySelection();
-			if(ImGui::MenuItem(L("Paste"), "Ctrl+Shift+V", false, gTerm.running))
+			if(ImGui::MenuItemEx(L("Paste"), ICON_FA_PASTE, "Ctrl+Shift+V", false, gTerm.running))
 				pasteClipboard();
 			ImGui::EndPopup();
 		}

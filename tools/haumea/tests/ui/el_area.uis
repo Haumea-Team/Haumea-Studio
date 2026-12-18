@@ -36,7 +36,7 @@ wait 5
 assert window 'Object Info'
 wait 20
 # Under World & streaming, closed until opened.
-click_item 'Object Info' 'World & streaming'
+click_item 'Object Info' 'World & Streaming'
 wait 5
 scroll_until 'Object Info' 'Only inside area'
 wait 3

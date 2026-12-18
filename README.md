@@ -133,7 +133,7 @@ as your normal user. It installs in `$XDG_DATA_HOME/haumea-studio` (usually
 from Applications. The app includes GLFW. For the portable ZIP, install GLFW with
 `brew install glfw`, extract the ZIP and run `./haumea` from
 the `Haumea Studio` folder in Terminal. This build is for Apple Silicon. Namaka is
-included: open **Windows → Namaka** to set it up with Python 3.10–3.14
+included: open **Windows → Namaka (AI Assistant)** to set it up with Python 3.10–3.14
 (Python 3.14 supports offline setup).
 
 The macOS downloads are unsigned. If macOS blocks the first launch, follow

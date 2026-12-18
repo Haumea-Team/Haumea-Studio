@@ -235,10 +235,6 @@ msgid "Saved selections"
 msgstr "Seleções salvas"
 
 #: tools/haumea/gui.cpp
-msgid "Save selection..."
-msgstr "Salvar seleção..."
-
-#: tools/haumea/gui.cpp
 msgid "Save selection"
 msgstr "Salvar seleção"
 
@@ -253,10 +249,6 @@ msgstr "Seleção %d"
 #: tools/haumea/gui.cpp
 msgid "%d object(s) selected."
 msgstr "%d objeto(s) selecionado(s)."
-
-#: tools/haumea/gui.cpp
-msgid "Pick them all again later from Map Objects or Edit > Saved selections."
-msgstr "Selecione todos de novo depois em Objetos do mapa ou Editar > Seleções salvas."
 
 #: tools/haumea/gui.cpp
 msgid "Keep the selected objects under a name, to select them again later."

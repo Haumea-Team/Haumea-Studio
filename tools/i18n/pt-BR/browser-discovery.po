@@ -49,9 +49,6 @@ msgstr "XYZ do destino"
 msgid "Enter model IDs separated by commas, spaces or ranges."
 msgstr "Informe IDs de modelos separados por vírgulas, espaços ou intervalos."
 
-msgid "Find instances"
-msgstr "Encontrar instâncias"
-
 msgid "GTA world"
 msgstr "Mundo do GTA"
 

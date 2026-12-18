@@ -4953,7 +4953,7 @@ handleRequest(const std::vector<std::string> &lines)
 		return;
 	}
 	if(command == "test_in_game"){
-		// test_in_game run|status|stop|restart [log lines]: the File > Test in game
+		// test_in_game run|status|stop|restart [log lines]: the Game > Test in Game
 		// server. run exports the map as it is now; compiling and starting take a
 		// few seconds, so poll status.
 		std::string action = lines.size() > 2 ? lowercase(lines[2].c_str()) : "status";

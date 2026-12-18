@@ -1381,7 +1381,7 @@ def map_tool(op: Literal["array", "mirror", "align", "distribute", "snap_rotatio
 @mcp.tool()
 def test_in_game(action: Literal["run", "status", "stop", "restart", "launch"] = "status",
                  log_lines: int = 40) -> dict:
-	"""File > Test in game: run the map as it is now on a private open.mp test server.
+	"""Game > Test in Game: run the map as it is now on a private open.mp test server.
 
 	run exports the map (unsaved edits included; the map file is not written),
 	compiles it with the server's pawncc and starts or reloads the server; it

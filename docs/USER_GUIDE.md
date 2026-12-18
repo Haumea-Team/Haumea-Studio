@@ -55,7 +55,7 @@ textdraw file and code document stay open while you switch. **Windows** contains
 and utilities for the editor.
 
 **Preferences → General → Theme** chooses the dark or light interface. Panels keep
-their docking support; **Windows → Panel layout → Reset Panel Layout** restores
+their docking support; **Windows → Panel Layout → Reset Panel Layout** restores
 the browser on the left and Object Info on the right. The toolbar shows the active
 virtual world and interior, and the status bar shows FPS.
 
@@ -71,7 +71,7 @@ back where it was. Middle-drag pans and the wheel zooms. The look button can be 
 
 The **World** button (the eye beside Brush in the ribbon) sets the interior and virtual world
 the view shows; objects of other interiors are hidden, and the virtual world counts in Player
-view. **Windows → Game tools → Interiors** lists GTA's interiors to go to.
+view. **Game → Interiors** lists GTA's interiors to go to.
 
 **Preferences → Performance → Stream distance** sets one range from 50 to 5,000 metres
 for all objects, including Player view (`P`). Model settings, weather and time of day
@@ -92,9 +92,9 @@ The map's exported stream and draw distances keep their own values.
    exact values in **Object Info** (`Ctrl+2`). `G` drops it to the ground, `F` focuses the
    camera on it, and `Ctrl+D` duplicates it.
 
-**Edit → Go to Coordinates** (`Ctrl+J`) points the camera at a position you paste: `x, y, z`,
+**View → Go to Coordinates** (`Ctrl+J`) points the camera at a position you paste: `x, y, z`,
 `x y z` with an angle after it, or a whole `SetPlayerPos(playerid, x, y, z);` line. It only
-moves the view, so there's nothing to undo. **Edit → Copy Camera Position** copies where the
+moves the view, so there's nothing to undo. **View → Copy Camera Position** copies where the
 camera is as `x, y, z`.
 
 Right-click an object in the world or browser and choose **Find instances**. The Asset Browser
@@ -134,7 +134,7 @@ The Asset Browser's **Particles** shelf has all 81 SA-MP particle effects (IDs
 object: fire, smoke, sparks, fountains and other effects animate in the viewport. A small emitter icon lets you select, move,
 rotate, duplicate or delete an effect even when its particles are transparent.
 
-**View → Particle effects** turns the preview on or off and remembers the choice. Hiding
+**View → View Options → Particle effects** turns the preview on or off and remembers the choice. Hiding
 or deleting an object removes its particles immediately; undo restores its emitter.
 **Replay particles** in Object Info or the right-click menu restarts selected emitters,
 including one-shot bursts such as explosions and camera flashes.
@@ -182,7 +182,7 @@ health and armour in Object Info. Under **Movement** pick what it does:
 - **Follow a path**: place NPC path points first, clicking one after another, then pick the
   path. Saved as `NPC_MoveByPath`.
 - **Walk the nodes**: walk the game's path nodes from a start point (`NPC_PlayNode`). Edit the
-  node files in **Windows → Nodes** (`F3`); Haumea saves them to the server's
+  node files in **Game → Nodes** (`F3`); Haumea saves them to the server's
   `scriptfiles/NPCs/nodes` and never changes the game's own files.
 - **Play a recording**: play a `.rec` file from `npcmodes/recordings` (`NPC_StartPlayback`).
 
@@ -343,7 +343,7 @@ or the Left and Right keys, go through the TXDs one by one.
 
 ## Drawing on the map
 
-**Windows → Game tools → Full Map** shows the game's map with the map's gang zones and map icons. **Draw
+**Game → Full Map** shows the game's map with the map's gang zones and map icons. **Draw
 zone** makes a gang zone from a rectangle you drag; **Map icon** puts one where you click. In
 **Pan**, drag to move about, click a zone or icon to select it, drag it to move it and drag a
 selected zone's corners to resize it; the right button always moves the map and `Esc` goes
@@ -351,7 +351,7 @@ back to Pan. Object Info's **Edit on the Full Map** opens it for the selected zo
 
 ## Camera paths
 
-**Windows → Game tools → Camera Path** makes camera shots for a cutscene or a login screen. Move the 3D view
+**Game → Camera Path** makes camera shots for a cutscene or a login screen. Move the 3D view
 to the first shot and click **Add current view**, then add the next ones. Each view has the time
 to the next one and how the camera gets there: **Glide** moves smoothly (CAMERA_MOVE), **Jump cut**
 jumps and waits (CAMERA_CUT). **Preview** plays it in the 3D view. **Copy Pawn** or **Save .pwn** gives code
@@ -407,7 +407,7 @@ taken from the active coordinate pin. Local/world axes still apply.
 recalculates child offsets and preserves every child's world position and rotation. Select the
 parent or one of its children. The operation is one undo step.
 
-**Windows → View → Object bounds** shows collision bounding boxes without the full collision
+**View → View Options → Object bounds** shows collision bounding boxes without the full collision
 mesh. **Collisions** shows both when enabled.
 
 **Tools → Duplicate cleanup → Find duplicates** compares placed objects by model, position,
@@ -458,14 +458,14 @@ every object, the selection or one group, seen from above, and puts the zones in
 
 ## Interiors
 
-**Windows → Game tools → Interiors** lists GTA's interiors. Click one to go there and show it. Right-click one
+**Game → Interiors** lists GTA's interiors. Click one to go there and show it. Right-click one
 to copy the Pawn code that takes a player there (`SetPlayerInterior` and `SetPlayerPos`).
 
 ## Checking the map
 
 - **Map Check** (`F6`) lists what will break in game: limits, unknown models, elements outside
   the world, bad colour codes and more. Click an item to select what it is about.
-- **Player view** (`P`, or the checkbox in **Windows → View**) draws the map as a player at the camera would
+- **Player view** (`P`, or the checkbox in **View → View Options**) draws the map as a player at the camera would
   see it: draw and stream distances, the streamer's limits, the virtual world and the interior.
 
 ## Test in game
@@ -482,7 +482,7 @@ On 64-bit Linux, open.mp's server and compiler need the 32-bit C library: see
 
 ## Multiplayer editing
 
-Several people can edit one map at the same time. **File → Multiplayer...** opens the panel:
+Several people can edit one map at the same time. **Game → Multiplayer...** opens the panel:
 
 - **Host this map**: shares the map that is open. The panel shows the port (7790 unless you change
   it) and a six-letter **session code**. With **Open the port on my router** (on by default) Haumea
@@ -647,7 +647,7 @@ Namaka, named after Haumea's inner moon, lets an AI assistant (Claude Code, Code
 or any other MCP client) look at and edit the open map through a local socket. It used to be called
 Agent Alpha.
 
-**Windows → Namaka** installs it. It needs Python 3.10 or newer; the panel says which Python it
+**Windows → Namaka (AI Assistant)** installs it. It needs Python 3.10 or newer; the panel says which Python it
 found and what to install if there is none.
 
 - With **Python 3.14**, **Install** works offline from the files that come with Haumea.
@@ -690,9 +690,9 @@ notes, **Update now** downloads it in the background, and it installs the next t
 starts (or right away with **Restart now**, once your changes are saved). Haumea checks the
 download against the release's checksums and replaces only its own files; your maps,
 settings and anything else in its folder are left alone, and a Haumea file you changed is
-kept as `<file>.local`. **Help → Roll back** puts the previous version back.
+kept as `<file>.local`. **Help → Roll Back** puts the previous version back.
 **Preferences → Updates** turns the check or automatic downloads on or off and picks the
-channel; **Help → Check for updates** checks right away.
+channel; **Help → Check for Updates** checks right away.
 
 ## Discord activity
 
@@ -752,4 +752,4 @@ The server keeps no IP addresses or access logs, and only the developer sees wha
 ## Panels
 
 Panels dock around the 3D view. You can also float them, and they snap to the screen edges and
-to each other. **Windows → Reset Panel Layout** puts them back.
+to each other. **Windows → Panel Layout → Reset Panel Layout** puts them back.

@@ -98,9 +98,6 @@ msgstr "O mundo virtual conta na Visão do jogador."
 msgid "Back to the outside world (0, 0)"
 msgstr "Voltar ao mundo externo (0, 0)"
 
-msgid "Windows > Interiors lists GTA's interiors to go to."
-msgstr "Janelas > Interiores lista os interiores do GTA para onde ir."
-
 msgid "Middle"
 msgstr "Meio"
 
@@ -109,9 +106,6 @@ msgstr "Câmera: segure o botão do mouse (%s) e arraste para olhar; W A S D voa
 
 msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
 msgstr "Arrastar com o botão do meio move a vista, a roda dá zoom, F foca a seleção."
-
-msgid "Hide this hint. Help > How do I... has it again."
-msgstr "Ocultar esta dica. Ajuda > Como eu... mostra de novo."
 
 msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
 msgstr "Tomadas de câmera para uma cutscene ou tela de login, como código InterpolateCameraPos."
@@ -133,9 +127,6 @@ msgstr "Arrastar com o botão do meio move a vista, Alt+arrastar com o meio orbi
 
 msgid "%s focuses the selection; double-click an object to fly to it."
 msgstr "%s foca a seleção; clique duplo num objeto para voar até ele."
-
-msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
-msgstr "Editar > Ir para coordenadas e Janelas > Câmera (%s) para lugares exatos. Preferências > Câmera muda o botão de olhar."
 
 msgid "Save objects as a prefab"
 msgstr "Salvar objetos como prefab"
@@ -167,14 +158,8 @@ msgstr "Ver outro interior ou mundo virtual"
 msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
 msgstr "O olho (Mundo) ao lado de Pincel na faixa de comandos define o interior e o mundo virtual exibidos."
 
-msgid "Windows > Interiors lists GTA's interiors: click one to go there."
-msgstr "Janelas > Interiores lista os interiores do GTA: clique num para ir até lá."
-
 msgid "Animate the camera (cutscene, login screen)"
 msgstr "Animar a câmera (cutscene, tela de login)"
-
-msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
-msgstr "Janelas > Trajeto da câmera. Leve a vista 3D até a primeira tomada e use Adicionar vista atual."
 
 msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
 msgstr "Adicione as próximas tomadas; defina o tempo de cada uma e Deslizar ou Corte seco. Prévia reproduz tudo."
@@ -184,9 +169,6 @@ msgstr "Copiar Pawn ou Salvar .pwn, depois chame Cam_<name>_Play(playerid) no se
 
 msgid "Draw gang zones and map icons on the map"
 msgstr "Desenhar gang zones e map icons no mapa"
-
-msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
-msgstr "Janelas > Mapa completo. Desenhar zona: arraste um retângulo. Map icon: clique onde ele fica."
 
 msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
 msgstr "Arrastar: clique num deles para selecioná-lo, arraste para movê-lo, arraste os cantos de uma zona para redimensioná-la."
@@ -208,9 +190,6 @@ msgstr "Colar materiais"
 
 msgid "The textures, colours and material text of %s, on the selected objects."
 msgstr "As texturas, cores e texto de material de %s, nos objetos selecionados."
-
-msgid "Copy an object's materials first (right-click it > Copy materials)."
-msgstr "Copie primeiro os materiais de um objeto (botão direito nele > Copiar materiais)."
 
 msgid "Edit on the Full Map"
 msgstr "Editar no Mapa completo"
@@ -373,17 +352,11 @@ msgstr "%s grava um .pwn: as primeiras linhas dizem o que seu gamemode chama."
 msgid "Don't know where something is? %s searches every command and how-to."
 msgstr "Não sabe onde algo está? %s busca em todos os comandos e respostas."
 
-msgid "All done. Help > How do I... has more, and the search finds the rest."
-msgstr "Tudo pronto. Ajuda > Como faço... tem mais, e a busca encontra o resto."
-
 msgid "What do you want to do? (prefab, texture, camera...)"
 msgstr "O que você quer fazer? (prefab, textura, câmera...)"
 
 msgid "Type what you want to do: commands, windows and how-to answers come up."
 msgstr "Digite o que quer fazer: aparecem comandos, janelas e respostas."
-
-msgid "Nothing matches. Help > How do I... and the user guide have more."
-msgstr "Nada encontrado. Ajuda > Como faço... e o guia do usuário têm mais."
 
 msgid "Line arrow"
 msgstr "Seta de linha"

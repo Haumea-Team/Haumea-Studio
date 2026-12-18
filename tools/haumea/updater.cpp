@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "haumea.h"
 #include "i18n.h"
+#include "imgui_internal.h"
 #include "version.h"
 #include "versionutil.h"
 #include "updatecore.h"
@@ -1046,20 +1047,20 @@ UpdaterDrawGui(void)
 void
 UpdaterHelpMenuItems(void)
 {
-	if(ImGui::MenuItem(LI(ICON_FA_BELL, "Check for updates"), nil, false, !gWorking))
+	if(ImGui::MenuItemEx(L("Check for Updates"), ICON_FA_BELL, nil, false, !gWorking))
 		UpdaterCheckNow();
 	std::string dir = installDir();
 	if(!dir.empty() && UpdateCanRollback(dir)){
 		std::string prev = previousVersion();
 		char label[96];
 		if(prev.empty())
-			snprintf(label, sizeof(label), "%s###rollback", TI(ICON_FA_ROTATE_LEFT, "Roll back to the previous version"));
+			snprintf(label, sizeof(label), "%s###rollback", _("Roll Back to the Previous Version"));
 		else{
-			snprintf(label, sizeof(label), TI(ICON_FA_ROTATE_LEFT, "Roll back to %s"), prev.c_str());
+			snprintf(label, sizeof(label), _("Roll Back to %s"), prev.c_str());
 			snprintf(label + strlen(label), sizeof(label) - strlen(label), "###rollback");
 		}
 		const char *blocker = restartBlocker();
-		if(ImGui::MenuItem(label, nil, false, blocker == nil))
+		if(ImGui::MenuItemEx(label, ICON_FA_ROTATE_LEFT, nil, false, blocker == nil))
 			rollBack();
 		ImGui::SetItemTooltip("%s", blocker ? blocker : _("Puts back the version before the last update, then restarts."));
 	}

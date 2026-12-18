@@ -50,10 +50,10 @@ shortcut undo
 wait 5
 assert item 'Map Objects' 'Park (2)'
 
-# Group selected, from the context menu
+# Group Selection, from the context menu
 click_item 'Map Objects' 'trash (BinNt07_LA)' right
 wait 3
-click_item '*' 'Group selected...'
+click_item '*' 'Group Selection...'
 wait 3
 type "Bins"
 key Enter

@@ -170,9 +170,6 @@ msgstr "Скрыто: %d"
 msgid "%d in"
 msgstr "В комнате: %d"
 
-msgid "%d in map"
-msgstr "На карте: %d"
-
 msgid "%d in the map (read-only)"
 msgstr "На карте: %d (только чтение)"
 
@@ -1368,9 +1365,6 @@ msgstr "Прикрепить %s к этому объекту"
 msgid "Attach selected objects"
 msgstr "Прикрепить выбранные объекты"
 
-msgid "Attach selected to target"
-msgstr "Прикрепить выбранное к цели"
-
 msgid "Attach this to %s"
 msgstr "Прикрепить этот объект к %s"
 
@@ -1687,9 +1681,6 @@ msgstr ""
 msgid "Brush mode"
 msgstr "Режим кисти"
 
-msgid "Brush with this object"
-msgstr "Кисть с этим объектом"
-
 msgid "Build an NPC path, one point at a time."
 msgstr "Построить путь NPC по одной точке."
 
@@ -1855,9 +1846,6 @@ msgstr "Чат"
 msgid "Check again"
 msgstr "Проверить снова"
 
-msgid "Check for updates"
-msgstr "Проверить обновления"
-
 msgid "Check for updates when Haumea starts"
 msgstr "Проверять обновления при запуске Haumea"
 
@@ -1991,9 +1979,6 @@ msgstr "Удалить существующие направляющие"
 msgid "Clear guides"
 msgstr "Удалить направляющие"
 
-msgid "Clear list"
-msgstr "Очистить список"
-
 msgid "Clear log"
 msgstr "Очистить журнал"
 
@@ -2117,9 +2102,6 @@ msgstr "Клик выбирает, двойной клик переходит т
 
 msgid "Click to select it."
 msgstr "Клик, чтобы выбрать."
-
-msgid "Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."
-msgstr "Клик показывает зоны в 3D-виде. Радар (Окна > Показывать радар) показывает их всегда."
 
 msgid ""
 "Clicks on a locked textdraw go to what is under it.\n"
@@ -2336,12 +2318,6 @@ msgstr "Копировать для Codex"
 
 msgid "Copy limited to first %d selected instance(s)"
 msgstr "Копирование ограничено первыми выбранными экземплярами: %d"
-
-msgid "Copy model ID"
-msgstr "Копировать ID модели"
-
-msgid "Copy model name"
-msgstr "Копировать имя модели"
 
 msgid "Copy selection"
 msgstr "Копировать выделение"
@@ -2994,9 +2970,6 @@ msgstr "Discord редактора"
 msgid "Editor list"
 msgstr "Список редактора"
 
-msgid "Editor panels"
-msgstr "Панели редактора"
-
 msgid "Electricity"
 msgstr "Электричество"
 
@@ -3133,9 +3106,6 @@ msgstr "Экспортировано TXD: %d в %s"
 
 msgid "Exported %d TXD(s) to %s (some skipped)"
 msgstr "Экспортировано TXD: %d в %s (часть пропущена)"
-
-msgid "Extensions"
-msgstr "Расширения"
 
 msgid "Exterior model"
 msgstr "Внешняя модель"
@@ -3302,14 +3272,8 @@ msgstr "Найти все"
 msgid "Find duplicates"
 msgstr "Найти дубликаты"
 
-msgid "Find instances"
-msgstr "Найти экземпляры"
-
 msgid "Find it in Asset Browser > Custom models and place it like any object."
 msgstr "Найдите её в Обозревателе ресурсов > Свои модели и ставьте как любой объект."
-
-msgid "Find similar models"
-msgstr "Найти похожие модели"
 
 msgid "Fire"
 msgstr "Огонь"
@@ -3454,9 +3418,6 @@ msgstr "Для моделей, текстуры которых не читают
 msgid "For objects without a group."
 msgstr "Для объектов без группы."
 
-msgid "For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."
-msgstr "Для дорог игры выберите «Идти по узлам» (Окна > Узлы, %s)."
-
 msgid "For the layout and the presets: the board's guides go first."
 msgstr "Для раскладки и пресетов: направляющие доски идут первыми."
 
@@ -3564,9 +3525,6 @@ msgstr ""
 "Только игровые звуки: -1 играет во всех мирах. Интерьер задаётся\n"
 "в Позиции."
 
-msgid "Game tools"
-msgstr "Игровые инструменты"
-
 msgid "Gang (Ballas)"
 msgstr "Банда (Ballas)"
 
@@ -3672,9 +3630,6 @@ msgstr "Перейти"
 msgid "Go back to the latest Production now"
 msgstr "Вернуться к последней Production сейчас"
 
-msgid "Go there"
-msgstr "Перейти туда"
-
 msgid "Go to"
 msgstr "Перейти к"
 
@@ -3723,14 +3678,8 @@ msgstr "Группа"
 msgid "Group %d selected"
 msgstr "Сгруппировать выбранные: %d"
 
-msgid "Group & note"
-msgstr "Группа и заметка"
-
 msgid "Group selected"
 msgstr "Сгруппировать выбранное"
-
-msgid "Group selected..."
-msgstr "Сгруппировать выбранное..."
 
 msgid "Group: %s"
 msgstr "Группа: %s"
@@ -3862,9 +3811,6 @@ msgstr "Держит"
 msgid "Help"
 msgstr "Справка"
 
-msgid "Help > Getting started shows it again."
-msgstr "Справка > Начало работы покажет это снова."
-
 msgid "Help count Haumea Studio's users? Once a day it would send a random install ID, the version, the channel and the operating system: nothing about you, your computer or your maps."
 msgstr "Помочь считать пользователей Haumea Studio? Раз в день отправлялся бы случайный ID установки, версия, канал и операционная система: ничего о вас, вашем компьютере или картах."
 
@@ -3888,9 +3834,6 @@ msgstr "Скрыть радар"
 
 msgid "Hide Selection"
 msgstr "Скрыть выделение"
-
-msgid "Hide all"
-msgstr "Скрыть все"
 
 msgid "Hide behind walls (test LOS)"
 msgstr "Скрывать за стенами (проверка LOS)"
@@ -4170,9 +4113,6 @@ msgstr "Внутри"
 
 msgid "Install"
 msgstr "Установить"
-
-msgid "Install Namaka and connect an AI assistant (Claude, Codex…), like Windows > Namaka."
-msgstr "Установите Namaka и подключите ИИ-ассистента (Claude, Codex…), как через Окна > Namaka."
 
 msgid "Install Namaka, point your MCP client at it (Copy below), then delete this folder."
 msgstr "Установите Namaka, направьте на него ваш клиент MCP (Копировать ниже), затем удалите эту папку."
@@ -4741,9 +4681,6 @@ msgstr "Создать комнату"
 msgid "Make the layout"
 msgstr "Создать раскладку"
 
-msgid "Make upright"
-msgstr "Выпрямить"
-
 msgid ""
 "Makes it plain sprites, to fine-tune one by one. It is no longer\n"
 "changed as a shape, so changes here would undo that tuning."
@@ -5001,9 +4938,6 @@ msgstr "ID моделей нельзя менять у объектов, свя�
 msgid "Model IDs: 1337, 19353-19355"
 msgstr "ID моделей: 1337, 19353-19355"
 
-msgid "Model details"
-msgstr "Сведения о модели"
-
 msgid "Model files"
 msgstr "Файлы моделей"
 
@@ -5092,9 +5026,6 @@ msgstr "Переместить в папку models сервера"
 
 msgid "Move to a separate file..."
 msgstr "Переместить в отдельный файл..."
-
-msgid "Move to artboard"
-msgstr "Переместить на артборд"
 
 msgid "MoveObject (MoveDynamicObject with the streamer) right after the object is made."
 msgstr "MoveObject (MoveDynamicObject со streamer) сразу после создания объекта."
@@ -5197,14 +5128,8 @@ msgstr ""
 msgid "NPCs"
 msgstr "NPC"
 
-msgid "Namaka"
-msgstr "Namaka"
-
 msgid "Namaka %s is installed"
 msgstr "Namaka %s установлен"
-
-msgid "Namaka (AI assistant)..."
-msgstr "Namaka (ИИ-ассистент)..."
 
 msgid "Namaka is not installed."
 msgstr "Namaka не установлен."
@@ -5899,9 +5824,6 @@ msgstr "Открыть скрипт"
 msgid "Open script..."
 msgstr "Открыть скрипт..."
 
-msgid "Open the folder"
-msgstr "Открыть папку"
-
 msgid "Open the log"
 msgstr "Открыть журнал"
 
@@ -6032,9 +5954,6 @@ msgstr "Панорамировать камеру"
 
 msgid "Pan or orbit camera while brushing"
 msgstr "Панорамировать или вращать камеру во время кисти"
-
-msgid "Panel layout"
-msgstr "Раскладка панелей"
 
 msgid "Panel under the mouse"
 msgstr "Панель под курсором"
@@ -6792,9 +6711,6 @@ msgstr "Получение карты..."
 msgid "Recent maps"
 msgstr "Недавние карты"
 
-msgid "Recent textdraw files"
-msgstr "Недавние файлы textdraw"
-
 msgid "Recent workspaces"
 msgstr "Недавние рабочие папки"
 
@@ -6898,12 +6814,6 @@ msgstr "Убрать из избранного"
 msgid "Remove from favourites"
 msgstr "Убрать из избранного"
 
-msgid "Remove from recent"
-msgstr "Убрать из недавних"
-
-msgid "Remove from the room"
-msgstr "Убрать из комнаты"
-
 msgid "Remove last"
 msgstr "Удалить последнюю"
 
@@ -6925,14 +6835,8 @@ msgstr "Переименовать"
 msgid "Rename group"
 msgstr "Переименовать группу"
 
-msgid "Rename group..."
-msgstr "Переименовать группу..."
-
 msgid "Rename the selected object's variable (Map Objects)"
 msgstr "Переименовать переменную выбранного объекта (Объекты карты)"
-
-msgid "Rename variable"
-msgstr "Переименовать переменную"
 
 msgid "Rename..."
 msgstr "Переименовать..."
@@ -7013,9 +6917,6 @@ msgstr "Сбросить размер интерфейса"
 msgid "Reset panel layout"
 msgstr "Сбросить раскладку панелей"
 
-msgid "Reset rotation"
-msgstr "Сбросить поворот"
-
 msgid "Resolves in game: custom model %d's TXD has %s."
 msgstr "Разрешится в игре: у TXD пользовательской модели %d есть %s."
 
@@ -7063,9 +6964,6 @@ msgstr "Вернуться к карте"
 
 msgid "Return to the editor."
 msgstr "Вернуться в редактор."
-
-msgid "Review"
-msgstr "Обзор"
 
 msgid "Right"
 msgstr "Справа"
@@ -7140,12 +7038,6 @@ msgstr "Ракетница"
 
 msgid "Rocks and cliffs"
 msgstr "Скалы и утёсы"
-
-msgid "Roll back to %s"
-msgstr "Откатиться на %s"
-
-msgid "Roll back to the previous version"
-msgstr "Откатиться на предыдущую версию"
 
 msgid "Rolled back to %s: restart Haumea to use it"
 msgstr "Откат на %s выполнен: перезапустите Haumea, чтобы использовать её"
@@ -7378,9 +7270,6 @@ msgstr "Сохранить карту как"
 msgid "Save the map as Pawn source. It holds every placed object and only the changed or removed GTA world objects, and Haumea opens it again as the map."
 msgstr "Сохраняет карту как исходник Pawn. В нём все размещённые объекты и только изменённые или удалённые объекты мира GTA, и Haumea снова открывает его как карту."
 
-msgid "Save them from Windows > Nodes. The game's own files are never changed."
-msgstr "Сохраните их в Окна > Узлы. Файлы самой игры никогда не изменяются."
-
 msgid "Save this colour"
 msgstr "Сохранить этот цвет"
 
@@ -7407,9 +7296,6 @@ msgstr "Сохранено %s: операций с объектами: %d"
 
 msgid "Saved %s: %d object operation(s) (some unsupported objects skipped)"
 msgstr "Сохранено %s: операций с объектами: %d (часть неподдерживаемых объектов пропущена)"
-
-msgid "Saved - %s"
-msgstr "Сохранено - %s"
 
 msgid "Saved as CreateDynamicCP / CreateDynamicRaceCP."
 msgstr "Сохраняется как CreateDynamicCP / CreateDynamicRaceCP."
@@ -7549,9 +7435,6 @@ msgstr "Выбрать TXD..."
 
 msgid "Select a TXD to see its textures."
 msgstr "Выберите TXD, чтобы увидеть его текстуры."
-
-msgid "Select a node in the Nodes window (Windows > Nodes) first."
-msgstr "Сначала выберите узел в окне узлов (Окна > Узлы)."
 
 msgid "Select a parent with attached objects, or one of its children."
 msgstr "Выберите родителя с прикреплёнными объектами или одного из его потомков."
@@ -7860,7 +7743,6 @@ msgid ""
 msgstr ""
 "Показывает активную рабочую папку и время сессии через Discord на компьютере.\n"
 "Названия карт, имена файлов и пути проектов никогда не передаются."
-
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Показывает клавиши и кнопки мыши, нажатые над 3D-видом, для туториалов и записей."
@@ -8203,9 +8085,6 @@ msgstr "Закончить добавление"
 
 msgid "Stop and put the element back where it was"
 msgstr "Остановить и вернуть элемент на прежнее место"
-
-msgid "Stop brush"
-msgstr "Остановить кисть"
 
 msgid "Stop hosting"
 msgstr "Прекратить хостинг"
@@ -9134,9 +9013,6 @@ msgstr "Открепить"
 msgid "Unsaved changes"
 msgstr "Несохранённые изменения"
 
-msgid "Unsaved changes - %s"
-msgstr "Несохранённые изменения - %s"
-
 msgid "Unsaved code"
 msgstr "Несохранённый код"
 
@@ -9314,9 +9190,6 @@ msgstr "Посмотреть отчёт"
 
 msgid "Viewer camera (longer draw distance)"
 msgstr "Камера просмотра (большая дальность прорисовки)"
-
-msgid "Viewport"
-msgstr "Вьюпорт"
 
 msgid "Virtual world"
 msgstr "Виртуальный мир"
@@ -9525,9 +9398,6 @@ msgstr "Окно"
 msgid "Windows"
 msgstr "Окна"
 
-msgid "Windows > TextDraws starts TextDraw mode: a canvas instead of the world."
-msgstr "Окна > TextDraws запускает режим TextDraw: холст вместо мира."
-
 msgid "Wine prefix"
 msgstr "Префикс Wine"
 
@@ -9557,9 +9427,6 @@ msgstr "Рабочая папка..."
 
 msgid "World"
 msgstr "Мир"
-
-msgid "World & streaming"
-msgstr "Мир и стриминг"
 
 msgid "World origin"
 msgstr "Начало координат мира"
@@ -10539,9 +10406,6 @@ msgstr "Или просмотрите один TXD:"
 msgid "Outlines"
 msgstr "Контуры"
 
-msgid "Pick them all again later from Map Objects or Edit > Saved selections."
-msgstr "Потом их можно снова выделить в «Объектах карты» или в «Правка > Сохранённые выделения»."
-
 msgid "Replace with the current selection"
 msgstr "Заменить текущим выделением"
 
@@ -10556,9 +10420,6 @@ msgstr "Перезаписать"
 
 msgid "Save selection"
 msgstr "Сохранить выделение"
-
-msgid "Save selection..."
-msgstr "Сохранить выделение..."
 
 msgid "Saved selections"
 msgstr "Сохранённые выделения"
@@ -11062,9 +10923,6 @@ msgstr "Виртуальный мир учитывается в режиме В�
 msgid "Back to the outside world (0, 0)"
 msgstr "Вернуться во внешний мир (0, 0)"
 
-msgid "Windows > Interiors lists GTA's interiors to go to."
-msgstr "Окна > Интерьеры: список интерьеров GTA, куда можно перейти."
-
 msgid "Middle"
 msgstr "Средняя"
 
@@ -11073,9 +10931,6 @@ msgstr "Камера: удерживайте кнопку мыши (%s) и тя�
 
 msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
 msgstr "Перетаскивание средней кнопкой сдвигает вид, колесо масштабирует, F фокусирует выделение."
-
-msgid "Hide this hint. Help > How do I... has it again."
-msgstr "Скрыть подсказку. Она есть в Справка > Как мне..."
 
 msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
 msgstr "Кадры камеры для катсцены или экрана входа в виде кода InterpolateCameraPos."
@@ -11097,9 +10952,6 @@ msgstr "Перетаскивание средней кнопкой сдвига�
 
 msgid "%s focuses the selection; double-click an object to fly to it."
 msgstr "%s фокусирует выделение; двойной клик по объекту — полёт к нему."
-
-msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
-msgstr "Правка > Перейти к координатам и Окна > Камера (%s) — для точных мест. Настройки > Камера меняют кнопку обзора."
 
 msgid "Save objects as a prefab"
 msgstr "Сохранить объекты как prefab"
@@ -11131,14 +10983,8 @@ msgstr "Посмотреть другой интерьер или виртуал
 msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
 msgstr "Глаз (Мир) рядом с Кисть на ленте задаёт показываемые интерьер и виртуальный мир."
 
-msgid "Windows > Interiors lists GTA's interiors: click one to go there."
-msgstr "Окна > Интерьеры: список интерьеров GTA; кликните по одному, чтобы перейти туда."
-
 msgid "Animate the camera (cutscene, login screen)"
 msgstr "Анимировать камеру (катсцена, экран входа)"
-
-msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
-msgstr "Окна > Путь камеры. Переведите 3D-вид к первому кадру и нажмите Добавить текущий вид."
 
 msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
 msgstr "Добавьте следующие кадры; задайте каждому время и Плавно или Склейка. Предпросмотр проигрывает путь."
@@ -11148,9 +10994,6 @@ msgstr "Копировать Pawn или Сохранить .pwn, затем в�
 
 msgid "Draw gang zones and map icons on the map"
 msgstr "Рисовать gang zone и map icon на карте"
-
-msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
-msgstr "Окна > Полная карта. Нарисовать зону: протяните прямоугольник. Map icon: кликните, где он нужен."
 
 msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
 msgstr "Сдвиг: клик выделяет, перетаскивание перемещает, перетаскивание углов зоны меняет её размер."
@@ -11172,9 +11015,6 @@ msgstr "Вставить материалы"
 
 msgid "The textures, colours and material text of %s, on the selected objects."
 msgstr "Текстуры, цвета и текст материала %s — на выделенные объекты."
-
-msgid "Copy an object's materials first (right-click it > Copy materials)."
-msgstr "Сначала скопируйте материалы объекта (правый клик по нему > Копировать материалы)."
 
 msgid "Edit on the Full Map"
 msgstr "Править на Полной карте"
@@ -11337,17 +11177,11 @@ msgstr "%s записывает .pwn: первые строки говорят, 
 msgid "Don't know where something is? %s searches every command and how-to."
 msgstr "Не знаете, где что-то? %s ищет по всем командам и инструкциям."
 
-msgid "All done. Help > How do I... has more, and the search finds the rest."
-msgstr "Готово. В Справке > «Как...» есть больше, а поиск найдёт остальное."
-
 msgid "What do you want to do? (prefab, texture, camera...)"
 msgstr "Что вы хотите сделать? (префаб, текстура, камера...)"
 
 msgid "Type what you want to do: commands, windows and how-to answers come up."
 msgstr "Наберите, что хотите сделать: появятся команды, окна и инструкции."
-
-msgid "Nothing matches. Help > How do I... and the user guide have more."
-msgstr "Ничего не найдено. Больше в Справке > «Как...» и в руководстве."
 
 msgid "Line arrow"
 msgstr "Стрелка-линия"
@@ -11357,3 +11191,252 @@ msgstr "Штрихи наконечника — прямоугольники с�
 
 msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
 msgstr "Тестовый сервер: карта перезагружена. Зданий, удалённых прошлой картой: %d. В игре их не будет, пока вы не переподключитесь: SA-MP не умеет их вернуть."
+
+msgid "Check for Updates"
+msgstr "Проверить обновления"
+
+msgid "Clear List"
+msgstr "Очистить список"
+
+msgid "Copy Model ID"
+msgstr "Копировать ID модели"
+
+msgid "Copy Model Name"
+msgstr "Копировать имя модели"
+
+msgid "Find Instances"
+msgstr "Найти экземпляры"
+
+msgid "Find Similar Models"
+msgstr "Найти похожие модели"
+
+msgid "Go There"
+msgstr "Перейти туда"
+
+msgid "Group & Note"
+msgstr "Группа и заметка"
+
+msgid "Group Selection..."
+msgstr "Сгруппировать выбранное..."
+
+msgid "Hide All"
+msgstr "Скрыть все"
+
+msgid "Model Details"
+msgstr "Сведения о модели"
+
+msgid "Move to Artboard"
+msgstr "Переместить на артборд"
+
+msgid "Open Folder"
+msgstr "Открыть папку"
+
+msgid "Panel Layout"
+msgstr "Раскладка панелей"
+
+msgid "Remove from Recent"
+msgstr "Убрать из недавних"
+
+msgid "Remove from Room"
+msgstr "Убрать из комнаты"
+
+msgid "Rename Group..."
+msgstr "Переименовать группу..."
+
+msgid "Rename Variable"
+msgstr "Переименовать переменную"
+
+msgid "Roll Back to %s"
+msgstr "Откатиться на %s"
+
+msgid "Roll Back to the Previous Version"
+msgstr "Откатиться на предыдущую версию"
+
+msgid "Save Selection..."
+msgstr "Сохранить выделение..."
+
+msgid "Stop Brush"
+msgstr "Остановить кисть"
+
+msgid "World & Streaming"
+msgstr "Мир и стриминг"
+
+msgid "Brush with This Object"
+msgstr "Кисть с этим объектом"
+
+msgid "Saved Selections"
+msgstr "Сохранённые выделения"
+
+msgid "Getting Started"
+msgstr "Начало работы"
+
+msgid "Test Server"
+msgstr "Тестовый сервер"
+
+msgid "Launch Game"
+msgstr "Запустить игру"
+
+msgid "Test in Game"
+msgstr "Тест в игре"
+
+msgid "Search Commands and Help"
+msgstr "Поиск команд и справки"
+
+msgid "Select All"
+msgstr "Выбрать все"
+
+msgid "Player View"
+msgstr "Вид игрока"
+
+msgid "Namaka (AI Assistant)"
+msgstr "Namaka (ИИ-ассистент)..."
+
+msgid "Convert to Map Object"
+msgstr "Преобразовать в объект карты"
+
+msgid "Copy Materials"
+msgstr "Копировать материалы"
+
+msgid "Paste Materials"
+msgstr "Вставить материалы"
+
+msgid "Open Script..."
+msgstr "Открыть скрипт..."
+
+msgid "New Script"
+msgstr "Новый скрипт"
+
+msgid "Reopen Last Map on Startup"
+msgstr "Открывать последнюю карту при запуске"
+
+msgid "Similar Models"
+msgstr "Похожие модели"
+
+msgid "All done. Help > How Do I... has more, and the search finds the rest."
+msgstr "Готово. В Справке > «Как...» есть больше, а поиск найдёт остальное."
+
+msgid "Hide this hint. Help > How Do I... has it again."
+msgstr "Скрыть подсказку. Она есть в Справка > Как мне..."
+
+msgid "Nothing matches. Help > How Do I... and the user guide have more."
+msgstr "Ничего не найдено. Больше в Справке > «Как...» и в руководстве."
+
+msgid "Help > Getting Started shows it again."
+msgstr "Справка > Начало работы покажет это снова."
+
+msgid "Pick them all again later from Map Objects or Edit > Saved Selections."
+msgstr "Потом их можно снова выделить в «Объектах карты» или в «Правка > Сохранённые выделения»."
+
+msgid "How Do I..."
+msgstr "Как мне..."
+
+msgid "For the game's roads, pick \"Walk the nodes\" (Game > Nodes, %s)."
+msgstr "Для дорог игры выберите «Идти по узлам» (Игра > Узлы, %s)."
+
+msgid "Game > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Игра > Путь камеры. Переведите 3D-вид к первому кадру и нажмите Добавить текущий вид."
+
+msgid "Game > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Игра > Полная карта. Нарисовать зону: протяните прямоугольник. Map icon: кликните, где он нужен."
+
+msgid "Game > Interiors lists GTA's interiors to go to."
+msgstr "Игра > Интерьеры: список интерьеров GTA, куда можно перейти."
+
+msgid "Game > Interiors lists GTA's interiors: click one to go there."
+msgstr "Игра > Интерьеры: список интерьеров GTA; кликните по одному, чтобы перейти туда."
+
+msgid "Save them from Game > Nodes. The game's own files are never changed."
+msgstr "Сохраните их в Игра > Узлы. Файлы самой игры никогда не изменяются."
+
+msgid "Select a node in the Nodes window (Game > Nodes) first."
+msgstr "Сначала выберите узел в окне узлов (Игра > Узлы)."
+
+msgid "Click to show the zones in the 3D view. The radar (View > Show Radar) always shows them."
+msgstr "Клик показывает зоны в 3D-виде. Радар (Вид > Показывать радар) показывает их всегда."
+
+msgid "%s menu"
+msgstr "Меню «%s»"
+
+msgid "Answers to common questions, each with the place in Haumea that does it."
+msgstr "Ответы на частые вопросы, у каждого — место в Haumea, где это делается."
+
+msgid "Attach Selected to..."
+msgstr "Прикрепить выделенное к..."
+
+msgid "Attach to..."
+msgstr "Прикрепить к..."
+
+msgid "Attach objects to a player, a vehicle or another object and see them move together."
+msgstr "Прикрепите объекты к игроку, транспорту или другому объекту и посмотрите, как они двигаются вместе."
+
+msgid "Camera Settings"
+msgstr "Настройки камеры"
+
+msgid "Copied model ID %s"
+msgstr "ID модели %s скопирован"
+
+msgid "Copied the position and rotation"
+msgstr "Позиция и поворот скопированы"
+
+msgid "Copy an object's materials first (right-click it > Materials > Copy Materials)."
+msgstr "Сначала скопируйте материалы объекта (правый клик по нему > Материалы > Копировать материалы)."
+
+msgid "Copy the position and rotation, to paste on another object."
+msgstr "Копирует позицию и поворот, чтобы вставить их на другой объект."
+
+msgid "Ctrl+click a name to add it to the selection."
+msgstr "Ctrl+клик по имени добавляет его к выделению."
+
+msgid "Every place the game and this map use this model."
+msgstr "Все места, где игра и эта карта используют эту модель."
+
+msgid "Game"
+msgstr "Игра"
+
+msgid "Instances of This Model"
+msgstr "Экземпляры этой модели"
+
+msgid "Manage..."
+msgstr "Управление..."
+
+msgid "Nothing to paste: Copy a position and rotation first."
+msgstr "Нечего вставить: сначала скопируйте позицию и поворот."
+
+msgid "Outline Map Objects"
+msgstr "Обводить объекты карты"
+
+msgid "Paste a copied position and rotation."
+msgstr "Вставляет скопированные позицию и поворот."
+
+msgid "Puts the selection in a named group, shown together in Map Objects."
+msgstr "Помещает выделенное в именованную группу, которая показывается вместе в «Объектах карты»."
+
+msgid "Select All in Group"
+msgstr "Выбрать всю группу"
+
+msgid "Select All in Map (%d)"
+msgstr "Выбрать все на карте (%d)"
+
+msgid "Selections"
+msgstr "Выделения"
+
+msgid "The Map button at the top left switches to TextDraws: a canvas instead of the world."
+msgstr "Кнопка «Карта» слева вверху переключает на TextDraws: холст вместо мира."
+
+msgid "The View panel: draw distance, what is drawn, particles, collision and more."
+msgstr "Панель «Вид»: дальность прорисовки, что рисуется, частицы, коллизия и прочее."
+
+msgid "Then click the object, vehicle or player to attach to."
+msgstr "Затем щёлкните объект, транспорт или игрока, к которому прикрепить."
+
+msgid "Upright"
+msgstr "Выпрямить"
+
+msgid "View Options"
+msgstr "Параметры вида"
+
+msgid "What a player at the camera would see: draw distances, interiors and the virtual world as in game."
+msgstr "Что увидел бы игрок на месте камеры: дальность прорисовки, интерьеры и виртуальный мир как в игре."
+
+msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Вид > Перейти к координатам и Вид > Настройки камеры (%s) — для точных мест. Настройки > Камера меняет кнопку обзора."

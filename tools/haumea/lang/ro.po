@@ -170,9 +170,6 @@ msgstr "Ascunse: %d"
 msgid "%d in"
 msgstr "%d în cameră"
 
-msgid "%d in map"
-msgstr "În hartă: %d"
-
 msgid "%d in the map (read-only)"
 msgstr "În hartă: %d (doar citire)"
 
@@ -1368,9 +1365,6 @@ msgstr "Atașează %s la acest obiect"
 msgid "Attach selected objects"
 msgstr "Atașează obiectele selectate"
 
-msgid "Attach selected to target"
-msgstr "Atașează selecția la țintă"
-
 msgid "Attach this to %s"
 msgstr "Atașează acest obiect la %s"
 
@@ -1687,9 +1681,6 @@ msgstr ""
 msgid "Brush mode"
 msgstr "Mod pensulă"
 
-msgid "Brush with this object"
-msgstr "Pensulă cu acest obiect"
-
 msgid "Build an NPC path, one point at a time."
 msgstr "Construiește un traseu NPC, un punct pe rând."
 
@@ -1855,9 +1846,6 @@ msgstr "Chat"
 msgid "Check again"
 msgstr "Verifică din nou"
 
-msgid "Check for updates"
-msgstr "Caută actualizări"
-
 msgid "Check for updates when Haumea starts"
 msgstr "Caută actualizări la pornirea Haumea"
 
@@ -1991,9 +1979,6 @@ msgstr "Curăță ghidajele existente"
 msgid "Clear guides"
 msgstr "Curăță ghidajele"
 
-msgid "Clear list"
-msgstr "Curăță lista"
-
 msgid "Clear log"
 msgstr "Curăță jurnalul"
 
@@ -2117,9 +2102,6 @@ msgstr "Clic pentru a-l selecta, dublu clic pentru a merge acolo."
 
 msgid "Click to select it."
 msgstr "Clic pentru a-l selecta."
-
-msgid "Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."
-msgstr "Clic pentru a afișa zonele în vizualizarea 3D. Radarul (Ferestre > Arată radarul) le arată mereu."
 
 msgid ""
 "Clicks on a locked textdraw go to what is under it.\n"
@@ -2336,12 +2318,6 @@ msgstr "Copiază pentru Codex"
 
 msgid "Copy limited to first %d selected instance(s)"
 msgstr "Copierea este limitată la primele %d instanțe selectate"
-
-msgid "Copy model ID"
-msgstr "Copiază ID-ul modelului"
-
-msgid "Copy model name"
-msgstr "Copiază numele modelului"
 
 msgid "Copy selection"
 msgstr "Copiază selecția"
@@ -2994,9 +2970,6 @@ msgstr "Discord editor"
 msgid "Editor list"
 msgstr "Listă editor"
 
-msgid "Editor panels"
-msgstr "Panourile editorului"
-
 msgid "Electricity"
 msgstr "Electricitate"
 
@@ -3133,9 +3106,6 @@ msgstr "TXD-uri exportate: %d în %s"
 
 msgid "Exported %d TXD(s) to %s (some skipped)"
 msgstr "TXD-uri exportate: %d în %s (unele omise)"
-
-msgid "Extensions"
-msgstr "Extensii"
 
 msgid "Exterior model"
 msgstr "Model de exterior"
@@ -3302,14 +3272,8 @@ msgstr "Caută tot"
 msgid "Find duplicates"
 msgstr "Caută dubluri"
 
-msgid "Find instances"
-msgstr "Caută instanțe"
-
 msgid "Find it in Asset Browser > Custom models and place it like any object."
 msgstr "Găsește-l în Explorator de resurse > Modele personalizate și plasează-l ca orice obiect."
-
-msgid "Find similar models"
-msgstr "Caută modele similare"
 
 msgid "Fire"
 msgstr "Foc"
@@ -3454,9 +3418,6 @@ msgstr "Pentru modele ale căror texturi nu pot fi citite."
 msgid "For objects without a group."
 msgstr "Pentru obiecte fără grup."
 
-msgid "For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."
-msgstr "Pentru drumurile jocului, alege „Parcurge nodurile” (Ferestre > Noduri, %s)."
-
 msgid "For the layout and the presets: the board's guides go first."
 msgstr "Pentru aranjament și presetări: ghidajele panoului merg primele."
 
@@ -3564,9 +3525,6 @@ msgstr ""
 "Doar sunete de joc: -1 îl redă în orice lume. Interiorul se setează\n"
 "la Poziție."
 
-msgid "Game tools"
-msgstr "Unelte de joc"
-
 msgid "Gang (Ballas)"
 msgstr "Gang (Ballas)"
 
@@ -3672,9 +3630,6 @@ msgstr "Mergi"
 msgid "Go back to the latest Production now"
 msgstr "Revino acum la cea mai recentă versiune Production"
 
-msgid "Go there"
-msgstr "Mergi acolo"
-
 msgid "Go to"
 msgstr "Mergi la"
 
@@ -3723,14 +3678,8 @@ msgstr "Grup"
 msgid "Group %d selected"
 msgstr "Grupează selecția (%d)"
 
-msgid "Group & note"
-msgstr "Grup și notă"
-
 msgid "Group selected"
 msgstr "Grupează selecția"
-
-msgid "Group selected..."
-msgstr "Grupează selecția..."
 
 msgid "Group: %s"
 msgstr "Grup: %s"
@@ -3862,9 +3811,6 @@ msgstr "Ținut de"
 msgid "Help"
 msgstr "Ajutor"
 
-msgid "Help > Getting started shows it again."
-msgstr "Ajutor > Primii pași îl afișează din nou."
-
 msgid "Help count Haumea Studio's users? Once a day it would send a random install ID, the version, the channel and the operating system: nothing about you, your computer or your maps."
 msgstr "Ajuți la numărarea utilizatorilor Haumea Studio? O dată pe zi ar trimite un ID de instalare aleatoriu, versiunea, canalul și sistemul de operare: nimic despre tine, computerul sau hărțile tale."
 
@@ -3888,9 +3834,6 @@ msgstr "Ascunde radarul"
 
 msgid "Hide Selection"
 msgstr "Ascunde selecția"
-
-msgid "Hide all"
-msgstr "Ascunde tot"
 
 msgid "Hide behind walls (test LOS)"
 msgstr "Ascunde în spatele pereților (test LOS)"
@@ -4170,9 +4113,6 @@ msgstr "În interior"
 
 msgid "Install"
 msgstr "Instalează"
-
-msgid "Install Namaka and connect an AI assistant (Claude, Codex…), like Windows > Namaka."
-msgstr "Instalează Namaka și conectează un asistent AI (Claude, Codex…), ca Ferestre > Namaka."
 
 msgid "Install Namaka, point your MCP client at it (Copy below), then delete this folder."
 msgstr "Instalează Namaka, îndreaptă clientul tău MCP spre el (Copiază mai jos), apoi șterge acest folder."
@@ -4741,9 +4681,6 @@ msgstr "Creează cameră"
 msgid "Make the layout"
 msgstr "Creează aranjamentul"
 
-msgid "Make upright"
-msgstr "Ridică drept"
-
 msgid ""
 "Makes it plain sprites, to fine-tune one by one. It is no longer\n"
 "changed as a shape, so changes here would undo that tuning."
@@ -5001,9 +4938,6 @@ msgstr "ID-urile de model nu pot fi schimbate pentru obiecte legate de un LOD sa
 msgid "Model IDs: 1337, 19353-19355"
 msgstr "ID-uri de model: 1337, 19353-19355"
 
-msgid "Model details"
-msgstr "Detalii model"
-
 msgid "Model files"
 msgstr "Fișiere model"
 
@@ -5092,9 +5026,6 @@ msgstr "Mută-le în folderul models al serverului"
 
 msgid "Move to a separate file..."
 msgstr "Mută într-un fișier separat..."
-
-msgid "Move to artboard"
-msgstr "Mută pe artboard"
 
 msgid "MoveObject (MoveDynamicObject with the streamer) right after the object is made."
 msgstr "MoveObject (MoveDynamicObject cu streamer-ul) imediat după crearea obiectului."
@@ -5197,14 +5128,8 @@ msgstr ""
 msgid "NPCs"
 msgstr "NPC-uri"
 
-msgid "Namaka"
-msgstr "Namaka"
-
 msgid "Namaka %s is installed"
 msgstr "Namaka %s este instalat"
-
-msgid "Namaka (AI assistant)..."
-msgstr "Namaka (asistent AI)..."
 
 msgid "Namaka is not installed."
 msgstr "Namaka nu este instalat."
@@ -5899,9 +5824,6 @@ msgstr "Deschide scriptul"
 msgid "Open script..."
 msgstr "Deschide scriptul..."
 
-msgid "Open the folder"
-msgstr "Deschide folderul"
-
 msgid "Open the log"
 msgstr "Deschide jurnalul"
 
@@ -6032,9 +5954,6 @@ msgstr "Deplasează camera"
 
 msgid "Pan or orbit camera while brushing"
 msgstr "Deplasează sau rotește camera în timpul pensulării"
-
-msgid "Panel layout"
-msgstr "Aranjarea panourilor"
 
 msgid "Panel under the mouse"
 msgstr "Panoul de sub mouse"
@@ -6792,9 +6711,6 @@ msgstr "Se primește harta..."
 msgid "Recent maps"
 msgstr "Hărți recente"
 
-msgid "Recent textdraw files"
-msgstr "Fișiere textdraw recente"
-
 msgid "Recent workspaces"
 msgstr "Workspace-uri recente"
 
@@ -6898,12 +6814,6 @@ msgstr "Elimină din Favorite"
 msgid "Remove from favourites"
 msgstr "Elimină din favorite"
 
-msgid "Remove from recent"
-msgstr "Elimină din recente"
-
-msgid "Remove from the room"
-msgstr "Elimină din cameră"
-
 msgid "Remove last"
 msgstr "Elimină ultimul"
 
@@ -6925,14 +6835,8 @@ msgstr "Redenumește"
 msgid "Rename group"
 msgstr "Redenumește grupul"
 
-msgid "Rename group..."
-msgstr "Redenumește grupul..."
-
 msgid "Rename the selected object's variable (Map Objects)"
 msgstr "Redenumește variabila obiectului selectat (Obiectele hărții)"
-
-msgid "Rename variable"
-msgstr "Redenumește variabila"
 
 msgid "Rename..."
 msgstr "Redenumește..."
@@ -7013,9 +6917,6 @@ msgstr "Resetează dimensiunea interfeței"
 msgid "Reset panel layout"
 msgstr "Resetează aranjarea panourilor"
 
-msgid "Reset rotation"
-msgstr "Resetează rotația"
-
 msgid "Resolves in game: custom model %d's TXD has %s."
 msgstr "Se rezolvă în joc: TXD-ul modelului personalizat %d are %s."
 
@@ -7063,9 +6964,6 @@ msgstr "Înapoi la hartă"
 
 msgid "Return to the editor."
 msgstr "Înapoi la editor."
-
-msgid "Review"
-msgstr "Verificare"
 
 msgid "Right"
 msgstr "Dreapta"
@@ -7140,12 +7038,6 @@ msgstr "Lansator de rachete"
 
 msgid "Rocks and cliffs"
 msgstr "Stânci și faleze"
-
-msgid "Roll back to %s"
-msgstr "Revino la %s"
-
-msgid "Roll back to the previous version"
-msgstr "Revino la versiunea anterioară"
 
 msgid "Rolled back to %s: restart Haumea to use it"
 msgstr "Revenit la %s: repornește Haumea pentru a o folosi"
@@ -7378,9 +7270,6 @@ msgstr "Salvează harta ca"
 msgid "Save the map as Pawn source. It holds every placed object and only the changed or removed GTA world objects, and Haumea opens it again as the map."
 msgstr "Salvează harta ca sursă Pawn. Conține fiecare obiect plasat și doar obiectele GTA modificate sau eliminate, iar Haumea o redeschide ca hartă."
 
-msgid "Save them from Windows > Nodes. The game's own files are never changed."
-msgstr "Salvează-le din Windows > Nodes. Fișierele proprii ale jocului nu sunt modificate niciodată."
-
 msgid "Save this colour"
 msgstr "Salvează această culoare"
 
@@ -7407,9 +7296,6 @@ msgstr "S-a salvat %s (operații pe obiecte: %d)"
 
 msgid "Saved %s: %d object operation(s) (some unsupported objects skipped)"
 msgstr "Salvat %s: %d operații pe obiecte (unele obiecte neacceptate au fost omise)"
-
-msgid "Saved - %s"
-msgstr "Salvat - %s"
 
 msgid "Saved as CreateDynamicCP / CreateDynamicRaceCP."
 msgstr "Salvat ca CreateDynamicCP / CreateDynamicRaceCP."
@@ -7549,9 +7435,6 @@ msgstr "Selectează TXD..."
 
 msgid "Select a TXD to see its textures."
 msgstr "Selectează un TXD pentru a-i vedea texturile."
-
-msgid "Select a node in the Nodes window (Windows > Nodes) first."
-msgstr "Selectează mai întâi un nod în fereastra Noduri (Ferestre > Noduri)."
 
 msgid "Select a parent with attached objects, or one of its children."
 msgstr "Selectează un părinte cu obiecte atașate sau unul dintre copiii lui."
@@ -7860,7 +7743,6 @@ msgid ""
 msgstr ""
 "Arată workspace-ul activ și timpul sesiunii prin Discord desktop.\n"
 "Numele hărților, ale fișierelor și căile proiectelor nu sunt partajate niciodată."
-
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "Arată tastele și butoanele mouse-ului apăsate peste vederea 3D, pentru tutoriale și înregistrări."
@@ -8203,9 +8085,6 @@ msgstr "Nu mai adăuga"
 
 msgid "Stop and put the element back where it was"
 msgstr "Oprește și pune elementul înapoi unde era"
-
-msgid "Stop brush"
-msgstr "Oprește pensula"
 
 msgid "Stop hosting"
 msgstr "Nu mai găzdui"
@@ -9134,9 +9013,6 @@ msgstr "Anulează fixarea"
 msgid "Unsaved changes"
 msgstr "Modificări nesalvate"
 
-msgid "Unsaved changes - %s"
-msgstr "Modificări nesalvate - %s"
-
 msgid "Unsaved code"
 msgstr "Cod nesalvat"
 
@@ -9314,9 +9190,6 @@ msgstr "Vezi raportul"
 
 msgid "Viewer camera (longer draw distance)"
 msgstr "Cameră de vizualizare (distanță de desenare mai mare)"
-
-msgid "Viewport"
-msgstr "Viewport"
 
 msgid "Virtual world"
 msgstr "Lume virtuală"
@@ -9525,9 +9398,6 @@ msgstr "Fereastră"
 msgid "Windows"
 msgstr "Ferestre"
 
-msgid "Windows > TextDraws starts TextDraw mode: a canvas instead of the world."
-msgstr "Ferestre > TextDraws pornește modul TextDraw: un canvas în loc de lume."
-
 msgid "Wine prefix"
 msgstr "Prefix Wine"
 
@@ -9557,9 +9427,6 @@ msgstr "Workspace..."
 
 msgid "World"
 msgstr "Lume"
-
-msgid "World & streaming"
-msgstr "Lume și streaming"
 
 msgid "World origin"
 msgstr "Originea lumii"
@@ -10539,9 +10406,6 @@ msgstr "Sau răsfoiește un TXD:"
 msgid "Outlines"
 msgstr "Contururi"
 
-msgid "Pick them all again later from Map Objects or Edit > Saved selections."
-msgstr "Selectează-le pe toate din nou mai târziu din Obiectele hărții sau Editare > Selecții salvate."
-
 msgid "Replace with the current selection"
 msgstr "Înlocuiește cu selecția curentă"
 
@@ -10556,9 +10420,6 @@ msgstr "Suprascrie"
 
 msgid "Save selection"
 msgstr "Salvează selecția"
-
-msgid "Save selection..."
-msgstr "Salvează selecția..."
 
 msgid "Saved selections"
 msgstr "Selecții salvate"
@@ -11062,9 +10923,6 @@ msgstr "Lumea virtuală contează în Vedere jucător."
 msgid "Back to the outside world (0, 0)"
 msgstr "Înapoi în lumea de afară (0, 0)"
 
-msgid "Windows > Interiors lists GTA's interiors to go to."
-msgstr "Ferestre > Interioare listează interioarele GTA la care poți merge."
-
 msgid "Middle"
 msgstr "Mijloc"
 
@@ -11073,9 +10931,6 @@ msgstr "Cameră: ține apăsat butonul %s al mouse-ului și trage pentru a privi
 
 msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
 msgstr "Trasul cu butonul din mijloc deplasează, rotița face zoom, F centrează selecția."
-
-msgid "Hide this hint. Help > How do I... has it again."
-msgstr "Ascunde acest indiciu. Ajutor > Cum fac... îl arată din nou."
 
 msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
 msgstr "Cadre de cameră pentru o scenă cinematică sau un ecran de login, ca cod InterpolateCameraPos."
@@ -11097,9 +10952,6 @@ msgstr "Trasul cu butonul din mijloc deplasează, Alt+trasul cu mijlocul roteșt
 
 msgid "%s focuses the selection; double-click an object to fly to it."
 msgstr "%s centrează selecția; dublu clic pe un obiect pentru a zbura la el."
-
-msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
-msgstr "Editează > Mergi la coordonate și Ferestre > Cameră (%s) pentru locuri exacte. Preferințe > Cameră schimbă butonul de privit."
 
 msgid "Save objects as a prefab"
 msgstr "Salvează obiecte ca prefab"
@@ -11131,14 +10983,8 @@ msgstr "Vezi alt interior sau altă lume virtuală"
 msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
 msgstr "Ochiul (Lume) de lângă Pensulă din bară setează interiorul și lumea virtuală afișate."
 
-msgid "Windows > Interiors lists GTA's interiors: click one to go there."
-msgstr "Ferestre > Interioare listează interioarele GTA: dă clic pe unul pentru a merge acolo."
-
 msgid "Animate the camera (cutscene, login screen)"
 msgstr "Animează camera (scenă cinematică, ecran de login)"
-
-msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
-msgstr "Ferestre > Traseu cameră. Mută vederea 3D la primul cadru și Adaugă vederea curentă."
 
 msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
 msgstr "Adaugă următoarele cadre; setează durata fiecăruia și Lin sau Tăietură. Previzualizare îl redă."
@@ -11148,9 +10994,6 @@ msgstr "Copiază Pawn sau Salvează .pwn, apoi apelează Cam_<name>_Play(playeri
 
 msgid "Draw gang zones and map icons on the map"
 msgstr "Desenează gang zone-uri și map icon-uri pe hartă"
-
-msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
-msgstr "Ferestre > Hartă completă. Desenează zonă: trage un dreptunghi. Map icon: dă clic unde trebuie pus."
 
 msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
 msgstr "Deplasează: clic pe unul pentru a-l selecta, trage-l pentru a-l muta, trage colțurile unei zone pentru a o redimensiona."
@@ -11172,9 +11015,6 @@ msgstr "Lipește materialele"
 
 msgid "The textures, colours and material text of %s, on the selected objects."
 msgstr "Texturile, culorile și textul de material ale %s, pe obiectele selectate."
-
-msgid "Copy an object's materials first (right-click it > Copy materials)."
-msgstr "Copiază mai întâi materialele unui obiect (clic dreapta pe el > Copiază materialele)."
 
 msgid "Edit on the Full Map"
 msgstr "Editează pe Harta completă"
@@ -11337,17 +11177,11 @@ msgstr "%s scrie un .pwn: primele rânduri spun ce apelează gamemode-ul tău."
 msgid "Don't know where something is? %s searches every command and how-to."
 msgstr "Nu știi unde e ceva? %s caută în toate comenzile și răspunsurile."
 
-msgid "All done. Help > How do I... has more, and the search finds the rest."
-msgstr "Gata. Ajutor > Cum... are mai multe, iar căutarea găsește restul."
-
 msgid "What do you want to do? (prefab, texture, camera...)"
 msgstr "Ce vrei să faci? (prefab, textură, cameră...)"
 
 msgid "Type what you want to do: commands, windows and how-to answers come up."
 msgstr "Scrie ce vrei să faci: apar comenzi, ferestre și răspunsuri."
-
-msgid "Nothing matches. Help > How do I... and the user guide have more."
-msgstr "Nimic nu se potrivește. Ajutor > Cum... și ghidul au mai multe."
 
 msgid "Line arrow"
 msgstr "Săgeată din linii"
@@ -11357,3 +11191,252 @@ msgstr "Liniile vârfului sunt cutii în trepte: mai multe trepte, mai neted.\nU
 
 msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
 msgstr "Server de test: hartă reîncărcată. %d clădire(i) eliminate de o hartă anterioară rămân ascunse în joc până te reconectezi: SA-MP nu le poate aduce înapoi."
+
+msgid "Check for Updates"
+msgstr "Caută actualizări"
+
+msgid "Clear List"
+msgstr "Curăță lista"
+
+msgid "Copy Model ID"
+msgstr "Copiază ID-ul modelului"
+
+msgid "Copy Model Name"
+msgstr "Copiază numele modelului"
+
+msgid "Find Instances"
+msgstr "Caută instanțe"
+
+msgid "Find Similar Models"
+msgstr "Caută modele similare"
+
+msgid "Go There"
+msgstr "Mergi acolo"
+
+msgid "Group & Note"
+msgstr "Grup și notă"
+
+msgid "Group Selection..."
+msgstr "Grupează selecția..."
+
+msgid "Hide All"
+msgstr "Ascunde tot"
+
+msgid "Model Details"
+msgstr "Detalii model"
+
+msgid "Move to Artboard"
+msgstr "Mută pe artboard"
+
+msgid "Open Folder"
+msgstr "Deschide folderul"
+
+msgid "Panel Layout"
+msgstr "Aranjarea panourilor"
+
+msgid "Remove from Recent"
+msgstr "Elimină din recente"
+
+msgid "Remove from Room"
+msgstr "Elimină din cameră"
+
+msgid "Rename Group..."
+msgstr "Redenumește grupul..."
+
+msgid "Rename Variable"
+msgstr "Redenumește variabila"
+
+msgid "Roll Back to %s"
+msgstr "Revino la %s"
+
+msgid "Roll Back to the Previous Version"
+msgstr "Revino la versiunea anterioară"
+
+msgid "Save Selection..."
+msgstr "Salvează selecția..."
+
+msgid "Stop Brush"
+msgstr "Oprește pensula"
+
+msgid "World & Streaming"
+msgstr "Lume și streaming"
+
+msgid "Brush with This Object"
+msgstr "Pensulă cu acest obiect"
+
+msgid "Saved Selections"
+msgstr "Selecții salvate"
+
+msgid "Getting Started"
+msgstr "Primii pași"
+
+msgid "Test Server"
+msgstr "Server de test"
+
+msgid "Launch Game"
+msgstr "Lansează jocul"
+
+msgid "Test in Game"
+msgstr "Testează în joc"
+
+msgid "Search Commands and Help"
+msgstr "Caută comenzi și ajutor"
+
+msgid "Select All"
+msgstr "Selectează tot"
+
+msgid "Player View"
+msgstr "Vedere jucător"
+
+msgid "Namaka (AI Assistant)"
+msgstr "Namaka (asistent AI)..."
+
+msgid "Convert to Map Object"
+msgstr "Convertește în obiect de hartă"
+
+msgid "Copy Materials"
+msgstr "Copiază materialele"
+
+msgid "Paste Materials"
+msgstr "Lipește materialele"
+
+msgid "Open Script..."
+msgstr "Deschide scriptul..."
+
+msgid "New Script"
+msgstr "Script nou"
+
+msgid "Reopen Last Map on Startup"
+msgstr "Redeschide ultima hartă la pornire"
+
+msgid "Similar Models"
+msgstr "Modele similare"
+
+msgid "All done. Help > How Do I... has more, and the search finds the rest."
+msgstr "Gata. Ajutor > Cum... are mai multe, iar căutarea găsește restul."
+
+msgid "Hide this hint. Help > How Do I... has it again."
+msgstr "Ascunde acest indiciu. Ajutor > Cum fac... îl arată din nou."
+
+msgid "Nothing matches. Help > How Do I... and the user guide have more."
+msgstr "Nimic nu se potrivește. Ajutor > Cum... și ghidul au mai multe."
+
+msgid "Help > Getting Started shows it again."
+msgstr "Ajutor > Primii pași îl afișează din nou."
+
+msgid "Pick them all again later from Map Objects or Edit > Saved Selections."
+msgstr "Selectează-le pe toate din nou mai târziu din Obiectele hărții sau Editare > Selecții salvate."
+
+msgid "How Do I..."
+msgstr "Cum fac..."
+
+msgid "For the game's roads, pick \"Walk the nodes\" (Game > Nodes, %s)."
+msgstr "Pentru drumurile jocului, alege „Parcurge nodurile” (Joc > Noduri, %s)."
+
+msgid "Game > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "Joc > Traseu cameră. Mută vederea 3D la primul cadru și Adaugă vederea curentă."
+
+msgid "Game > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "Joc > Hartă completă. Desenează zonă: trage un dreptunghi. Map icon: dă clic unde trebuie pus."
+
+msgid "Game > Interiors lists GTA's interiors to go to."
+msgstr "Joc > Interioare listează interioarele GTA la care poți merge."
+
+msgid "Game > Interiors lists GTA's interiors: click one to go there."
+msgstr "Joc > Interioare listează interioarele GTA: dă clic pe unul pentru a merge acolo."
+
+msgid "Select a node in the Nodes window (Game > Nodes) first."
+msgstr "Selectează mai întâi un nod în fereastra Noduri (Joc > Noduri)."
+
+msgid "Click to show the zones in the 3D view. The radar (View > Show Radar) always shows them."
+msgstr "Clic pentru a afișa zonele în vizualizarea 3D. Radarul (Vizualizare > Arată radarul) le arată mereu."
+
+msgid "%s menu"
+msgstr "Meniul %s"
+
+msgid "Answers to common questions, each with the place in Haumea that does it."
+msgstr "Răspunsuri la întrebări frecvente, fiecare cu locul din Haumea care face asta."
+
+msgid "Attach Selected to..."
+msgstr "Atașează selecția la..."
+
+msgid "Attach to..."
+msgstr "Atașează la..."
+
+msgid "Attach objects to a player, a vehicle or another object and see them move together."
+msgstr "Atașează obiecte la un jucător, un vehicul sau alt obiect și vezi-le mișcându-se împreună."
+
+msgid "Camera Settings"
+msgstr "Setări cameră"
+
+msgid "Copied model ID %s"
+msgstr "ID-ul modelului %s a fost copiat"
+
+msgid "Copied the position and rotation"
+msgstr "Poziția și rotația au fost copiate"
+
+msgid "Copy an object's materials first (right-click it > Materials > Copy Materials)."
+msgstr "Copiază mai întâi materialele unui obiect (clic dreapta pe el > Materiale > Copiază materialele)."
+
+msgid "Copy the position and rotation, to paste on another object."
+msgstr "Copiază poziția și rotația, pentru a le lipi pe alt obiect."
+
+msgid "Ctrl+click a name to add it to the selection."
+msgstr "Ctrl+clic pe un nume îl adaugă la selecție."
+
+msgid "Every place the game and this map use this model."
+msgstr "Toate locurile în care jocul și această hartă folosesc acest model."
+
+msgid "Game"
+msgstr "Joc"
+
+msgid "Instances of This Model"
+msgstr "Instanțe ale acestui model"
+
+msgid "Manage..."
+msgstr "Gestionează..."
+
+msgid "Nothing to paste: Copy a position and rotation first."
+msgstr "Nimic de lipit: copiază mai întâi o poziție și o rotație."
+
+msgid "Outline Map Objects"
+msgstr "Contur pentru obiectele hărții"
+
+msgid "Paste a copied position and rotation."
+msgstr "Lipește o poziție și o rotație copiate."
+
+msgid "Puts the selection in a named group, shown together in Map Objects."
+msgstr "Pune selecția într-un grup cu nume, afișat împreună în Obiectele hărții."
+
+msgid "Select All in Group"
+msgstr "Selectează tot grupul"
+
+msgid "Select All in Map (%d)"
+msgstr "Selectează toate din hartă (%d)"
+
+msgid "Selections"
+msgstr "Selecții"
+
+msgid "The Map button at the top left switches to TextDraws: a canvas instead of the world."
+msgstr "Butonul Hartă din stânga sus trece la TextDraws: o pânză în locul lumii."
+
+msgid "The View panel: draw distance, what is drawn, particles, collision and more."
+msgstr "Panoul Vizualizare: distanța de desenare, ce se desenează, particule, coliziuni și altele."
+
+msgid "Then click the object, vehicle or player to attach to."
+msgstr "Apoi fă clic pe obiectul, vehiculul sau jucătorul la care să atașezi."
+
+msgid "Upright"
+msgstr "Îndreaptă"
+
+msgid "View Options"
+msgstr "Opțiuni de vizualizare"
+
+msgid "What a player at the camera would see: draw distances, interiors and the virtual world as in game."
+msgstr "Ce ar vedea un jucător în locul camerei: distanțe de desenare, interioare și lumea virtuală ca în joc."
+
+msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "Vizualizare > Mergi la coordonate și Vizualizare > Setări cameră (%s) pentru locuri exacte. Preferințe > Cameră schimbă butonul de privit."
+
+msgid "Save them from Game > Nodes. The game's own files are never changed."
+msgstr "Salvează-le din Joc > Noduri. Fișierele proprii ale jocului nu sunt modificate niciodată."

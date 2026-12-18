@@ -240,7 +240,7 @@ BuildCameraPathCode(void)
 	std::string out;
 	const char *n = gName;
 	auto add = [&out](const char *fmt, auto... args){ appendf(out, fmt, args...); };
-	add("// Camera path \"%s\", made with Haumea Studio (Windows > Game tools > Camera Path).\n", n);
+	add("// Camera path \"%s\", made with Haumea Studio (Game > Camera Path).\n", n);
 	if(gKeys.empty()){
 		add("// It has no views yet.\n");
 		return out;

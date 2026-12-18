@@ -40,7 +40,9 @@ class WorldConversionTests(unittest.TestCase):
             script = work / 'bulk.uis'
             script.write_text('''open "$TEST_MAP"
 click_world 1479.554688 -1639.609375 13.648438 right
-click_item '*' 'Find instances'
+click_item '*' 'Find'
+wait 3
+click_item '*' 'Instances of This Model'
 wait 5
 assert discovery_count 4206 == 151
 click_item 'Asset Browser' 'Select all'
@@ -48,7 +50,7 @@ wait 5
 assert selected == 151
 assert selected_world == 151
 assert window 'Object Info'
-click_item 'Object Info' 'Convert to map object'
+click_item 'Object Info' 'Convert to Map Object'
 wait 5
 assert pawn_count 'RemoveBuildingForPlayer(playerid, 4206' == 151
 assert pawn_count 'CreateObject(4206,' == 151

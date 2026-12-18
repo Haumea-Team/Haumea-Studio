@@ -15,9 +15,7 @@ import qa_uirun  # noqa: E402
 import test_ui_scripts as ui  # noqa: E402
 
 OPEN = '''open "$UI_FIXTURES/ui_floor.pwn"
-click_item '*' 'Windows'
-wait 3
-click_item '*' 'Game tools'
+click_item '*' 'Game'
 wait 3
 click_item '*' 'Camera Path'
 wait 5

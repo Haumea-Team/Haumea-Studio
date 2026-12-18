@@ -209,10 +209,6 @@ msgid "%d hidden"
 msgstr "%d 个已隐藏"
 
 #, c-format
-msgid "%d in map"
-msgstr "%d 个在地图中"
-
-#, c-format
 msgid "%d in the map (read-only)"
 msgstr "%d 个在地图中（只读）"
 
@@ -1699,9 +1695,6 @@ msgstr ""
 msgid "Brush mode"
 msgstr "笔刷模式"
 
-msgid "Brush with this object"
-msgstr "使用此物体绘制"
-
 msgid "Build an NPC path, one point at a time."
 msgstr "逐点创建 NPC 路径。"
 
@@ -1864,9 +1857,6 @@ msgstr "聊天"
 msgid "Check again"
 msgstr "再次检查"
 
-msgid "Check for updates"
-msgstr "检查更新"
-
 msgid "Check for updates when Haumea starts"
 msgstr "Haumea 启动时检查更新"
 
@@ -1976,9 +1966,6 @@ msgstr "清除现有参考线"
 
 msgid "Clear guides"
 msgstr "清除参考线"
-
-msgid "Clear list"
-msgstr "清空列表"
 
 msgid "Clear log"
 msgstr "清空日志"
@@ -2101,9 +2088,6 @@ msgstr "点击选中它，双击前往该处。"
 
 msgid "Click to select it."
 msgstr "点击选中它。"
-
-msgid "Click to show the zones in the 3D view. The radar (Windows > Show Radar) always shows them."
-msgstr "点击以在 3D 视图中显示这些区域。雷达（窗口 > 显示雷达）始终会显示它们。"
 
 msgid ""
 "Clicks on a locked textdraw go to what is under it.\n"
@@ -2312,12 +2296,6 @@ msgstr "为 Codex 复制"
 #, c-format
 msgid "Copy limited to first %d selected instance(s)"
 msgstr "复制限制为前 %d 个所选实例"
-
-msgid "Copy model ID"
-msgstr "复制模型 ID"
-
-msgid "Copy model name"
-msgstr "复制模型名称"
 
 msgid "Copy selection"
 msgstr "复制所选物体"
@@ -2940,9 +2918,6 @@ msgstr "编辑器 Discord"
 msgid "Editor list"
 msgstr "编辑器列表"
 
-msgid "Editor panels"
-msgstr "编辑器面板"
-
 msgid "Electricity"
 msgstr "电力"
 
@@ -3075,9 +3050,6 @@ msgstr "已导出 %d 个 TXD 到 %s"
 #, c-format
 msgid "Exported %d TXD(s) to %s (some skipped)"
 msgstr "已导出 %d 个 TXD 到 %s（部分跳过）"
-
-msgid "Extensions"
-msgstr "扩展"
 
 msgid "Exterior model"
 msgstr "外部模型"
@@ -3246,14 +3218,8 @@ msgstr "查找全部"
 msgid "Find duplicates"
 msgstr "查找重复物体"
 
-msgid "Find instances"
-msgstr "查找实例"
-
 msgid "Find it in Asset Browser > Custom models and place it like any object."
 msgstr "在“资源浏览器 > 自定义模型”中找到它，像普通物体一样放置。"
-
-msgid "Find similar models"
-msgstr "查找相似模型"
 
 msgid "Fire"
 msgstr "火焰"
@@ -3393,10 +3359,6 @@ msgstr "用于无法读取贴图的模型。"
 msgid "For objects without a group."
 msgstr "用于没有组的物体。"
 
-#, c-format
-msgid "For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."
-msgstr "要制作游戏中的道路，请选择“沿节点行走”（窗口 > 节点，%s）。"
-
 msgid "For the layout and the presets: the board's guides go first."
 msgstr "对于布局和预设：画板上的参考线会先被移除。"
 
@@ -3492,9 +3454,6 @@ msgid ""
 msgstr ""
 "仅限游戏声音：-1 表示在所有世界播放。\n"
 "内部 ID 在“位置”下设置。"
-
-msgid "Game tools"
-msgstr "游戏工具"
 
 msgid "Gang (Ballas)"
 msgstr "帮派（Ballas）"
@@ -3605,9 +3564,6 @@ msgstr "前往"
 msgid "Go back to the latest Production now"
 msgstr "立即回到最新 Production"
 
-msgid "Go there"
-msgstr "前往那里"
-
 msgid "Go to Coordinates"
 msgstr "前往坐标"
 
@@ -3653,14 +3609,8 @@ msgstr "组"
 msgid "Group %d selected"
 msgstr "编组 %d 个所选物体"
 
-msgid "Group & note"
-msgstr "组与备注"
-
 msgid "Group selected"
 msgstr "编组所选"
-
-msgid "Group selected..."
-msgstr "编组所选……"
 
 #, c-format
 msgid "Group: %s"
@@ -3789,9 +3739,6 @@ msgstr "支撑点"
 msgid "Help"
 msgstr "帮助"
 
-msgid "Help > Getting started shows it again."
-msgstr "通过“帮助 > 新手入门”可再次打开。"
-
 msgid "Help count Haumea Studio's users? Once a day it would send a random install ID, the version, the channel and the operating system: nothing about you, your computer or your maps."
 msgstr "帮助统计 Haumea Studio 的用户数？它每天会发送一次随机的安装 ID、版本、渠道和操作系统：不含关于你、你的计算机或你的地图的任何信息。"
 
@@ -3816,9 +3763,6 @@ msgstr "隐藏雷达"
 
 msgid "Hide Selection"
 msgstr "隐藏所选物体"
-
-msgid "Hide all"
-msgstr "全部隐藏"
 
 msgid "Hide behind walls (test LOS)"
 msgstr "被墙遮挡时隐藏（测试 LOS）"
@@ -4088,9 +4032,6 @@ msgstr "内部"
 
 msgid "Install"
 msgstr "安装"
-
-msgid "Install Namaka and connect an AI assistant (Claude, Codex…), like Windows > Namaka."
-msgstr "安装 Namaka 并连接 AI 助手（Claude、Codex…），如同“窗口 > Namaka”中的做法。"
 
 msgid "Install Namaka, point your MCP client at it (Copy below), then delete this folder."
 msgstr "安装 Namaka，将你的 MCP 客户端指向它（复制下方内容），然后删除此文件夹。"
@@ -4568,9 +4509,6 @@ msgstr "让 NPC 沿路线行走"
 msgid "Make the layout"
 msgstr "创建布局"
 
-msgid "Make upright"
-msgstr "摆正"
-
 msgid ""
 "Makes it plain sprites, to fine-tune one by one. It is no longer\n"
 "changed as a shape, so changes here would undo that tuning."
@@ -4827,9 +4765,6 @@ msgstr "无法更改与 LOD 关联或不属于当前地图的物体的模型 ID�
 msgid "Model IDs: 1337, 19353-19355"
 msgstr "模型 ID：1337, 19353-19355"
 
-msgid "Model details"
-msgstr "模型详情"
-
 msgid "Model files"
 msgstr "模型文件"
 
@@ -4921,9 +4856,6 @@ msgstr "将它们移动到服务器的 models 文件夹"
 msgid "Move to a separate file..."
 msgstr "移动到单独的文件..."
 
-msgid "Move to artboard"
-msgstr "移动到画板"
-
 msgid "Moved"
 msgstr "已移动"
 
@@ -5014,15 +4946,9 @@ msgstr ""
 msgid "NPCs"
 msgstr "NPC"
 
-msgid "Namaka"
-msgstr "Namaka"
-
 #, c-format
 msgid "Namaka %s is installed"
 msgstr "Namaka %s 已安装"
-
-msgid "Namaka (AI assistant)..."
-msgstr "Namaka（AI 助手）..."
 
 msgid "Namaka is not installed."
 msgstr "Namaka 未安装。"
@@ -5665,9 +5591,6 @@ msgstr "打开脚本"
 msgid "Open script..."
 msgstr "打开脚本..."
 
-msgid "Open the folder"
-msgstr "打开该文件夹"
-
 msgid "Open the log"
 msgstr "打开日志"
 
@@ -5787,9 +5710,6 @@ msgstr "平移相机"
 
 msgid "Pan or orbit camera while brushing"
 msgstr "绘制时平移或环绕相机"
-
-msgid "Panel layout"
-msgstr "面板布局"
 
 msgid "Panel under the mouse"
 msgstr "鼠标下方的面板"
@@ -6512,9 +6432,6 @@ msgstr "重新生成物体"
 msgid "Recent maps"
 msgstr "最近的地图"
 
-msgid "Recent textdraw files"
-msgstr "最近的 textdraw 文件"
-
 msgid "Recent workspaces"
 msgstr "最近的 workspace"
 
@@ -6615,9 +6532,6 @@ msgstr "从收藏夹移除"
 msgid "Remove from favourites"
 msgstr "从收藏夹移除"
 
-msgid "Remove from recent"
-msgstr "从最近列表中移除"
-
 msgid "Remove last"
 msgstr "移除最后一个"
 
@@ -6640,14 +6554,8 @@ msgstr "重命名"
 msgid "Rename group"
 msgstr "重命名组"
 
-msgid "Rename group..."
-msgstr "重命名组..."
-
 msgid "Rename the selected object's variable (Map Objects)"
 msgstr "重命名所选物体的变量（地图物体）"
-
-msgid "Rename variable"
-msgstr "重命名变量"
 
 msgid "Rename..."
 msgstr "重命名..."
@@ -6714,9 +6622,6 @@ msgstr "重置界面大小"
 msgid "Reset panel layout"
 msgstr "重置面板布局"
 
-msgid "Reset rotation"
-msgstr "重置旋转"
-
 #, c-format
 msgid "Resolves in game: custom model %d's TXD has %s."
 msgstr "游戏内可正常解析：自定义模型 %d 的 TXD 含有 %s。"
@@ -6757,9 +6662,6 @@ msgstr "将面板恢复为右侧一列：浏览器在物体信息上方。"
 
 msgid "Return to the editor."
 msgstr "返回编辑器。"
-
-msgid "Review"
-msgstr "检查"
 
 msgid "Right"
 msgstr "右侧"
@@ -6813,13 +6715,6 @@ msgstr "火箭筒"
 
 msgid "Rocks and cliffs"
 msgstr "岩石与悬崖"
-
-#, c-format
-msgid "Roll back to %s"
-msgstr "回滚到 %s"
-
-msgid "Roll back to the previous version"
-msgstr "回滚到上一个版本"
 
 #, c-format
 msgid "Rolled back to %s: restart Haumea to use it"
@@ -7040,9 +6935,6 @@ msgstr "将地图另存为"
 msgid "Save the map as Pawn source. It holds every placed object and only the changed or removed GTA world objects, and Haumea opens it again as the map."
 msgstr "将地图保存为 Pawn 源码。它包含所有已放置的物体，且仅包含被更改或移除的 GTA 世界物体；Haumea 会再次将其作为地图打开。"
 
-msgid "Save them from Windows > Nodes. The game's own files are never changed."
-msgstr "请在 窗口 > 节点 中保存它们。游戏自身的文件不会被更改。"
-
 msgid "Save this colour"
 msgstr "保存此颜色"
 
@@ -7074,10 +6966,6 @@ msgstr "已保存 %s：%d 个物体操作"
 #, c-format
 msgid "Saved %s: %d object operation(s) (some unsupported objects skipped)"
 msgstr "已保存 %s：%d 个物体操作（已跳过部分不支持的物体）"
-
-#, c-format
-msgid "Saved - %s"
-msgstr "已保存 - %s"
 
 msgid "Saved as CreateDynamicCP / CreateDynamicRaceCP."
 msgstr "保存为 CreateDynamicCP / CreateDynamicRaceCP。"
@@ -7199,9 +7087,6 @@ msgstr "选择 TXD..."
 
 msgid "Select a TXD to see its textures."
 msgstr "选择一个 TXD 以查看其贴图。"
-
-msgid "Select a node in the Nodes window (Windows > Nodes) first."
-msgstr "请先在节点窗口（窗口 > 节点）中选择一个节点。"
 
 msgid "Select a parent with attached objects, or one of its children."
 msgstr "选择有附加物体的父物体或其中一个子物体。"
@@ -7484,7 +7369,6 @@ msgid ""
 msgstr ""
 "通过 Discord 桌面客户端显示当前的 Workspace 和会话时间。\n"
 "地图名称、文件名和项目路径绝不会被分享。"
-
 
 msgid "Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."
 msgstr "在 3D 视图上显示你按下的按键和鼠标按钮，用于教程和录制。"
@@ -7808,9 +7692,6 @@ msgstr "停止添加"
 
 msgid "Stop and put the element back where it was"
 msgstr "停止并将该元素放回原处"
-
-msgid "Stop brush"
-msgstr "停止笔刷"
 
 msgid "Stop picking"
 msgstr "停止拾取"
@@ -8655,10 +8536,6 @@ msgstr "取消固定"
 msgid "Unsaved changes"
 msgstr "未保存的更改"
 
-#, c-format
-msgid "Unsaved changes - %s"
-msgstr "未保存的更改 - %s"
-
 msgid "Unsaved code"
 msgstr "未保存的代码"
 
@@ -8835,9 +8712,6 @@ msgstr "查看报告"
 
 msgid "Viewer camera (longer draw distance)"
 msgstr "观察相机（更长的绘制距离）"
-
-msgid "Viewport"
-msgstr "视口"
 
 msgid "Virtual world"
 msgstr "Virtual world"
@@ -9046,9 +8920,6 @@ msgstr "窗口"
 msgid "Windows"
 msgstr "窗口"
 
-msgid "Windows > TextDraws starts TextDraw mode: a canvas instead of the world."
-msgstr "窗口 > TextDraws 启动 TextDraw 模式：用画布代替世界。"
-
 msgid "Wine prefix"
 msgstr "Wine 前缀"
 
@@ -9078,9 +8949,6 @@ msgstr "Workspace..."
 
 msgid "World"
 msgstr "世界"
-
-msgid "World & streaming"
-msgstr "世界与流送"
 
 msgid "World origin"
 msgstr "世界原点"
@@ -9894,9 +9762,6 @@ msgstr "脊柱"
 msgid "Attach selected objects"
 msgstr "附加选中的物体"
 
-msgid "Attach selected to target"
-msgstr "将选中物体附加到目标"
-
 msgid "Attach to target"
 msgstr "附加到目标"
 
@@ -10620,9 +10485,6 @@ msgstr "还没有房间。"
 msgid "Password"
 msgstr "密码"
 
-msgid "Remove from the room"
-msgstr "移出房间"
-
 msgid "Room password"
 msgstr "房间密码"
 
@@ -11007,9 +10869,6 @@ msgstr "或浏览一个 TXD："
 msgid "Outlines"
 msgstr "轮廓"
 
-msgid "Pick them all again later from Map Objects or Edit > Saved selections."
-msgstr "稍后可从“地图对象”或“编辑 > 保存的选择”再次全部选中。"
-
 msgid "Replace with the current selection"
 msgstr "用当前选择替换"
 
@@ -11024,9 +10883,6 @@ msgstr "覆盖保存"
 
 msgid "Save selection"
 msgstr "保存选择"
-
-msgid "Save selection..."
-msgstr "保存选择..."
 
 msgid "Saved selections"
 msgstr "保存的选择"
@@ -11434,9 +11290,6 @@ msgstr "地图导出为 Texture Studio .db..."
 msgid "Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."
 msgstr "将整张地图写成 Texture Studio 地图（.db），可用其 /loadmap 打开。"
 
-msgid "Export map elements to different formats."
-msgstr "将地图元素导出为其他格式。"
-
 msgid "Export Texture Studio Map"
 msgstr "导出 Texture Studio 地图"
 
@@ -11612,9 +11465,6 @@ msgstr "在玩家视角中 virtual world 生效。"
 msgid "Back to the outside world (0, 0)"
 msgstr "回到外部世界 (0, 0)"
 
-msgid "Windows > Interiors lists GTA's interiors to go to."
-msgstr "窗口 > 内部 列出可前往的 GTA 内部。"
-
 msgid "Middle"
 msgstr "中间"
 
@@ -11623,9 +11473,6 @@ msgstr "相机：按住%s鼠标键并拖动来环顾；按住时 W A S D 飞行�
 
 msgid "Middle-drag pans, the wheel zooms, F focuses the selection."
 msgstr "中键拖动平移，滚轮缩放，F 聚焦所选物体。"
-
-msgid "Hide this hint. Help > How do I... has it again."
-msgstr "隐藏此提示。帮助 > 如何…… 中可再次查看。"
 
 msgid "Camera shots for a cutscene or login screen, as InterpolateCameraPos code."
 msgstr "用于过场动画或登录界面的相机镜头，生成 InterpolateCameraPos 代码。"
@@ -11647,9 +11494,6 @@ msgstr "中键拖动平移，Alt+中键拖动环绕，滚轮缩放。"
 
 msgid "%s focuses the selection; double-click an object to fly to it."
 msgstr "%s 聚焦所选物体；双击物体可飞到它那里。"
-
-msgid "Edit > Go to Coordinates and Windows > Camera (%s) for exact places. Preferences > Camera changes the look button."
-msgstr "编辑 > 前往坐标 和 窗口 > 相机（%s）用于精确位置。首选项 > 相机 可更改环顾按键。"
 
 msgid "Save objects as a prefab"
 msgstr "将物体保存为 prefab"
@@ -11681,14 +11525,8 @@ msgstr "查看其他内部或 virtual world"
 msgid "The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."
 msgstr "功能区中 笔刷 旁的眼睛（世界）用于设置显示的内部和 virtual world。"
 
-msgid "Windows > Interiors lists GTA's interiors: click one to go there."
-msgstr "窗口 > 内部 列出 GTA 的内部：点击一个即可前往。"
-
 msgid "Animate the camera (cutscene, login screen)"
 msgstr "制作相机动画（过场动画、登录界面）"
-
-msgid "Windows > Camera Path. Move the 3D view to the first shot and Add current view."
-msgstr "窗口 > 相机路径。把 3D 视图移到第一个镜头，然后 添加当前视角。"
 
 msgid "Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."
 msgstr "添加后续镜头；设置每个镜头的时长以及 平滑 或 硬切。预览 可播放。"
@@ -11698,9 +11536,6 @@ msgstr "复制 Pawn 或 保存 .pwn，然后在 gamemode 中调用 Cam_<name>_Pl
 
 msgid "Draw gang zones and map icons on the map"
 msgstr "在地图上绘制 gang zone 和 map icon"
-
-msgid "Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
-msgstr "窗口 > 完整地图。绘制区域：拖出一个矩形。Map icon：点击要放置的位置。"
 
 msgid "Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."
 msgstr "平移：点击一个以选中，拖动以移动，拖动区域的角来调整大小。"
@@ -11722,9 +11557,6 @@ msgstr "粘贴材质"
 
 msgid "The textures, colours and material text of %s, on the selected objects."
 msgstr "将 %s 的贴图、颜色和材质文字应用到所选物体上。"
-
-msgid "Copy an object's materials first (right-click it > Copy materials)."
-msgstr "请先复制一个物体的材质（右键点击它 > 复制材质）。"
 
 msgid "Edit on the Full Map"
 msgstr "在完整地图上编辑"
@@ -11887,17 +11719,11 @@ msgstr "%s 写出一个 .pwn：开头几行说明游戏模式要调用什么。"
 msgid "Don't know where something is? %s searches every command and how-to."
 msgstr "不知道东西在哪？%s 搜索所有命令和操作说明。"
 
-msgid "All done. Help > How do I... has more, and the search finds the rest."
-msgstr "全部完成。帮助 > 如何……有更多内容，搜索能找到其余的。"
-
 msgid "What do you want to do? (prefab, texture, camera...)"
 msgstr "你想做什么？（预制件、纹理、相机……）"
 
 msgid "Type what you want to do: commands, windows and how-to answers come up."
 msgstr "输入你想做的事：会列出命令、窗口和操作说明。"
-
-msgid "Nothing matches. Help > How do I... and the user guide have more."
-msgstr "没有匹配项。帮助 > 如何……和用户指南里有更多。"
 
 msgid "Line arrow"
 msgstr "线条箭头"
@@ -11907,3 +11733,252 @@ msgstr "箭头的笔画由阶梯状方块组成：阶数越多越平滑。\n箭�
 
 msgid "Test server: map reloaded. %d building(s) an earlier map removed stay gone in game until you reconnect: SA-MP can't bring them back."
 msgstr "测试服务器：地图已重新加载。之前的地图移除的 %d 座建筑在游戏中仍会消失，直到你重新连接：SA-MP 无法恢复它们。"
+
+msgid "Check for Updates"
+msgstr "检查更新"
+
+msgid "Clear List"
+msgstr "清空列表"
+
+msgid "Copy Model ID"
+msgstr "复制模型 ID"
+
+msgid "Copy Model Name"
+msgstr "复制模型名称"
+
+msgid "Find Instances"
+msgstr "查找实例"
+
+msgid "Find Similar Models"
+msgstr "查找相似模型"
+
+msgid "Go There"
+msgstr "前往那里"
+
+msgid "Group & Note"
+msgstr "组与备注"
+
+msgid "Group Selection..."
+msgstr "编组所选……"
+
+msgid "Hide All"
+msgstr "全部隐藏"
+
+msgid "Model Details"
+msgstr "模型详情"
+
+msgid "Move to Artboard"
+msgstr "移动到画板"
+
+msgid "Open Folder"
+msgstr "打开该文件夹"
+
+msgid "Panel Layout"
+msgstr "面板布局"
+
+msgid "Remove from Recent"
+msgstr "从最近列表中移除"
+
+msgid "Remove from Room"
+msgstr "移出房间"
+
+msgid "Rename Group..."
+msgstr "重命名组..."
+
+msgid "Rename Variable"
+msgstr "重命名变量"
+
+msgid "Roll Back to %s"
+msgstr "回滚到 %s"
+
+msgid "Roll Back to the Previous Version"
+msgstr "回滚到上一个版本"
+
+msgid "Save Selection..."
+msgstr "保存选择..."
+
+msgid "Stop Brush"
+msgstr "停止笔刷"
+
+msgid "World & Streaming"
+msgstr "世界与流送"
+
+msgid "Brush with This Object"
+msgstr "使用此物体绘制"
+
+msgid "Saved Selections"
+msgstr "保存的选择"
+
+msgid "Getting Started"
+msgstr "新手入门"
+
+msgid "Test Server"
+msgstr "测试服务器"
+
+msgid "Launch Game"
+msgstr "启动游戏"
+
+msgid "Test in Game"
+msgstr "游戏内测试"
+
+msgid "Search Commands and Help"
+msgstr "搜索命令和帮助"
+
+msgid "Select All"
+msgstr "全选"
+
+msgid "Player View"
+msgstr "玩家视角"
+
+msgid "Namaka (AI Assistant)"
+msgstr "Namaka（AI 助手）..."
+
+msgid "Convert to Map Object"
+msgstr "转换为地图物体"
+
+msgid "Copy Materials"
+msgstr "复制材质"
+
+msgid "Paste Materials"
+msgstr "粘贴材质"
+
+msgid "Open Script..."
+msgstr "打开脚本..."
+
+msgid "New Script"
+msgstr "新建脚本"
+
+msgid "Reopen Last Map on Startup"
+msgstr "启动时重新打开上次的地图"
+
+msgid "Similar Models"
+msgstr "相似模型"
+
+msgid "All done. Help > How Do I... has more, and the search finds the rest."
+msgstr "全部完成。帮助 > 如何……有更多内容，搜索能找到其余的。"
+
+msgid "Hide this hint. Help > How Do I... has it again."
+msgstr "隐藏此提示。帮助 > 如何…… 中可再次查看。"
+
+msgid "Nothing matches. Help > How Do I... and the user guide have more."
+msgstr "没有匹配项。帮助 > 如何……和用户指南里有更多。"
+
+msgid "Help > Getting Started shows it again."
+msgstr "通过“帮助 > 新手入门”可再次打开。"
+
+msgid "Pick them all again later from Map Objects or Edit > Saved Selections."
+msgstr "稍后可从“地图对象”或“编辑 > 保存的选择”再次全部选中。"
+
+msgid "How Do I..."
+msgstr "如何……"
+
+msgid "For the game's roads, pick \"Walk the nodes\" (Game > Nodes, %s)."
+msgstr "要制作游戏中的道路，请选择“沿节点行走”（游戏 > 节点，%s）。"
+
+msgid "Game > Camera Path. Move the 3D view to the first shot and Add current view."
+msgstr "游戏 > 相机路径。把 3D 视图移到第一个镜头，然后 添加当前视角。"
+
+msgid "Game > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."
+msgstr "游戏 > 完整地图。绘制区域：拖出一个矩形。Map icon：点击要放置的位置。"
+
+msgid "Game > Interiors lists GTA's interiors to go to."
+msgstr "游戏 > 内部 列出可前往的 GTA 内部。"
+
+msgid "Game > Interiors lists GTA's interiors: click one to go there."
+msgstr "游戏 > 内部 列出 GTA 的内部：点击一个即可前往。"
+
+msgid "Save them from Game > Nodes. The game's own files are never changed."
+msgstr "请在 游戏 > 节点 中保存它们。游戏自身的文件不会被更改。"
+
+msgid "Select a node in the Nodes window (Game > Nodes) first."
+msgstr "请先在节点游戏（窗口 > 节点）中选择一个节点。"
+
+msgid "Click to show the zones in the 3D view. The radar (View > Show Radar) always shows them."
+msgstr "点击以在 3D 视图中显示这些区域。雷达（视图 > 显示雷达）始终会显示它们。"
+
+msgid "%s menu"
+msgstr "%s 菜单"
+
+msgid "Answers to common questions, each with the place in Haumea that does it."
+msgstr "常见问题的解答，每条都指向 Haumea 中完成它的位置。"
+
+msgid "Attach Selected to..."
+msgstr "将所选附加到……"
+
+msgid "Attach to..."
+msgstr "附加到……"
+
+msgid "Attach objects to a player, a vehicle or another object and see them move together."
+msgstr "将物体附加到玩家、载具或其他物体上，并查看它们一起移动。"
+
+msgid "Camera Settings"
+msgstr "相机设置"
+
+msgid "Copied model ID %s"
+msgstr "已复制模型 ID %s"
+
+msgid "Copied the position and rotation"
+msgstr "已复制位置和旋转"
+
+msgid "Copy an object's materials first (right-click it > Materials > Copy Materials)."
+msgstr "请先复制一个物体的材质（右键单击它 > 材质 > 复制材质）。"
+
+msgid "Copy the position and rotation, to paste on another object."
+msgstr "复制位置和旋转，以粘贴到另一个物体上。"
+
+msgid "Ctrl+click a name to add it to the selection."
+msgstr "按住 Ctrl 单击名称可将其加入所选。"
+
+msgid "Every place the game and this map use this model."
+msgstr "游戏和此地图使用此模型的所有位置。"
+
+msgid "Game"
+msgstr "游戏"
+
+msgid "Instances of This Model"
+msgstr "此模型的实例"
+
+msgid "Manage..."
+msgstr "管理……"
+
+msgid "Nothing to paste: Copy a position and rotation first."
+msgstr "没有可粘贴的内容：请先复制位置和旋转。"
+
+msgid "Outline Map Objects"
+msgstr "描出地图物体轮廓"
+
+msgid "Paste a copied position and rotation."
+msgstr "粘贴已复制的位置和旋转。"
+
+msgid "Puts the selection in a named group, shown together in Map Objects."
+msgstr "将所选放入一个命名组，在地图物体中一起显示。"
+
+msgid "Select All in Group"
+msgstr "选择组中全部"
+
+msgid "Select All in Map (%d)"
+msgstr "选择地图中全部 (%d)"
+
+msgid "Selections"
+msgstr "选择集"
+
+msgid "The Map button at the top left switches to TextDraws: a canvas instead of the world."
+msgstr "左上角的地图按钮可切换到 TextDraws：用画布代替世界。"
+
+msgid "The View panel: draw distance, what is drawn, particles, collision and more."
+msgstr "视图面板：绘制距离、绘制内容、粒子、碰撞等。"
+
+msgid "Then click the object, vehicle or player to attach to."
+msgstr "然后单击要附加到的物体、载具或玩家。"
+
+msgid "Upright"
+msgstr "竖直"
+
+msgid "View Options"
+msgstr "视图选项"
+
+msgid "What a player at the camera would see: draw distances, interiors and the virtual world as in game."
+msgstr "玩家在相机位置会看到的画面：绘制距离、内部和虚拟世界与游戏中一致。"
+
+msgid "View > Go to Coordinates and View > Camera Settings (%s) for exact places. Preferences > Camera changes the look button."
+msgstr "视图 > 前往坐标 和 视图 > 相机设置 (%s) 用于精确位置。首选项 > 相机 可更改环视按钮。"

@@ -297,9 +297,9 @@ drawRadar(const std::vector<Zone> &zones)
 		if(ImGui::MenuItem(_("Driving fast (350 m)"), nil, gRange == RANGE_FAST))
 			gRange = RANGE_FAST;
 		ImGui::Separator();
-		if(ImGui::MenuItem(_("Full Map")))
+		if(ImGui::MenuItemEx(L("Full Map"), ICON_FA_GLOBE))
 			gShowMap = true;
-		if(ImGui::MenuItem(_("Hide Radar")))
+		if(ImGui::MenuItemEx(L("Hide Radar"), ICON_FA_EYE_SLASH))
 			gShowRadar = false;
 		ImGui::EndPopup();
 	}

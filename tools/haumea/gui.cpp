@@ -3450,7 +3450,7 @@ uiMainToolbar(void)
 					currentArea = 0;
 				}
 				ImGui::EndDisabled();
-				ImGui::TextDisabled("%s", _("Windows > Interiors lists GTA's interiors to go to."));
+				ImGui::TextDisabled("%s", _("Game > Interiors lists GTA's interiors to go to."));
 				ImGui::EndPopup();
 			}
 		}
@@ -3529,21 +3529,21 @@ uiMainToolbar(void)
 
 	// The smaller panels, in three groups: the selection's, the world's and
 	// the view's, then the checks and logs.
-	struct PanelRow { const char *id, *icon, *label; int action; bool *open; };
+	struct PanelRow { const char *id, *icon, *menuIcon, *label; int action; bool *open; };
 	const PanelRow details[] = {
-		{ "map_objects", LU_LAYERS, N_("Map Objects"), SC_WINDOW_MAP_OBJECTS, &showMapObjectsWindow },
-		{ "object_info", LU_INFO, N_("Object Info"), SC_WINDOW_OBJECT_INFO, &showInstanceWindow },
-		{ "tools", LU_WRENCH, N_("Tools"), SC_WINDOW_TOOLS, &showToolsWindow },
+		{ "map_objects", LU_LAYERS, ICON_FA_LAYER_GROUP, N_("Map Objects"), SC_WINDOW_MAP_OBJECTS, &showMapObjectsWindow },
+		{ "object_info", LU_INFO, ICON_FA_CIRCLE_INFO, N_("Object Info"), SC_WINDOW_OBJECT_INFO, &showInstanceWindow },
+		{ "tools", LU_WRENCH, ICON_FA_WRENCH, N_("Tools"), SC_WINDOW_TOOLS, &showToolsWindow },
 	};
 	const PanelRow world[] = {
-		{ "time_weather", LU_CLOUD_SUN, N_("Time & Weather"), SC_WINDOW_TIME_WEATHER, &showTimeWeatherWindow },
-		{ "view", LU_EYE, N_("View"), SC_WINDOW_VIEW, &showViewWindow },
-		{ "camera", LU_VIDEO, N_("Camera"), SC_WINDOW_CAMERA, &showEditorWindow },
+		{ "time_weather", LU_CLOUD_SUN, ICON_FA_CLOUD_SUN, N_("Time & Weather"), SC_WINDOW_TIME_WEATHER, &showTimeWeatherWindow },
+		{ "view", LU_EYE, ICON_FA_SLIDERS, N_("View"), SC_WINDOW_VIEW, &showViewWindow },
+		{ "camera", LU_VIDEO, ICON_FA_VIDEO, N_("Camera"), SC_WINDOW_CAMERA, &showEditorWindow },
 	};
 	const PanelRow checks[] = {
-		{ "map_check", LU_LIST_CHECKS, N_("Map Check"), SC_WINDOW_MAP_CHECK, &showMapCheckWindow },
-		{ "changes", LU_FILE_DIFF, N_("Changes"), SC_WINDOW_CHANGES, &showDiffWindow },
-		{ "log", LU_SCROLL_TEXT, N_("Log"), SC_WINDOW_LOG, &showLogWindow },
+		{ "map_check", LU_LIST_CHECKS, ICON_FA_LIST_CHECK, N_("Map Check"), SC_WINDOW_MAP_CHECK, &showMapCheckWindow },
+		{ "changes", LU_FILE_DIFF, ICON_FA_CODE_COMPARE, N_("Changes"), SC_WINDOW_CHANGES, &showDiffWindow },
+		{ "log", LU_SCROLL_TEXT, ICON_FA_LIST, N_("Log"), SC_WINDOW_LOG, &showLogWindow },
 	};
 	// One Panels tile lists them all: the stacks of small rows were cramped.
 	uiRibbonGap();
@@ -3559,7 +3559,7 @@ uiMainToolbar(void)
 			for(int i = 0; i < n; i++){
 				char item[96];
 				snprintf(item, sizeof(item), "%s###%s", _(rows[i].label), rows[i].id);
-				if(ImGui::MenuItem(item, ShortcutLabel(rows[i].action), *rows[i].open))
+				if(ImGui::MenuItemEx(item, rows[i].menuIcon, ShortcutLabel(rows[i].action), *rows[i].open))
 					uiRunShortcut(rows[i].action);
 			}
 		};
@@ -3568,6 +3568,10 @@ uiMainToolbar(void)
 		items(world, IM_ARRAYSIZE(world));
 		ImGui::Separator();
 		items(checks, IM_ARRAYSIZE(checks));
+		ImGui::Separator();
+		if(ImGui::MenuItemEx(L("Reset Panel Layout"), ICON_FA_TABLE_COLUMNS))
+			uiResetPanelLayout();
+		ImGui::SetItemTooltip(_("Restores the panels to one column on the right: the browser above Object Info."));
 		ImGui::EndPopup();
 	}
 }
@@ -3764,7 +3768,7 @@ uiGettingStarted(const ImRect &view, float margin)
 			ImGui::Unindent();
 		}
 		if(next){
-			ImGui::TextWrapped("%s", _("All done. Help > How do I... has more, and the search finds the rest."));
+			ImGui::TextWrapped("%s", _("All done. Help > How Do I... has more, and the search finds the rest."));
 			if(ImGui::SmallButton(_("Close"))){
 				gGettingStarted |= GS_CLOSED;
 				saveSaveSettings();
@@ -3937,7 +3941,7 @@ uiViewportOverlay(void)
 				gCameraHintDone = true;
 				saveSaveSettings();
 			}
-			ImGui::SetItemTooltip("%s", _("Hide this hint. Help > How do I... has it again."));
+			ImGui::SetItemTooltip("%s", _("Hide this hint. Help > How Do I... has it again."));
 			ImGui::SameLine();
 			ImGui::TextUnformatted(ICON_FA_VIDEO);
 			ImGui::SameLine();
@@ -3988,7 +3992,7 @@ static bool gShowWorkspaceWindow;
 static void
 uiWorkspaceMenu(void)
 {
-	if(!ImGui::BeginMenu(LI(ICON_FA_GLOBE, "Workspace")))
+	if(!ImGui::BeginMenuEx(L("Workspace"), ICON_FA_FOLDER_OPEN))
 		return;
 	const char *current = GetWorkspaceDir();
 	ImGui::TextDisabled("%s", current[0] ? current : _("No workspace"));
@@ -4120,19 +4124,29 @@ uiEndTopMenu(void)
 		ImGui::EndMenu();
 }
 
+// A menu's row: its icon in the menu's icon column, so every label lines up
+// whether or not its row has one.
+static bool
+uiMenuItem(const char *icon, const char *label, const char *shortcut = nil, bool selected = false, bool enabled = true)
+{
+	return ImGui::MenuItemEx(label, icon ? icon : "", shortcut, selected, enabled);
+}
+
 // The menus' items.
 static void
 uiMainMenuItems(void)
 {
 	gRibbonMenuCounter = 0;
 	{
+		// File: the map and its files. Playing it is in Game.
 		if(uiTopMenu(L("File"))){
-			if(ImGui::MenuItem(InPawnIdeMode() ? TI(ICON_FA_FILE, "New script") : TI(ICON_FA_FILE, "New Map"), ShortcutLabel(SC_NEW_MAP), false, isSA()))
+			bool code = InPawnIdeMode();
+			if(uiMenuItem(ICON_FA_FILE, code ? L("New Script") : L("New Map"), ShortcutLabel(SC_NEW_MAP), false, isSA()))
 				requestMapAction(MAP_ACTION_NEW);
-			if(ImGui::MenuItem(InPawnIdeMode() ? TI(ICON_FA_FOLDER_OPEN, "Open script...") : TI(ICON_FA_FOLDER_OPEN, "Open Map..."), ShortcutLabel(SC_OPEN_MAP), false, isSA()))
+			if(uiMenuItem(ICON_FA_FOLDER_OPEN, code ? L("Open Script...") : L("Open Map..."), ShortcutLabel(SC_OPEN_MAP), false, isSA()))
 				requestMapAction(MAP_ACTION_OPEN);
-			if(!InPawnIdeMode()) ImGui::SetItemTooltip(_("Open a .pwn map. The current scene is replaced by its objects,\nremoved buildings and materials."));
-			if(ImGui::BeginMenu(LI(ICON_FA_CLOCK_ROTATE_LEFT, "Open Recent"), isSA() && !InPawnIdeMode() && gNumRecentMaps > 0)){
+			if(!code) ImGui::SetItemTooltip(_("Open a .pwn map. The current scene is replaced by its objects,\nremoved buildings and materials."));
+			if(ImGui::BeginMenuEx(L("Open Recent"), ICON_FA_CLOCK_ROTATE_LEFT, isSA() && !code && gNumRecentMaps > 0)){
 				for(int i = 0; i < gNumRecentMaps; i++){
 					ImGui::PushID(i);
 					if(ImGui::MenuItem(pathFilename(gRecentMaps[i]))){
@@ -4144,17 +4158,17 @@ uiMainMenuItems(void)
 					ImGui::PopID();
 				}
 				ImGui::Separator();
-				if(ImGui::MenuItem(_("Reopen last map on startup"), nil, gReopenLastMap)){
+				if(ImGui::MenuItem(L("Reopen Last Map on Startup"), nil, gReopenLastMap)){
 					gReopenLastMap = !gReopenLastMap;
 					saveSaveSettings();
 				}
-				if(ImGui::MenuItem(_("Clear list"))){
+				if(ImGui::MenuItem(L("Clear List"))){
 					gNumRecentMaps = 0;
 					saveSaveSettings();
 				}
 				ImGui::EndMenu();
 			}
-			if(ImGui::BeginMenu(LI(ICON_FA_CLOCK, "Recover Autosave"), isSA() && !InPawnIdeMode())){
+			if(ImGui::BeginMenuEx(L("Recover Autosave"), ICON_FA_CLOCK, isSA() && !code)){
 				std::vector<std::string> autosaves;
 				listAutosaves(autosaves);
 				for(size_t i = 0; i < autosaves.size(); i++){
@@ -4168,72 +4182,49 @@ uiMainMenuItems(void)
 				ImGui::EndMenu();
 			}
 			ImGui::SetItemTooltip(_("Opens an autosaved copy. Use Save As to keep it as your map."));
-			if(ImGui::MenuItem(TI(ICON_FA_GLOBE, "Switch Workspace...")))
-				ShowStartScreen();
-			ImGui::SetItemTooltip(_("The start screen: workspaces, their maps and the game folder."));
-			uiWorkspaceMenu();
 			ImGui::Separator();
-			if(ImGui::MenuItem(TI(ICON_FA_FLOPPY_DISK, "Save"), ShortcutLabel(SC_SAVE_MAP), false, isSA()))
-				if(InPawnIdeMode()) PawnEditorRequest(PAWN_EDITOR_SAVE); else savePawnMap();
-			if(ImGui::MenuItem(TI(ICON_FA_FLOPPY_DISK, "Save As..."), ShortcutLabel(SC_SAVE_MAP_AS), false, isSA()))
-				if(InPawnIdeMode()) PawnEditorRequest(PAWN_EDITOR_SAVE_AS); else gOpenSavePawnAs = true;
-			if(isSA() && !InPawnIdeMode()){
-				ImGui::TextDisabled(mapHasUnsavedChanges() ? _("Unsaved changes - %s") : _("Saved - %s"),
-					currentMapName());
-				if(gPawnSavePath[0])
-					ImGui::SetItemTooltip(gPawnSaveFormat == PAWN_CODE_STREAMER ? _("%s\nStreamer code, %s text") :
-						_("%s\nNative code, %s text"), gPawnSavePath,
-						PawnTextEncodingName(GetPawnTextEncoding()));
+			if(uiMenuItem(ICON_FA_FLOPPY_DISK, L("Save"), ShortcutLabel(SC_SAVE_MAP), false, isSA()))
+				if(code) PawnEditorRequest(PAWN_EDITOR_SAVE); else savePawnMap();
+			if(isSA() && !code && gPawnSavePath[0]){
+				ImGui::SetItemTooltip(gPawnSaveFormat == PAWN_CODE_STREAMER ? _("%s\nStreamer code, %s text") :
+					_("%s\nNative code, %s text"), gPawnSavePath, PawnTextEncodingName(GetPawnTextEncoding()));
 			}
+			if(uiMenuItem(nil, L("Save As..."), ShortcutLabel(SC_SAVE_MAP_AS), false, isSA()))
+				if(code) PawnEditorRequest(PAWN_EDITOR_SAVE_AS); else gOpenSavePawnAs = true;
 			ImGui::Separator();
-			if(ImGui::BeginMenu(LI(ICON_FA_FILE_IMPORT, "Import"))){
-				if(ImGui::MenuItem(_("Merge Pawn File..."), nil, false, isSA()))
+			if(ImGui::BeginMenuEx(L("Import"), ICON_FA_FILE_IMPORT)){
+				if(uiMenuItem(ICON_FA_FILE_IMPORT, L("Merge Pawn File..."), nil, false, isSA()))
 					gOpenImportPawn = true;
 				ImGui::SetItemTooltip(_("Adds the objects from another .pwn/.inc file, a Texture Studio .db,\nan MTA:SA .map or an IPL file to this map."));
-				if(ImGui::MenuItem(_("Prefab..."), ShortcutLabel(SC_IMPORT_PREFAB)))
+				if(uiMenuItem(ICON_FA_CUBE, L("Prefab..."), ShortcutLabel(SC_IMPORT_PREFAB)))
 					gOpenImportPrefab = true;
 				ImGui::SetItemTooltip(_("Places the objects of a prefab file (.haumea) in this map."));
-				if(ImGui::MenuItem(_("Custom Model..."), nil, false, isSA()))
+				if(uiMenuItem(ICON_FA_PLUS, L("Custom Model..."), nil, false, isSA()))
 					OpenAddCustomModelDialog(nil);
 				ImGui::SetItemTooltip(_("Puts your DFF and TXD in the server's models folder; maps that use it register it\nin their own code. Players on the SA-MP 0.3.DL client download it. The game folder isn't touched."));
 				ImGui::EndMenu();
 			}
-			if(ImGui::BeginMenu(LI(ICON_FA_FILE_EXPORT, "Export"))){
+			if(ImGui::BeginMenuEx(L("Export"), ICON_FA_FILE_EXPORT)){
 				bool haveSelection = selection.first != nil;
-				if(ImGui::MenuItem(_("Selection as Pawn..."), nil, false, isSA() && haveSelection))
+				if(uiMenuItem(ICON_FA_CODE, L("Selection as Pawn..."), nil, false, isSA() && haveSelection))
 					gOpenExportPawn = true;
-				if(haveSelection)
-					ImGui::SetItemTooltip(_("Writes the selection to a separate Pawn file, e.g. to paste into\nanother script. Save writes the whole map."));
-				else
-					ImGui::SetItemTooltip(_("Selection as Pawn needs a selection."));
-				if(ImGui::MenuItem(_("Selection as Prefab..."), ShortcutLabel(SC_EXPORT_PREFAB), false, haveSelection))
+				ImGui::SetItemTooltip("%s", haveSelection ? _("Writes the selection to a separate Pawn file, e.g. to paste into\nanother script. Save writes the whole map.") :
+					_("Selection as Pawn needs a selection."));
+				if(uiMenuItem(ICON_FA_CUBE, L("Selection as Prefab..."), ShortcutLabel(SC_EXPORT_PREFAB), false, haveSelection))
 					gOpenExportPrefab = true;
-				if(haveSelection)
-					ImGui::SetItemTooltip(_("Saves the selection as a prefab file (.haumea) to place again or share."));
-				else
-					ImGui::SetItemTooltip(_("Selection as Prefab needs a selection."));
-				if(ImGui::MenuItem(_("Map as Texture Studio .db..."), nil, false, isSA()))
+				ImGui::SetItemTooltip("%s", haveSelection ? _("Saves the selection as a prefab file (.haumea) to place again or share.") :
+					_("Selection as Prefab needs a selection."));
+				if(uiMenuItem(ICON_FA_FILE_EXPORT, L("Map as Texture Studio .db..."), nil, false, isSA()))
 					gOpenExportTStudio = true;
 				ImGui::SetItemTooltip(_("Writes the whole map as a Texture Studio map (.db), to open with its /loadmap."));
 				ImGui::EndMenu();
 			}
-			ImGui::SetItemTooltip(_("Export map elements to different formats."));
 			ImGui::Separator();
-			if(ImGui::MenuItem(TI(ICON_FA_PLAY, "Test in game"), ShortcutLabel(SC_TEST_IN_GAME), false, isSA() && !InPawnIdeMode())){
-				uiMapCheckBefore("testing");
-				TestServerRunMap(gPawnSaveFormat);
-				showTestServerWindow = true;
-			}
-			ImGui::SetItemTooltip(_("Runs the map as it is now on a private open.mp test server.\nYour map file and your own server are not touched."));
-			if(ImGui::MenuItem(TI(ICON_FA_USER, "Multiplayer..."), nil, showMultiplayerWindow, isSA() && !InPawnIdeMode()))
-				showMultiplayerWindow ^= 1;
-			ImGui::SetItemTooltip(_("Edit this map together with others: host it, or join someone's."));
-			if(ImGui::MenuItem(TI(ICON_FA_GAMEPAD, "Launch game"), nil, false, isSA()))
-				TestServerLaunchGame();
-			ImGui::SetItemTooltip(_("Starts the game (open.mp's launcher, or SA-MP) and joins the test server.\n"
-				"Which one: Preferences > Test server."));
-			ImGui::Separator();
-			if(ImGui::MenuItem(TI(ICON_FA_ROTATE, "Reload Game Files..."))){
+			if(uiMenuItem(ICON_FA_GLOBE, L("Switch Workspace...")))
+				ShowStartScreen();
+			ImGui::SetItemTooltip(_("The start screen: workspaces, their maps and the game folder."));
+			uiWorkspaceMenu();
+			if(uiMenuItem(ICON_FA_ROTATE, L("Reload Game Files..."))){
 				finishTransformPanelEdit();
 				if(!gConfirmReloadGame && !mapHasUnsavedChanges())
 					restartHaumeaFromUi();
@@ -4241,72 +4232,133 @@ uiMainMenuItems(void)
 					gOpenReloadGame = true;
 			}
 			ImGui::SetItemTooltip(_("Restarts Haumea and reloads the game files from disk."));
-			if(ImGui::MenuItem(TI(ICON_FA_RIGHT_FROM_BRACKET, "Exit"), "Alt+F4")) requestMapAction(MAP_ACTION_QUIT);
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_RIGHT_FROM_BRACKET, L("Exit"), "Alt+F4")) requestMapAction(MAP_ACTION_QUIT);
 			uiEndTopMenu();
 		}
+		// Edit: the selection, and what changes it.
 		if(uiTopMenu(L("Edit"))){
-   if(InPawnIdeMode()){
-    if(ImGui::MenuItem(_("Undo"), "Ctrl+Z")) PawnEditorRequest(PAWN_EDITOR_UNDO);
-    if(ImGui::MenuItem(_("Redo"), "Ctrl+Y")) PawnEditorRequest(PAWN_EDITOR_REDO);
-    ImGui::Separator();
-    if(ImGui::MenuItem(_("Cut"), "Ctrl+X")) PawnEditorRequest(PAWN_EDITOR_CUT);
-    if(ImGui::MenuItem(_("Copy"), "Ctrl+C")) PawnEditorRequest(PAWN_EDITOR_COPY);
-    if(ImGui::MenuItem(_("Paste"), "Ctrl+V")) PawnEditorRequest(PAWN_EDITOR_PASTE);
-    if(ImGui::MenuItem(_("Select all"), "Ctrl+A")) PawnEditorRequest(PAWN_EDITOR_SELECT_ALL);
-   }else{
-   bool hasSelection = selection.first != nil;
-			if(ImGui::MenuItem(TI(ICON_FA_ROTATE_LEFT, "Undo"), ShortcutLabel(SC_UNDO))) uiUndo();
-			if(ImGui::MenuItem(TI(ICON_FA_ROTATE_RIGHT, "Redo"), ShortcutLabel(SC_REDO))) uiRedo();
-			ImGui::Separator();
-			if(ImGui::MenuItem(_("Copy"), ShortcutLabel(SC_COPY), false, hasSelection)) uiRunShortcut(SC_COPY);
-			if(ImGui::MenuItem(_("Cut"), ShortcutLabel(SC_CUT), false, hasSelection)) uiRunShortcut(SC_CUT);
-			if(ImGui::MenuItem(_("Paste"), ShortcutLabel(SC_PASTE))) uiRunShortcut(SC_PASTE);
-			if(ImGui::MenuItem(_("Paste in Place"), ShortcutLabel(SC_PASTE_IN_PLACE))) uiRunShortcut(SC_PASTE_IN_PLACE);
-			if(ImGui::MenuItem(_("Duplicate"), ShortcutLabel(SC_DUPLICATE), false, hasSelection)) uiRunShortcut(SC_DUPLICATE);
-			if(ImGui::MenuItem(_("Delete"), ShortcutLabel(SC_DELETE), false, hasSelection)) uiRunShortcut(SC_DELETE);
-			ImGui::Separator();
-			if(ImGui::MenuItem(_("Focus on Selection"), ShortcutLabel(SC_FOCUS_SELECTION), false, hasSelection)) uiRunShortcut(SC_FOCUS_SELECTION);
-			if(ImGui::MenuItem(_("Go to Coordinates..."), ShortcutLabel(SC_GO_TO_COORDINATES))) uiRunShortcut(SC_GO_TO_COORDINATES);
-			ImGui::SetItemTooltip(_("Moves the camera to look at a point: paste x, y, z or a SetPlayerPos line."));
-			if(ImGui::MenuItem(_("Copy Camera Position"), ShortcutLabel(SC_COPY_CAMERA_POSITION))) uiRunShortcut(SC_COPY_CAMERA_POSITION);
-			ImGui::SetItemTooltip(_("Copies where the camera is as \"x, y, z\", ready for SetPlayerPos."));
-			if(ImGui::MenuItem(_("Drop to Ground"), ShortcutLabel(SC_SNAP_TO_GROUND), false, hasSelection)) uiRunShortcut(SC_SNAP_TO_GROUND);
-			if(ImGui::MenuItem(_("Drop and Align to Ground"), ShortcutLabel(SC_ALIGN_TO_GROUND), false, hasSelection)) uiRunShortcut(SC_ALIGN_TO_GROUND);
-			ImGui::Separator();
-			if(ImGui::MenuItem(TI(ICON_FA_EYE_SLASH, "Hide Selection"), ShortcutLabel(SC_HIDE_SELECTION), false, hasSelection)) uiRunShortcut(SC_HIDE_SELECTION);
-			if(ImGui::MenuItem(_("Isolate Selection"), ShortcutLabel(SC_ISOLATE_SELECTION), false, hasSelection)) uiRunShortcut(SC_ISOLATE_SELECTION);
-			if(ImGui::MenuItem(TI(ICON_FA_EYE, "Show All"), ShortcutLabel(SC_SHOW_ALL), false, CountHiddenInstances() > 0)) uiRunShortcut(SC_SHOW_ALL);
-			ImGui::Separator();
-			if(ImGui::MenuItem(TI(ICON_FA_STAR, "Save selection..."), nil, false, hasSelection)) gOpenSaveSelection = true;
-			ImGui::SetItemTooltip(_("Keep the selected objects under a name, to select them again later."));
-			if(ImGui::BeginMenu(LI(ICON_FA_STAR, "Saved selections"), !gSavedSelections.empty())){
-				std::unordered_set<ObjectInst*> live = uiLiveInstances();
-				for(size_t i = 0; i < gSavedSelections.size(); i++){
-					ImGui::PushID((int)i);
-					char count[16];
-					snprintf(count, sizeof(count), "%d", uiSavedSelectionCount(gSavedSelections[i], live));
-					if(ImGui::MenuItem(gSavedSelections[i].name.c_str(), count))
-						uiSelectSavedSelection(gSavedSelections[i], ImGui::GetIO().KeyCtrl);
-					ImGui::PopID();
+			if(InPawnIdeMode()){
+				if(uiMenuItem(ICON_FA_ROTATE_LEFT, L("Undo"), "Ctrl+Z")) PawnEditorRequest(PAWN_EDITOR_UNDO);
+				if(uiMenuItem(ICON_FA_ROTATE_RIGHT, L("Redo"), "Ctrl+Y")) PawnEditorRequest(PAWN_EDITOR_REDO);
+				ImGui::Separator();
+				if(uiMenuItem(ICON_FA_SCISSORS, L("Cut"), "Ctrl+X")) PawnEditorRequest(PAWN_EDITOR_CUT);
+				if(uiMenuItem(ICON_FA_COPY, L("Copy"), "Ctrl+C")) PawnEditorRequest(PAWN_EDITOR_COPY);
+				if(uiMenuItem(ICON_FA_PASTE, L("Paste"), "Ctrl+V")) PawnEditorRequest(PAWN_EDITOR_PASTE);
+				ImGui::Separator();
+				if(uiMenuItem(nil, L("Select All"), "Ctrl+A")) PawnEditorRequest(PAWN_EDITOR_SELECT_ALL);
+			}else{
+				bool hasSelection = selection.first != nil;
+				if(uiMenuItem(ICON_FA_ROTATE_LEFT, L("Undo"), ShortcutLabel(SC_UNDO))) uiUndo();
+				if(uiMenuItem(ICON_FA_ROTATE_RIGHT, L("Redo"), ShortcutLabel(SC_REDO))) uiRedo();
+				if(uiMenuItem(ICON_FA_CLOCK_ROTATE_LEFT, L("History"), nil, showHistoryWindow)) showHistoryWindow ^= 1;
+				ImGui::Separator();
+				if(uiMenuItem(ICON_FA_SCISSORS, L("Cut"), ShortcutLabel(SC_CUT), false, hasSelection)) uiRunShortcut(SC_CUT);
+				if(uiMenuItem(ICON_FA_COPY, L("Copy"), ShortcutLabel(SC_COPY), false, hasSelection)) uiRunShortcut(SC_COPY);
+				if(uiMenuItem(ICON_FA_PASTE, L("Paste"), ShortcutLabel(SC_PASTE))) uiRunShortcut(SC_PASTE);
+				if(uiMenuItem(nil, L("Paste in Place"), ShortcutLabel(SC_PASTE_IN_PLACE))) uiRunShortcut(SC_PASTE_IN_PLACE);
+				if(uiMenuItem(ICON_FA_CLONE, L("Duplicate"), ShortcutLabel(SC_DUPLICATE), false, hasSelection)) uiRunShortcut(SC_DUPLICATE);
+				if(uiMenuItem(ICON_FA_TRASH, L("Delete"), ShortcutLabel(SC_DELETE), false, hasSelection)) uiRunShortcut(SC_DELETE);
+				ImGui::Separator();
+				if(uiMenuItem(ICON_FA_LAYER_GROUP, L("Group Selection..."), ShortcutLabel(SC_GROUP_SELECTION), false, hasSelection)) uiRunShortcut(SC_GROUP_SELECTION);
+				ImGui::SetItemTooltip(_("Puts the selection in a named group, shown together in Map Objects."));
+				if(uiMenuItem(ICON_FA_ARROW_DOWN, L("Drop to Ground"), ShortcutLabel(SC_SNAP_TO_GROUND), false, hasSelection)) uiRunShortcut(SC_SNAP_TO_GROUND);
+				if(uiMenuItem(nil, L("Drop and Align to Ground"), ShortcutLabel(SC_ALIGN_TO_GROUND), false, hasSelection)) uiRunShortcut(SC_ALIGN_TO_GROUND);
+				ImGui::Separator();
+				if(uiMenuItem(ICON_FA_STAR, L("Save Selection..."), nil, false, hasSelection)) gOpenSaveSelection = true;
+				ImGui::SetItemTooltip(_("Keep the selected objects under a name, to select them again later."));
+				if(ImGui::BeginMenuEx(L("Saved Selections"), ICON_FA_STAR, !gSavedSelections.empty())){
+					std::unordered_set<ObjectInst*> live = uiLiveInstances();
+					for(size_t i = 0; i < gSavedSelections.size(); i++){
+						ImGui::PushID((int)i);
+						char count[16];
+						snprintf(count, sizeof(count), "%d", uiSavedSelectionCount(gSavedSelections[i], live));
+						if(ImGui::MenuItem(gSavedSelections[i].name.c_str(), count))
+							uiSelectSavedSelection(gSavedSelections[i], ImGui::GetIO().KeyCtrl);
+						ImGui::PopID();
+					}
+					ImGui::Separator();
+					if(uiMenuItem(nil, L("Manage..."), nil, showSavedSelectionsWindow)) showSavedSelectionsWindow ^= 1;
+					ImGui::EndMenu();
 				}
-				ImGui::EndMenu();
+				ImGui::SetItemTooltip(_("Ctrl+click a name to add it to the selection."));
 			}
-			ImGui::SetItemTooltip(_("Hiding is only for editing: hidden objects stay in the map and are saved as usual."));
-   }
 			uiEndTopMenu();
 		}
-		if(uiTopMenu(L("Windows"))){
-			if(ImGui::BeginMenu(L("Editor panels"))){
-				if(ImGui::MenuItem(TI(ICON_FA_MAGNIFYING_GLASS, "Asset Browser"), ShortcutLabel(SC_WINDOW_BROWSER), showBrowserWindow)) { showBrowserWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_CIRCLE_INFO, "Object Info"), ShortcutLabel(SC_WINDOW_OBJECT_INFO), showInstanceWindow)) { showInstanceWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_LAYER_GROUP, "Map Objects"), ShortcutLabel(SC_WINDOW_MAP_OBJECTS), showMapObjectsWindow)) { showMapObjectsWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_CLOCK_ROTATE_LEFT, "History"), nil, showHistoryWindow)) { showHistoryWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_STAR, "Saved selections"), nil, showSavedSelectionsWindow)) { showSavedSelectionsWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_WRENCH, "Tools"), ShortcutLabel(SC_WINDOW_TOOLS), showToolsWindow)) { showToolsWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_PAINTBRUSH, "Texture Browser"), ShortcutLabel(SC_WINDOW_TEXTURES), showTextureBrowserWindow)) { showTextureBrowserWindow ^= 1; }
-				ImGui::EndMenu();
+		// View: what the 3D view shows and where the camera is.
+		if(!InPawnIdeMode() && uiTopMenu(L("View"))){
+			bool hasSelection = selection.first != nil;
+			if(uiMenuItem(ICON_FA_CROSSHAIRS, L("Focus on Selection"), ShortcutLabel(SC_FOCUS_SELECTION), false, hasSelection)) uiRunShortcut(SC_FOCUS_SELECTION);
+			if(uiMenuItem(ICON_FA_LOCATION_CROSSHAIRS, L("Go to Coordinates..."), ShortcutLabel(SC_GO_TO_COORDINATES))) uiRunShortcut(SC_GO_TO_COORDINATES);
+			ImGui::SetItemTooltip(_("Moves the camera to look at a point: paste x, y, z or a SetPlayerPos line."));
+			if(uiMenuItem(ICON_FA_COPY, L("Copy Camera Position"), ShortcutLabel(SC_COPY_CAMERA_POSITION))) uiRunShortcut(SC_COPY_CAMERA_POSITION);
+			ImGui::SetItemTooltip(_("Copies where the camera is as \"x, y, z\", ready for SetPlayerPos."));
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_EYE_SLASH, L("Hide Selection"), ShortcutLabel(SC_HIDE_SELECTION), false, hasSelection)) uiRunShortcut(SC_HIDE_SELECTION);
+			ImGui::SetItemTooltip(_("Hiding is only for editing: hidden objects stay in the map and are saved as usual."));
+			if(uiMenuItem(nil, L("Isolate Selection"), ShortcutLabel(SC_ISOLATE_SELECTION), false, hasSelection)) uiRunShortcut(SC_ISOLATE_SELECTION);
+			if(uiMenuItem(ICON_FA_EYE, L("Show All"), ShortcutLabel(SC_SHOW_ALL), false, CountHiddenInstances() > 0)) uiRunShortcut(SC_SHOW_ALL);
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_USER, L("Player View"), ShortcutLabel(SC_PLAYER_VIEW), gPlayerView)) uiRunShortcut(SC_PLAYER_VIEW);
+			ImGui::SetItemTooltip(_("What a player at the camera would see: draw distances, interiors and the virtual world as in game."));
+			if(uiMenuItem(ICON_FA_VECTOR_SQUARE, L("Outline Map Objects"), ShortcutLabel(SC_OUTLINE_OBJECTS), gOutlineMapObjects)) uiRunShortcut(SC_OUTLINE_OBJECTS);
+			if(isSA() && uiMenuItem(ICON_FA_MAP_PIN, L("Show Radar"), nil, RadarEnabled())){
+				RadarSetEnabled(!RadarEnabled());
+				saveSaveSettings();
 			}
-			if(isSA() && ImGui::MenuItem(L("Attachment Workspace"), nil, IsAttachmentWorkspaceActive())){
+			if(isSA()) ImGui::SetItemTooltip(_("The game's radar in the corner of the 3D view, with the map's gang zones.\nClick it for the full map."));
+			if(uiMenuItem(ICON_FA_GAMEPAD, L("Show Pressed Keys"), nil, KeycastEnabled())){
+				KeycastSetEnabled(!KeycastEnabled());
+				saveSaveSettings();
+			}
+			ImGui::SetItemTooltip(_("Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."));
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_CLOUD_SUN, L("Time & Weather"), ShortcutLabel(SC_WINDOW_TIME_WEATHER), showTimeWeatherWindow)) showTimeWeatherWindow ^= 1;
+			if(uiMenuItem(ICON_FA_SLIDERS, L("View Options"), ShortcutLabel(SC_WINDOW_VIEW), showViewWindow)) showViewWindow ^= 1;
+			ImGui::SetItemTooltip(_("The View panel: draw distance, what is drawn, particles, collision and more."));
+			if(uiMenuItem(ICON_FA_VIDEO, L("Camera Settings"), ShortcutLabel(SC_WINDOW_CAMERA), showEditorWindow)) showEditorWindow ^= 1;
+			ImGui::Separator();
+			bool hasElements = false;
+			for(CPtrNode *p = instances.first; p && !hasElements; p = p->next){
+				ObjectInst *inst = (ObjectInst*)p->item;
+				hasElements = !inst->m_isDeleted && IsUserMapObject(inst);
+			}
+			if(uiMenuItem(ICON_FA_PLAY, L("Build Replay"), nil, BuildReplayActive(), hasElements || BuildReplayActive())){
+				if(BuildReplayActive())
+					BuildReplayStop();
+				else
+					BuildReplayStart();
+			}
+			ImGui::SetItemTooltip(_("Plays the map being built, element by element in the order they were added, while the camera circles it."));
+			uiEndTopMenu();
+		}
+		// Game: the map in the game, and the game's own tools.
+		if(isSA() && !InPawnIdeMode() && uiTopMenu(L("Game"))){
+			if(uiMenuItem(ICON_FA_PLAY, L("Test in Game"), ShortcutLabel(SC_TEST_IN_GAME))){
+				uiMapCheckBefore("testing");
+				TestServerRunMap(gPawnSaveFormat);
+				showTestServerWindow = true;
+			}
+			ImGui::SetItemTooltip(_("Runs the map as it is now on a private open.mp test server.\nYour map file and your own server are not touched."));
+			if(uiMenuItem(ICON_FA_GAMEPAD, L("Launch Game")))
+				TestServerLaunchGame();
+			ImGui::SetItemTooltip(_("Starts the game (open.mp's launcher, or SA-MP) and joins the test server.\n"
+				"Which one: Preferences > Test server."));
+			if(uiMenuItem(ICON_FA_WRENCH, L("Test Server"), nil, showTestServerWindow)) showTestServerWindow ^= 1;
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_USERS, L("Multiplayer..."), nil, showMultiplayerWindow)) showMultiplayerWindow ^= 1;
+			ImGui::SetItemTooltip(_("Edit this map together with others: host it, or join someone's."));
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_GLOBE, L("Full Map"), nil, RadarMapOpen())){
+				if(RadarMapOpen()) RadarCloseMap();
+				else RadarOpenMap(0);
+			}
+			ImGui::SetItemTooltip("%s", _("The game's map, to draw gang zones and put map icons on it."));
+			if(uiMenuItem(ICON_FA_MAP_PIN, L("Interiors"), nil, showInteriorsWindow)) showInteriorsWindow ^= 1;
+			if(uiMenuItem(ICON_FA_VIDEO, L("Camera Path"), nil, showCameraPathWindow)) showCameraPathWindow ^= 1;
+			ImGui::SetItemTooltip("%s", _("Camera shots for a cutscene or login screen, as InterpolateCameraPos code."));
+			if(uiMenuItem(ICON_FA_LOCATION_DOT, L("Nodes (open.mp only)"), ShortcutLabel(SC_WINDOW_NODES), showNodesWindow)) showNodesWindow ^= 1;
+			if(uiMenuItem(ICON_FA_LINK, L("Attachment Workspace"), nil, IsAttachmentWorkspaceActive())){
 				if(IsAttachmentWorkspaceActive())
 					CloseAttachmentWorkspace();
 				else{
@@ -4316,97 +4368,58 @@ uiMainMenuItems(void)
 					OpenAttachmentWorkspace(target, false);
 				}
 			}
-			if(ImGui::MenuItem(L("Terminal"), ShortcutLabel(SC_WINDOW_TERMINAL), showTerminalWindow))
-				showTerminalWindow ^= 1;
+			ImGui::SetItemTooltip(_("Attach objects to a player, a vehicle or another object and see them move together."));
+			uiEndTopMenu();
+		}
+		// Windows: every panel, in one list.
+		if(uiTopMenu(L("Windows"))){
+			if(uiMenuItem(ICON_FA_MAGNIFYING_GLASS, L("Asset Browser"), ShortcutLabel(SC_WINDOW_BROWSER), showBrowserWindow)) showBrowserWindow ^= 1;
+			if(uiMenuItem(ICON_FA_CIRCLE_INFO, L("Object Info"), ShortcutLabel(SC_WINDOW_OBJECT_INFO), showInstanceWindow)) showInstanceWindow ^= 1;
+			if(uiMenuItem(ICON_FA_LAYER_GROUP, L("Map Objects"), ShortcutLabel(SC_WINDOW_MAP_OBJECTS), showMapObjectsWindow)) showMapObjectsWindow ^= 1;
+			if(uiMenuItem(ICON_FA_PAINTBRUSH, L("Texture Browser"), ShortcutLabel(SC_WINDOW_TEXTURES), showTextureBrowserWindow)) showTextureBrowserWindow ^= 1;
+			if(uiMenuItem(ICON_FA_WRENCH, L("Tools"), ShortcutLabel(SC_WINDOW_TOOLS), showToolsWindow)) showToolsWindow ^= 1;
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_LIST_CHECK, L("Map Check"), ShortcutLabel(SC_WINDOW_MAP_CHECK), showMapCheckWindow)) showMapCheckWindow ^= 1;
+			if(uiMenuItem(ICON_FA_CODE_COMPARE, L("Changes"), ShortcutLabel(SC_WINDOW_CHANGES), showDiffWindow)) showDiffWindow ^= 1;
+			if(uiMenuItem(ICON_FA_LIST, L("Log"), ShortcutLabel(SC_WINDOW_LOG), showLogWindow)) showLogWindow ^= 1;
+			ImGui::Separator();
+			if(uiMenuItem(ICON_FA_BOLT, L("Namaka (AI Assistant)"), nil, showNamakaWindow)) showNamakaWindow ^= 1;
+			ImGui::SetItemTooltip(_("Namaka lets an AI assistant (Claude, Codex…) work in Haumea: install it and connect one."));
+			if(uiMenuItem(ICON_FA_TERMINAL, L("Terminal"), ShortcutLabel(SC_WINDOW_TERMINAL), showTerminalWindow)) showTerminalWindow ^= 1;
 			ImGui::SetItemTooltip(_("Your own shell, inside Haumea: run any AI assistant, a server or anything else."));
-			if(isSA() && ImGui::BeginMenu(L("Game tools"))){
-				if(isSA() && ImGui::MenuItem(TI(ICON_FA_LOCATION_DOT, "Nodes (open.mp only)"), ShortcutLabel(SC_WINDOW_NODES), showNodesWindow)) { showNodesWindow ^= 1; }
-				if(isSA() && ImGui::MenuItem(TI(ICON_FA_GAMEPAD, "Test server"), nil, showTestServerWindow)) { showTestServerWindow ^= 1; }
-				if(isSA() && ImGui::MenuItem(TI(ICON_FA_MAP_PIN, "Interiors"), nil, showInteriorsWindow)) { showInteriorsWindow ^= 1; }
-				if(isSA() && ImGui::MenuItem(TI(ICON_FA_GLOBE, "Full Map"), nil, RadarMapOpen())){
-					if(RadarMapOpen()) RadarCloseMap();
-					else RadarOpenMap(0);
-				}
-				if(isSA()) ImGui::SetItemTooltip("%s", _("The game's map, to draw gang zones and put map icons on it."));
-				if(isSA() && ImGui::MenuItem(TI(ICON_FA_VIDEO, "Camera Path"), nil, showCameraPathWindow)) showCameraPathWindow ^= 1;
-				if(isSA()) ImGui::SetItemTooltip("%s", _("Camera shots for a cutscene or login screen, as InterpolateCameraPos code."));
-				ImGui::EndMenu();
-			}
-			if(ImGui::BeginMenu(L("Viewport"))){
-				if(ImGui::MenuItem(TI(ICON_FA_CLOUD_SUN, "Time & Weather"), ShortcutLabel(SC_WINDOW_TIME_WEATHER), showTimeWeatherWindow)) { showTimeWeatherWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_EYE, "View"), ShortcutLabel(SC_WINDOW_VIEW), showViewWindow)) { showViewWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_VIDEO, "Camera"), ShortcutLabel(SC_WINDOW_CAMERA), showEditorWindow)) { showEditorWindow ^= 1; }
-				if(ImGui::MenuItem(L("Show Pressed Keys"), nil, KeycastEnabled())){
-					KeycastSetEnabled(!KeycastEnabled());
-					saveSaveSettings();
-				}
-				ImGui::SetItemTooltip(_("Shows the keys and mouse buttons you press over the 3D view, for tutorials and recordings."));
-				if(ImGui::MenuItem(L("Show Radar"), nil, RadarEnabled())){
-					RadarSetEnabled(!RadarEnabled());
-					saveSaveSettings();
-				}
-				ImGui::SetItemTooltip(_("The game's radar in the corner of the 3D view, with the map's gang zones.\nClick it for the full map."));
-				ImGui::Separator();
-				bool hasElements = false;
-				for(CPtrNode *p = instances.first; p && !hasElements; p = p->next){
-					ObjectInst *inst = (ObjectInst*)p->item;
-					hasElements = !inst->m_isDeleted && IsUserMapObject(inst);
-				}
-				if(ImGui::MenuItem(TI(ICON_FA_VIDEO, "Build Replay"), nil, BuildReplayActive(), hasElements || BuildReplayActive())){
-					if(BuildReplayActive())
-						BuildReplayStop();
-					else
-						BuildReplayStart();
-				}
-				ImGui::SetItemTooltip(_("Plays the map being built, element by element in the order they were added, while the camera circles it."));
-				ImGui::EndMenu();
-			}
-			if(ImGui::BeginMenu(L("Review"))){
-				if(ImGui::MenuItem(TI(ICON_FA_CODE_COMPARE, "Changes"), ShortcutLabel(SC_WINDOW_CHANGES), showDiffWindow)) { showDiffWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_LIST, "Map Check"), ShortcutLabel(SC_WINDOW_MAP_CHECK), showMapCheckWindow)) { showMapCheckWindow ^= 1; }
-				if(ImGui::MenuItem(TI(ICON_FA_LIST, "Log"), ShortcutLabel(SC_WINDOW_LOG), showLogWindow)) { showLogWindow ^= 1; }
-				ImGui::EndMenu();
-			}
-			if(ImGui::BeginMenu(L("Extensions"))){
-				if(ImGui::MenuItem(TI(ICON_FA_BOLT, "Namaka"), nil, showNamakaWindow)) { showNamakaWindow ^= 1; }
-				ImGui::SetItemTooltip(_("Namaka lets an AI assistant (Claude, Codex…) work in Haumea: install it and connect one."));
-				ImGui::EndMenu();
-			}
-			if(ImGui::BeginMenu(L("Panel layout"))){
-				if(ImGui::MenuItem(TI(ICON_FA_TABLE_COLUMNS, "Reset Panel Layout")))
+			ImGui::Separator();
+			if(ImGui::BeginMenuEx(L("Panel Layout"), ICON_FA_TABLE_COLUMNS)){
+				if(uiMenuItem(nil, L("Reset Panel Layout")))
 					uiResetPanelLayout();
 				ImGui::SetItemTooltip(_("Restores the panels to one column on the right: the browser above Object Info."));
-				if(ImGui::MenuItem(TI(ICON_FA_MAGNET, "Snap Panels"), nil, gPanelSnap)){
+				if(uiMenuItem(ICON_FA_MAGNET, L("Snap Panels"), nil, gPanelSnap)){
 					gPanelSnap = !gPanelSnap;
 					saveSaveSettings();
 				}
 				ImGui::SetItemTooltip(_("Dragged panels stick to the screen edges and to each other.\nHold Alt while dragging to place a panel freely."));
 #if defined(_WIN32) && defined(RW_D3D9)
-				if(ImGui::MenuItem(_("Bring Panels Back to Main Window")))
+				if(uiMenuItem(nil, L("Bring Panels Back to Main Window")))
 					BringEditorPanelsHome();
 				ImGui::SetItemTooltip(_("Drag a panel by its title bar onto another screen.\nUse this command to recover panels after disconnecting a monitor."));
 #endif
 				ImGui::EndMenu();
 			}
-			ImGui::Separator();
-			if(ImGui::MenuItem(TI(ICON_FA_GEAR, "Preferences..."), ShortcutLabel(SC_WINDOW_PREFERENCES), showPreferencesWindow)) { showPreferencesWindow ^= 1; }
+			if(uiMenuItem(ICON_FA_GEAR, L("Preferences..."), ShortcutLabel(SC_WINDOW_PREFERENCES), showPreferencesWindow)) showPreferencesWindow ^= 1;
 			uiEndTopMenu();
 		}
 		if(uiTopMenu(L("Help"))){
-			if(ImGui::MenuItem(_("Getting started"))){
+			if(uiMenuItem(ICON_FA_MAGNIFYING_GLASS, L("Search Commands and Help"), ShortcutLabel(SC_COMMAND_SEARCH)))
+				gOpenCommandSearch = true;
+			if(uiMenuItem(ICON_FA_LIST_CHECK, L("Getting Started"))){
 				gShowStartGuide = true;
 				gGettingStarted = 0;
 				gGettingStartedRead = true;
 				saveSaveSettings();
 			}
 			ImGui::SetItemTooltip("%s", _("Shows the first steps again, in the corner of the 3D view."));
-			if(ImGui::MenuItem(TI(ICON_FA_MAGNIFYING_GLASS, "Search commands and help"), ShortcutLabel(SC_COMMAND_SEARCH)))
-				gOpenCommandSearch = true;
-			if(ImGui::MenuItem(TI(ICON_FA_LIST, "Keyboard Shortcuts"), ShortcutLabel(SC_WINDOW_SHORTCUTS), showShortcutsWindow)) { showShortcutsWindow ^= 1; }
-			if(ImGui::MenuItem(TI(ICON_FA_CIRCLE_QUESTION, "Help"), nil, showHelpWindow)) { showHelpWindow ^= 1; }
-			ImGui::Separator();
-			if(ImGui::MenuItem(TI(ICON_FA_BOLT, "Namaka (AI assistant)..."))) showNamakaWindow = true;
-			ImGui::SetItemTooltip(_("Install Namaka and connect an AI assistant (Claude, Codex…), like Windows > Namaka."));
+			if(uiMenuItem(ICON_FA_CIRCLE_QUESTION, L("How Do I..."), nil, showHelpWindow)) showHelpWindow ^= 1;
+			ImGui::SetItemTooltip("%s", _("Answers to common questions, each with the place in Haumea that does it."));
+			if(uiMenuItem(ICON_FA_LIST, L("Keyboard Shortcuts"), ShortcutLabel(SC_WINDOW_SHORTCUTS), showShortcutsWindow)) showShortcutsWindow ^= 1;
 			ImGui::Separator();
 			UpdaterHelpMenuItems();
 			uiEndTopMenu();
@@ -5705,7 +5718,7 @@ uiSaveSelectionPopup(void)
 		return;
 	std::vector<ObjectInst*> objects = uiCurrentSelectionObjects();
 	ImGui::Text(_("%d object(s) selected."), (int)objects.size());
-	ImGui::TextDisabled(_("Pick them all again later from Map Objects or Edit > Saved selections."));
+	ImGui::TextDisabled(_("Pick them all again later from Map Objects or Edit > Saved Selections."));
 	if(ImGui::IsWindowAppearing())
 		ImGui::SetKeyboardFocusHere();
 	ImGui::SetNextItemWidth(ImGui::GetFontSize() * 18.0f);
@@ -7638,7 +7651,7 @@ static const HelpTopic gHelpTopics[] = {
 		{ N_("While it's held, W A S D fly and Q/E go down and up (Shift faster, Alt slower)."), -1, -1 },
 		{ N_("Middle-drag pans, Alt+middle-drag orbits, the wheel zooms."), -1, -1 },
 		{ N_("%s focuses the selection; double-click an object to fly to it."), SC_FOCUS_SELECTION, -1 },
-		{ N_("Edit > Go to Coordinates and Windows > Camera (%s) for exact places. "
+		{ N_("View > Go to Coordinates and View > Camera Settings (%s) for exact places. "
 			"Preferences > Camera changes the look button."), SC_WINDOW_CAMERA, -1 } } },
 	{ N_("Start a map for my server"), nil, nil, "new server gamemode include pwn workspace folder", {
 		{ N_("File > Workspace: pick your SA-MP or open.mp server folder."), -1, -1 },
@@ -7652,7 +7665,7 @@ static const HelpTopic gHelpTopics[] = {
 		{ N_("Choose Paths in the browser, then place the points of a route."), -1, -1 },
 		{ N_("Place an NPC, then in Object Info > NPC > Movement pick \"Follow a path\"."), -1, -1 },
 		{ N_("Preview movement walks it in the viewport; the map saves NPC_MoveByPath."), -1, -1 },
-		{ N_("For the game's roads, pick \"Walk the nodes\" (Windows > Nodes, %s)."), SC_WINDOW_NODES, -1 } } },
+		{ N_("For the game's roads, pick \"Walk the nodes\" (Game > Nodes, %s)."), SC_WINDOW_NODES, -1 } } },
 	{ N_("Save objects as a prefab"), nil, nil, "prefab reuse group export import save selection share community", {
 		{ N_("Select the objects (Ctrl+click or drag a box), then File > Export > Selection as Prefab (%s)."), SC_EXPORT_PREFAB, -1 },
 		{ N_("Name it, add tags and save it to Mine or to the workspace."), -1, -1 },
@@ -7663,13 +7676,13 @@ static const HelpTopic gHelpTopics[] = {
 		{ N_("In a slot's texture picker, the arrows (or Left/Right) go through the TXDs one by one."), -1, -1 } } },
 	{ N_("See another interior or virtual world"), nil, nil, "interior world virtual eye inside house", {
 		{ N_("The eye (World) beside Brush in the ribbon sets the interior and virtual world shown."), -1, -1 },
-		{ N_("Windows > Interiors lists GTA's interiors: click one to go there."), -1, -1 } } },
+		{ N_("Game > Interiors lists GTA's interiors: click one to go there."), -1, -1 } } },
 	{ N_("Animate the camera (cutscene, login screen)"), nil, nil, "camera path cutscene interpolate login intro animation", {
-		{ N_("Windows > Camera Path. Move the 3D view to the first shot and Add current view."), -1, -1 },
+		{ N_("Game > Camera Path. Move the 3D view to the first shot and Add current view."), -1, -1 },
 		{ N_("Add the next shots; set each one's time and Glide or Jump cut. Preview plays it."), -1, -1 },
 		{ N_("Copy Pawn or Save .pwn, then call Cam_<name>_Play(playerid) in your gamemode."), -1, -1 } } },
 	{ N_("Draw gang zones and map icons on the map"), nil, nil, "gangzone gang zone map icon radar territory", {
-		{ N_("Windows > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."), -1, -1 },
+		{ N_("Game > Full Map. Draw zone: drag a rectangle. Map icon: click where it goes."), -1, -1 },
 		{ N_("Pan: click one to select it, drag it to move it, drag a zone's corners to resize it."), -1, -1 } } },
 	{ N_("Use custom models"), "0.3.DL", N_("Players on the SA-MP 0.3.DL client download custom models."),
 		"custom model dff txd import addsimplemodel artconfig", {
@@ -7677,7 +7690,7 @@ static const HelpTopic gHelpTopics[] = {
 		{ N_("It goes into the workspace's models folder; maps that use it register it in their code."), -1, -1 },
 		{ N_("Find it in Asset Browser > Custom models and place it like any object."), -1, -1 } } },
 	{ N_("Design a textdraw"), nil, nil, "textdraw td hud interface sprite box menu", {
-		{ N_("Windows > TextDraws starts TextDraw mode: a canvas instead of the world."), -1, -1 },
+		{ N_("The Map button at the top left switches to TextDraws: a canvas instead of the world."), -1, -1 },
 		{ N_("Add a text, box, sprite or model preview and drag it on the screen."), -1, -1 },
 		{ N_("Textdraws have their own .pwn file: Save in the TextDraws window or %s."), SC_SAVE_MAP, -1 },
 		{ N_("Your gamemode includes it and calls _CreateTextDraws and _ShowTextDraws(playerid)."), -1, -1 },
@@ -7713,34 +7726,35 @@ enum { WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SER
 	WIN_SWITCH_WORKSPACE, WIN_MERGE_PAWN, WIN_CUSTOM_MODEL, WIN_EXPORT_PAWN, WIN_EXPORT_TSTUDIO,
 	WIN_LAUNCH_GAME, WIN_RELOAD_GAME, WIN_SAVED_SELECTIONS, WIN_ATTACHMENTS, WIN_KEYCAST, WIN_RADAR,
 	WIN_BUILD_REPLAY, WIN_RESET_LAYOUT, WIN_PANELS_HOME };
-struct SearchWindowEntry { int id; const char *name; const char *keywords; };
+// Its menu, so the search also teaches where each one lives.
+struct SearchWindowEntry { int id; const char *name; const char *menu; const char *keywords; };
 static const SearchWindowEntry gSearchWindows[] = {
-	{ WIN_FULL_MAP, N_("Full Map"), "radar gang zone gangzone map icon draw" },
-	{ WIN_CAMERA_PATH, N_("Camera Path"), "cutscene interpolate camera login animation" },
-	{ WIN_INTERIORS, N_("Interiors"), "interior inside house shop go" },
-	{ WIN_TEXTDRAWS, N_("TextDraws"), "textdraw td hud interface sprite" },
-	{ WIN_TEST_SERVER, N_("Test server"), "test server game play open.mp" },
-	{ WIN_MULTIPLAYER, N_("Multiplayer"), "together collaborate host join session friends" },
-	{ WIN_HISTORY, N_("History"), "undo redo history steps" },
-	{ WIN_NAMAKA, N_("Namaka (AI assistant)..."), "ai assistant claude codex agent" },
-	{ WIN_HELP, N_("Help"), "help guide how documentation" },
-	{ WIN_WORKSPACE, N_("Workspace Settings..."), "workspace server folder gamemodes" },
-	{ WIN_PREFABS, N_("Prefabs"), "prefab community share reuse asset browser" },
-	{ WIN_SWITCH_WORKSPACE, N_("Switch Workspace..."), "start screen workspace game folder gta path" },
-	{ WIN_MERGE_PAWN, N_("Merge Pawn File..."), "import merge pwn inc texture studio db mta map ipl add" },
-	{ WIN_CUSTOM_MODEL, N_("Custom Model..."), "import custom model dff txd addsimplemodel 0.3dl artconfig" },
-	{ WIN_EXPORT_PAWN, N_("Selection as Pawn..."), "export selection pawn pwn code copy part" },
-	{ WIN_EXPORT_TSTUDIO, N_("Map as Texture Studio .db..."), "export texture studio tstudio db loadmap" },
-	{ WIN_LAUNCH_GAME, N_("Launch game"), "launch start game play join samp open.mp client" },
-	{ WIN_RELOAD_GAME, N_("Reload Game Files..."), "reload restart game files img mod refresh" },
-	{ WIN_SAVED_SELECTIONS, N_("Saved selections"), "saved selections sets star remember group" },
-	{ WIN_ATTACHMENTS, N_("Attachment Workspace"), "attach attachment player skin vehicle setplayerattachedobject attachobjecttovehicle" },
-	{ WIN_KEYCAST, N_("Show Pressed Keys"), "keys keycast record tutorial video" },
-	{ WIN_RADAR, N_("Show Radar"), "radar minimap corner gang zones" },
-	{ WIN_BUILD_REPLAY, N_("Build Replay"), "replay timelapse video build order showcase" },
-	{ WIN_RESET_LAYOUT, N_("Reset Panel Layout"), "reset panels layout windows lost missing default" },
+	{ WIN_FULL_MAP, N_("Full Map"), N_("Game"), "radar gang zone gangzone map icon draw" },
+	{ WIN_CAMERA_PATH, N_("Camera Path"), N_("Game"), "cutscene interpolate camera login animation" },
+	{ WIN_INTERIORS, N_("Interiors"), N_("Game"), "interior inside house shop go" },
+	{ WIN_TEXTDRAWS, N_("TextDraws"), N_("Map"), "textdraw td hud interface sprite" },
+	{ WIN_TEST_SERVER, N_("Test Server"), N_("Game"), "test server game play open.mp" },
+	{ WIN_MULTIPLAYER, N_("Multiplayer..."), N_("Game"), "together collaborate host join session friends" },
+	{ WIN_HISTORY, N_("History"), N_("Edit"), "undo redo history steps" },
+	{ WIN_NAMAKA, N_("Namaka (AI Assistant)"), N_("Windows"), "ai assistant claude codex agent" },
+	{ WIN_HELP, N_("How Do I..."), N_("Help"), "help guide how documentation" },
+	{ WIN_WORKSPACE, N_("Workspace Settings..."), N_("File"), "workspace server folder gamemodes" },
+	{ WIN_PREFABS, N_("Prefabs"), N_("Windows"), "prefab community share reuse asset browser" },
+	{ WIN_SWITCH_WORKSPACE, N_("Switch Workspace..."), N_("File"), "start screen workspace game folder gta path" },
+	{ WIN_MERGE_PAWN, N_("Merge Pawn File..."), N_("File"), "import merge pwn inc texture studio db mta map ipl add" },
+	{ WIN_CUSTOM_MODEL, N_("Custom Model..."), N_("File"), "import custom model dff txd addsimplemodel 0.3dl artconfig" },
+	{ WIN_EXPORT_PAWN, N_("Selection as Pawn..."), N_("File"), "export selection pawn pwn code copy part" },
+	{ WIN_EXPORT_TSTUDIO, N_("Map as Texture Studio .db..."), N_("File"), "export texture studio tstudio db loadmap" },
+	{ WIN_LAUNCH_GAME, N_("Launch Game"), N_("Game"), "launch start game play join samp open.mp client" },
+	{ WIN_RELOAD_GAME, N_("Reload Game Files..."), N_("File"), "reload restart game files img mod refresh" },
+	{ WIN_SAVED_SELECTIONS, N_("Saved Selections"), N_("Edit"), "saved selections sets star remember group" },
+	{ WIN_ATTACHMENTS, N_("Attachment Workspace"), N_("Game"), "attach attachment player skin vehicle setplayerattachedobject attachobjecttovehicle" },
+	{ WIN_KEYCAST, N_("Show Pressed Keys"), N_("View"), "keys keycast record tutorial video" },
+	{ WIN_RADAR, N_("Show Radar"), N_("View"), "radar minimap corner gang zones" },
+	{ WIN_BUILD_REPLAY, N_("Build Replay"), N_("View"), "replay timelapse video build order showcase" },
+	{ WIN_RESET_LAYOUT, N_("Reset Panel Layout"), N_("Windows"), "reset panels layout windows lost missing default" },
 #if defined(_WIN32) && defined(RW_D3D9)
-	{ WIN_PANELS_HOME, N_("Bring Panels Back to Main Window"), "panels lost missing monitor screen offscreen recover" },
+	{ WIN_PANELS_HOME, N_("Bring Panels Back to Main Window"), N_("Windows"), "panels lost missing monitor screen offscreen recover" },
 #endif
 };
 
@@ -7780,7 +7794,9 @@ searchBuild(std::vector<SearchEntry> &entries)
 		e.kind = SEARCH_WINDOW;
 		e.id = w.id;
 		e.label = _(w.name);
-		e.detail = _("Window");
+		char menu[96];
+		snprintf(menu, sizeof(menu), _("%s menu"), _(w.menu));
+		e.detail = menu;
 		e.hay = searchLower(e.label + " " + w.name + " " + w.keywords);
 		entries.push_back(e);
 	}
@@ -7937,7 +7953,7 @@ uiCommandSearch(void)
 	if(words.empty())
 		ImGui::TextDisabled("%s", _("Type what you want to do: commands, windows and how-to answers come up."));
 	else if(found.empty())
-		ImGui::TextDisabled("%s", _("Nothing matches. Help > How do I... and the user guide have more."));
+		ImGui::TextDisabled("%s", _("Nothing matches. Help > How Do I... and the user guide have more."));
 	else{
 		float rowH = ImGui::GetTextLineHeightWithSpacing();
 		float listH = std::min((float)found.size(), 12.0f) * rowH + ImGui::GetStyle().WindowPadding.y*2.0f;
@@ -8520,26 +8536,6 @@ uiTransformPanel(ObjectInst *inst)
 	}else if(gTransformPanel.editKind == TRANSFORM_PANEL_NONE)
 		refreshTransformPanel(inst);
 
-	bool absolute = !gTransformPanel.relative;
-	if(rotationMode == UI_ROTATION_FULL){
-		// Absolute | Delta as one switch.
-		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1.0f, ImGui::GetStyle().ItemSpacing.y));
-		bool toAbsolute = uiSegment(_("Absolute"), absolute);
-		ImGui::SameLine();
-		bool toDelta = uiSegment(_("Delta"), !absolute);
-		ImGui::PopStyleVar();
-		if(toAbsolute){
-			finishTransformPanelEdit();
-			gTransformPanel.relative = false;
-			refreshTransformPanel(inst);
-		}
-		if(toDelta){
-			finishTransformPanelEdit();
-			gTransformPanel.relative = true;
-			refreshTransformPanel(inst);
-		}
-		ImGui::SetItemTooltip(_("Delta values are offsets from the current transform and reset to zero after each edit."));
-	}
 
 
 	bool positionDeactivated = false;
@@ -8597,10 +8593,32 @@ uiTransformPanel(ObjectInst *inst)
 	if(rotationCopyClicked)
 		finishTransformPanelEdit();
 
-	// The transform's actions in an even grid: copy and paste, then reset
-	// and upright.
-	float half = floorf((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
-	if(ImGui::Button(TI(ICON_FA_COPY, "Copy"), ImVec2(half, 0))){
+	// One row under the fields: Absolute | Delta, then the transform's
+	// actions as small buttons.
+	bool absolute = !gTransformPanel.relative;
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1.0f, ImGui::GetStyle().ItemSpacing.y));
+	bool toAbsolute = uiSegment(_("Absolute"), absolute);
+	ImGui::SameLine();
+	bool toDelta = uiSegment(_("Delta"), !absolute);
+	ImGui::PopStyleVar();
+	ImGui::SetItemTooltip(_("Delta values are offsets from the current transform and reset to zero after each edit."));
+	if(toAbsolute || toDelta){
+		finishTransformPanelEdit();
+		gTransformPanel.relative = toDelta;
+		refreshTransformPanel(inst);
+	}
+	ImGuiStyle &style = ImGui::GetStyle();
+	float icon = ImGui::GetFrameHeight();
+	float resetW = ImGui::CalcTextSize(_("Reset")).x + style.FramePadding.x*2.0f;
+	float uprightW = ImGui::CalcTextSize(_("Upright")).x + style.FramePadding.x*2.0f;
+	float actionsW = icon*2.0f + resetW + uprightW + style.ItemSpacing.x*3.0f;
+	ImGui::SameLine();
+	if(ImGui::GetContentRegionAvail().x >= actionsW)
+		ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - actionsW);
+	else
+		ImGui::NewLine();
+	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+	if(ImGui::Button(ICON_FA_COPY "##copy_transform", ImVec2(icon, 0))){
 		finishTransformPanelEdit();
 		gTransformClipboard.valid = true;
 		gTransformClipboard.position = inst->m_translation;
@@ -8612,34 +8630,39 @@ uiTransformPanel(ObjectInst *inst)
 			gTransformClipboard.rotationDegrees.x, gTransformClipboard.rotationDegrees.y,
 			gTransformClipboard.rotationDegrees.z);
 		SetEditorClipboardText(text);
+		Toast(TOAST_COPY_PASTE, "%s", _("Copied the position and rotation"));
 	}
+	ImGui::SetItemTooltip("%s", _("Copy the position and rotation, to paste on another object."));
 	ImGui::SameLine();
-	TransformClipboard systemClipboard = {};
-	const char *clipboardText = ImGui::GetClipboardText();
-	if(clipboardText){
+	// The system clipboard is read on the click, not every frame: on Wayland
+	// each read of an empty one is a GLFW error.
+	if(ImGui::Button(ICON_FA_PASTE "##paste_transform", ImVec2(icon, 0))){
+		TransformClipboard systemClipboard = {};
+		const char *clipboardText = ImGui::GetClipboardText();
 		float px, py, pz, rx, ry, rz;
-		if(sscanf(clipboardText, "Position %f %f %f\nRotation %f %f %f",
+		if(clipboardText && sscanf(clipboardText, "Position %f %f %f\nRotation %f %f %f",
 		   &px, &py, &pz, &rx, &ry, &rz) == 6){
 			systemClipboard.position = { px, py, pz };
 			systemClipboard.rotationDegrees = { rx, ry, rz };
 			systemClipboard.valid = finiteTransformVector(systemClipboard.position) &&
 				finiteTransformVector(systemClipboard.rotationDegrees);
 		}
-	}
-	ImGui::BeginDisabled(!systemClipboard.valid && !gTransformClipboard.valid);
-	if(ImGui::Button(TI(ICON_FA_PASTE, "Paste"), ImVec2(half, 0))){
 		const TransformClipboard &source = systemClipboard.valid ? systemClipboard : gTransformClipboard;
-		applyTransformPanelValues(inst, source.position,
-			source.rotationDegrees, UNDO_TRANSFORM_POS | UNDO_TRANSFORM_ROT);
+		if(source.valid)
+			applyTransformPanelValues(inst, source.position,
+				source.rotationDegrees, UNDO_TRANSFORM_POS | UNDO_TRANSFORM_ROT);
+		else
+			Toast(TOAST_SELECTION, "%s", _("Nothing to paste: Copy a position and rotation first."));
 	}
-	ImGui::EndDisabled();
-
-	if(ImGui::Button(_("Reset rotation"), ImVec2(half, 0)))
+	ImGui::SetItemTooltip("%s", _("Paste a copied position and rotation."));
+	ImGui::PopStyleColor();
+	ImGui::SameLine();
+	if(ImGui::Button(_("Reset"), ImVec2(resetW, 0)))
 		applyTransformPanelValues(inst, inst->m_translation, { 0.0f, 0.0f, 0.0f },
 			UNDO_TRANSFORM_ROT);
 	ImGui::SetItemTooltip(_("Set X, Y and Z rotation to zero."));
 	ImGui::SameLine();
-	if(ImGui::Button(_("Make upright"), ImVec2(half, 0))){
+	if(ImGui::Button(_("Upright"), ImVec2(uprightW, 0))){
 		rw::V3d degrees = GetObjectRotationDegrees(inst->m_rotation);
 		applyTransformPanelValues(inst, inst->m_translation, { 0.0f, 0.0f, degrees.z },
 			UNDO_TRANSFORM_ROT);
@@ -9357,7 +9380,7 @@ uiMaterialInfo(ObjectInst *inst)
 			ImGui::SetItemTooltip(_("The textures, colours and material text of %s, on the selected objects."),
 				gMaterialClipboardFrom);
 		else
-			ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Copy materials)."));
+			ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Materials > Copy Materials)."));
 	}
 
 	rw::Geometry *geometry = uiGetMaterialGeometry(inst);
@@ -9779,7 +9802,7 @@ uiInstInfo(ObjectInst *inst)
 	uiSelectedInstances(selected);
 	bool batch = gBatchEditSelection && selected.size() > 1;
 	int interior = inst->m_area;
-	if(UiInputInt(_("Interior"), &interior)){
+	if(UiInputInt(_("Interior"), &interior, 0, 0)){
 		interior = clamp(interior, 0, MAX_INTERIOR_AREA_CODE);
 		for(size_t i = 0; i < selected.size(); i++){
 			ObjectInst *target = selected[i];
@@ -12862,7 +12885,7 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 				if(haveNode)
 					ImGui::SetItemTooltip(_("NODES%d.DAT point %d"), area, point);
 				else
-					ImGui::SetItemTooltip(_("Select a node in the Nodes window (Windows > Nodes) first."));
+					ImGui::SetItemTooltip(_("Select a node in the Nodes window (Game > Nodes) first."));
 				if(UiInputFloat(_("Radius"), &edited.npcNodeRadius, 0.1f, 1.0f, "%.2f m")) changed = true;
 				ImGui::SetItemTooltip(_("Random sideways offset from the node line, so NPCs do not walk in single file."));
 				if(UiCheckbox(_("Face the way it walks"), &edited.npcNodeSetAngle)) changed = true;
@@ -13310,10 +13333,11 @@ uiReplayParticlesAction(ObjectInst *inst, bool menu)
 }
 
 // Explicitly include an original GTA object, or the current selection, in Pawn.
-static void
+// Whether it was offered.
+static bool
 uiConvertWorldObjectAction(ObjectInst *inst, bool menu)
 {
-	if(IsIplMapDocumentOpen()) return;
+	if(IsIplMapDocumentOpen()) return false;
 	std::vector<ObjectInst*> targets;
 	if(inst->m_selected) uiSelectedInstances(targets);
 	else targets.push_back(inst);
@@ -13322,14 +13346,15 @@ uiConvertWorldObjectAction(ObjectInst *inst, bool menu)
 		if(IsPawnWorldObject(target) && IsInstInIplMapDocument(target) &&
 		   !target->m_isDeleted && !GetObjectPawnProperties(target)->forceWorldReplacement)
 			available = true;
-	if(!available) return;
-	bool clicked = menu ? ImGui::MenuItem(_("Convert to map object")) :
-		ImGui::Button(_("Convert to map object"));
+	if(!available) return false;
+	bool clicked = menu ? ImGui::MenuItemEx(L("Convert to Map Object"), ICON_FA_CUBE) :
+		ImGui::SmallButton(L("Convert to Map Object"));
 	ImGui::SetItemTooltip(_("Keep the selected GTA objects in place. Saving removes the originals and recreates them as CreateObject or CreateDynamicObject, using the map's format."));
 	if(clicked){
 		finishTransformPanelEdit();
 		ConvertWorldObjectsToMapObjects(targets);
 	}
+	return true;
 }
 
 // Same kind of thing: objects with objects, labels with labels, and so on.
@@ -13376,25 +13401,6 @@ uiCommitProperties(ObjectInst *source, const ObjectPawnProperties &before,
 
 // How many selected instances a batch edit reaches, for the panel heading.
 // "Select all" for elements and vehicles, next to Delete.
-static void
-uiSelectAllOfKindButton(ObjectInst *inst)
-{
-	int kind = GetSampElementKind(inst);
-	if(kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle)
-		return;
-	ImGui::SameLine();
-	if(ImGui::SmallButton(_("Select all"))){
-		ClearSelection();
-		for(CPtrNode *p = instances.first; p; p = p->next){
-			ObjectInst *other = (ObjectInst*)p->item;
-			if(!other->m_isDeleted && uiSameElementKind(inst, other))
-				other->Select();
-		}
-	}
-	ImGui::SetItemTooltip(_("Select every %s in the map, to edit them together."),
-		inst->m_isVehicle ? _("vehicle") : _(GetSampElementKindName(kind)));
-}
-
 static void
 uiBatchEditHeader(ObjectInst *inst)
 {
@@ -13809,10 +13815,17 @@ uiObjectProperties(ObjectInst *inst, int part)
 
 // Spacing and quiet surfaces group inspector controls without extra outlines.
 static bool
-uiInspectorSection(const char *label, ImGuiTreeNodeFlags flags = 0)
+uiInspectorSection(const char *label, ImGuiTreeNodeFlags flags = 0, const char *icon = nil)
 {
 	ImGui::Spacing();
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 5.0f));
+	// The icon before the title; the ID stays the title's own.
+	char titled[256];
+	if(icon){
+		const char *hash = strstr(label, "###");
+		snprintf(titled, sizeof(titled), "%s  %s%s", icon, label, hash ? "" : (std::string("###") + label).c_str());
+		label = titled;
+	}
 	bool open = UiSection(label, flags);
 	ImGui::PopStyleVar();
 	if(open) ImGui::Spacing();
@@ -14127,36 +14140,53 @@ uiInstWindow(void)
 		int kind = GetSampElementKind(inst);
 		bool isObject = !inst->m_isVehicle && kind == SAMP_ELEMENT_OBJECT;
 		const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
-		// The header: its name, with the actions at the right end; what it
-		// is under it, in grey.
+		// The header: its name, with its actions as icons at the right end;
+		// what it is under it, in grey.
+		bool kindSelectable = !isObject || inst->m_isVehicle;
 		ImGui::SetWindowFontScale(1.12f);
 		if(!isObject && !inst->m_isVehicle)
 			ImGui::TextUnformatted(_(GetSampElementKindName(kind)));
 		else if(properties->name[0])
 			ImGui::Text("%s", properties->name);
-		else if(GetSampElementKind(inst) != SAMP_ELEMENT_OBJECT)
-			ImGui::Text("%s", _(GetSampElementKindName(GetSampElementKind(inst))));
 		else
 			ImGui::Text("%s", obj ? obj->m_name : "?");
 		ImGui::SetWindowFontScale(1.0f);
-		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::GetFrameHeight());
-		if(ImGui::SmallButton(ICON_FA_GEAR "##inspector_actions"))
-			ImGui::OpenPopup("##inspector_actions");
-		ImGui::SetItemTooltip(_("More actions"));
-		if(ImGui::BeginPopup("##inspector_actions")){
+		{
+			float button = ImGui::GetFrameHeight();
+			int buttons = kindSelectable ? 2 : 1;
+			ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - buttons*button - (buttons - 1)*ImGui::GetStyle().ItemSpacing.x);
+			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+			if(kindSelectable){
+				if(ImGui::Button(ICON_FA_ARROW_POINTER "##select_kind", ImVec2(button, 0))){
+					ClearSelection();
+					for(CPtrNode *p = instances.first; p; p = p->next){
+						ObjectInst *other = (ObjectInst*)p->item;
+						if(!other->m_isDeleted && uiSameElementKind(inst, other))
+							other->Select();
+					}
+				}
+				ImGui::SetItemTooltip(_("Select every %s in the map, to edit them together."),
+					inst->m_isVehicle ? _("vehicle") : _(GetSampElementKindName(kind)));
+				ImGui::SameLine();
+			}
 			ImGui::BeginDisabled(!canEdit);
 			if(inst->m_isDeleted){
-				if(ImGui::MenuItem(_("Undelete"))) inst->Undelete();
-			}else if(ImGui::MenuItem(TI(ICON_FA_TRASH, "Delete"))){
-				finishTransformPanelEdit();
-				inst->Delete();
+				if(ImGui::Button(ICON_FA_ROTATE_LEFT "##undelete", ImVec2(button, 0)))
+					inst->Undelete();
+				ImGui::SetItemTooltip("%s", _("Undelete"));
+			}else{
+				if(ImGui::Button(ICON_FA_TRASH "##delete", ImVec2(button, 0))){
+					finishTransformPanelEdit();
+					inst->Delete();
+				}
+				ImGui::SetItemTooltip("%s (%s)", _("Delete"), ShortcutLabel(SC_DELETE));
 			}
-			uiSelectAllOfKindButton(inst);
 			ImGui::EndDisabled();
-			ImGui::EndPopup();
+			ImGui::PopStyleColor();
 		}
+		// What it is, in grey, and how many more are selected.
 		if(IsPawnWorldObject(inst)){
-			ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), "%s", properties->forceWorldReplacement ?
+			ImGui::TextDisabled("%s %s", ICON_FA_GLOBE, properties->forceWorldReplacement ?
 				_("Map object") : _("GTA world object"));
 			ImGui::SetItemTooltip("%s", properties->forceWorldReplacement ?
 				_("Keep the selected GTA objects in place. Saving removes the originals and recreates them as CreateObject or CreateDynamicObject, using the map's format.") :
@@ -14167,6 +14197,20 @@ uiInstWindow(void)
 		}
 		if(numSelected > 1)
 			ImGui::TextDisabled(_("(+%d more selected)"), numSelected - 1);
+		if((isObject && numSelected > 1) || inst->m_isVehicle){
+			if(IsPawnWorldObject(inst) || numSelected > 1) ImGui::SameLine();
+			ImGui::TextDisabled(_("%s  model %d"), properties->name[0] && obj ? obj->m_name : "",
+				inst->m_objectId);
+		}
+		// Converting is this object's one big step: beside what it is, or
+		// under it when that line is full.
+		ImGui::SameLine();
+		float convertW = ImGui::CalcTextSize(_("Convert to Map Object")).x + ImGui::GetStyle().FramePadding.x*2.0f;
+		bool wrapped = ImGui::GetContentRegionAvail().x < convertW;
+		if(wrapped)
+			ImGui::NewLine();
+		if(!uiConvertWorldObjectAction(inst, false) && !wrapped)
+			ImGui::NewLine();
 		ImGui::Spacing();
 		if(isObject && numSelected == 1){
 			static int modelIdInstance = -1;
@@ -14189,7 +14233,7 @@ uiInstWindow(void)
 			if(!canChangeModel)
 				ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			ImGui::BeginDisabled(!canChangeModel);
-			bool submitted = UiInputInt(_("Model ID"), &modelIdInput, 1, 100,
+			bool submitted = UiInputInt(_("Model ID"), &modelIdInput, 0, 0,
 				ImGuiInputTextFlags_EnterReturnsTrue);
 			ImGui::EndDisabled();
 			ImGui::SetItemTooltip("%s\n%s", _("Model ID"),
@@ -14213,12 +14257,7 @@ uiInstWindow(void)
 			}
 			else if(invalidModelId)
 				ImGui::TextColored(UiSemanticColor(UI_COLOR_ERROR), _("Unknown model"));
-		}else if(isObject || inst->m_isVehicle){
-			ImGui::SameLine();
-			ImGui::TextDisabled(_("%s  model %d"), properties->name[0] && obj ? obj->m_name : "",
-				inst->m_objectId);
 		}
-		uiConvertWorldObjectAction(inst, false);
 		uiReplayParticlesAction(inst, false);
 		if(numWorldChanged > 0 && numSelected > 1)
 			ImGui::TextDisabled(_("%d selected world object(s) will be replaced in the map."), numWorldChanged);
@@ -14231,7 +14270,7 @@ uiInstWindow(void)
 		ImGui::EndDisabled();
 		uiObjectProperties(inst, UI_PROPS_VARIABLE);
 		if(inst->m_isVehicle){
-			if(uiInspectorSection(L("Vehicle"), ImGuiTreeNodeFlags_DefaultOpen)){
+			if(uiInspectorSection(L("Vehicle"), ImGuiTreeNodeFlags_DefaultOpen, ICON_FA_GAMEPAD)){
 				std::vector<ObjectInst*> selected;
 				uiSelectedInstances(selected);
 				uiVehicleSettings(inst, selected, gBatchEditSelection && selected.size() > 1, canEdit);
@@ -14240,36 +14279,36 @@ uiInstWindow(void)
 			// Its own ID: a field may have the kind's name (a sound's Sound).
 			char header[64];
 			snprintf(header, sizeof(header), "%s###element", _(GetSampElementKindName(kind)));
-			if(uiInspectorSection(header, ImGuiTreeNodeFlags_DefaultOpen))
+			if(uiInspectorSection(header, ImGuiTreeNodeFlags_DefaultOpen, ICON_FA_SLIDERS))
 				uiObjectProperties(inst, UI_PROPS_ELEMENT);
 		}
 		if(uiInspectorSection(uiRotationMode(inst) == UI_ROTATION_FULL ? _("Position & Rotation###where") :
-		   _("Position###where"), ImGuiTreeNodeFlags_DefaultOpen))
+		   _("Position###where"), ImGuiTreeNodeFlags_DefaultOpen, ICON_FA_ARROWS_UP_DOWN_LEFT_RIGHT))
 			uiInstInfo(inst);
 		if(!inst->m_isVehicle && uiHasWorldSettings(kind) &&
 		   uiInspectorSection(kind == SAMP_ELEMENT_NPC || kind == SAMP_ELEMENT_SOUND ? _("World###world") :
-		   _("World & streaming###world")))
+		   _("World & Streaming###world"), 0, ICON_FA_GLOBE))
 			uiObjectProperties(inst, UI_PROPS_WORLD);
 		// Open only for an object that is attached (or carried by a player).
 		if(isObject && uiInspectorSection(L("Attachment"), properties->attachParent != -1 || IsPlayerAttachedObject(inst) ?
-		   ImGuiTreeNodeFlags_DefaultOpen : 0))
+		   ImGuiTreeNodeFlags_DefaultOpen : 0, ICON_FA_LINK))
 			uiObjectProperties(inst, UI_PROPS_ATTACH);
 		if(isObject && !IsPlayerAttachedObject(inst) && properties->attachParent == -1 &&
-		   uiInspectorSection(L("Movement"), properties->moveEnabled ? ImGuiTreeNodeFlags_DefaultOpen : 0))
+		   uiInspectorSection(L("Movement"), properties->moveEnabled ? ImGuiTreeNodeFlags_DefaultOpen : 0, ICON_FA_PLAY))
 			uiObjectProperties(inst, UI_PROPS_MOVE);
 		if(isObject && uiInspectorSection(L("Materials"),
-		   HasObjectMaterialOverrides(inst) ? ImGuiTreeNodeFlags_DefaultOpen : 0))
+		   HasObjectMaterialOverrides(inst) ? ImGuiTreeNodeFlags_DefaultOpen : 0, ICON_FA_PAINTBRUSH))
 			uiMaterialInfo(inst);
 		{
 			char notesHeader[96];
 			if(properties->group[0])
 				snprintf(notesHeader, sizeof(notesHeader), _("Group: %s###notes"), properties->group);
 			else
-				snprintf(notesHeader, sizeof(notesHeader), _("Group & note###notes"));
-			if(uiInspectorSection(notesHeader))
+				snprintf(notesHeader, sizeof(notesHeader), _("Group & Note###notes"));
+			if(uiInspectorSection(notesHeader, 0, ICON_FA_LAYER_GROUP))
 				uiObjectProperties(inst, UI_PROPS_NOTES);
 		}
-		if((isObject || inst->m_isVehicle) && uiInspectorSection(L("Model details"))){
+		if((isObject || inst->m_isVehicle) && uiInspectorSection(L("Model Details"), 0, ICON_FA_CUBE)){
 			uiObjInfo(obj);
 			char exportDir[1024];
 			bool haveExportDir = GetHaumeaDataPath(exportDir, sizeof(exportDir), "dff-txd-exports");
@@ -14394,16 +14433,22 @@ static void
 uiObjectFavouritePopup(int objectId)
 {
 	if(ImGui::BeginPopupContextItem()){
-		if(IsFavourite(objectId)){
-			if(ImGui::MenuItem(_("Remove from Favourites")))
-				ToggleFavourite(objectId);
-		}else{
-			if(ImGui::MenuItem(_("Add to Favourites")))
-				ToggleFavourite(objectId);
+		ObjectDef *def = GetObjectDef(objectId);
+		ImGui::TextDisabled("%s  %d", def ? def->m_name : "?", PawnModelId(objectId));
+		ImGui::Separator();
+		bool favourite = IsFavourite(objectId);
+		if(uiMenuItem(ICON_FA_STAR, favourite ? L("Remove from Favourites") : L("Add to Favourites")))
+			ToggleFavourite(objectId);
+		if(uiMenuItem(ICON_FA_COPY, L("Copy Model ID"))){
+			char id[16];
+			snprintf(id, sizeof(id), "%d", PawnModelId(objectId));
+			SetEditorClipboardText(id);
+			Toast(TOAST_COPY_PASTE, _("Copied model ID %s"), id);
 		}
 		ImGui::Separator();
-		if(ImGui::MenuItem(_("Find instances"))) uiOpenObjectDiscovery(objectId, false);
-		if(ImGui::MenuItem(_("Find similar models"))) uiOpenObjectDiscovery(objectId, true);
+		if(uiMenuItem(ICON_FA_MAGNIFYING_GLASS, L("Find Instances"))) uiOpenObjectDiscovery(objectId, false);
+		ImGui::SetItemTooltip("%s", _("Every place the game and this map use this model."));
+		if(uiMenuItem(nil, L("Find Similar Models"))) uiOpenObjectDiscovery(objectId, true);
 		ImGui::EndPopup();
 	}
 }
@@ -15130,23 +15175,24 @@ uiBrowserSelectedObject(int selId)
 	ImGui::PopStyleColor(2);
 	ImGui::SetItemTooltip(_("More actions"));
 	if(ImGui::BeginPopup("##object_actions")){
-		if(ImGui::MenuItem(gBrushMode ? _("Stop brush") : _("Brush with this object"))){
+		if(uiMenuItem(ICON_FA_PAINTBRUSH, gBrushMode ? L("Stop Brush") : L("Brush with This Object"), nil, gBrushMode)){
 			if(gBrushMode) ExitBrushMode();
 			else EnterBrushMode(selId);
 		}
-		if(ImGui::MenuItem(_("Find instances"))){
+		ImGui::Separator();
+		if(uiMenuItem(ICON_FA_MAGNIFYING_GLASS, L("Find Instances"))){
 			const char *ids = !BrowserDiscoveryActive() && gBrowserActiveTab == BROWSER_TAB_CATEGORIES &&
 				ParseModelIdQuery(gBrowserCategoryFilter.InputBuf, nil) ? gBrowserCategoryFilter.InputBuf : nil;
 			uiOpenObjectDiscovery(selId, false, ids);
 		}
-		if(ImGui::MenuItem(_("Find similar models")))
+		if(uiMenuItem(nil, L("Find Similar Models")))
 			uiOpenObjectDiscovery(selId, true);
 		ImGui::Separator();
-		if(ImGui::MenuItem(_("Copy model name")))
+		if(uiMenuItem(ICON_FA_COPY, L("Copy Model Name")))
 			SetEditorClipboardText(sel->m_name);
-		if(ImGui::MenuItem(_("Copy model ID"))){
+		if(uiMenuItem(nil, L("Copy Model ID"))){
 			char id[16];
-			snprintf(id, sizeof(id), "%d", sel->m_id);
+			snprintf(id, sizeof(id), "%d", PawnModelId(selId));
 			SetEditorClipboardText(id);
 		}
 		// The model's files, read-only.
@@ -15422,9 +15468,9 @@ uiBrowserElementsTab(void)
 					ObjectInst *inst = (ObjectInst*)p->item;
 					if(!inst->m_isDeleted && GetSampElementKind(inst) == r.kind) count++;
 				}
-				char countLabel[48];
-				snprintf(countLabel, sizeof(countLabel), _("%d in map"), count);
-				if(ImGui::MenuItem(countLabel, nil, false, count > 0)){
+				char countLabel[64];
+				snprintf(countLabel, sizeof(countLabel), _("Select All in Map (%d)"), count);
+				if(uiMenuItem(ICON_FA_ARROW_POINTER, countLabel, nil, false, count > 0)){
 					ClearSelection();
 					for(CPtrNode *p = instances.first; p; p = p->next){
 						ObjectInst *inst = (ObjectInst*)p->item;
@@ -16767,82 +16813,102 @@ uiPasteMaterials(ObjectInst *inst)
 static void
 uiMaterialClipboardItems(ObjectInst *inst)
 {
-	if(ImGui::MenuItem(TI(ICON_FA_COPY, "Copy materials"), nil, false, HasObjectMaterialOverrides(inst)))
+	if(uiMenuItem(ICON_FA_COPY, L("Copy Materials"), nil, false, HasObjectMaterialOverrides(inst)))
 		uiCopyMaterials(inst);
 	if(!HasObjectMaterialOverrides(inst))
 		ImGui::SetItemTooltip("%s", _("This object has no textures, colours or material text of its own."));
-	char label[160];
-	snprintf(label, sizeof(label), "%s", TI(ICON_FA_PASTE, "Paste materials"));
-	if(ImGui::MenuItem(label, nil, false, gMaterialClipboardFull))
+	if(uiMenuItem(ICON_FA_PASTE, L("Paste Materials"), nil, false, gMaterialClipboardFull))
 		uiPasteMaterials(inst);
 	if(gMaterialClipboardFull)
 		ImGui::SetItemTooltip(_("The textures, colours and material text of %s, on the selected objects."),
 			gMaterialClipboardFrom);
 	else
-		ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Copy materials)."));
+		ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Materials > Copy Materials)."));
 }
 
 // Right-click on a row: the selection, or this one when it isn't selected.
+// The everyday commands first, in the order of Edit; this object's own
+// actions next; finding and selections last, folded.
 static void
 uiOutlinerObjectMenu(ObjectInst *inst)
 {
-	uiConvertWorldObjectAction(inst, true);
-	uiReplayParticlesAction(inst, true);
-	if(ImGui::MenuItem(_("Find instances"))) uiOpenObjectDiscovery(inst->m_objectId, false);
-	if(ImGui::MenuItem(_("Find similar models"))) uiOpenObjectDiscovery(inst->m_objectId, true);
-	ImGui::Separator();
-	if(!inst->m_isVehicle && GetSampElementKind(inst) == SAMP_ELEMENT_OBJECT && IsPawnObjectEditable(inst)){
-		if(!inst->m_selected){
-			gOutliner.selectionFromHere = true;
-			ClearSelection();
-			inst->Select();
-		}
-		int selectedCount = 0;
-		for(CPtrNode *p = selection.first; p; p = p->next){
-			ObjectInst *selected = (ObjectInst*)p->item;
-			if(selected && !selected->m_isDeleted && !selected->m_isVehicle &&
-			   GetSampElementKind(selected) == SAMP_ELEMENT_OBJECT && IsPawnObjectEditable(selected))
-				selectedCount++;
-		}
-		const char *action = selectedCount > 1 ? _("Attach selected to target") : _("Attach to target");
-		if(ImGui::MenuItem(action))
-			BeginAttachmentTargetPick();
-		ImGui::Separator();
-		uiMaterialClipboardItems(inst);
-		ImGui::Separator();
-	}
-	if(!IsInstInIplMapDocument(inst)){
-		if(ImGui::MenuItem(_("Focus"))) inst->JumpTo();
-		return;
-	}
-
-	if(!inst->m_selected){
+	bool inMap = IsInstInIplMapDocument(inst);
+	bool editableObject = !inst->m_isVehicle && GetSampElementKind(inst) == SAMP_ELEMENT_OBJECT && IsPawnObjectEditable(inst);
+	if((inMap || editableObject) && !inst->m_selected){
 		gOutliner.selectionFromHere = true;
 		ClearSelection();
 		inst->Select();
 	}
-	if(ImGui::MenuItem(TI(ICON_FA_EYE_SLASH, "Hide"), ShortcutLabel(SC_HIDE_SELECTION))) uiRunShortcut(SC_HIDE_SELECTION);
-	if(ImGui::MenuItem(_("Isolate"), ShortcutLabel(SC_ISOLATE_SELECTION))) uiRunShortcut(SC_ISOLATE_SELECTION);
-	if(ImGui::MenuItem(_("Focus"), ShortcutLabel(SC_FOCUS_SELECTION))) uiRunShortcut(SC_FOCUS_SELECTION);
+	// What was clicked, as a title.
+	ObjectDef *def = GetObjectDef(inst->m_objectId);
+	const char *name = GetObjectPawnProperties(inst)->name;
+	int count = uiSelectionCount();
+	if(count > 1)
+		ImGui::TextDisabled(_("%d selected"), count);
+	else
+		ImGui::TextDisabled("%s", name[0] ? name : def ? def->m_name : "?");
 	ImGui::Separator();
-	if(ImGui::MenuItem(_("Rename variable"), ShortcutLabel(SC_RENAME)))
+	uiConvertWorldObjectAction(inst, true);
+	uiReplayParticlesAction(inst, true);
+	auto findMenu = [&](){
+		if(ImGui::BeginMenuEx(L("Find"), ICON_FA_MAGNIFYING_GLASS)){
+			if(uiMenuItem(nil, L("Instances of This Model"))) uiOpenObjectDiscovery(inst->m_objectId, false);
+			ImGui::SetItemTooltip("%s", _("Every place the game and this map use this model."));
+			if(uiMenuItem(nil, L("Similar Models"))) uiOpenObjectDiscovery(inst->m_objectId, true);
+			ImGui::EndMenu();
+		}
+	};
+	if(!inMap){
+		if(uiMenuItem(ICON_FA_CROSSHAIRS, L("Focus"))) inst->JumpTo();
+		ImGui::Separator();
+		findMenu();
+		return;
+	}
+	if(uiMenuItem(ICON_FA_SCISSORS, L("Cut"), ShortcutLabel(SC_CUT))) uiRunShortcut(SC_CUT);
+	if(uiMenuItem(ICON_FA_COPY, L("Copy"), ShortcutLabel(SC_COPY))) uiRunShortcut(SC_COPY);
+	if(uiMenuItem(ICON_FA_CLONE, L("Duplicate"), ShortcutLabel(SC_DUPLICATE))) uiRunShortcut(SC_DUPLICATE);
+	if(uiMenuItem(ICON_FA_TRASH, L("Delete"), ShortcutLabel(SC_DELETE))) uiRunShortcut(SC_DELETE);
+	ImGui::Separator();
+	if(uiMenuItem(ICON_FA_CROSSHAIRS, L("Focus"), ShortcutLabel(SC_FOCUS_SELECTION))) uiRunShortcut(SC_FOCUS_SELECTION);
+	if(uiMenuItem(ICON_FA_EYE_SLASH, L("Hide"), ShortcutLabel(SC_HIDE_SELECTION))) uiRunShortcut(SC_HIDE_SELECTION);
+	if(uiMenuItem(nil, L("Isolate"), ShortcutLabel(SC_ISOLATE_SELECTION))) uiRunShortcut(SC_ISOLATE_SELECTION);
+	ImGui::Separator();
+	if(uiMenuItem(ICON_FA_PEN, L("Rename Variable"), ShortcutLabel(SC_RENAME)))
 		uiOutlinerStartRename(inst);
-	if(ImGui::MenuItem(_("Group selected..."), ShortcutLabel(SC_GROUP_SELECTION))) uiRequestGroupSelection();
-	if(ImGui::MenuItem(TI(ICON_FA_STAR, "Save selection..."))) gOpenSaveSelection = true;
-	if(ImGui::BeginMenu(LI(ICON_FA_STAR, "Saved selections"), !gSavedSelections.empty())){
+	if(uiMenuItem(ICON_FA_LAYER_GROUP, L("Group Selection..."), ShortcutLabel(SC_GROUP_SELECTION))) uiRequestGroupSelection();
+	if(editableObject){
+		int attachable = 0;
+		for(CPtrNode *p = selection.first; p; p = p->next){
+			ObjectInst *selected = (ObjectInst*)p->item;
+			if(selected && !selected->m_isDeleted && !selected->m_isVehicle &&
+			   GetSampElementKind(selected) == SAMP_ELEMENT_OBJECT && IsPawnObjectEditable(selected))
+				attachable++;
+		}
+		if(uiMenuItem(ICON_FA_LINK, attachable > 1 ? L("Attach Selected to...") : L("Attach to...")))
+			BeginAttachmentTargetPick();
+		ImGui::SetItemTooltip("%s", _("Then click the object, vehicle or player to attach to."));
+		if(ImGui::BeginMenuEx(L("Materials"), ICON_FA_PAINTBRUSH)){
+			uiMaterialClipboardItems(inst);
+			ImGui::EndMenu();
+		}
+	}
+	ImGui::Separator();
+	findMenu();
+	if(ImGui::BeginMenuEx(L("Selections"), ICON_FA_STAR)){
+		if(uiMenuItem(nil, L("Save Selection..."))) gOpenSaveSelection = true;
+		if(!gSavedSelections.empty())
+			ImGui::Separator();
 		std::unordered_set<ObjectInst*> live = uiLiveInstances();
 		for(size_t i = 0; i < gSavedSelections.size(); i++){
 			ImGui::PushID((int)i);
-			char count[16];
-			snprintf(count, sizeof(count), "%d", uiSavedSelectionCount(gSavedSelections[i], live));
-			if(ImGui::MenuItem(gSavedSelections[i].name.c_str(), count))
+			char number[16];
+			snprintf(number, sizeof(number), "%d", uiSavedSelectionCount(gSavedSelections[i], live));
+			if(ImGui::MenuItem(gSavedSelections[i].name.c_str(), number))
 				uiSelectSavedSelection(gSavedSelections[i], ImGui::GetIO().KeyCtrl);
 			ImGui::PopID();
 		}
 		ImGui::EndMenu();
 	}
-	if(ImGui::MenuItem(_("Duplicate"), ShortcutLabel(SC_DUPLICATE))) uiRunShortcut(SC_DUPLICATE);
-	if(ImGui::MenuItem(TI(ICON_FA_TRASH, "Delete"), ShortcutLabel(SC_DELETE))) uiRunShortcut(SC_DELETE);
 }
 
 // The same menu on a right-click in the 3D view (handleTool opens it).
@@ -16883,22 +16949,26 @@ uiViewportObjectMenu(void)
 static void
 uiOutlinerHeaderMenu(const UiOutlinerRow &row, bool *openRename, char *renameFrom, char *renameTo, size_t size)
 {
-	if(ImGui::MenuItem(_("Select all"))){
+	if(uiMenuItem(ICON_FA_ARROW_POINTER, L("Select All in Group"))){
 		gOutliner.selectionFromHere = true;
 		ClearSelection();
 		for(ObjectInst *inst : row.members)
 			inst->Select();
 	}
-	if(ImGui::MenuItem(TI(ICON_FA_EYE_SLASH, "Hide all")))
+	ImGui::Separator();
+	if(uiMenuItem(ICON_FA_EYE_SLASH, L("Hide All")))
 		for(ObjectInst *inst : row.members)
 			SetInstanceHidden(inst, true);
-	if(ImGui::MenuItem(TI(ICON_FA_EYE, "Show all")))
+	if(uiMenuItem(ICON_FA_EYE, L("Show All")))
 		for(ObjectInst *inst : row.members)
 			SetInstanceHidden(inst, false);
-	if(row.dropTarget && !row.group.empty() && ImGui::MenuItem(_("Rename group..."))){
-		snprintf(renameFrom, size, "%s", row.group.c_str());
-		snprintf(renameTo, size, "%s", row.group.c_str());
-		*openRename = true;
+	if(row.dropTarget && !row.group.empty()){
+		ImGui::Separator();
+		if(uiMenuItem(ICON_FA_PEN, L("Rename Group..."))){
+			snprintf(renameFrom, size, "%s", row.group.c_str());
+			snprintf(renameTo, size, "%s", row.group.c_str());
+			*openRename = true;
+		}
 	}
 }
 
@@ -17722,7 +17792,7 @@ uiStartGuide(void)
 		gShowStartGuide = false;
 		saveSaveSettings();
 	}
-	ImGui::SetItemTooltip(_("Help > Getting started shows it again."));
+	ImGui::SetItemTooltip(_("Help > Getting Started shows it again."));
 	ImGui::End();
 }
 

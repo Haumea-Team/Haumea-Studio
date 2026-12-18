@@ -364,10 +364,6 @@ msgstr "Escolher a pasta do servidor..."
 msgid "Clear all"
 msgstr "Limpar tudo"
 
-#: tools/haumea/textdraws_ui.cpp:1334
-msgid "Clear list"
-msgstr "Limpar lista"
-
 #: tools/haumea/nodes_ui.cpp:115
 msgid "Click a node to link it"
 msgstr "Clique num nó para ligá-lo"
@@ -1201,10 +1197,6 @@ msgstr ""
 msgid "Reading polygons and textures..."
 msgstr "Lendo polígonos e texturas..."
 
-#: tools/haumea/textdraws_ui.cpp:1320
-msgid "Recent textdraw files"
-msgstr "Arquivos de textdraw recentes"
-
 #: tools/haumea/objfilters.cpp:35
 msgid "Recently placed"
 msgstr "Colocados recentemente"
@@ -1311,10 +1303,6 @@ msgstr "Salve ou descarte as edições de caminhos do SA antes de trocar a fonte
 msgid "Save the filters under this name (an existing preset is replaced)."
 msgstr "Salva os filtros com este nome (uma predefinição existente é substituída)."
 
-#: tools/haumea/sapaths.cpp:7318
-msgid "Save them from Windows > Nodes. The game's own files are never changed."
-msgstr "Salve-as em Janelas > Nós. Os arquivos do próprio jogo nunca são alterados."
-
 #: tools/haumea/nodes_ui.cpp:333
 #, c-format
 msgid "Saved %d node files to %s"
@@ -1324,11 +1312,6 @@ msgstr "%d arquivos de nós salvos em %s"
 #, c-format
 msgid "Saved %s"
 msgstr "%s salvo"
-
-#: tools/haumea/textdraws_ui.cpp:1340
-#, c-format
-msgid "Saved - %s"
-msgstr "Salvo - %s"
 
 #: tools/haumea/texbrowser.cpp:560
 msgid "Search texture names"
@@ -1701,11 +1684,6 @@ msgstr "Desligar"
 #: tools/haumea/nodes_ui.cpp:125
 msgid "Unlinked the nodes"
 msgstr "Nós desligados"
-
-#: tools/haumea/textdraws_ui.cpp:1340
-#, c-format
-msgid "Unsaved changes - %s"
-msgstr "Alterações não salvas - %s"
 
 #: tools/haumea/textdraws_ui.cpp:1133 tools/haumea/textdraws_ui.cpp:1136
 msgid "Unsaved textdraws"
@@ -2389,10 +2367,6 @@ msgstr "imagem"
 #: tools/haumea/textdraws_ui.cpp
 msgid "Ungroup"
 msgstr "Desagrupar"
-
-#: tools/haumea/textdraws_ui.cpp
-msgid "Move to artboard"
-msgstr "Mover para a prancheta"
 
 #: tools/haumea/textdraws_ui.cpp
 msgid "Show or hide the group in the editor"
