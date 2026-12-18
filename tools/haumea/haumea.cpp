@@ -3308,6 +3308,22 @@ styleGizmo(void)
 static const ImGuizmo::OPERATION GIZMO_MOVE_AXES = (ImGuizmo::OPERATION)(ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y | ImGuizmo::TRANSLATE_Z);
 static const ImGuizmo::OPERATION GIZMO_ROTATE_AXES = (ImGuizmo::OPERATION)(ImGuizmo::ROTATE_X | ImGuizmo::ROTATE_Y | ImGuizmo::ROTATE_Z);
 
+
+// The gizmo is drawn under the panels, so it takes the mouse only where the
+// 3D view shows: over a panel it sees no mouse (a drag already going goes on).
+static void
+manipulateUnderPanels(float *view, float *proj, ImGuizmo::OPERATION op, ImGuizmo::MODE space, float *obj, float *snap)
+{
+	ImGuiIO &io = ImGui::GetIO();
+	ImVec2 mouse = io.MousePos;
+	bool hidden = io.WantCaptureMouse && !ImGuizmo::IsUsing();
+	if(hidden)
+		io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+	ImGuizmo::Manipulate(view, proj, op, space, obj, nil, snap);
+	if(hidden)
+		io.MousePos = mouse;
+}
+
 void
 dogizmo(void)
 {
@@ -3359,7 +3375,7 @@ dogizmo(void)
 		}
 
 		styleGizmo();
-		ImGuizmo::Manipulate(fview, fproj, GIZMO_MOVE_AXES, ImGuizmo::WORLD, fobj, nil, snapPtr);
+		manipulateUnderPanels(fview, fproj, GIZMO_MOVE_AXES, ImGuizmo::WORLD, fobj, snapPtr);
 
 		gGizmoHovered = ImGuizmo::IsOver();
 		bool isUsing = ImGuizmo::IsUsing();
@@ -3450,7 +3466,7 @@ dogizmo(void)
 	}
 	ImGuizmo::MODE space = gGizmoSpace == GIZMO_WORLD ? ImGuizmo::WORLD : ImGuizmo::LOCAL;
 	styleGizmo();
-	ImGuizmo::Manipulate(fview, fproj, op, space, fobj, nil, snapPtr);
+	manipulateUnderPanels(fview, fproj, op, space, fobj, snapPtr);
 
 	gGizmoHovered = ImGuizmo::IsOver();
 	bool isUsing = ImGuizmo::IsUsing();
@@ -3856,6 +3872,13 @@ Draw(void)
 	I18nNewFrame();	// a language chosen in Preferences applies from here
 	ImGui_ImplRW_NewFrame(timeStep);
 	ImGuizmo::BeginFrame();
+	// Drawn with the 3D view's other overlays, under the panels: its own
+	// window would put the gizmo over a docked Asset Browser.
+#ifdef IMGUI_HAS_VIEWPORT
+	ImGuizmo::SetDrawlist(ImGui::GetBackgroundDrawList(ImGui::GetMainViewport()));
+#else
+	ImGuizmo::SetDrawlist(ImGui::GetBackgroundDrawList());
+#endif
 
 	// Mouse wheel over the 3D viewport adjusts FOV, Ctrl+wheel anywhere the
 	// interface size. Both have keys in the shortcut table too.
