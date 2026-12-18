@@ -11434,9 +11434,6 @@ msgstr "Prefab gönderilemedi: %s"
 msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
 msgstr "İnceleme için Haumea ekibine gider; eklendiğinde herkes Topluluk'ta alır."
 
-msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
-msgstr "Bunun yerine GitHub'daki Haumea-Team/prefabs sayfasında bir issue açar (GitHub hesabı gerekir)."
-
 msgid "Sending the prefab..."
 msgstr "Prefab gönderiliyor..."
 
@@ -11451,12 +11448,6 @@ msgstr "Toplulukla paylaş"
 
 msgid "Shown with the prefab. Leave it empty to share without a name."
 msgstr "Prefab ile birlikte gösterilir. Adsız paylaşmak için boş bırakın."
-
-msgid "The prefab is on your clipboard and the submission page is open."
-msgstr "Prefab panoda ve gönderim sayfası açık."
-
-msgid "Use GitHub Instead"
-msgstr "GitHub'ı kullan"
 
 msgid "Where it fits"
 msgstr "Nereye uyar"

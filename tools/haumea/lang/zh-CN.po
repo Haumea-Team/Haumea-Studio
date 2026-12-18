@@ -11979,9 +11979,6 @@ msgstr "无法发送预制件：%s"
 msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
 msgstr "它会发送给 Haumea 团队审核；添加后，所有人都会在“社区”中获得它。"
 
-msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
-msgstr "改为在 GitHub 的 Haumea-Team/prefabs 页面上新建 issue（需要 GitHub 账号）。"
-
 msgid "Sending the prefab..."
 msgstr "正在发送预制件……"
 
@@ -11996,12 +11993,6 @@ msgstr "分享到社区"
 
 msgid "Shown with the prefab. Leave it empty to share without a name."
 msgstr "与预制件一起显示。留空则匿名分享。"
-
-msgid "The prefab is on your clipboard and the submission page is open."
-msgstr "预制件已在剪贴板中，提交页面已打开。"
-
-msgid "Use GitHub Instead"
-msgstr "改用 GitHub"
 
 msgid "Where it fits"
 msgstr "适用场景"

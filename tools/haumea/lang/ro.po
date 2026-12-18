@@ -11434,9 +11434,6 @@ msgstr "Prefabul nu a putut fi trimis: %s"
 msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
 msgstr "Ajunge la echipa Haumea pentru verificare; după ce e adăugat, toată lumea îl primește în Comunitate."
 
-msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
-msgstr "Deschide un issue pe pagina Haumea-Team/prefabs de pe GitHub (e nevoie de un cont GitHub)."
-
 msgid "Sending the prefab..."
 msgstr "Se trimite prefabul..."
 
@@ -11451,12 +11448,6 @@ msgstr "Partajează cu comunitatea"
 
 msgid "Shown with the prefab. Leave it empty to share without a name."
 msgstr "Afișat lângă prefab. Lasă gol pentru a partaja fără nume."
-
-msgid "The prefab is on your clipboard and the submission page is open."
-msgstr "Prefabul e în clipboard și pagina de trimitere e deschisă."
-
-msgid "Use GitHub Instead"
-msgstr "Folosește GitHub"
 
 msgid "Where it fits"
 msgstr "Unde se potrivește"

@@ -6,14 +6,12 @@ A local http server (HAUMEA_UPDATE_URL, HAUMEA_PREFABS_URL) serves an index with
 good prefabs, a wrong checksum, a non-prefab, one too big and unsafe paths.
 Then a second refresh with one prefab dropped and one unchanged (not fetched
 again), a refresh with the server down and one with a broken index. Sharing
-sends to the same server (HAUMEA_PREFABS_SUBMIT_URL), and its GitHub way
-goes through a stand-in xdg-open that writes the address it gets.
+sends to the same server (HAUMEA_PREFABS_SUBMIT_URL).
 
 Needs the editor and Xvfb, as test_ui_scripts."""
 import hashlib
 import http.server
 import json
-import os
 import shutil
 import socket
 import sys
@@ -292,10 +290,7 @@ class CommunityShareTests(unittest.TestCase):
 
     def test_share(self):
         import tempfile
-        bindir = Path(tempfile.mkdtemp(prefix='qa-bin-'))
-        opener = bindir / 'xdg-open'
-        opener.write_text('#!/bin/sh\nprintf "%s\\n" "$1" >> "$WORK/opened.txt"\n')
-        opener.chmod(0o755)
+        bindir = Path(tempfile.mkdtemp(prefix='qa-share-'))
         server = Server(bindir)
         server.answers = [202, 503]
         big = prefab(60)	# about 4 KB: more than 6000 characters encoded
@@ -328,17 +323,9 @@ assert toast_contains "Sent for review"
 ''' + share('zz big', 60) + '''click_item '*' 'Send'
 wait 10
 assert toast_contains "tomorrow"
-''' + share('share ok', 2) + '''click_item '*' 'Use GitHub Instead'
-wait 5
-assert clipboard_contains "tags a & b?"
-assert toast_contains "clipboard"
-''' + share('zz big', 60) + '''click_item '*' 'Use GitHub Instead'
-wait 5
-assert clipboard_contains "count 60"
 ''')
-        env = {'PATH': f'{bindir}:{os.environ["PATH"]}',
-               'HAUMEA_PREFABS_SUBMIT_URL': f'http://127.0.0.1:{server.port}/haumea/prefabs'}
-        result, work, config = qa_uirun.run(script, files, env_extra=env)
+        env = {'HAUMEA_PREFABS_SUBMIT_URL': f'http://127.0.0.1:{server.port}/haumea/prefabs'}
+        result, _, _ = qa_uirun.run(script, files, env_extra=env)
         server.stop()
         shutil.rmtree(bindir, ignore_errors=True)
         self.assertEqual(result.returncode, 0, qa_uirun.tail(result, 60))
@@ -353,24 +340,6 @@ assert clipboard_contains "count 60"
         self.assertEqual(sent['tags'], 'a & b?')
         self.assertEqual(sent['prefab'], files['prefabs/share ok.haumea'].decode())
         self.assertEqual(server.posts[1][1]['author'], 'neu')	# the name is kept for the next one
-        # The GitHub way: the issue page, with the prefab in it or on the clipboard.
-        urls = (work / 'opened.txt').read_text().splitlines()
-        self.assertEqual(len(urls), 2, urls)
-        for url in urls:
-            parts = urllib.parse.urlsplit(url)
-            self.assertEqual(parts.scheme + '://' + parts.netloc + parts.path,
-                             'https://github.com/Haumea-Team/prefabs/issues/new')
-            # Every reserved character is encoded: nothing but these in the query.
-            self.assertRegex(parts.query, r'^[A-Za-z0-9%&=._~-]+$')
-            self.assertLess(len(url), 8000)
-        small = urllib.parse.parse_qs(urllib.parse.urlsplit(urls[0]).query)
-        self.assertEqual(small['labels'], ['prefab'])
-        self.assertEqual(small['title'], ['Prefab: share ok'])
-        self.assertIn('```\n' + files['prefabs/share ok.haumea'].decode() + '```\n', small['body'][0])
-        large = urllib.parse.parse_qs(urllib.parse.urlsplit(urls[1]).query)
-        self.assertEqual(large['title'], ['Prefab: zz big'])
-        self.assertIn('paste it below', large['body'][0])
-        self.assertNotIn('gunbox', large['body'][0])
 
     def test_starter_prefabs_have_no_share_button(self):
         result, _, _ = qa_uirun.run(BROWSER + search('Crate stack') + '''

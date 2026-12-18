@@ -27,7 +27,6 @@
 namespace {
 
 const char *DEFAULT_URL = "https://raw.githubusercontent.com/Haumea-Team/prefabs/main/";
-const char *SUBMIT_URL = "https://github.com/Haumea-Team/prefabs/issues/new";
 // Where Share sends a prefab: the reports server, which opens the review
 // issue itself, so no one needs a GitHub account (haumea-telemetry's
 // /haumea/prefabs).
@@ -233,23 +232,6 @@ readAuthors(void)
 	}
 }
 
-std::string
-urlEncode(const std::string &s)
-{
-	static const char hex[] = "0123456789ABCDEF";
-	std::string out;
-	for(unsigned char c : s){
-		if(isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
-			out += (char)c;
-		else{
-			out += '%';
-			out += hex[c >> 4];
-			out += hex[c & 15];
-		}
-	}
-	return out;
-}
-
 }	// namespace
 
 std::string
@@ -303,21 +285,6 @@ CommunityPrefabAuthor(const std::string &path)
 		readAuthors();
 	std::map<std::string, std::string>::iterator it = gAuthors.find(path);
 	return it == gAuthors.end() ? "" : it->second;
-}
-
-std::string
-CommunityPrefabSubmitUrl(const std::string &name, const std::string &text)
-{
-	std::string body = "**Name:** " + name + "\n**Where it fits (street, park, interior...):** \n"
-		"**Tags:** \n\n";
-	// A small one goes in the page; a big one is pasted from the clipboard
-	// (addresses past about 8 KB are refused).
-	std::string inPage = body + "```\n" + text + "```\n";
-	if(urlEncode(inPage).size() < 6000)
-		body = inPage;
-	else
-		body += "The prefab file is on your clipboard: paste it below, between ``` lines.\n\n```\n\n```\n";
-	return std::string(SUBMIT_URL) + "?labels=prefab&title=" + urlEncode("Prefab: " + name) + "&body=" + urlEncode(body);
 }
 
 bool
@@ -434,18 +401,4 @@ CommunityPrefabSendState(std::string *message)
 	if(state == COMMUNITY_DONE || state == COMMUNITY_FAILED)
 		gSendState = COMMUNITY_IDLE;	// reported once
 	return state;
-}
-
-bool
-CommunityPrefabShareOnGitHub(const std::string &path, const std::string &name, std::string *error)
-{
-	std::string text;
-	if(!CommunityPrefabShareable(path, &text, error))
-		return false;
-	ImGui::SetClipboardText(text.c_str());
-	std::string url = CommunityPrefabSubmitUrl(name, text);
-	ImGuiPlatformIO &platform = ImGui::GetPlatformIO();
-	if(platform.Platform_OpenInShellFn)
-		platform.Platform_OpenInShellFn(ImGui::GetCurrentContext(), url.c_str());
-	return true;
 }

@@ -11434,9 +11434,6 @@ msgstr "No se pudo enviar el prefab: %s"
 msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
 msgstr "Va al equipo de Haumea para revisión; una vez añadido, todos lo reciben en Comunidad."
 
-msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
-msgstr "Abre una issue en la página Haumea-Team/prefabs de GitHub (necesita una cuenta de GitHub)."
-
 msgid "Sending the prefab..."
 msgstr "Enviando el prefab..."
 
@@ -11451,12 +11448,6 @@ msgstr "Compartir con la comunidad"
 
 msgid "Shown with the prefab. Leave it empty to share without a name."
 msgstr "Se muestra con el prefab. Déjalo vacío para compartir sin nombre."
-
-msgid "The prefab is on your clipboard and the submission page is open."
-msgstr "El prefab está en el portapapeles y la página de envío está abierta."
-
-msgid "Use GitHub Instead"
-msgstr "Usar GitHub"
 
 msgid "Where it fits"
 msgstr "Dónde encaja"

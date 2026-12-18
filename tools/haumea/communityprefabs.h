@@ -37,8 +37,3 @@ bool CommunityPrefabShareable(const std::string &path, std::string *text, std::s
 bool CommunityPrefabSend(const CommunityPrefabSubmission &sub, std::string *error);
 // COMMUNITY_RUNNING while sending; DONE or FAILED (and why) once, then IDLE.
 int CommunityPrefabSendState(std::string *message);
-// The old way, for people who'd rather: the prefab on the clipboard and the
-// GitHub issue page opened with it.
-bool CommunityPrefabShareOnGitHub(const std::string &path, const std::string &name, std::string *error);
-// The submission page's address for a prefab (for tests).
-std::string CommunityPrefabSubmitUrl(const std::string &name, const std::string &text);

@@ -329,9 +329,8 @@ puts its objects in a group named after the prefab.
 **Get community prefabs** downloads prefabs other mappers shared, after review, into the
 **Community** folder; their details say who made them. To share one of yours, pick it and click
 **Share with the community...**, say where it fits and give tags (and your name, if you want it
-shown), then **Send**. No account is needed: it goes to the Haumea team for review. **Use GitHub
-Instead** opens an issue on the Haumea-Team/prefabs repository instead. Once it is reviewed and
-added, everyone gets it at their next refresh. Prefabs that use custom models can't be shared,
+shown), then **Send**. No account is needed: it goes to the Haumea team for review. Once it is reviewed and added,
+everyone gets it at their next refresh. Prefabs that use custom models can't be shared,
 because other people don't have those models.
 
 ## Copying textures between objects

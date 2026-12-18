@@ -7050,9 +7050,6 @@ msgstr "Abrindo a porta no seu roteador..."
 msgid "Opens an autosaved copy. Use Save As to keep it as your map."
 msgstr "Abre uma cópia salva automaticamente. Use Salvar como para mantê-la como seu mapa."
 
-msgid "Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."
-msgstr "Abre uma issue na página Haumea-Team/prefabs do GitHub (precisa de uma conta do GitHub)."
-
 msgid "Opens it in TextDraw mode."
 msgstr "Abre no modo TextDraw."
 
@@ -10278,9 +10275,6 @@ msgstr "O formato da tela do jogador. Os textdraws esticam com ele; o chat não.
 msgid "The point the copies go around (a vertical axis)."
 msgstr "O ponto em volta do qual as cópias vão (um eixo vertical)."
 
-msgid "The prefab is on your clipboard and the submission page is open."
-msgstr "O prefab está na área de transferência e a página de envio está aberta."
-
 msgid "The saved file's first lines say which functions to call."
 msgstr "As primeiras linhas do arquivo salvo dizem quais funções chamar."
 
@@ -10879,9 +10873,6 @@ msgstr "Usar"
 
 msgid "Use Attach selected to target or select two objects to attach them."
 msgstr "Use Anexar selecionados ao alvo ou selecione dois objetos para anexá-los."
-
-msgid "Use GitHub Instead"
-msgstr "Usar o GitHub"
 
 msgid "Use a vehicle..."
 msgstr "Usar um veículo..."

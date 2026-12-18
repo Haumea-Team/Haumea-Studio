@@ -5754,7 +5754,7 @@ uiSaveSelectionPopup(void)
 }
 
 // Share with the community: a few words about the prefab, then it goes to
-// the reports server for review. No account needed; GitHub stays an option.
+// the reports server for review. No account needed.
 static void
 uiSharePrefabPopup(void)
 {
@@ -5809,16 +5809,6 @@ uiSharePrefabPopup(void)
 	ImGui::SameLine();
 	if(ImGui::Button(_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
 		ImGui::CloseCurrentPopup();
-	ImGui::SameLine();
-	if(ImGui::SmallButton(L("Use GitHub Instead"))){
-		std::string error;
-		if(CommunityPrefabShareOnGitHub(gSharePrefabPath, name, &error))
-			ToastFor(TOAST_SAVE, 8.0f, "%s", _("The prefab is on your clipboard and the submission page is open."));
-		else
-			ToastFor(TOAST_SAVE, 6.0f, _("Can't share it: %s"), error.c_str());
-		ImGui::CloseCurrentPopup();
-	}
-	ImGui::SetItemTooltip("%s", _("Opens an issue on the Haumea-Team/prefabs GitHub page instead (needs a GitHub account)."));
 	ImGui::EndPopup();
 }
 
