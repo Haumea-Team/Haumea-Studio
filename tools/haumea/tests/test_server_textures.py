@@ -58,8 +58,89 @@ def img_file(img, wanted):
     raise AssertionError('fixture has no ' + wanted)
 
 
+def chunk(kind, body):
+    return struct.pack('<III', kind, len(body), 0x1803FFFF) + body
+
+
+def dxt_txd(textures):
+    """A D3D9 TXD of compressed textures: (name, fourcc, width, height, levels)."""
+    natives = b''
+    for name, fourcc, width, height, levels in textures:
+        block = 8 if fourcc == b'DXT1' else 16
+        raster = (0x0200 if fourcc == b'DXT1' else 0x0300) | (0x8000 if levels > 1 else 0)
+        body = struct.pack('<II32s32sI4sHHBBBB', 9, 0x1102, name.encode(), b'', raster, fourcc,
+                           width, height, 16, levels, 4, 8 | (fourcc != b'DXT1'))
+        w, h = width, height
+        for level in range(levels):
+            size = (w + 3) // 4 * ((h + 3) // 4) * block
+            body += struct.pack('<I', size) + bytes((level * 37 + i * 13) & 0xFF for i in range(size))
+            w, h = max(1, w // 2), max(1, h // 2)
+        natives += chunk(0x15, chunk(1, body) + chunk(3, b''))
+    return chunk(0x16, chunk(1, struct.pack('<HH', len(textures), 2)) + natives + chunk(3, b''))
+
+
 @unittest.skipUnless(BINARY and XVFB, 'needs the editor and Xvfb')
 class ServerSpriteTests(unittest.TestCase):
+    def test_dxt_sprites_of_any_size(self):
+        # Sizes that aren't whole 4x4 blocks, mip levels, DXT2/DXT4 and one
+        # past any GL's limit: a custom TXD of them loads instead of crashing.
+        with tempfile.TemporaryDirectory(prefix='haumea-dxt-sprites-') as tmp:
+            root, game = Path(tmp), Path(tmp) / 'game'
+            subprocess.run([sys.executable, HERE / 'fixture/make_game.py', game], check=True, capture_output=True)
+            server = root / 'server'
+            (server / 'models/txd').mkdir(parents=True)
+            (server / 'scriptfiles').mkdir()
+            (server / 'models/txd/odd.txd').write_bytes(dxt_txd([
+                ('aodd', b'DXT1', 30, 22, 5),
+                ('bfour', b'DXT4', 6, 10, 1),
+                ('cthin', b'DXT5', 13, 3, 2),
+                ('dtwo', b'DXT2', 64, 64, 7),
+                ('etiny', b'DXT1', 2, 2, 1),
+                ('fhuge', b'DXT1', 65520, 4, 1),
+                ('gtwelve', b'DXT1', 12, 12, 4),
+                ('hwide', b'DXT5', 20, 12, 3),
+            ]))
+            env = editor_env(root, virtual_display=True)
+            config = Path(env['XDG_CONFIG_HOME'], 'haumea')
+            config.mkdir(parents=True, exist_ok=True)
+            (config / 'savesettings.txt').write_text('settings_version 8\nlanguage en\nshow_textdraws_hint 0\nshow_code_hint 0\n')
+            script = root / 'dxt.uis'
+            script.write_text('''wait 30
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+click_item 'TextDraws' 'Sprite'
+wait 5
+scroll_until 'TextDraws' 'Browse sprites...'
+click_item 'TextDraws' 'Browse sprites...'
+wait 3
+click_item '*' 'Sprite TXD'
+wait 3
+click_item '*' 'txd/odd.txd'
+wait 3
+scroll_until '*' 'Model ID'
+set_item '*' 'Model ID' '-2018' tab
+wait 3
+scroll_until '*' '##s'
+click_item '*' '##s'
+wait 10
+assert textdraw.0.texture_loaded == 1
+assert textdraw.0.server_txd 'txd/odd.txd'
+exit
+''')
+            xvfb, env['DISPLAY'] = start_xvfb()
+            env.pop('XAUTHORITY', None)
+            try:
+                result = run_editor([BINARY, '--game', game, '--workspace', server, '--ui-script', script],
+                                    cwd=root, env=env, timeout=180)
+            finally:
+                xvfb.terminate()
+                xvfb.wait(10)
+            log = '\n'.join(line for line in result.stdout.splitlines()
+                            if '[ui-script]' in line or 'texture' in line.lower())
+            self.assertEqual(result.returncode, 0, log + '\n' + result.stdout[-3000:])
+
     def test_server_txd_without_model_import(self):
         with tempfile.TemporaryDirectory(prefix='haumea-server-sprites-') as tmp:
             root, game = Path(tmp), Path(tmp) / 'game'
