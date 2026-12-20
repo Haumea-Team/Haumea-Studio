@@ -141,6 +141,79 @@ exit
                             if '[ui-script]' in line or 'texture' in line.lower())
             self.assertEqual(result.returncode, 0, log + '\n' + result.stdout[-3000:])
 
+    def test_broken_txd_is_read_once(self):
+        # A sprite asks for its TXD every frame: one that fails to load isn't
+        # read again until it changes, or many textdraws stall the editor.
+        with tempfile.TemporaryDirectory(prefix='haumea-broken-sprites-') as tmp:
+            root, game = Path(tmp), Path(tmp) / 'game'
+            subprocess.run([sys.executable, HERE / 'fixture/make_game.py', game], check=True, capture_output=True)
+            server = root / 'server'
+            (server / 'models/txd').mkdir(parents=True)
+            (server / 'scriptfiles').mkdir()
+            txd = server / 'models/txd/ui.txd'
+            txd.write_bytes(dxt_txd([('a', b'DXT1', 64, 64, 1)]))
+            output = server / 'scriptfiles/interface.pwn'
+
+            def run(name, body):
+                (root / name).mkdir()
+                env = editor_env(root / name, virtual_display=True)
+                config = Path(env['XDG_CONFIG_HOME'], 'haumea')
+                config.mkdir(parents=True, exist_ok=True)
+                (config / 'savesettings.txt').write_text('settings_version 8\nlanguage en\nshow_textdraws_hint 0\nshow_code_hint 0\n')
+                env['TD_OUTPUT'] = str(output)
+                script = root / (name + '.uis')
+                script.write_text('''wait 30
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+''' + body + 'exit\n')
+                xvfb, env['DISPLAY'] = start_xvfb()
+                env.pop('XAUTHORITY', None)
+                try:
+                    result = run_editor([BINARY, '--game', game, '--workspace', server, '--ui-script', script],
+                                        cwd=root, env=env, timeout=180)
+                finally:
+                    xvfb.terminate()
+                    xvfb.wait(10)
+                self.assertEqual(result.returncode, 0, result.stdout[-3000:])
+                return result.stdout
+
+            run('save', '''click_item 'TextDraws' 'Sprite'
+wait 5
+scroll_until 'TextDraws' 'Browse sprites...'
+click_item 'TextDraws' 'Browse sprites...'
+wait 3
+click_item '*' 'Sprite TXD'
+wait 3
+click_item '*' 'txd/ui.txd'
+wait 3
+scroll_until '*' 'Model ID'
+set_item '*' 'Model ID' '-2018' tab
+wait 3
+scroll_until '*' '##s'
+click_item '*' '##s'
+wait 5
+close_popup
+wait 3
+shortcut save_map_as
+wait 5
+set_item 'Save TextDraws As' 'Path' '$TD_OUTPUT'
+wait 5
+''')
+            self.assertIn('"mdl-2018:', output.read_text())
+            txd.write_bytes(txd.read_bytes()[:200])
+            log = run('open', '''click_item 'TextDraws' 'td_open'
+wait 5
+set_item 'tdfile' 'Path' '$TD_OUTPUT'
+wait 5
+assert textdraws == 1
+assert textdraw.0.texture_loaded == 0
+wait 60
+''')
+            reads = [line for line in log.splitlines() if line.startswith('LoadTxd:') and 'ui.txd' in line]
+            self.assertEqual(len(reads), 1, '\n'.join(reads[:5]))
+
     def test_server_txd_without_model_import(self):
         with tempfile.TemporaryDirectory(prefix='haumea-server-sprites-') as tmp:
             root, game = Path(tmp), Path(tmp) / 'game'
