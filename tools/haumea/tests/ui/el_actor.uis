@@ -49,5 +49,5 @@ wait 10
 assert objects == 2
 assert pawn_contains "= CreateActor(280, "
 assert pawn_contains "SetActorInvulnerable(Haumea_ui_floor_actor_0, false);"
-assert pawn_contains "SetActorHealth(Haumea_ui_floor_actor_0, 50.00);"
-assert pawn_contains "ApplyActorAnimation(Haumea_ui_floor_actor_0, \"PED\", \"WALK_civi\", 4.10, true, true, false, false, 0);"
+assert pawn_contains "SetActorHealth(Haumea_ui_floor_actor_0, 50.0);"
+assert pawn_contains "ApplyActorAnimation(Haumea_ui_floor_actor_0, \"PED\", \"WALK_civi\", 4.1, true, true, false, false, 0);"

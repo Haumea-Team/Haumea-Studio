@@ -1,6 +1,7 @@
 # The texture picker shows the textures already on the map's objects: one
 # click puts one on another object. "All TXDs" in the TXD list leads to the
 # search of every texture.
+# needs: synthetic (the TXD after gunbox's is icons1 only there)
 open "$UI_FIXTURES/ui_materials.pwn"
 wait 5
 shortcut window_map_objects

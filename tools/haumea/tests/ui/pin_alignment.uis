@@ -3,6 +3,9 @@ open "$UI_FIXTURES/ui_pin_alignment.pwn"
 shortcut window_tools
 wait 5
 click_object model=1271
+# A little back from the crate, so its top corners are clear of the ribbon.
+camera 2016.05 -2998.95 8.45 2020 -2995 5
+wait 3
 click_item 'Tools' '###tools_place'
 wait 2
 click_item 'Tools' 'Coordinate pin'

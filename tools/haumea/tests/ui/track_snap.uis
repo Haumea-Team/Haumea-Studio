@@ -28,5 +28,5 @@ click_world 2100 -2987 20
 wait 10
 key Esc
 assert objects == 4
-assert pawn_contains "CreateObject(19646, 2100.000000, -2990.000000, 20.000000"
+assert pawn_contains "CreateObject(19646, 2100.0, -2990.0, 20.0, "
 exit

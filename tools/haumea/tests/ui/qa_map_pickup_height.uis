@@ -1,5 +1,6 @@
 # Pickups placed from the Asset Browser float 1 m over the surface (a
 # standing player's GetPlayerPos height); other elements (a map icon) don't.
+# needs: synthetic (its floor's top is at 4 and its sea has no bed under it)
 open "$UI_FIXTURES/ui_floor.pwn"
 shortcut window_browser
 wait 5

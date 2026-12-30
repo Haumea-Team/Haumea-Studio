@@ -187,6 +187,8 @@ def run_script(name):
     script = UI / name
     if 'game' in needs(script) and not REAL_GAME:
         return {'skip': 'needs the real game (HAUMEA_GAME_DIR)'}
+    if 'synthetic' in needs(script) and REAL_GAME:
+        return {'skip': 'needs the synthetic game (run_all.sh --fixture)'}
     if 'server' in needs(script) and not server_package():
         return {'skip': 'needs the Pawn toolchain\'s open.mp server (PAWN_TOOLCHAIN)'}
     tmp, game = shared()
