@@ -1,0 +1,28 @@
+# needs: game
+open "$UI_FIXTURES/ui_map.pwn"
+click_object model=1634
+wait 5
+shortcut window_textures
+wait 10
+click_item 'Texture Browser' '##next_slot'
+wait 2
+assert selected.flash 1
+assert pawn_lacks "redmetal"
+wait 90
+assert selected.flash -1
+click_item 'Texture Browser' 'Flash'
+wait 2
+assert selected.flash 1
+click_item 'Texture Browser' '##search'
+type "redmetal"
+wait 30
+click_item 'Texture Browser' '##tex redmetal'
+wait 5
+assert selected.texture 1 "redmetal"
+move 300 600
+wait 3
+click_object model=1271
+wait 5
+click_item 'Texture Browser' 'Flash'
+wait 2
+assert selected.flash 0

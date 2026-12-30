@@ -241,11 +241,6 @@ msgstr "Qualquer detalhe"
 msgid "Appearance"
 msgstr "Aparência"
 
-#: tools/haumea/texbrowser.cpp:450
-#, c-format
-msgid "Applies to %d selected"
-msgstr "Aplica-se a %d selecionados"
-
 #: tools/haumea/nodes_ui.cpp:254
 msgid "Area grid"
 msgstr "Grade"
@@ -253,10 +248,6 @@ msgstr "Grade"
 #: tools/haumea/sapaths.cpp:6838
 msgid "Area has unsaved edits"
 msgstr "A área tem edições não salvas"
-
-#: tools/haumea/texbrowser.cpp:445
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Como em Informações do objeto: todos os objetos selecionados que têm este slot, num só passo de desfazer."
 
 #: tools/haumea/i18n.cpp:549 tools/haumea/i18n.cpp:562 tools/haumea/sapaths.cpp:4754 tools/haumea/sapaths.cpp:7276
 msgid "Auto"
@@ -1386,10 +1377,6 @@ msgstr "Skin (AddCharModel)"
 msgid "Skin IDs go from 20001 to 30000."
 msgstr "Os IDs de skin vão de 20001 a 30000."
 
-#: tools/haumea/texbrowser.cpp:437
-msgid "Slot"
-msgstr "Slot"
-
 #: tools/haumea/objfilters.cpp:521
 msgid "Small (under 2 m)"
 msgstr "Pequeno (menos de 2 m)"
@@ -1569,15 +1556,6 @@ msgstr "A skin do jogo cujas configurações a nova skin herda."
 #: tools/haumea/nodes_ui.cpp:245
 msgid "The game's NODES*.DAT files couldn't be loaded."
 msgstr "Não foi possível carregar os arquivos NODES*.DAT do jogo."
-
-#: tools/haumea/texbrowser.cpp:439
-#, c-format
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"O slot de material (o índice de SetObjectMaterial) que recebe a textura.\n"
-"%s tem %d."
 
 #: tools/haumea/textdraws_ui.cpp:1171
 #, c-format

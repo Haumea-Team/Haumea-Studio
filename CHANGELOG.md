@@ -18,6 +18,9 @@
 - The ribbon has **Open** before Save, and a **World** (eye) button beside Brush for the
   virtual world and interior the view shows.
 - A slot's texture picker steps through the TXDs with arrow buttons or the Left/Right keys.
+- The Texture Browser picks the material slot from a list that names each slot's texture, with
+  arrows to step through them. **Flash**, there and on each slot in Object Info, briefly
+  highlights the faces that use the slot in the 3D view.
 - Help → How do I... explains the camera, prefabs, copying textures, interiors, camera paths
   and the Full Map; a one-time hint over the 3D view shows how to move the camera.
 

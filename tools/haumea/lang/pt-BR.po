@@ -600,6 +600,10 @@ msgid "%s  model %d"
 msgstr "%s  modelo %d"
 
 #, c-format
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  %d/%d slots"
+
+#, c-format
 msgid "%s (missing)"
 msgstr "%s (ausente)"
 
@@ -1621,12 +1625,12 @@ msgid "Appearance"
 msgstr "Aparência"
 
 #, c-format
-msgid "Applies to %d selected"
-msgstr "Aplica-se a %d selecionados"
-
-#, c-format
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "Aplica-se a %d selecionado(s) (cada slot aos que o têm)."
+
+#, c-format
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Aplica a %d objetos selecionados com este slot, em um passo de desfazer."
 
 msgid "Apply"
 msgstr "Aplicar"
@@ -1700,9 +1704,6 @@ msgstr "Como grupo"
 #, c-format
 msgid "As a player sees it (%s)"
 msgstr "Como um jogador vê (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Como em Informações do objeto: todos os objetos selecionados que têm este slot, num só passo de desfazer."
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "Como no jogo, uma cor remove a iluminação de vértices e os reflexos do objeto."
@@ -2067,6 +2068,9 @@ msgstr "Pontes"
 
 msgid "Briefcase"
 msgstr "Maleta"
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Destaca por um instante, na vista 3D, todas as faces que usam este slot."
 
 msgid "Bring Panels Back to Main Window"
 msgstr "Trazer painéis de volta à janela principal"
@@ -3884,6 +3888,9 @@ msgstr "Girar na direção da régua"
 msgid "Face the way it walks"
 msgstr "Virar para onde anda"
 
+msgid "Faces sharing a slot change together."
+msgstr "As faces que compartilham um slot mudam juntas."
+
 msgid "Failed to allocate custom object."
 msgstr "Falha ao alocar o objeto personalizado."
 
@@ -4101,6 +4108,9 @@ msgstr "Flags"
 
 msgid "Flamethrower"
 msgstr "Lança-chamas"
+
+msgid "Flash"
+msgstr "Piscar"
 
 msgid "Flight school results music"
 msgstr "Música do resultado da escola de voo"
@@ -8606,6 +8616,10 @@ msgstr ""
 "(96 x 82, dimensionado pela altura da tela). Ligado, a menos que o jogador desligue\n"
 "(nohudscalefix=1 no sa-mp.cfg). Não com o Widescreen Fix, que dimensiona o radar por conta própria."
 
+#, c-format
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "O SA-MP só edita os slots 0–%d."
+
 msgid "SA-MP chat"
 msgstr "Chat do SA-MP"
 
@@ -9458,12 +9472,13 @@ msgstr "Céu"
 msgid "Slap"
 msgstr "Tapa"
 
-msgid "Slot"
-msgstr "Slot"
-
 #, c-format
 msgid "Slot %d"
 msgstr "Slot %d"
+
+#, c-format
+msgid "Slot %d  ·  %s"
+msgstr "Slot %d  ·  %s"
 
 msgid "Slow (Alt)"
 msgstr "Lento (Alt)"
@@ -9536,6 +9551,9 @@ msgstr ""
 "- A IA não entra nele vindo de um nó não desligado (barreira direcional)\n"
 "- É ignorado como ponto de spawn de veículos em alguns casos\n"
 "Usado por missões/scripts para fechar ruas com SwitchRoadsOffInArea."
+
+msgid "Solid colour"
+msgstr "Cor sólida"
 
 msgid "Some characters cannot be saved as Windows-1252. Choose UTF-8."
 msgstr "Alguns caracteres não podem ser salvos em Windows-1252. Escolha UTF-8."
@@ -10218,14 +10236,6 @@ msgstr "O mapa tem NPCs ou caminhos de NPC: as chamadas NPC_* só compilam e fun
 
 msgid "The map includes the streamer for its areas."
 msgstr "O mapa inclui o streamer para as áreas dele."
-
-#, c-format
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"O slot de material (o índice de SetObjectMaterial) que recebe a textura.\n"
-"%s tem %d."
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "O meio, embaixo: ele fica em pé no chão onde você clica."

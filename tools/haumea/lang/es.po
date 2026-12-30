@@ -1265,9 +1265,6 @@ msgstr "Cualquier mosaico"
 msgid "Appearance"
 msgstr "Apariencia"
 
-msgid "Applies to %d selected"
-msgstr "Se aplica a %d seleccionados"
-
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "Se aplica a %d seleccionados (cada slot a los que lo tienen)."
 
@@ -1327,9 +1324,6 @@ msgstr "Como grupo"
 
 msgid "As a player sees it (%s)"
 msgstr "Como lo ve un jugador (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Como en Información del objeto: cada objeto seleccionado que tenga este slot, como un solo paso de deshacer."
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "Como en el juego, un color elimina la iluminación de vértices y los reflejos del objeto."
@@ -7826,9 +7820,6 @@ msgstr "Cielo"
 msgid "Slap"
 msgstr "Bofetada"
 
-msgid "Slot"
-msgstr "Ranura"
-
 msgid "Slot %d"
 msgstr "Ranura %d"
 
@@ -8489,13 +8480,6 @@ msgstr "El mapa tiene NPCs o rutas de NPC: sus llamadas NPC_* solo compilan y se
 
 msgid "The map includes the streamer for its areas."
 msgstr "El mapa incluye el streamer para sus áreas."
-
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"La ranura de material (el índice de SetObjectMaterial) a la que va la textura.\n"
-"%s tiene %d."
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "El centro, en la parte inferior: se apoya en el suelo donde hagas clic."
@@ -11523,3 +11507,27 @@ msgstr "Escribe todo el mapa como mapa de Texture Studio (.db), para abrirlo con
 
 msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
 msgstr "Escribe todo el mapa como mapa de Texture Studio (.db): sus objetos, texturas, texto de material, grupos, notas, vehículos y edificios eliminados. Ponlo en scriptfiles/tstudio/SavedMaps de Texture Studio y ábrelo allí con /loadmap."
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  %d/%d ranuras"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Se aplica a %d objetos seleccionados con esta ranura en un solo paso de deshacer."
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Resalta un momento en la vista todas las caras que usan esta ranura."
+
+msgid "Faces sharing a slot change together."
+msgstr "Las caras que comparten una ranura cambian juntas."
+
+msgid "Flash"
+msgstr "Destello"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "SA-MP solo puede editar las ranuras 0–%d."
+
+msgid "Slot %d  ·  %s"
+msgstr "Ranura %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "Color sólido"

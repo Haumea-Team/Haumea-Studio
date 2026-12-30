@@ -1265,9 +1265,6 @@ msgstr "Semua tiling"
 msgid "Appearance"
 msgstr "Tampilan"
 
-msgid "Applies to %d selected"
-msgstr "Berlaku untuk %d yang dipilih"
-
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "Berlaku untuk %d terpilih (setiap slot untuk yang memilikinya)."
 
@@ -1327,9 +1324,6 @@ msgstr "Sebagai grup"
 
 msgid "As a player sees it (%s)"
 msgstr "Seperti dilihat pemain (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Seperti di Info objek: setiap objek terpilih yang punya slot ini, sebagai satu langkah urungkan."
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "Seperti di game, warna menghilangkan pencahayaan vertex dan pantulan objek."
@@ -7826,9 +7820,6 @@ msgstr "Langit"
 msgid "Slap"
 msgstr "Tampar"
 
-msgid "Slot"
-msgstr "Slot"
-
 msgid "Slot %d"
 msgstr "Slot %d"
 
@@ -8489,13 +8480,6 @@ msgstr "Peta punya NPC atau path NPC: pemanggilan NPC_*-nya hanya dapat dikompil
 
 msgid "The map includes the streamer for its areas."
 msgstr "Peta menyertakan streamer untuk area-nya."
-
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"Slot material (indeks SetObjectMaterial) tujuan tekstur.\n"
-"%s punya %d."
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "Tengah, di bagian bawah: berdiri di tanah tempat Anda mengklik."
@@ -11523,3 +11507,27 @@ msgstr "Menulis seluruh peta sebagai peta Texture Studio (.db), untuk dibuka den
 
 msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
 msgstr "Menulis seluruh peta sebagai peta Texture Studio (.db): objek, tekstur, teks material, grup, catatan, kendaraan, dan bangunan yang dihapus. Taruh di scriptfiles/tstudio/SavedMaps milik Texture Studio dan buka di sana dengan /loadmap."
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  %d/%d slot"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Berlaku untuk %d objek terpilih yang punya slot ini, dalam satu langkah urungkan."
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Sorot sebentar semua sisi yang memakai slot ini di viewport."
+
+msgid "Faces sharing a slot change together."
+msgstr "Sisi yang berbagi satu slot berubah bersama."
+
+msgid "Flash"
+msgstr "Kedipkan"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "SA-MP hanya bisa mengedit slot 0–%d."
+
+msgid "Slot %d  ·  %s"
+msgstr "Slot %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "Warna solid"

@@ -2636,3 +2636,27 @@ msgstr "banco, parque, pequeno"
 
 msgid "optional"
 msgstr "opcional"
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  %d/%d slots"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Aplica a %d objetos selecionados com este slot, em um passo de desfazer."
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Destaca por um instante, na vista 3D, todas as faces que usam este slot."
+
+msgid "Faces sharing a slot change together."
+msgstr "As faces que compartilham um slot mudam juntas."
+
+msgid "Flash"
+msgstr "Piscar"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "O SA-MP só edita os slots 0–%d."
+
+msgid "Slot %d  ·  %s"
+msgstr "Slot %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "Cor sólida"

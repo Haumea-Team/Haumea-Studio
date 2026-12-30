@@ -1265,9 +1265,6 @@ msgstr "Herhangi bir döşeme"
 msgid "Appearance"
 msgstr "Görünüm"
 
-msgid "Applies to %d selected"
-msgstr "%d seçili öğeye uygulanır"
-
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "%d seçiliye uygulanır (her yuva, onu içerenlere)."
 
@@ -1327,9 +1324,6 @@ msgstr "Grup olarak"
 
 msgid "As a player sees it (%s)"
 msgstr "Bir oyuncunun gördüğü gibi (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Nesne bilgisindeki gibi: bu yuvaya sahip her seçili nesne, tek bir geri alma adımı olarak."
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "Oyundaki gibi, bir renk nesnenin vertex aydınlatmasını ve yansımalarını kaldırır."
@@ -7826,9 +7820,6 @@ msgstr "Gökyüzü"
 msgid "Slap"
 msgstr "Tokat"
 
-msgid "Slot"
-msgstr "Yuva"
-
 msgid "Slot %d"
 msgstr "Yuva %d"
 
@@ -8489,13 +8480,6 @@ msgstr "Haritada NPC'ler veya NPC yolları var: NPC_* çağrıları yalnızca op
 
 msgid "The map includes the streamer for its areas."
 msgstr "Harita, alanları için streamer'ı içerir."
-
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"Dokunun gideceği materyal yuvası (SetObjectMaterial'ın indeksi).\n"
-"%s için %d var."
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "Ortası, altta: tıkladığınız yerde zeminde durur."
@@ -11523,3 +11507,27 @@ msgstr "Tüm haritayı /loadmap ile açılacak bir Texture Studio haritası (.db
 
 msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
 msgstr "Tüm haritayı bir Texture Studio haritası (.db) olarak yazar: nesneleri, dokuları, malzeme metinlerini, grupları, notları, araçları ve kaldırılmış binaları. Texture Studio'nun scriptfiles/tstudio/SavedMaps klasörüne koyup orada /loadmap ile açın."
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  %d/%d yuva"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Bu yuvaya sahip %d seçili nesneye tek bir geri alma adımında uygulanır."
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Bu yuvayı kullanan tüm yüzeyleri görünümde kısa süre vurgular."
+
+msgid "Faces sharing a slot change together."
+msgstr "Aynı yuvayı paylaşan yüzeyler birlikte değişir."
+
+msgid "Flash"
+msgstr "Yakıp söndür"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "SA-MP yalnızca 0–%d yuvalarını düzenleyebilir."
+
+msgid "Slot %d  ·  %s"
+msgstr "Yuva %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "Düz renk"

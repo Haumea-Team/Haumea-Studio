@@ -1265,9 +1265,6 @@ msgstr "Dowolne kafelkowanie"
 msgid "Appearance"
 msgstr "Wygląd"
 
-msgid "Applies to %d selected"
-msgstr "Dotyczy zaznaczonych: %d"
-
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "Dotyczy zaznaczonych: %d (każdy slot tych, które go mają)."
 
@@ -1327,9 +1324,6 @@ msgstr "Jako grupa"
 
 msgid "As a player sees it (%s)"
 msgstr "Tak, jak widzi gracz (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Jak w Informacjach o obiekcie: każdy zaznaczony obiekt mający ten slot, jako jeden krok cofania."
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "Tak jak w grze, kolor usuwa oświetlenie wierzchołków i odbicia obiektu."
@@ -7826,9 +7820,6 @@ msgstr "Niebo"
 msgid "Slap"
 msgstr "Klaps"
 
-msgid "Slot"
-msgstr "Slot"
-
 msgid "Slot %d"
 msgstr "Slot %d"
 
@@ -8489,13 +8480,6 @@ msgstr "Mapa ma NPC lub ścieżki NPC: ich wywołania NPC_* kompilują się i dz
 
 msgid "The map includes the streamer for its areas."
 msgstr "Mapa dołącza streamer dla swoich obszarów."
-
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"Slot materiału (indeks SetObjectMaterial), do którego trafia tekstura.\n"
-"%s ma %d."
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "Środek, na dole: stoi na ziemi tam, gdzie klikniesz."
@@ -11523,3 +11507,27 @@ msgstr "Zapisuje całą mapę jako mapę Texture Studio (.db), do otwarcia przez
 
 msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
 msgstr "Zapisuje całą mapę jako mapę Texture Studio (.db): obiekty, tekstury, tekst materiałów, grupy, notatki, pojazdy i usunięte budynki. Umieść ją w scriptfiles/tstudio/SavedMaps Texture Studio i otwórz tam przez /loadmap."
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  sloty %d/%d"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Dotyczy %d zaznaczonych obiektów z tym slotem, w jednym kroku cofania."
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Na chwilę podświetla w widoku wszystkie ściany używające tego slotu."
+
+msgid "Faces sharing a slot change together."
+msgstr "Ściany, które dzielą slot, zmieniają się razem."
+
+msgid "Flash"
+msgstr "Mignij"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "SA-MP może edytować tylko sloty 0–%d."
+
+msgid "Slot %d  ·  %s"
+msgstr "Slot %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "Jednolity kolor"

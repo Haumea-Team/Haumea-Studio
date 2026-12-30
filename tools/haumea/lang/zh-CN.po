@@ -1319,10 +1319,6 @@ msgid "Appearance"
 msgstr "外观"
 
 #, c-format
-msgid "Applies to %d selected"
-msgstr "应用于 %d 个所选物体"
-
-#, c-format
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "应用于 %d 个所选物体（每个槽位应用于拥有它的那些物体）。"
 
@@ -1385,9 +1381,6 @@ msgstr "作为一个组"
 #, c-format
 msgid "As a player sees it (%s)"
 msgstr "按玩家所见 (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "如同在物体信息中：每个拥有此槽位的所选物体，合并为一次撤销操作。"
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "与游戏中一样，颜色会移除物体的顶点光照和反射。"
@@ -7448,9 +7441,6 @@ msgstr "天空"
 msgid "Slap"
 msgstr "扇耳光"
 
-msgid "Slot"
-msgstr "槽位"
-
 #, c-format
 msgid "Slot %d"
 msgstr "槽位 %d"
@@ -8086,14 +8076,6 @@ msgstr "地图包含 NPC 或 NPC 路径：它们的 NPC_* 调用只能在 open.m
 
 msgid "The map includes the streamer for its areas."
 msgstr "地图包含 streamer 以支持它的区域。"
-
-#, c-format
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"贴图要应用的材质槽位（SetObjectMaterial 的索引）。\n"
-"%s 有 %d 个。"
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "中间，位于底部：它会立在你点击的地面上。"
@@ -12005,3 +11987,27 @@ msgstr "长椅, 公园, 小型"
 
 msgid "optional"
 msgstr "可选"
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  %d/%d 个槽位"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "应用到 %d 个带有此槽位的选中对象，一步即可撤销。"
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "在视口中短暂高亮使用此槽位的所有面。"
+
+msgid "Faces sharing a slot change together."
+msgstr "共用同一槽位的面会一起改变。"
+
+msgid "Flash"
+msgstr "闪烁"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "SA-MP 只能编辑槽位 0–%d。"
+
+msgid "Slot %d  ·  %s"
+msgstr "槽位 %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "纯色"

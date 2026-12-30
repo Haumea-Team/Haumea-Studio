@@ -51,7 +51,7 @@ SOURCES = {
 	'i18n.cpp': [],
 	'i18n.h': [],
 	'camera.cpp': ['fly_updown', 'ctrl_keys', 'shortcuts'],
-	'texbrowser.cpp': ['texture_browser', 'texture_studio_list', 'materials'],
+	'texbrowser.cpp': ['texture_browser', 'texture_faces', 'texture_studio_list', 'materials'],
 	'materialtext.cpp': ['materials', 'material_font', 'texture_browser', 'roundtrip'],
 	'custommodels.cpp': ['custom_model', 'showcase', 'roundtrip'],
 	'objectinst.cpp': ['roundtrip', 'xml_pins', 'xml_merge', 'showcase', 'import_export', 'materials', 'material_indexes', 'el_vehicle', 'el_npc', 'attachment_workspace', 'geometry_texture_clones'],

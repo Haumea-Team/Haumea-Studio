@@ -9490,8 +9490,10 @@ uiMaterialInfo(ObjectInst *inst)
 		const char *modes[] = { _("Original"), _("Texture / color"), _("Text") };
 		char slotLabel[48];
 		snprintf(slotLabel, sizeof(slotLabel), _("Slot %d"), slot);
-		char slotId[64];
-		UiFieldLabel(slotLabel, slotId, sizeof(slotId));
+		bool flash = ImGui::Button(slotLabel);
+		ImGui::SetItemTooltip("%s", _("Briefly highlight every face using this slot in the viewport."));
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(-FLT_MIN);
 		bool modeChanged = ImGui::Combo("##mode", &mode, modes, IM_ARRAYSIZE(modes));
 		ImGui::SetItemTooltip("%s", baseName);
 		if(modeChanged){
@@ -9628,6 +9630,11 @@ uiMaterialInfo(ObjectInst *inst)
 			for(ObjectInst *target : targets)
 				SetObjectMaterialOverride(target, slot, edited);
 			UndoEndGroup();
+		}
+		if(flash){
+			std::vector<ObjectInst*> targets;
+			uiMaterialTargets(inst, slot, targets);
+			FlashMaterialSlot(targets, slot);
 		}
 		ImGui::EndDisabled();
 		ImGui::PopID();
@@ -18400,6 +18407,7 @@ gui(void)
 	UpdateMaterialIndexView();
 	if(InTextDrawMode() || InPawnIdeMode()){
 		// Map editing is off: nothing selected or being placed.
+		ClearMaterialFlash();
 		uiExitPlacementModes();
 		if(selection.first)
 			ClearSelection();

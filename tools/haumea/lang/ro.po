@@ -1265,9 +1265,6 @@ msgstr "Orice tiling"
 msgid "Appearance"
 msgstr "Aspect"
 
-msgid "Applies to %d selected"
-msgstr "Se aplică selecției (%d)"
-
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "Se aplică la %d selectate (fiecare slot la cele care îl au)."
 
@@ -1327,9 +1324,6 @@ msgstr "Ca grup"
 
 msgid "As a player sees it (%s)"
 msgstr "Așa cum îl vede un jucător (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Ca în Informații obiect: fiecare obiect selectat care are acest slot, ca un singur pas de anulare."
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "Ca în joc, o culoare elimină iluminarea pe vârfuri și reflexiile obiectului."
@@ -7826,9 +7820,6 @@ msgstr "Cer"
 msgid "Slap"
 msgstr "Palmă"
 
-msgid "Slot"
-msgstr "Slot"
-
 msgid "Slot %d"
 msgstr "Slot %d"
 
@@ -8489,13 +8480,6 @@ msgstr "Harta are NPC-uri sau trasee NPC: apelurile lor NPC_* se compilează și
 
 msgid "The map includes the streamer for its areas."
 msgstr "Harta include streamer pentru zonele ei."
-
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"Slotul de material (indexul din SetObjectMaterial) în care ajunge textura.\n"
-"%s are %d."
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "Mijlocul, jos: stă pe sol unde faci clic."
@@ -11523,3 +11507,27 @@ msgstr "Scrie toată harta ca hartă Texture Studio (.db), de deschis cu /loadma
 
 msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
 msgstr "Scrie toată harta ca hartă Texture Studio (.db): obiectele, texturile, textul de material, grupurile, notele, vehiculele și clădirile eliminate. Pune-o în scriptfiles/tstudio/SavedMaps din Texture Studio și deschide-o acolo cu /loadmap."
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  %d/%d sloturi"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Se aplică la %d obiecte selectate cu acest slot, într-un singur pas de anulare."
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Evidențiază scurt în vizor toate fețele care folosesc acest slot."
+
+msgid "Faces sharing a slot change together."
+msgstr "Fețele care împart un slot se schimbă împreună."
+
+msgid "Flash"
+msgstr "Clipire"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "SA-MP poate edita doar sloturile 0–%d."
+
+msgid "Slot %d  ·  %s"
+msgstr "Slot %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "Culoare uniformă"

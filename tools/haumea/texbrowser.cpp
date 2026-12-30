@@ -414,6 +414,108 @@ struct Pick {
 
 static int gSlot;
 
+static double materialFlashUntil;
+
+// Walks the live instances: pointers kept from the flash could outlive a map load.
+void
+ClearMaterialFlash(void)
+{
+	if(!materialFlashUntil)
+		return;
+	materialFlashUntil = 0;
+	for(CPtrNode *p = instances.first; p; p = p->next)
+		((ObjectInst*)p->item)->m_flashingMaterial = 0;
+}
+
+void
+FlashMaterialSlot(const std::vector<ObjectInst*> &targets, int slot)
+{
+	ClearMaterialFlash();
+	if(slot < 0 || slot >= MAX_PAWN_MATERIALS || targets.empty())
+		return;
+	gSlot = slot;
+	materialFlashUntil = ImGui::GetTime() + 1.25;
+	for(ObjectInst *inst : targets)
+		inst->m_flashingMaterial = slot + 1;
+}
+
+// Back faces too: a slot on the far side of the object would not show.
+static void
+drawMaterialFlash(void)
+{
+	if(!materialFlashUntil)
+		return;
+	double left = materialFlashUntil - ImGui::GetTime();
+	if(left <= 0){
+		ClearMaterialFlash();
+		return;
+	}
+#ifdef IMGUI_HAS_VIEWPORT
+	ImDrawList *draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
+#else
+	ImDrawList *draw = ImGui::GetBackgroundDrawList();
+#endif
+	int alpha = 145 + (int)(65 * cos(left * 10.0));
+	ImU32 fill = IM_COL32(255, 164, 0, alpha);
+	ImU32 edge = IM_COL32(255, 221, 55, 255);
+	bool labelled = false;
+	for(CPtrNode *p = selection.first; p; p = p->next){
+		ObjectInst *inst = (ObjectInst*)p->item;
+		if(!inst->m_flashingMaterial || inst->m_isDeleted || !inst->m_rwObject)
+			continue;
+		ObjectDef *obj = GetObjectDef(inst->m_objectId);
+		if(!obj)
+			continue;
+		int slot = inst->m_flashingMaterial - 1;
+		ImRect bounds(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
+		auto project = [&](rw::Atomic *atomic){
+			rw::Geometry *geo = atomic->geometry;
+			if(!geo || !geo->triangles || geo->numMorphTargets < 1 ||
+			   !geo->morphTargets || !geo->morphTargets[0].vertices || !atomic->getFrame())
+				return;
+			rw::Matrix *matrix = atomic->getFrame()->getLTM();
+			for(int i = 0; i < geo->numTriangles; i++){
+				const rw::Triangle &tri = geo->triangles[i];
+				if(tri.matId != slot)
+					continue;
+				ImVec2 pt[3];
+				int k = 0;
+				for(; k < 3; k++){
+					if(tri.v[k] >= geo->numVertices)
+						break;
+					rw::V3d world, screen;
+					float w, h;
+					rw::V3d::transformPoints(&world, &geo->morphTargets[0].vertices[tri.v[k]], 1, matrix);
+					if(!Sprite::CalcScreenCoors(world, &screen, &w, &h, false))
+						break;
+					pt[k] = EditorUiPoint(screen.x, screen.y);
+				}
+				if(k != 3)
+					continue;
+				for(ImVec2 point : pt)
+					bounds.Add(point);
+				draw->AddTriangleFilled(pt[0], pt[1], pt[2], fill);
+				draw->AddTriangle(pt[0], pt[1], pt[2], edge, 1.5f);
+			}
+		};
+		if(obj->m_type == ObjectDef::ATOMIC)
+			project((rw::Atomic*)inst->m_rwObject);
+		else if(obj->m_type == ObjectDef::CLUMP){
+			FORLIST(lnk, ((rw::Clump*)inst->m_rwObject)->atomics)
+				project(rw::Atomic::fromClump(lnk));
+		}
+		if(labelled || bounds.IsInverted())
+			continue;
+		char label[48];
+		snprintf(label, sizeof(label), _("Slot %d"), slot);
+		ImVec2 size = ImGui::CalcTextSize(label);
+		ImVec2 at(bounds.GetCenter().x - size.x*0.5f, bounds.Min.y - size.y - 12);
+		draw->AddRectFilled(ImVec2(at.x-6, at.y-3), ImVec2(at.x+size.x+6, at.y+size.y+3), IM_COL32(20, 20, 20, 240), 4);
+		draw->AddText(at, edge, label);
+		labelled = true;
+	}
+}
+
 static void
 selectedTargets(std::vector<ObjectInst*> &out)
 {
@@ -423,8 +525,14 @@ selectedTargets(std::vector<ObjectInst*> &out)
 	for(CPtrNode *p = selection.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
 		if(inst && !inst->m_isDeleted && !inst->m_isVehicle && IsPawnObjectEditable(inst) &&
-		   GetSampElementKind(inst) == SAMP_ELEMENT_OBJECT && gSlot < GetInstanceMaterialCount(inst))
-			out.push_back(inst);
+		   GetSampElementKind(inst) == SAMP_ELEMENT_OBJECT){
+			int count = std::min((int)MAX_PAWN_MATERIALS, GetInstanceMaterialCount(inst));
+			// A smaller model must still be selectable after editing a higher slot.
+			if(out.empty() && gSlot >= count)
+				gSlot = 0;
+			if(gSlot < count)
+				out.push_back(inst);
+		}
 		if(!GetBatchEditSelection() && !out.empty())
 			break;
 	}
@@ -470,11 +578,12 @@ endPreview(void)
 static void
 preview(const Pick &pick, const std::string &key)
 {
-	if(gPreview.active && gPreview.key == key && gPreview.slot == gSlot)
-		return;
-	endPreview();
+	ClearMaterialFlash();
 	std::vector<ObjectInst*> targets;
 	selectedTargets(targets);
+	if(gPreview.active && gPreview.key == key && gPreview.slot == gSlot && gPreview.insts == targets)
+		return;
+	endPreview();
 	if(targets.empty())
 		return;
 	gPreview.active = true;
@@ -540,87 +649,111 @@ passes(const TexEntry &e, const std::string &key)
 	return gSearch.PassFilter(e.name) && gTxdFilter.PassFilter(pawnTxdName(e.txdSlot));
 }
 
-// The picked texture's target, along the panel's foot as the Asset Browser
-// shows the picked model: the object's name and ID, then where the texture
-// goes (the material slot, every selected object or one) at the right end.
-// Two rows when the panel is narrow.
-static bool
-targetBarTwoRows(void)
-{
-	return ImGui::GetContentRegionAvail().x < ImGui::GetFontSize() * 34.0f;
-}
-
 static float
 targetBarHeight(bool hasTarget)
 {
-	float rows = hasTarget && targetBarTwoRows() ? 2.0f : 1.0f;
-	return (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y) * rows + ImGui::GetStyle().ItemSpacing.y;
+	return (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y) * (hasTarget ? 2 : 1)
+		+ ImGui::GetStyle().ItemSpacing.y;
+}
+
+static void
+slotLabel(const ObjectInst *inst, rw::Geometry *base, int slot, char *label, size_t size)
+{
+	const ObjectMaterialOverride *m = GetObjectMaterialOverride(inst, slot);
+	rw::Material *mat = base && slot < base->matList.numMaterials ? base->matList.materials[slot] : nil;
+	const char *name = mat && mat->texture && mat->texture->name[0] ? mat->texture->name : _("untextured");
+	if(m && m->textEnabled)
+		name = _("Text");
+	else if(m && m->active && m->hasTexture)
+		name = m->textureName[0] ? m->textureName : _("Solid colour");
+	snprintf(label, size, _("Slot %d  ·  %s"), slot, name);
 }
 
 static void
 targetBar(const std::vector<ObjectInst*> &targets)
 {
-	// A hairline over it, the width of the panel.
-	{
-		ImVec2 p = ImGui::GetCursorScreenPos();
-		ImGuiWindow *w = ImGui::GetCurrentWindow();
-		ImGui::GetWindowDrawList()->AddLine(ImVec2(w->Pos.x, p.y), ImVec2(w->Pos.x + w->Size.x, p.y), ImGui::GetColorU32(ImGuiCol_Separator));
-		ImGui::Dummy(ImVec2(0.0f, ImGui::GetStyle().ItemSpacing.y*0.5f));
-	}
-	ObjectInst *first = targets.empty() ? nil : targets[0];
-	ObjectDef *obj = first ? GetObjectDef(first->m_objectId) : nil;
-	rw::Atomic *atomic = obj && obj->m_type == ObjectDef::ATOMIC ? obj->m_atomics[0] : nil;
-	int count = atomic && atomic->geometry ? atomic->geometry->matList.numMaterials : 0;
-	ImGui::AlignTextToFramePadding();
-	if(first == nil){
+	ImGui::Separator();
+	if(targets.empty()){
 		ImGui::TextDisabled("%s", _("Select objects to apply textures to them."));
 		return;
 	}
-	float fs = ImGui::GetFontSize(), spacing = ImGui::GetStyle().ItemSpacing.x;
-	float avail = ImGui::GetContentRegionAvail().x;
-	bool twoRows = targetBarTwoRows();
-	const char *slotLabel = _("Slot");
-	const char *allLabel = L("Edit all selected");
-	float slotW = floorf(fs * 6.0f);
-	float allW = floorf(fs * 2.0f) + ImGui::GetStyle().ItemInnerSpacing.x +
-		ImGui::CalcTextSize(allLabel, ImGui::FindRenderedTextEnd(allLabel)).x;
-	float controlsW = ImGui::CalcTextSize(slotLabel).x + spacing + slotW + spacing + allW;
-	float right = twoRows ? 0.0f : controlsW;
-
-	// The object's name in the bold face, its ID dim beside it, and how many
-	// objects a click paints when that is more than one.
-	char idText[32], appliesText[64] = "";
-	snprintf(idText, sizeof(idText), _("ID %d"), PawnModelId(obj->m_id));
-	if(targets.size() > 1)
-		snprintf(appliesText, sizeof(appliesText), _("Applies to %d selected"), (int)targets.size());
-	float dimW = ImGui::CalcTextSize(idText).x + (appliesText[0] ? ImGui::CalcTextSize(appliesText).x + spacing : 0.0f);
-	if(gBoldFont) ImGui::PushFont(gBoldFont);
-	UiElidedText(obj->m_name, std::max(fs, avail - right - dimW - spacing*3.0f));
-	if(gBoldFont) ImGui::PopFont();
-	ImGui::SameLine();
-	ImGui::TextDisabled("%s", idText);
-	if(appliesText[0]){
-		ImGui::SameLine();
-		ImGui::TextDisabled("%s", appliesText);
+	ObjectInst *first = targets.front();
+	ObjectDef *obj = GetObjectDef(first->m_objectId);
+	rw::Geometry *base = nil;
+	if(obj->m_type == ObjectDef::ATOMIC && obj->m_atomics[0])
+		base = obj->m_atomics[0]->geometry;
+	else if(obj->m_type != ObjectDef::ATOMIC && obj->m_clump){
+		FORLIST(lnk, obj->m_clump->atomics){
+			base = rw::Atomic::fromClump(lnk)->geometry;
+			break;
+		}
 	}
-
-	// Where it goes: the slot, then every selected object or one.
-	if(twoRows)
-		ImGui::AlignTextToFramePadding();
-	else
-		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - controlsW);
-	ImGui::TextDisabled("%s", slotLabel);
-	ImGui::SameLine();
-	ImGui::SetNextItemWidth(slotW);
-	if(ImGui::InputInt("##slot", &gSlot))
-		gSlot = std::max(0, std::min(gSlot, std::max(0, count - 1)));
-	ImGui::SetItemTooltip(_("The material slot (SetObjectMaterial's index) the texture goes to.\n%s has %d."),
-		obj->m_name, count);
-	ImGui::SameLine();
+	int total = GetInstanceMaterialCount(first);
+	int count = std::min(total, (int)MAX_PAWN_MATERIALS);
+	if(gSlot >= count)
+		return;
+	float gap = ImGui::GetStyle().ItemSpacing.x;
+	float frame = ImGui::GetFrameHeight();
+	const char *allLabel = L("Edit all selected");
+	float allW = floorf(ImGui::GetFontSize() * 2.0f) + ImGui::GetStyle().ItemInnerSpacing.x +
+		ImGui::CalcTextSize(allLabel, ImGui::FindRenderedTextEnd(allLabel)).x;
+	char info[160];
+	snprintf(info, sizeof(info), _("%s  ·  ID %d  ·  %d/%d slots"), obj->m_name, PawnModelId(obj->m_id), count, total);
+	ImGui::AlignTextToFramePadding();
+	UiElidedText(info, std::max(frame, ImGui::GetContentRegionAvail().x - allW - gap));
+	ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - allW);
 	bool all = GetBatchEditSelection();
 	if(UiCheckbox(allLabel, &all))
 		SetBatchEditSelection(all);
-	ImGui::SetItemTooltip("%s", _("As in Object Info: every selected object that has this slot, as one undo step."));
+	ImGui::SetItemTooltip(_("Applies to %d selected objects with this slot in one undo step."), (int)targets.size());
+
+	int next = gSlot;
+	bool flash = false;
+	ImGui::BeginDisabled(count == 1);
+	if(ImGui::ArrowButton("##prev_slot", ImGuiDir_Left)){
+		next = (gSlot + count - 1) % count;
+		flash = true;
+	}
+	ImGui::EndDisabled();
+	ImGui::SameLine();
+	const char *button = L("Flash");
+	float buttonW = ImGui::CalcTextSize(button, ImGui::FindRenderedTextEnd(button)).x + 2 * ImGui::GetStyle().FramePadding.x;
+	ImGui::SetNextItemWidth(std::max(frame, ImGui::GetContentRegionAvail().x - frame - buttonW - gap*2));
+	char label[160];
+	slotLabel(first, base, gSlot, label, sizeof(label));
+	if(ImGui::BeginCombo("##slot", label)){
+		ImGui::TextDisabled("%s", _("Faces sharing a slot change together."));
+		if(total > count)
+			ImGui::TextDisabled(_("SA-MP can only edit slots 0–%d."), count - 1);
+		for(int i = 0; i < count; i++){
+			slotLabel(first, base, i, label, sizeof(label));
+			if(ImGui::Selectable(label, i == gSlot)){
+				next = i;
+				flash = true;
+			}
+			if(i == gSlot)
+				ImGui::SetItemDefaultFocus();
+		}
+		ImGui::EndCombo();
+	}
+	ImGui::SameLine();
+	ImGui::BeginDisabled(count == 1);
+	if(ImGui::ArrowButton("##next_slot", ImGuiDir_Right)){
+		next = (gSlot + 1) % count;
+		flash = true;
+	}
+	ImGui::EndDisabled();
+	ImGui::SameLine();
+	if(ImGui::Button(button))
+		flash = true;
+	ImGui::SetItemTooltip("%s", _("Briefly highlight every face using this slot in the viewport."));
+	if(flash){
+		endPreview();
+		gSlot = next;
+		std::vector<ObjectInst*> affected;
+		selectedTargets(affected);
+		FlashMaterialSlot(affected, gSlot);
+	}
 }
 
 // A list's search: filling its row less reserve, tinted with a clear button
@@ -748,6 +881,7 @@ tileGrid(const std::vector<int> &items, bool tstudio)
 void
 DrawTextureBrowserWindow(bool *open)
 {
+	drawMaterialFlash();
 	if(open == nil || !*open){
 		endPreview();
 		return;

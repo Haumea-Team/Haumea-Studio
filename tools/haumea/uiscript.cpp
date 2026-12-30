@@ -964,6 +964,7 @@ checkGeometryCloneTextures(ObjectInst *inst, std::string &why)
 // assert objects|selected|textdraws|textdraw_zoom|radar_zones <op> N
 // assert textdraws_selected|getting_started|removed <op> N   (removed: GTA buildings the map removes)
 // assert selected.model|selected.x|selected.y|selected.z <op> N
+// assert selected.flash <slot> (-1 when inactive)
 // assert selected.texture <slot> "name"
 // assert pawn_contains "text" [streamer]   (and pawn_lacks)
 // assert pawn_count "text" <op> N             (occurrences in the native Pawn)
@@ -1301,6 +1302,12 @@ uiAssert(const std::vector<std::string> &a, size_t first, std::string &why)
 		const char *text = ImGui::GetClipboardText();
 		why = text ? text : "";
 		return why.find(arg(1)) != std::string::npos;
+	}
+	if(what == "selected.flash"){
+		if(sel == nil){ why = "nothing selected"; return false; }
+		int slot = (int)sel->m_flashingMaterial - 1;
+		why = "flashing slot " + std::to_string(slot);
+		return slot == atoi(arg(1).c_str());
 	}
 	if(what == "selected.texture"){
 		if(sel == nil){ why = "nothing selected"; return false; }

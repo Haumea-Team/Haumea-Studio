@@ -1265,9 +1265,6 @@ msgstr "Любая плитка"
 msgid "Appearance"
 msgstr "Внешний вид"
 
-msgid "Applies to %d selected"
-msgstr "Применяется к выбранным: %d"
-
 msgid "Applies to %d selected (each slot to those that have it)."
 msgstr "Применяется к выбранным: %d (каждый слот к тем, у кого он есть)."
 
@@ -1327,9 +1324,6 @@ msgstr "Как группа"
 
 msgid "As a player sees it (%s)"
 msgstr "Как видит игрок (%s)"
-
-msgid "As in Object Info: every selected object that has this slot, as one undo step."
-msgstr "Как в Свойствах объекта: каждый выбранный объект с этим слотом, одним шагом отмены."
 
 msgid "As in game, a color removes the object's vertex lighting and reflections."
 msgstr "Как в игре, цвет убирает у объекта вершинное освещение и отражения."
@@ -7826,9 +7820,6 @@ msgstr "Небо"
 msgid "Slap"
 msgstr "Шлепок"
 
-msgid "Slot"
-msgstr "Слот"
-
 msgid "Slot %d"
 msgstr "Слот %d"
 
@@ -8489,13 +8480,6 @@ msgstr "На карте есть NPC или пути NPC: их вызовы NPC_
 
 msgid "The map includes the streamer for its areas."
 msgstr "Карта подключает streamer для своих областей."
-
-msgid ""
-"The material slot (SetObjectMaterial's index) the texture goes to.\n"
-"%s has %d."
-msgstr ""
-"Слот материала (индекс SetObjectMaterial), в который попадёт текстура.\n"
-"У %s их: %d."
 
 msgid "The middle, at the bottom: it stands on the ground where you click."
 msgstr "Середина внизу: стоит на земле там, где вы кликнете."
@@ -11523,3 +11507,27 @@ msgstr "Записывает всю карту как карту Texture Studio 
 
 msgid "Writes the whole map as a Texture Studio map (.db): its objects, textures, material text, groups, notes, vehicles and removed buildings. Put it in Texture Studio's scriptfiles/tstudio/SavedMaps and open it there with /loadmap."
 msgstr "Записывает всю карту как карту Texture Studio (.db): объекты, текстуры, текст материалов, группы, заметки, транспорт и удалённые здания. Положите её в scriptfiles/tstudio/SavedMaps Texture Studio и откройте там через /loadmap."
+
+msgid "%s  ·  ID %d  ·  %d/%d slots"
+msgstr "%s  ·  ID %d  ·  слотов %d/%d"
+
+msgid "Applies to %d selected objects with this slot in one undo step."
+msgstr "Применяется к %d выбранным объектам с этим слотом за один шаг отмены."
+
+msgid "Briefly highlight every face using this slot in the viewport."
+msgstr "Ненадолго подсвечивает в окне все грани с этим слотом."
+
+msgid "Faces sharing a slot change together."
+msgstr "Грани с общим слотом меняются вместе."
+
+msgid "Flash"
+msgstr "Мигнуть"
+
+msgid "SA-MP can only edit slots 0–%d."
+msgstr "SA-MP может менять только слоты 0–%d."
+
+msgid "Slot %d  ·  %s"
+msgstr "Слот %d  ·  %s"
+
+msgid "Solid colour"
+msgstr "Сплошной цвет"

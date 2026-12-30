@@ -651,7 +651,7 @@ RenderInst(ObjectInst *inst)
 	// A building drawn in place of its selected LOD (close up) is tinted as the
 	// selection too, or flying in would make the selection look unselected.
 	bool selected = inst->m_selected || (inst->m_lod && inst->m_lod->m_selected);
-	if(selected && inst->m_highlight < HIGHLIGHT_SELECTION && !inst->m_showingMaterialIndexes){
+	if(selected && inst->m_highlight < HIGHLIGHT_SELECTION && !inst->m_showingMaterialIndexes && !inst->m_flashingMaterial){
 		inst->m_highlight = HIGHLIGHT_SELECTION;
 		MarkInstTouched(inst);
 	}

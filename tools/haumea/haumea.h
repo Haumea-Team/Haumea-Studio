@@ -1247,6 +1247,8 @@ void RefreshMaterialTextTextures(void);
 // Show material indexes: the selected objects show each slot's number, white
 // on green; nothing is saved. UpdateMaterialIndexView runs every frame.
 extern bool gShowMaterialIndexes;
+void FlashMaterialSlot(const std::vector<ObjectInst*> &targets, int slot);
+void ClearMaterialFlash(void);
 void UpdateMaterialIndexView(void);
 
 // Toast notifications
@@ -1644,6 +1646,7 @@ struct ObjectInst
 	// shared by ObjectDef instances and is never mutated by these edits.
 	ObjectMaterialOverride *m_materialOverrides;
 	bool m_materialGeometryApplied;
+	uint8 m_flashingMaterial; // viewport only, slot + 1 or zero
 	bool m_showingMaterialIndexes;	// Show material indexes: drawn with the index overrides
 	rw::Geometry *m_materialBaseGeometry;
 	rw::Geometry *m_materialCustomGeometry;
