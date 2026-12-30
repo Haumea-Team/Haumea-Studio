@@ -13,6 +13,8 @@
 - Community prefabs: **Get community prefabs** in the Prefabs tab downloads reviewed prefabs
   that other mappers shared into a Community folder; **Share with the community...** sends one
   of yours for review.
+- The Starter prefabs have 24 more, with new Airport, Arenas, Beach, Industrial, Interiors and
+  Sport folders.
 - **Copy materials** and **Paste materials** (right-click menu, Object Info → Materials) give
   objects another object's textures, colours and material text in one step.
 - The ribbon has **Open** before Save, and a **World** (eye) button beside Brush for the

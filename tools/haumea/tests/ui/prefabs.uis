@@ -22,16 +22,19 @@ click_item 'Asset Browser' '##browser_source'
 wait 3
 click_item '*' 'Prefabs'
 wait 3
+click_item 'Asset Browser' '##search_prefabs'
+type "bus stop"
+wait 5
 assert item 'Asset Browser' 'Bus stop  (3)'
 
 # Search finds a prefab by its tags too
-click_item 'Asset Browser' '##search_prefabs'
+key Ctrl+A
 type "lamp"
 wait 5
 assert item 'Asset Browser' 'Street lights  (3)'
 assert no_item 'Asset Browser' 'Bus stop  (3)'
 key Ctrl+A
-key Backspace
+type "bus stop"
 wait 5
 
 # Place the bus stop, turned, as a group named after it
@@ -63,4 +66,8 @@ type "my stop"
 click_item '*' 'Save'
 wait 10
 assert toast_contains "Saved 3 instance(s) as my stop"
+click_item 'Asset Browser' '##search_prefabs'
+key Ctrl+A
+type "my stop"
+wait 5
 assert item 'Asset Browser' 'my stop  (3)'
