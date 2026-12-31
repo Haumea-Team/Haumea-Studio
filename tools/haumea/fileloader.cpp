@@ -174,7 +174,7 @@ LoadObject(char *line)
 	// SA first tries its native five-field format, then falls back to the
 	// III/VC multi-atomic form when the apparent draw distance is below 4.
 	// Stories Map Converter output relies on this compatibility behavior.
-	n = sscanf(line, "%d %s %s %f %d", &id, model, txd, dist, &flags);
+	n = sscanf(line, "%d %29s %29s %f %d", &id, model, txd, dist, &flags);
 	if(gameversion == GAME_SA && n >= 4 && dist[0] >= 4.0f){
 		if(n == 4){
 			// Some mods leave editor notes where the flags field should be.
@@ -182,24 +182,24 @@ LoadObject(char *line)
 		}
 	}else{
 		// III/VC format, also accepted by SA as a compatibility fallback.
-		n = sscanf(line, "%d %s %s %d", &id, model, txd, &numAtomics);
+		n = sscanf(line, "%d %29s %29s %d", &id, model, txd, &numAtomics);
 		if(n != 4 || numAtomics < 1 || numAtomics > 3){
 			log("warning: invalid object definition ignored: %s\n", line);
 			return;
 		}
 		switch(numAtomics){
 		case 1:
-			n = sscanf(line, "%d %s %s %d %f %d",
+			n = sscanf(line, "%d %29s %29s %d %f %d",
 			           &id, model, txd, &numAtomics, dist, &flags);
 			if(n != 6) return;
 			break;
 		case 2:
-			n = sscanf(line, "%d %s %s %d %f %f %d",
+			n = sscanf(line, "%d %29s %29s %d %f %f %d",
 			           &id, model, txd, &numAtomics, dist, dist+1, &flags);
 			if(n != 7) return;
 			break;
 		case 3:
-			n = sscanf(line, "%d %s %s %d %f %f %f %d",
+			n = sscanf(line, "%d %29s %29s %d %f %f %f %d",
 			           &id, model, txd, &numAtomics, dist, dist+1, dist+2, &flags);
 			if(n != 8) return;
 			break;
@@ -229,7 +229,7 @@ LoadVehicle(char *line)
 	char model[MODELNAMELEN];
 	char txd[MODELNAMELEN];
 	char type[16] = "", handling[32], gxt[32], anims[32], vclass[16] = "";
-	if(sscanf(line, "%d %s %s", &id, model, txd) != 3 || id < 400 || id > 611)
+	if(sscanf(line, "%d %29s %29s", &id, model, txd) != 3 || id < 400 || id > 611)
 		return;
 	// The type and class columns, for the Asset Browser's categories.
 	sscanf(line, "%*d %*s %*s %15s %31s %31s %31s %15s", type, handling, gxt, anims, vclass);
@@ -363,26 +363,35 @@ LoadTimeObject(char *line)
 	numAtomics = 1;
 	timeOn = 0;
 	timeOff = 0;
-	n = sscanf(line, "%d %s %s %f %d %d %d", &id, model, txd, dist, &flags, &timeOn, &timeOff);
+	n = sscanf(line, "%d %29s %29s %f %d %d %d", &id, model, txd, dist, &flags, &timeOn, &timeOff);
 	if(gameversion != GAME_SA || n != 7 || dist[0] < 4){
 		// III and VC format
-		sscanf(line, "%d %s %s %d", &id, model, txd, &numAtomics);
+		n = sscanf(line, "%d %29s %29s %d", &id, model, txd, &numAtomics);
+		if(n != 4 || numAtomics < 1 || numAtomics > 3){
+			log("warning: invalid timed object definition ignored: %s\n", line);
+			return;
+		}
+		int fields = 0;
 		switch(numAtomics){
 		case 1:
-			sscanf(line, "%d %s %s %d %f %d %d %d",
+			fields = sscanf(line, "%d %29s %29s %d %f %d %d %d",
 			       &id, model, txd, &numAtomics, dist, &flags,
 			       &timeOn, &timeOff);
 			break;
 		case 2:
-			sscanf(line, "%d %s %s %d %f %f %d %d %d",
+			fields = sscanf(line, "%d %29s %29s %d %f %f %d %d %d",
 			       &id, model, txd, &numAtomics, dist, dist+1, &flags,
 			       &timeOn, &timeOff);
 			break;
 		case 3:
-			sscanf(line, "%d %s %s %d %f %f %f %d %d %d",
+			fields = sscanf(line, "%d %29s %29s %d %f %f %f %d %d %d",
 			       &id, model, txd, &numAtomics, dist, dist+1, dist+2, &flags,
 			       &timeOn, &timeOff);
 			break;
+		}
+		if(fields != 7 + numAtomics){
+			log("warning: invalid timed object definition ignored: %s\n", line);
+			return;
 		}
 	}
 
@@ -412,9 +421,12 @@ LoadAnimatedObject(char *line)
 	char txd[MODELNAMELEN];
 	char anim[MODELNAMELEN];
 	float dist;
-	int flags;
+	int flags = 0;
 
-	sscanf(line, "%d %s %s %s %f %d", &id, model, txd, anim, &dist, &flags);
+	if(sscanf(line, "%d %29s %29s %29s %f %d", &id, model, txd, anim, &dist, &flags) < 5){
+		log("warning: invalid animated object definition ignored: %s\n", line);
+		return;
+	}
 
 	ObjectDef *obj = AddObjectDef(id);
 	if(obj == nil) return;
@@ -446,7 +458,7 @@ LoadPathLine(char *line)
 	node.density = 1.0f;
 	if(isIII()){
 		if(connectionID == -1){
-			sscanf(line, "%s %d %s", type, &pathID, model);
+			sscanf(line, "%19s %d %29s", type, &pathID, model);
 			pathtype = strcmp(type, "ped") == 0 ? PedPath : CarPath;
 			connectionID = 0;
 		}else{
@@ -566,7 +578,8 @@ LoadTXDParent(char *line)
 {
 	char child[MODELNAMELEN], parent[MODELNAMELEN];
 
-	sscanf(line, "%s %s", child, parent);
+	if(sscanf(line, "%29s %29s", child, parent) != 2)
+		return;
 	TxdSetParent(child, parent);
 }
 
@@ -593,7 +606,7 @@ LoadObjectInstance(char *line)
 	int n;
 
 	if(isSA()){
-		n = sscanf(line, "%d %s %d  %f %f %f  %f %f %f %f  %d",
+		n = sscanf(line, "%d %29s %d  %f %f %f  %f %f %f %f  %d",
 		           &fi.objectId, model, &fi.area,
 		           &fi.position.x, &fi.position.y, &fi.position.z,
 		           &fi.rotation.x, &fi.rotation.y, &fi.rotation.z, &fi.rotation.w,
@@ -605,13 +618,13 @@ LoadObjectInstance(char *line)
 			return;
 		}
 	}else{
-		n = sscanf(line, "%d %s %f  %f %f %f  %f %f %f  %f %f %f %f",
+		n = sscanf(line, "%d %29s %f  %f %f %f  %f %f %f  %f %f %f %f",
 		       &fi.objectId, model, &areaf,
 		       &fi.position.x, &fi.position.y, &fi.position.z,
 		       &sx, &sy, &sz,
 		       &fi.rotation.x, &fi.rotation.y, &fi.rotation.z, &fi.rotation.w);
 		if(n != 13){
-			n = sscanf(line, "%d %s  %f %f %f  %f %f %f  %f %f %f %f",
+			n = sscanf(line, "%d %29s  %f %f %f  %f %f %f  %f %f %f %f",
 			           &fi.objectId, model,
 			           &fi.position.x, &fi.position.y, &fi.position.z,
 			           &sx, &sy, &sz,
@@ -727,16 +740,20 @@ LoadTimeCycleModifier(char *line)
 	float falloffDist;
 	float unused;
 	float lodDistMult;
+	int n;
 
 	falloffDist = 100.0f;
 	unused = 1.0;
 	lodDistMult = 1.0f;
-	if(sscanf(line, "%f %f %f  %f %f %f  %d  %d %f  %f %f %f",
+	n = sscanf(line, "%f %f %f  %f %f %f  %d  %d %f  %f %f %f",
 			&box.min.x, &box.min.y, &box.min.z,
 			&box.max.x, &box.max.y, &box.max.z,
 			&farclp,
 			&extraCol, &extraColIntensity,
-			&falloffDist, &unused, &lodDistMult) < 12)
+			&falloffDist, &unused, &lodDistMult);
+	if(n < 9)
+		return;
+	if(n < 12)
 		lodDistMult = unused;
 	Timecycle::AddBox(box, farclp, extraCol, extraColIntensity, falloffDist, lodDistMult);
 }

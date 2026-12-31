@@ -35,9 +35,26 @@ CColModel::~CColModel(void)
 	}
 }
 
+// Whether count items of stride bytes are in what is left of a COL model
+// (a damaged or cut file says more): the rest of it is left out if not.
+static bool
+colItemsFit(const uint8 *at, const uint8 *end, int count, int stride)
+{
+	if(count >= 0 && at <= end && (int64)count * stride <= end - at)
+		return true;
+	log("warning: damaged collision model: %d items don't fit in it\n", count);
+	return false;
+}
+
 void
 ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 {
+	const uint8 *end = buf + size;
+	colmodel->allocFlag = 0;
+	if(size < 40 + 5*4){
+		log("warning: damaged collision model: %d bytes\n", size);
+		return;
+	}
 	float *fp = (float*)buf;
 	colmodel->boundingSphere.radius = *fp++;
 	colmodel->boundingSphere.center.x = *fp++;
@@ -50,8 +67,14 @@ ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 	colmodel->boundingBox.max.y = *fp++;
 	colmodel->boundingBox.max.z = *fp++;
 	buf = (rw::uint8*)fp;
+	if(!colItemsFit(buf, end, 1, 4))
+		return;
 	colmodel->numSpheres = *(int16*)buf;
 	buf += 4;
+	if(!colItemsFit(buf, end, colmodel->numSpheres, 20)){
+		colmodel->numSpheres = 0;
+		return;
+	}
 	if(colmodel->numSpheres){
 		if(params.checkColModels && colmodel->numSpheres > params.maxNumColSpheres)
 			debug("warning: %d spheres in col model %s %s\n",
@@ -63,8 +86,14 @@ ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 		}
 	}
 
+	if(!colItemsFit(buf, end, 1, 4))
+		return;
 	colmodel->numLines = *(int16*)buf;
 	buf += 4;
+	if(!colItemsFit(buf, end, colmodel->numLines, 24)){
+		colmodel->numLines = 0;
+		return;
+	}
 	if(colmodel->numLines){
 		// lines aren't really used...
 		colmodel->lines = rwNewT(CColLine, colmodel->numLines, 0);
@@ -74,8 +103,14 @@ ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 		}
 	}
 
+	if(!colItemsFit(buf, end, 1, 4))
+		return;
 	colmodel->numBoxes = *(int16*)buf;
 	buf += 4;
+	if(!colItemsFit(buf, end, colmodel->numBoxes, 28)){
+		colmodel->numBoxes = 0;
+		return;
+	}
 	if(colmodel->numBoxes){
 		if(params.checkColModels && colmodel->numBoxes > params.maxNumColBoxes)
 			debug("warning: %d boxes in col model %s %s\n",
@@ -87,8 +122,12 @@ ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 		}
 	}
 
+	if(!colItemsFit(buf, end, 1, 4))
+		return;
 	int32 numVertices = *(int16*)buf;
 	buf += 4;
+	if(!colItemsFit(buf, end, numVertices, 12))
+		return;
 	if(numVertices){
 		colmodel->vertices = rwNewT(rw::V3d, numVertices, 0);
 		for(int i = 0; i < numVertices; i++){
@@ -97,8 +136,14 @@ ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 		}
 	}
 
+	if(!colItemsFit(buf, end, 1, 4))
+		return;
 	colmodel->numTriangles = *(int16*)buf;
 	buf += 4;
+	if(!colItemsFit(buf, end, colmodel->numTriangles, 16)){
+		colmodel->numTriangles = 0;
+		return;
+	}
 	if(colmodel->numTriangles){
 		if(params.checkColModels && colmodel->numTriangles > params.maxNumColTriangles)
 			debug("warning: %d triangles in col model %s %s\n", colmodel->numTriangles,
@@ -107,6 +152,10 @@ ReadColModel(CColModel *colmodel, rw::uint8 *buf, int size)
 		for(int i = 0; i < colmodel->numTriangles; i++){
 			colmodel->triangles[i].Set(*(int32*)buf, *(int32*)(buf+4), *(int32*)(buf+8), buf[12], buf[15]);
 			buf += 16;
+			const CColTriangle &tri = colmodel->triangles[i];
+			if(tri.a < 0 || tri.a >= numVertices || tri.b < 0 || tri.b >= numVertices ||
+			   tri.c < 0 || tri.c >= numVertices)
+				colmodel->triangles[i].Set(0, 0, 0, 0, 0);
 		}
 	}
 
@@ -140,12 +189,50 @@ struct Col4Header
 	uint32 unused2;
 };
 
+// Points the model's lists into its rawdata, where the header says they are.
+// One that isn't all there is left out.
+static void
+placeColItems(CColModel *colmodel, const Col4Header *header, int datasize, int headerSize)
+{
+	uint8 *data = colmodel->rawdata, *end = data + datasize;
+	auto place = [&](uint32 offset, int count, int stride) -> uint8* {
+		if(offset == 0 || count == 0)
+			return nil;
+		int64 at = (int64)offset - headerSize - 0x1C;
+		if(at < 0 || at > datasize || !colItemsFit(data + at, end, count, stride))
+			return nil;
+		return data + at;
+	};
+	colmodel->spheres = (CColSphere*)place(header->sphereOffset, colmodel->numSpheres, sizeof(CColSphere));
+	colmodel->boxes = (CColBox*)place(header->boxOffset, colmodel->numBoxes, sizeof(CColBox));
+	colmodel->lines = (CColLine*)place(header->lineOffset, colmodel->numLines, sizeof(CColLine));
+	colmodel->triangles = (CColTriangle*)place(header->triangleOffset, colmodel->numTriangles, sizeof(CColTriangle));
+	if(colmodel->spheres == nil) colmodel->numSpheres = 0;
+	if(colmodel->boxes == nil) colmodel->numBoxes = 0;
+	if(colmodel->lines == nil) colmodel->numLines = 0;
+	// The file doesn't say how many vertices: as many as the triangles use.
+	int numVertices = 0;
+	for(int i = 0; colmodel->triangles && i < colmodel->numTriangles; i++){
+		const CColTriangle &t = colmodel->triangles[i];
+		numVertices = max(numVertices, max((int)(uint16)t.a, max((int)(uint16)t.b, (int)(uint16)t.c)) + 1);
+	}
+	colmodel->compVertices = (CompressedVector*)place(header->vertexOffset, numVertices, sizeof(CompressedVector));
+	if(colmodel->compVertices == nil)
+		colmodel->numTriangles = 0;
+	if(colmodel->numTriangles == 0)
+		colmodel->triangles = nil;
+}
+
 void
 ReadColModelVer2(CColModel *colmodel, uint8 *buf, int32 size)
 {
 #define COLHEADERSIZE 0x4C
 	Col4Header *header = (Col4Header*)buf;
 	int datasize = size - COLHEADERSIZE;
+	if(datasize < 0){
+		log("warning: damaged collision model: %d bytes\n", size);
+		return;
+	}
 	colmodel->boundingBox = header->boundingBox;
 	colmodel->boundingSphere = header->boundingSphere;
 	// flag 2
@@ -163,21 +250,7 @@ ReadColModelVer2(CColModel *colmodel, uint8 *buf, int32 size)
 	// flag 8
 	colmodel->flags = (colmodel->flags&~2) | (header->flags>>2)&2;
 
-	colmodel->spheres = header->sphereOffset ?
-		(CColSphere*)(colmodel->rawdata + header->sphereOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->boxes = header->boxOffset ?
-		(CColBox*)(colmodel->rawdata + header->boxOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->lines = header->lineOffset ?
-		(CColLine*)(colmodel->rawdata + header->lineOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->compVertices = header->vertexOffset ?
-		(CompressedVector*)(colmodel->rawdata + header->vertexOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->triangles = header->triangleOffset ?
-		(CColTriangle*)(colmodel->rawdata + header->triangleOffset - COLHEADERSIZE - 0x1C) :
-		nil;
+	placeColItems(colmodel, header, datasize, COLHEADERSIZE);
 	colmodel->allocFlag |= 2;
 
 	colmodel->flags = 0x80;	// compressed vertices
@@ -190,6 +263,10 @@ ReadColModelVer3(CColModel *colmodel, uint8 *buf, int32 size)
 #define COLHEADERSIZE 0x58
 	Col4Header *header = (Col4Header*)buf;
 	int datasize = size - COLHEADERSIZE;
+	if(datasize < 0){
+		log("warning: damaged collision model: %d bytes\n", size);
+		return;
+	}
 	colmodel->boundingBox = header->boundingBox;
 	colmodel->boundingSphere = header->boundingSphere;
 	// flag 2
@@ -207,21 +284,7 @@ ReadColModelVer3(CColModel *colmodel, uint8 *buf, int32 size)
 	// flag 8
 	colmodel->flags = (colmodel->flags&~2) | (header->flags>>2)&2;
 
-	colmodel->spheres = header->sphereOffset ?
-		(CColSphere*)(colmodel->rawdata + header->sphereOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->boxes = header->boxOffset ?
-		(CColBox*)(colmodel->rawdata + header->boxOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->lines = header->lineOffset ?
-		(CColLine*)(colmodel->rawdata + header->lineOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->compVertices = header->vertexOffset ?
-		(CompressedVector*)(colmodel->rawdata + header->vertexOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->triangles = header->triangleOffset ?
-		(CColTriangle*)(colmodel->rawdata + header->triangleOffset - COLHEADERSIZE - 0x1C) :
-		nil;
+	placeColItems(colmodel, header, datasize, COLHEADERSIZE);
 	colmodel->allocFlag |= 2;
 
 	// TODO: read shadow mesh
@@ -236,6 +299,10 @@ ReadColModelVer4(CColModel *colmodel, uint8 *buf, int32 size)
 #define COLHEADERSIZE 0x5C
 	Col4Header *header = (Col4Header*)buf;
 	int datasize = size - COLHEADERSIZE;
+	if(datasize < 0){
+		log("warning: damaged collision model: %d bytes\n", size);
+		return;
+	}
 	colmodel->boundingBox = header->boundingBox;
 	colmodel->boundingSphere = header->boundingSphere;
 	// flag 2
@@ -253,21 +320,7 @@ ReadColModelVer4(CColModel *colmodel, uint8 *buf, int32 size)
 	// flag 8
 	colmodel->flags = (colmodel->flags&~2) | (header->flags>>2)&2;
 
-	colmodel->spheres = header->sphereOffset ?
-		(CColSphere*)(colmodel->rawdata + header->sphereOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->boxes = header->boxOffset ?
-		(CColBox*)(colmodel->rawdata + header->boxOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->lines = header->lineOffset ?
-		(CColLine*)(colmodel->rawdata + header->lineOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->compVertices = header->vertexOffset ?
-		(CompressedVector*)(colmodel->rawdata + header->vertexOffset - COLHEADERSIZE - 0x1C) :
-		nil;
-	colmodel->triangles = header->triangleOffset ?
-		(CColTriangle*)(colmodel->rawdata + header->triangleOffset - COLHEADERSIZE - 0x1C) :
-		nil;
+	placeColItems(colmodel, header, datasize, COLHEADERSIZE);
 	colmodel->allocFlag |= 2;
 
 	// TODO: read shadow mesh

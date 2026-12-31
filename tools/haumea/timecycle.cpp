@@ -68,7 +68,7 @@ FindBox(rw::V3d pos, float *amount, bool wantLod, bool wantFar, Box *exclude)
 			dist.z = 0.0f;
 
 		dist.z *= 3.0f;
-		*amount = 1.0f - length(dist)/b->falloff;
+		*amount = b->falloff > 0.0f ? 1.0f - length(dist)/b->falloff : 1.0f;
 		return b;
 	}
 	return nil;
@@ -1064,8 +1064,10 @@ UpdateSA(void)
 
 	// Apply box modifiers
 	if(gEnableTimecycleBoxes){
-		if(weatherBox && weatherBox->extraColor >= 0){
-			int boxWeather = (weatherBox->extraColor / params.numHours) + params.extraColours;
+		// (A modded box may name colours the time cycle doesn't have.)
+		int boxWeather = weatherBox && weatherBox->extraColor >= 0 ?
+			(weatherBox->extraColor / params.numHours) + params.extraColours : params.numWeathers;
+		if(boxWeather < params.numWeathers){
 			int boxHour = weatherBox->extraColor % params.numHours;
 			float f = weatherBox->strength*weatherAmt;
 			ColourSet boxcolours = GetColourSet(boxHour, boxWeather);

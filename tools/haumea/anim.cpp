@@ -138,6 +138,8 @@ parseIfp(const std::vector<uint8> &data, std::vector<AnimClip> &clips)
 			track.name[23] = '\0';
 			track.boneId = (int)boneId;
 			track.hasTranslation = frameType == 4;
+			if((frameType != 3 && frameType != 4) || numFrames > (data.size() - at) / (track.hasTranslation ? 16 : 10))
+				return false;	// not the compressed frames, or a damaged file
 			track.keys.reserve(numFrames);
 			for(uint32 k = 0; k < numFrames; k++){
 				int16 q[4], t, p[3] = { 0, 0, 0 };
@@ -155,7 +157,8 @@ parseIfp(const std::vector<uint8> &data, std::vector<AnimClip> &clips)
 				clip.duration = max(clip.duration, key.time);
 				track.keys.push_back(key);
 			}
-			clip.tracks.push_back(track);
+			if(!track.keys.empty())
+				clip.tracks.push_back(track);
 		}
 		clips.push_back(clip);
 	}

@@ -441,6 +441,8 @@ RegisterCdImageEntries(CdImage *cdimg, bool warnOnDuplicates)
 
 		case FILE_TXD:
 			slot = AddTxdSlot(de->name);
+			if(FindTxdSlot(de->name) != slot)
+				break;	// no slot left for it
 			txd = GetTxdDef(slot);
 			if(txd->imageIndex >= 0){
 				if(warnOnDuplicates){
@@ -453,6 +455,8 @@ RegisterCdImageEntries(CdImage *cdimg, bool warnOnDuplicates)
 		case FILE_COL:
 			slot = AddColSlot(de->name);
 			col = GetColDef(slot);
+			if(col == nil)
+				break;
 			if(col->imageIndex >= 0){
 				if(warnOnDuplicates){
 					log("warning: col %s appears multiple times, later archive wins\n", col->name);
@@ -464,6 +468,8 @@ RegisterCdImageEntries(CdImage *cdimg, bool warnOnDuplicates)
 		case FILE_IPL:
 			slot = AddIplSlot(de->name);
 			ipl = GetIplDef(slot);
+			if(ipl == nil)
+				break;
 			if(ipl->imageIndex >= 0){
 				if(warnOnDuplicates){
 					log("warning: ipl %s appears multiple times, later archive wins\n", ipl->name);

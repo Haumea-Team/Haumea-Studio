@@ -67,6 +67,10 @@ AddIplSlot(const char *name)
 	i = FindIplSlot(name);
 	if(i >= 0)
 		return i;
+	if(numIpls >= NUMIPLS){
+		log("warning: more than %d binary IPLs: %s is left out\n", NUMIPLS, name);
+		return -1;
+	}
 	i = numIpls++;
 	strncpy(ipllist[i].name, name, MODELNAMELEN);
 	ipllist[i].instArraySlot = -1;

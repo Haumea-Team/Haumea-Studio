@@ -315,7 +315,7 @@ loadclump(rw::Stream *stream)
 {
 	using namespace rw;
 	rw::Clump *c = nil;
-	ChunkHeaderInfo header;
+	ChunkHeaderInfo header = {};
 	readChunkHeaderInfo(stream, &header);
 	UVAnimDictionary *prev = currentUVAnimDictionary;
 	if(header.type == ID_UVANIMDICT){
@@ -446,7 +446,8 @@ ObjectDef::LoadAtomic(void)
 		clump->destroy();
 		if(m_atomics[0] == nil)
 			CantLoad();
-	}
+	}else
+		CantLoad();	// a damaged file: not read again every frame
 	stream.close();
 	if(looseFile) free(buffer);
 }
@@ -545,7 +546,8 @@ ObjectDef::LoadClump(void)
 			CantLoad();
 		else if(m_isVehicle)
 			buildVehicleSelectionCollision(this, m_clump);
-	}
+	}else
+		CantLoad();
 	stream.close();
 	if(looseFile) free(buffer);
 }
@@ -650,6 +652,8 @@ CreateObjectPreviewRwObject(int id, rw::Atomic **atomicOut, rw::Clump **clumpOut
 			preview.m_atomics[i] = nil;
 		}
 	}
+	if(preview.m_colModel != obj->m_colModel)
+		delete preview.m_colModel;	// made for the preview while loading
 	return ok;
 }
 

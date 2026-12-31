@@ -54,6 +54,13 @@ AddTxdSlot(const char *name)
 	i = FindTxdSlot(name);
 	if(i >= 0)
 		return i;
+	if(numTxds >= NUMTEXDICTS){
+		static bool told;
+		if(!told)
+			log("warning: more than %d TXDs: %s and later ones are left out\n", NUMTEXDICTS, name);
+		told = true;
+		return 0;	// "generic", or whichever came first: a slot that exists
+	}
 	i = numTxds++;
 	strncpy(txdlist[i].name, name, MODELNAMELEN);
 	txdlist[i].txd = nil;

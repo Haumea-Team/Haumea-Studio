@@ -163,6 +163,7 @@ public:
 private:
 	std::vector<uint8> data;
 	uint32 pageSize = 0, usable = 0;
+	size_t pagesWalked = 0;	// of the table being read; no page is in it twice
 	std::map<std::string, std::pair<uint32, std::string>> tables;	// name -> rootpage, sql
 
 	const uint8 *page(uint32 number) const {
@@ -236,6 +237,7 @@ SqliteFile::open(const char *path, std::string &error)
 	}
 	// sqlite_master: type, name, tbl_name, rootpage, sql
 	std::vector<std::string> records;
+	pagesWalked = 0;
 	walk(1, 0, records);
 	for(size_t r = 0; r < records.size(); r++){
 		std::vector<SqlValue> row;
@@ -259,6 +261,8 @@ SqliteFile::payload(const uint8 *cell, const uint8 *end, std::string &out)
 	cell += n;
 	varint(cell, end, &n);	// rowid
 	cell += n;
+	if(size > data.size())
+		return false;
 	uint32 maxLocal = usable - 35;
 	uint32 local = (uint32)size;
 	if(size > maxLocal){
@@ -295,6 +299,9 @@ SqliteFile::walk(uint32 pageNumber, int depth, std::vector<std::string> &records
 	const uint8 *header = pageNumber == 1 ? base + 100 : base;
 	uint8 kind = header[0];
 	uint32 cells = be16(header + 3);
+	// A damaged file: more cells than the page holds, or pages in a ring.
+	if((size_t)(header - base) + 12 + cells * 2 > pageSize || ++pagesWalked > data.size() / pageSize)
+		return;
 	if(kind == 0x0D){	// table leaf
 		for(uint32 c = 0; c < cells; c++){
 			const uint8 *cell = base + be16(header + 8 + c * 2);
@@ -327,11 +334,11 @@ SqliteFile::decode(const std::string &record, std::vector<SqlValue> &out)
 			int size = intSizes[serial];
 			if(body + size > end)
 				break;
-			int64 value = (body[0] & 0x80) ? -1 : 0;	// sign extend
+			uint64 value = (body[0] & 0x80) ? ~(uint64)0 : 0;	// sign extend
 			for(int b = 0; b < size; b++)
 				value = (value << 8) | body[b];
 			v.type = SqlValue::INT;
-			v.i = value;
+			v.i = (int64)value;
 			body += size;
 		}else if(serial == 7){
 			if(body + 8 > end)
@@ -405,6 +412,7 @@ SqliteFile::table(const char *name, SqlTable &out)
 		return false;
 	columnsFromSql(it->second.second, out.columns);
 	std::vector<std::string> records;
+	pagesWalked = 0;
 	walk(it->second.first, 0, records);
 	for(size_t r = 0; r < records.size(); r++){
 		out.rows.push_back(std::vector<SqlValue>());
@@ -461,6 +469,11 @@ appendQuoted(std::string &out, const std::string &text)
 		else if(text[i] == '\n') out += "\\n";
 		else if(text[i] != '\r') out += text[i];
 	}
+	size_t slashes = 0;
+	while(slashes < text.size() && text[text.size() - 1 - slashes] == '\\')
+		slashes++;
+	if(slashes % 2)
+		out += '\\';	// alone at the end it would escape the closing quote
 	out += '"';
 }
 

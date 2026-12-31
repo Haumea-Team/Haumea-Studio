@@ -32,6 +32,10 @@ AddColSlot(const char *name)
 	i = FindColSlot(name);
 	if(i >= 0)
 		return i;
+	if(numCols >= NUMCOLS){
+		log("warning: more than %d collision files: %s is left out\n", NUMCOLS, name);
+		return -1;
+	}
 	i = numCols++;
 	strncpy(collist[i].name, name, MODELNAMELEN);
 	collist[i].imageIndex = -1;
