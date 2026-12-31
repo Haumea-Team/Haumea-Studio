@@ -535,8 +535,8 @@ msgstr "%s, %d instancia(s)"
 msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec no está en la carpeta de grabaciones"
 
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: \"%s\" no es un nombre de jugador válido (%d-%d letras, dígitos o ][_$=()), así que NPC_Create falla."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: \"%s\" no es un nombre de jugador válido (%d-%d letras, dígitos o ][_$=()@.), así que NPC_Create falla."
 
 msgid "%s: %d object(s)"
 msgstr "%s: %d objeto(s)"
@@ -8958,12 +8958,6 @@ msgstr "Deshacer"
 msgid "Undo / Redo"
 msgstr "Deshacer / Rehacer"
 
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Deshacer se limitó a los primeros %d de %d objetos importados"
-
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Deshacer se limitó a las primeras 64 de %d instancias"
-
 msgid "Ungroup"
 msgstr "Desagrupar"
 
@@ -11531,3 +11525,6 @@ msgstr "Ranura %d  ·  %s"
 
 msgid "Solid colour"
 msgstr "Color sólido"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "Este archivo ya existe. Al guardar se reemplaza."

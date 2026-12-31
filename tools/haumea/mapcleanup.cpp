@@ -33,6 +33,7 @@ bool sameSettings(const ObjectInst *a, const ObjectInst *b)
 	memset(pb.group, 0, sizeof(pb.group));
 	memset(pa.comment, 0, sizeof(pa.comment));
 	memset(pb.comment, 0, sizeof(pb.comment));
+	pa.namaka = pb.namaka = false;	// who placed it changes nothing in game
 	if (memcmp(&pa, &pb, sizeof(pa)) != 0)
 		return false;
 	for (int i = 0; i < MAX_PAWN_MATERIALS; i++) {
@@ -54,8 +55,17 @@ bool identical(const ObjectInst *a, const ObjectInst *b)
 	                            a->m_rotation.z * b->m_rotation.z + a->m_rotation.w * b->m_rotation.w);
 	return dot(d, d) <= tolerance * tolerance && similarity > 0.999999f && (!strict || sameSettings(a, b));
 }
-void scan()
+// again: a scan just before removing. By then the selection can be the copies
+// found, so "Selection only" keeps to what was selected the first time.
+void scan(bool again = false)
 {
+	static std::set<int> scope;
+	if (!again) {
+		scope.clear();
+		if (onlySelected)
+			for (CPtrNode *it = selection.first; it; it = it->next)
+				scope.insert(((ObjectInst *)it->item)->m_id);
+	}
 	groups.clear();
 	protectedCount = 0;
 	std::set<int> referenced;
@@ -78,7 +88,7 @@ void scan()
 	for (CPtrNode *it = instances.first; it; it = it->next) {
 		auto *o = (ObjectInst *)it->item;
 		if (o->m_isDeleted || o->m_isVehicle || GetSampElementKind(o) != SAMP_ELEMENT_OBJECT ||
-		    !IsPawnObjectEditable(o) || IsPawnWorldObject(o) || (onlySelected && !o->m_selected))
+		    !IsPawnObjectEditable(o) || IsPawnWorldObject(o) || (onlySelected && !scope.count(o->m_id)))
 			continue;
 		if (referenced.count(o->m_id) || GetObjectPawnProperties(o)->attachParent != PAWN_ATTACH_NONE) {
 			protectedCount++;
@@ -227,7 +237,7 @@ void MapCleanupPanel()
 		float pw = std::max(ImGui::GetFontSize() * 6.0f, rowButtonWidth(2));
 		if (ImGui::Button(L("Remove##confirm_duplicates"), ImVec2(pw, 0))) {
 			// Refresh the comparison immediately before a mutation; never trust stale IDs.
-			scan();
+			scan(true);
 			selectCopies();
 			DeleteSelected();
 			scanned = false;

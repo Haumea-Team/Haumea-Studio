@@ -146,21 +146,31 @@ tsMakeDirs(const std::string &dir)
 	return EnsureParentDirectoriesForPath(tsJoin(dir, "x").c_str());
 }
 
+static bool
+tsCopyIsCurrent(const std::string &from, const std::string &to)
+{
+	struct stat a, b;
+	return stat(from.c_str(), &a) == 0 && stat(to.c_str(), &b) == 0 &&
+		a.st_size == b.st_size && b.st_mtime >= a.st_mtime;
+}
+
 // Copies a file unless the copy already has the same size and is newer.
 static bool
 tsCopyFile(const std::string &from, const std::string &to)
 {
-	struct stat a, b;
+	struct stat a;
 	if(stat(from.c_str(), &a) != 0)
 		return false;
-	if(stat(to.c_str(), &b) == 0 && a.st_size == b.st_size && b.st_mtime >= a.st_mtime)
+	if(tsCopyIsCurrent(from, to))
 		return true;
 	if(!EnsureParentDirectoriesForPath(to.c_str()))
 		return false;
 	FILE *in = fopen(from.c_str(), "rb");
 	if(in == nil)
 		return false;
-	FILE *out = fopen(to.c_str(), "wb");
+	// Beside it first: writing into a library a running server uses crashes it.
+	std::string temporary = to + ".tmp";
+	FILE *out = fopen(temporary.c_str(), "wb");
 	if(out == nil){
 		fclose(in);
 		return false;
@@ -173,11 +183,15 @@ tsCopyFile(const std::string &from, const std::string &to)
 			ok = false;
 			break;
 		}
+	ok = !ferror(in) && ok;
 	fclose(in);
-	fclose(out);
+	ok = fclose(out) == 0 && ok;
 #ifndef _WIN32
-	chmod(to.c_str(), a.st_mode & 0777);
+	chmod(temporary.c_str(), a.st_mode & 0777);
 #endif
+	ok = ok && ReplaceFileWith(temporary.c_str(), to.c_str());
+	if(!ok)
+		remove(temporary.c_str());
 	return ok;
 }
 
@@ -615,6 +629,11 @@ tsSetup(const TsSource &source, TsNeeds *needs, std::string *error)
 	std::string workspace = tsWorkspaceDir();
 	const char *ext = source.windows ? ".dll" : ".so";
 	const char *exe = source.windows ? "omp-server.exe" : "omp-server";
+	// Another server version: the one running holds its files, and must go anyway.
+	if(tsRunning(&gTsServer) && !tsCopyIsCurrent(tsJoin(source.dir, exe), tsJoin(server, exe))){
+		tsLogf("The server changed; restarting it");
+		tsKill(&gTsServer);
+	}
 	if(!tsCopyFile(tsJoin(source.dir, exe), tsJoin(server, exe))){
 		*error = std::string("could not copy ") + exe;
 		return false;

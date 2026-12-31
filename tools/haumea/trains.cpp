@@ -2,6 +2,7 @@
 #include "trains.h"
 
 #include <math.h>
+#include <cmath>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -231,6 +232,8 @@ pointOnTrack(const Track &track, float rail, int *nodeHint)
 float
 wrapRail(const Track &track, float rail)
 {
+	if(!(track.total > 0.0f) || !std::isfinite(rail))
+		return 0.0f;	// a modded track with no length
 	while(rail < 0.0f) rail += track.total;
 	while(rail >= track.total) rail -= track.total;
 	return rail;

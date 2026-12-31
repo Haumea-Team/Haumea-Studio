@@ -319,8 +319,10 @@ loadFromFolder(void)
 void
 DrawNodesWindow(bool *open)
 {
-	if(open == nil || !*open)
+	if(open == nil || !*open){
+		gMode = NODES_SELECT;	// however it was closed: no more clicks for Add and Link
 		return;
+	}
 	readFolderSetting();
 	defaultFolderFromWorkspace();
 	// ###nodes, not LI(): the ID the window has always had, so saved layouts stay.

@@ -123,9 +123,9 @@ validName(const char *name)
 	int len = (int)strlen(name);
 	if(len < MIN_NAME || len > MAX_NAME)
 		return false;
-	// open.mp's player pool: letters, digits and ][_$=()
+	// open.mp's player pool: letters, digits and ][_$=()@.
 	for(const char *p = name; *p; p++)
-		if(!isalnum((unsigned char)*p) && !strchr("][_$=()", *p))
+		if(!isalnum((unsigned char)*p) && !strchr("][_$=()@.", *p))
 			return false;
 	return true;
 }
@@ -147,27 +147,10 @@ badColourCode(const char *text)
 	return false;
 }
 
-rw::Geometry*
-instanceGeometry(ObjectInst *inst)
-{
-	ObjectDef *obj = GetObjectDef(inst->m_objectId);
-	if(obj == nil)
-		return nil;
-	if(obj->m_type == ObjectDef::ATOMIC){
-		if(inst->m_rwObject)
-			return ((rw::Atomic*)inst->m_rwObject)->geometry;
-		return obj->m_atomics[0] ? obj->m_atomics[0]->geometry : nil;
-	}
-	rw::Clump *clump = inst->m_rwObject ? (rw::Clump*)inst->m_rwObject : obj->m_clump;
-	if(clump)
-		FORLIST(lnk, clump->atomics)
-			return rw::Atomic::fromClump(lnk)->geometry;
-	return nil;
-}
-
 // The most of these within radius of one of them, and which one that is: what
 // a player standing there has streamed in. Cells a radius wide, so a spot's
-// neighbours are in the 3x3 cells around it; big lists are sampled.
+// neighbours are in the 3x3 cells around it; big lists are sampled. A player
+// is in one virtual world, so another world's elements don't count.
 int
 busiestSpot(const std::vector<ObjectInst*> &list, float radius, ObjectInst **at)
 {
@@ -181,6 +164,7 @@ busiestSpot(const std::vector<ObjectInst*> &list, float radius, ObjectInst **at)
 	for(size_t i = 0; i < list.size(); i += step){
 		int n = 0;
 		rw::V3d spot = list[i]->m_translation;
+		int world = GetObjectPawnProperties(list[i])->virtualWorld;
 		int cx = cellOf(spot.x), cy = cellOf(spot.y);
 		for(int dx = -1; dx <= 1; dx++)
 		for(int dy = -1; dy <= 1; dy++){
@@ -188,6 +172,9 @@ busiestSpot(const std::vector<ObjectInst*> &list, float radius, ObjectInst **at)
 			if(cell == cells.end())
 				continue;
 			for(ObjectInst *other : cell->second){
+				int otherWorld = GetObjectPawnProperties(other)->virtualWorld;
+				if(otherWorld >= 0 && otherWorld != world)
+					continue;
 				rw::V3d d = sub(other->m_translation, spot);
 				if(d.x*d.x + d.y*d.y + d.z*d.z < radius*radius)
 					n++;
@@ -298,8 +285,8 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 		int kind = GetSampElementKind(inst);
 		if(inst->m_isVehicle)
 			vehicles.push_back(inst);
-		else if(kind == SAMP_ELEMENT_OBJECT)
-			objects.push_back(inst);
+		else if(kind == SAMP_ELEMENT_OBJECT && !IsPlayerAttachedObject(inst))
+			objects.push_back(inst);	// SetPlayerAttachedObject takes no object slot
 		byKind[kind].push_back(inst);
 		if(IsCustomModel(inst->m_objectId))
 			customModels.push_back(inst);
@@ -545,7 +532,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 	for(ObjectInst *inst : objects){
 		if(!HasObjectMaterialOverrides(inst))
 			continue;
-		rw::Geometry *geometry = instanceGeometry(inst);
+		rw::Geometry *geometry = GetInstanceMaterialGeometry(inst);
 		int count = geometry ? geometry->matList.numMaterials : -1;
 		for(int slot = 0; slot < MAX_PAWN_MATERIALS; slot++){
 			const ObjectMaterialOverride *m = GetObjectMaterialOverride(inst, slot);
@@ -741,7 +728,7 @@ RunMapCheck(int pawnFormat, MapCheckResult *result, bool translated)
 					"it needs to be on foot.")), label(inst, name, sizeof(name)), p->npcRecording);
 		}
 		if(!validName(p->npcName))
-			c.add(MAPCHECK_ERROR, NPCS, inst, tr(N_("%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), "
+			c.add(MAPCHECK_ERROR, NPCS, inst, tr(N_("%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), "
 				"so NPC_Create fails.")), label(inst, name, sizeof(name)), p->npcName, MIN_NAME, MAX_NAME);
 		if(p->npcRecording[0]){
 			std::string file = p->npcRecording;

@@ -25,7 +25,7 @@
 #define ICON_FA_LIST             "\xef\x80\xba"  // f03a
 #define ICON_FA_ARROWS_UP_DOWN_LEFT_RIGHT "\xef\x81\x87" // f047
 #define ICON_FA_ROTATE          "\xef\x8b\xb1"  // f2f1
-#define ICON_FA_CODE_COMPARE    "\xee\x84\xab"  // e13a
+#define ICON_FA_CODE_COMPARE    "\xee\x84\xba"  // e13a
 #define ICON_FA_CIRCLE_QUESTION "\xef\x81\x99"  // f059
 #define ICON_FA_WINDOW_MAXIMIZE "\xef\x8b\x90"  // f2d0
 #define ICON_FA_WATER           "\xef\x9d\xb3"  // f773

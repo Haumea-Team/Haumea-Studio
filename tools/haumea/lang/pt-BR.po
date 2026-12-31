@@ -796,8 +796,8 @@ msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec não está na pasta de gravações"
 
 #, c-format
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: \"%s\" não é um nome de jogador válido (%d-%d letras, dígitos ou ][_$=()), então o NPC_Create falha."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: \"%s\" não é um nome de jogador válido (%d-%d letras, dígitos ou ][_$=()@.), então o NPC_Create falha."
 
 #, c-format
 msgid "%s: %d object(s)"
@@ -10426,6 +10426,9 @@ msgstr "Este Haumea não tem o pacote do Namaka (uma build de desenvolvimento): 
 msgid "This does not look like a server folder (no gamemodes/, scriptfiles/ or server executable). It can still be the workspace."
 msgstr "Isto não parece uma pasta de servidor (sem gamemodes/, scriptfiles/ ou executável do servidor). Ainda pode ser o workspace."
 
+msgid "This file already exists. Saving replaces it."
+msgstr "Este arquivo já existe. Salvar o substitui."
+
 msgid "This file changed on disk. Use Save As to keep your edits in another file."
 msgstr "Este arquivo mudou no disco. Use Salvar como para manter suas edições em outro arquivo."
 
@@ -10785,14 +10788,6 @@ msgstr "Desfazer"
 
 msgid "Undo / Redo"
 msgstr "Desfazer / Refazer"
-
-#, c-format
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Desfazer limitado aos primeiros %d de %d objetos importados"
-
-#, c-format
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Desfazer limitado às primeiras 64 de %d instâncias"
 
 msgid "Ungroup"
 msgstr "Desagrupar"

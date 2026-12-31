@@ -798,6 +798,10 @@ static int
 glyphForCodepoint(LoadedMaterialFont *font, uint32 cp)
 {
 	if(font->symbol){
+		// Its glyphs are by the text's bytes: € is 0x80 there, not U+20AC.
+		for(int c = 0x80; c < 0xA0 && cp > 0xFF; c++)
+			if(windows1252ToUnicode((uint8)c) == cp)
+				cp = c;
 		int glyph = stbtt_FindGlyphIndex(&font->info, 0xF000 + cp);
 		return glyph ? glyph : stbtt_FindGlyphIndex(&font->info, cp);
 	}

@@ -23,9 +23,10 @@ const int NUM_OBJ_CATEGORIES = (int)(sizeof(objCategories) / sizeof(objCategorie
 
 namespace {
 
+const int MAX_RULE_WORDS = 32;
 struct KeywordRule {
 	int category;
-	const char *words[32];	// matched anywhere in the lower-case model name (and TXD name if 4+ letters)
+	const char *words[MAX_RULE_WORDS];	// matched anywhere in the lower-case model name (and TXD name if 4+ letters)
 };
 
 // Our own keyword lists. Order matters: specific things before general ones.
@@ -120,13 +121,13 @@ std::string lower(const char *s)
 int matchRules(const KeywordRule *list, int n, const std::string &name, const std::string &txd, bool useTxd = true)
 {
 	for(int r = 0; r < n; r++)
-		for(int w = 0; w < 24 && list[r].words[w]; w++)
+		for(int w = 0; w < MAX_RULE_WORDS && list[r].words[w]; w++)
 			if(contains(name, list[r].words[w]))
 				return list[r].category;
 	if(!useTxd)
 		return -1;
 	for(int r = 0; r < n; r++)
-		for(int w = 0; w < 24 && list[r].words[w]; w++)
+		for(int w = 0; w < MAX_RULE_WORDS && list[r].words[w]; w++)
 			if(strlen(list[r].words[w]) >= 4 && contains(txd, list[r].words[w]))
 				return list[r].category;
 	return -1;

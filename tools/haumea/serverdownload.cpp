@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "haumea.h"
+#include "childprocess.h"
 #include "serverdownload.h"
 #include "simplejson.h"
 #include "updatecore.h"
@@ -160,8 +161,8 @@ fetchAndUnpack(const std::string &url, const std::string &name, const std::strin
 	(void)zip;
 	std::string command = "tar -xf \"" + archive + "\" -C \"" + *unpacked + "\"";
 #else
-	std::string command = zip ? "unzip -q -o '" + archive + "' -d '" + *unpacked + "'"
-		: "tar -xzf '" + archive + "' -C '" + *unpacked + "'";
+	std::string from = ProcessQuote(archive), to = ProcessQuote(*unpacked);	// a folder may have a '
+	std::string command = zip ? "unzip -q -o " + from + " -d " + to : "tar -xzf " + from + " -C " + to;
 #endif
 	if(system(command.c_str()) != 0){
 		*error = "could not unpack " + name + (zip ? " (is unzip installed?)" : "");

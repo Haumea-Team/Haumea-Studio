@@ -748,6 +748,16 @@ scrub(std::string s)
 	add(getenv("HOME"), "<HOME>");
 	add(getenv("USER"), "<USER>");
 #endif
+	// The maps opened lately, whose names can have spaces.
+	auto addMap = [&](const std::string &path){
+		std::string name = path.substr(path.find_last_of("/\\") + 1);
+		size_t dot = name.rfind('.');
+		if(dot != std::string::npos && dot > 0)
+			swaps.push_back({ name, "<MAP>" + name.substr(dot) });
+	};
+	addMap(GetPawnMapPath());
+	for(const std::string &path : GetRecentMapPaths())
+		addMap(path);
 	// Longest first: the workspace is usually inside the home folder.
 	std::stable_sort(swaps.begin(), swaps.end(), [](const std::pair<std::string, std::string> &a,
 	                                               const std::pair<std::string, std::string> &b){
@@ -756,15 +766,25 @@ scrub(std::string s)
 	for(auto &swap : swaps)
 		replaceAll(s, swap.first, swap.second);
 	// Map files by name: <MAP>.pwn and the like.
-	static const char *extensions[] = { ".pwn", ".inc", ".map", ".ipl", ".amx" };
+	// In a path the name starts after the last slash, whatever is in it.
+	static const char *extensions[] = { ".pwn", ".inc", ".map", ".ipl", ".amx", ".db", ".xml" };
+	std::string lower = s;
+	std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return (char)tolower(c); });
 	for(const char *ext : extensions){
 		size_t len = strlen(ext);
-		for(size_t at = 0; (at = s.find(ext, at)) != std::string::npos; at += len){
-			size_t start = at;
+		for(size_t at = 0; (at = lower.find(ext, at)) != std::string::npos; at += len){
+			if(at + len < s.size() && (isalnum((unsigned char)s[at + len]) || s[at + len] == '_'))
+				continue;	// ".database"
+			size_t start = at, slash = at;
 			while(start > 0 && !strchr(" \t\"'/\\:<>()[]=,", s[start - 1]))
 				start--;
+			while(slash > 0 && !strchr("\t\n\"/\\:<>", s[slash - 1]))
+				slash--;
+			if(slash > 0 && (s[slash - 1] == '/' || s[slash - 1] == '\\'))
+				start = slash;
 			if(start < at && s.compare(start, 5, "<MAP>") != 0){
 				s.replace(start, at - start, "<MAP>");
+				lower.replace(start, at - start, "<map>");
 				at = start + 5;
 			}
 		}

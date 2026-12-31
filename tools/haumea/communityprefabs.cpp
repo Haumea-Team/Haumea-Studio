@@ -161,7 +161,7 @@ worker(std::string dir, std::string base)
 		setResult(COMMUNITY_FAILED, "the community index is not valid");
 		return;
 	}
-	std::set<std::string> keep;
+	std::set<std::string> keep, listed;
 	int fetched = 0, skipped = 0;
 	for(const HaumeaJson::Json &item : list->items){
 		if((int)keep.size() >= MAX_PREFABS)
@@ -172,6 +172,7 @@ worker(std::string dir, std::string base)
 			skipped++;
 			continue;
 		}
+		listed.insert(file);
 		std::string target = dir + "/files/" + file, data;
 		// Already here and the same: nothing to fetch.
 		std::string have;
@@ -196,10 +197,11 @@ worker(std::string dir, std::string base)
 		}
 	}
 	// What the index no longer lists goes (a prefab taken down after review).
+	// A listed one whose new version didn't download keeps the copy it has.
 	std::vector<std::string> present;
 	listFiles(dir + "/files", "", present, 0);
 	for(const std::string &rel : present)
-		if(!keep.count(rel))
+		if(!listed.count(rel))
 			remove((dir + "/files/" + rel).c_str());
 	UpdateMoveFile(indexPart, dir + "/index.json");
 	char message[128];

@@ -32,6 +32,7 @@ struct Preview
 	AnimPlayback anim;
 	// Where the preview last put it, to notice the user moving it.
 	rw::V3d appliedPos;
+	rw::V3d filedAt;	// where it was last put in the world's sectors
 	rw::Quat appliedRot;
 
 	bool byNodes;
@@ -43,7 +44,8 @@ struct Preview
 	int pointIndex;
 	bool reversed;
 	// Node movement.
-	SAPaths::Node *node, *lastNode;
+	// By id, never by pointer: editing or loading nodes moves them in memory.
+	int nodeArea, nodePoint, lastArea, lastPoint;
 	float nodeRadius;
 	// Current leg.
 	rw::V3d pos, target;
@@ -55,11 +57,20 @@ struct Preview
 std::map<int32, Preview> gPreviews;	// by ObjectInst::m_id
 
 void
-placeInstance(ObjectInst *inst, const rw::V3d &pos, const rw::Quat &rot)
+placeInstance(ObjectInst *inst, const rw::V3d &pos, const rw::Quat &rot, rw::V3d &filedAt)
 {
+	// Filed under the sectors it is in, or it isn't drawn once its start is out
+	// of view. Every 10 m is enough: a sector is 25 m or more.
+	bool refile = !inst->m_isDeleted && length(sub(pos, filedAt)) > 10.0f;
+	if(refile)
+		RemoveInstFromSectors(inst);
 	inst->m_translation = pos;
 	inst->m_rotation = rot;
 	inst->UpdateMatrix();
+	if(refile){
+		InsertInstIntoSectors(inst);
+		filedAt = pos;
+	}
 	ObjectDef *obj = GetObjectDef(inst->m_objectId);
 	if(obj && inst->m_rwObject){
 		rw::Frame *f = obj->m_type == ObjectDef::ATOMIC ?
@@ -92,16 +103,30 @@ nodePosition(SAPaths::Node *node)
 SAPaths::Node*
 nextNode(Preview &p)
 {
+	SAPaths::Node *node = SAPaths::FindNode(p.nodeArea, p.nodePoint);
+	if(node == nil)
+		return nil;	// deleted since the last leg
+	SAPaths::Node *lastNode = SAPaths::FindNode(p.lastArea, p.lastPoint);
 	SAPaths::Node *links[16];
-	int n = SAPaths::GetNodeLinks(p.node, links, 16);
+	int n = SAPaths::GetNodeLinks(node, links, 16);
 	if(n <= 0)
 		return nil;
 	for(int attempt = 0; attempt < 10; attempt++){
 		SAPaths::Node *pick = links[rand() % n];
-		if(pick != p.lastNode || n == 1)
+		if(pick != lastNode || n == 1)
 			return pick;
 	}
 	return links[0];
+}
+
+void
+headForNode(Preview &p, SAPaths::Node *next)
+{
+	p.lastArea = p.nodeArea;
+	p.lastPoint = p.nodePoint;
+	SAPaths::GetNodeInfo(next, &p.nodeArea, &p.nodePoint, nil, nil);
+	p.target = nodePosition(next);
+	p.stopRange = p.nodeRadius;
 }
 
 // The move type and speed open.mp would use (NPC::move).
@@ -145,20 +170,19 @@ startRoute(ObjectInst *inst, Preview &p)
 	const ObjectPawnProperties *props = GetObjectPawnProperties(inst);
 	p.finished = false;
 	p.pauseLeft = 0.0f;
-	p.lastNode = nil;
+	p.lastArea = p.lastPoint = -1;
 	if(p.byNodes){
 		// NPC_PlayNode puts the NPC on the point and heads for one of its links.
-		p.node = SAPaths::FindNode(props->npcNode, props->npcNodePoint);
-		if(p.node == nil)
+		SAPaths::Node *start = SAPaths::FindNode(props->npcNode, props->npcNodePoint);
+		if(start == nil)
 			return false;
-		p.pos = nodePosition(p.node);
+		p.nodeArea = props->npcNode;
+		p.nodePoint = props->npcNodePoint;
+		p.pos = nodePosition(start);
 		SAPaths::Node *next = nextNode(p);
 		if(next == nil)
 			return false;
-		p.lastNode = p.node;
-		p.node = next;
-		p.target = nodePosition(next);
-		p.stopRange = p.nodeRadius;
+		headForNode(p, next);
 	}else{
 		// NPC_MoveByPath walks from where the NPC stands to the first point.
 		if(p.points.empty())
@@ -180,10 +204,7 @@ advance(Preview &p)
 		SAPaths::Node *next = nextNode(p);
 		if(next == nil)
 			return false;
-		p.lastNode = p.node;
-		p.node = next;
-		p.target = nodePosition(next);
-		p.stopRange = p.nodeRadius;
+		headForNode(p, next);
 		return true;
 	}
 	p.pointIndex += p.reversed ? -1 : 1;
@@ -198,7 +219,7 @@ void
 restore(ObjectInst *inst, Preview &p, bool putBack)
 {
 	if(putBack)
-		placeInstance(inst, p.origPos, p.origRot);
+		placeInstance(inst, p.origPos, p.origRot, p.filedAt);
 	if(p.hadAnim)
 		SetInstanceAnimation(inst, p.anim.lib, p.anim.name, p.anim.delta, p.anim.loop,
 			p.anim.lockX, p.anim.lockY, p.anim.freeze, p.anim.timeMs);
@@ -217,6 +238,7 @@ NpcPreviewStart(ObjectInst *npc)
 	const ObjectPawnProperties *props = GetObjectPawnProperties(npc);
 	Preview p = {};
 	p.origPos = npc->m_translation;
+	p.filedAt = npc->m_translation;
 	p.origRot = npc->m_rotation;
 	p.hadAnim = GetInstanceAnimation(npc, &p.anim);
 	// As the map plays them: a recording (the .rec player shows those), else
@@ -331,7 +353,7 @@ NpcPreviewUpdate(float timeStep)
 			float heading = atan2f(-dir.x, dir.y) * 180.0f / 3.14159265f;
 			rot = MakeObjectRotationDegrees({ 0.0f, 0.0f, heading });
 		}
-		placeInstance(inst, p.pos, rot);
+		placeInstance(inst, p.pos, rot, p.filedAt);
 		p.appliedPos = inst->m_translation;
 		p.appliedRot = inst->m_rotation;
 		++it;

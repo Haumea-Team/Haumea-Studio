@@ -185,7 +185,14 @@ splitNumbers(const std::string &s, std::vector<int> &out)
 	while(*p){
 		while(*p && !(isdigit((unsigned char)*p) || *p == '-')) p++;
 		if(!*p) break;
-		out.push_back((int)strtol(p, (char**)&p, 10));
+		char *end;
+		long value = strtol(p, &end, 10);
+		if(end == p){	// a - with no number after it
+			p++;
+			continue;
+		}
+		out.push_back((int)value);
+		p = end;
 	}
 }
 

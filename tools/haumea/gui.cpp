@@ -273,6 +273,8 @@ static void uiSharePrefabPopup(void);
 static std::string gSharePrefabPath, gSharePrefabName, gSharePrefabTags;
 static bool gOpenSharePrefab;
 static void uiRunShortcut(int action);
+static void uiStatusLine(bool ok, const char *text);
+static bool uiSameElementKind(const ObjectInst *a, const ObjectInst *b);
 static void uiOpenObjectDiscovery(int model, bool similar, const char *ids = nil);
 static bool gBrowserDiscoveryFocusPending;
 static void uiWorkspaceNavigation(void);
@@ -1933,7 +1935,7 @@ uiReloadGamePopup(void)
 	                      ImGuiWindowFlags_NoSavedSettings))
 		return;
 
-	bool unsaved = mapHasUnsavedChanges();
+	bool unsaved = mapHasUnsavedChanges() || TextDrawFileHasUnsavedChanges() || SAPaths::HasDirtyAreas();
 	ImGui::TextWrapped(_("Haumea will close, start again, and reload the game files from disk."));
 	ImGui::Spacing();
 	if(unsaved){
@@ -4050,6 +4052,8 @@ uiUndoStepName(int type)
 	case UNDO_NODES: return _("Nodes");
 	case UNDO_RADAR_ART: return _("Radar art from objects");
 	case UNDO_LAYOUT_PATHS: return _("Paths & curves");
+	case UNDO_INTERIOR: return _("Interior");
+	case UNDO_AREA_REMOVALS: return _("Delete");
 	}
 	return "?";
 }
@@ -4229,7 +4233,8 @@ uiMainMenuItems(void)
 			uiWorkspaceMenu();
 			if(uiMenuItem(ICON_FA_ROTATE, L("Reload Game Files..."))){
 				finishTransformPanelEdit();
-				if(!gConfirmReloadGame && !mapHasUnsavedChanges())
+				if(!gConfirmReloadGame && !mapHasUnsavedChanges() &&
+				   !TextDrawFileHasUnsavedChanges() && !SAPaths::HasDirtyAreas())
 					restartHaumeaFromUi();
 				else
 					gOpenReloadGame = true;
@@ -5240,6 +5245,7 @@ mapChangedOnDisk(void)
 	return (long long)st.st_size != gMapDiskStamp.size || (long long)st.st_mtime != gMapDiskStamp.time;
 }
 static bool gTextDrawsAskedBeforeQuit;
+static bool gNodesAskedBeforeQuit, gOpenUnsavedNodesPrompt;
 static bool gContinueMapActionAfterSave;
 static bool gWindowCloseRequested;
 static bool gShowOpenReport;
@@ -5965,6 +5971,7 @@ openPawnMap(const char *path)
 
 	finishTransformPanelEdit();
 	ResetPawnMap();
+	AgentBridgeDocumentReplaced();
 	// Their objects are gone: no set may keep pointing at them, even if the
 	// new map fails to load.
 	gSavedSelections.clear();
@@ -5977,6 +5984,11 @@ openPawnMap(const char *path)
 	ClearSelection();
 	ResetUndoHistory();
 	if(imported < 0){
+		// The scene is empty now: it is a new map, never the last one's file,
+		// or Save would empty that.
+		gPawnSavePath[0] = '\0';
+		gPawnLastSavedChangeSeq = GetLatestChangeSeq();
+		noteMapOnDisk(gPawnSavePath);
 		ToastFor(TOAST_SAVE, 5.0f, _("Could not read %s"), path);
 		return false;
 	}
@@ -6034,6 +6046,7 @@ newPawnMap(void)
 {
 	finishTransformPanelEdit();
 	ResetPawnMap();
+	AgentBridgeDocumentReplaced();
 	gSavedSelections.clear();
 	gPawnSavePath[0] = '\0';
 	gPawnLastSavedChangeSeq = GetLatestChangeSeq();
@@ -6112,7 +6125,12 @@ requestMapAction(int action, const char *path)
 		RequestTextDrawFileClose(quitAfterTextDraws);
 		return;
 	}
-	gTextDrawsAskedBeforeQuit = false;
+	// Then the path nodes, which are files of their own.
+	if(action == MAP_ACTION_QUIT && !gNodesAskedBeforeQuit && SAPaths::HasDirtyAreas()){
+		gOpenUnsavedNodesPrompt = true;
+		return;
+	}
+	gTextDrawsAskedBeforeQuit = gNodesAskedBeforeQuit = false;
 	// The file is picked before the map is asked about: a textdraw file
 	// leaves the map as it is.
 	char picked[1024];
@@ -6335,6 +6353,32 @@ uiGoToCoordinatesPopup(void)
 }
 
 static void
+uiUnsavedNodesPopup(void)
+{
+	char title[128];
+	snprintf(title, sizeof(title), "%s###quit_nodes", _("Discard node changes?"));
+	if(gOpenUnsavedNodesPrompt){
+		ImGui::OpenPopup(title);
+		gOpenUnsavedNodesPrompt = false;
+	}
+	if(!ImGui::BeginPopupModal(title, nil, ImGuiWindowFlags_AlwaysAutoResize))
+		return;
+	ImGui::Text(_("Changed files not saved: %d"), SAPaths::GetDirtyAreaCount());
+	uiDialogButtonsStart(2);
+	if(uiDialogSecondary(_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape)){
+		gTextDrawsAskedBeforeQuit = false;
+		ImGui::CloseCurrentPopup();
+	}
+	ImGui::SameLine();
+	if(uiDialogSecondary(_("Don't Save"))){
+		ImGui::CloseCurrentPopup();
+		gTextDrawsAskedBeforeQuit = gNodesAskedBeforeQuit = true;
+		requestMapAction(MAP_ACTION_QUIT);
+	}
+	ImGui::EndPopup();
+}
+
+static void
 uiUnsavedMapPopup(void)
 {
 	if(gOpenUnsavedMapPrompt){
@@ -6438,7 +6482,7 @@ static void
 onWindowCloseRequested(GLFWwindow *window)
 {
  PawnEditorFlushDraft();
-	if(!mapHasUnsavedChanges() && !TextDrawFileHasUnsavedChanges())
+	if(!mapHasUnsavedChanges() && !TextDrawFileHasUnsavedChanges() && !SAPaths::HasDirtyAreas())
 		return;
 	glfwSetWindowShouldClose(window, GLFW_FALSE);
 	gWindowCloseRequested = true;
@@ -6518,9 +6562,26 @@ savePawnMap(void)
 	return true;
 }
 
+// Whether saving to path replaces a file other than the open one.
+bool
+SaveReplacesOtherFile(const char *path, const char *open)
+{
+	struct stat st, now;
+	if(path[0] == '\0' || strcmp(path, open) == 0 || stat(path, &st) != 0)
+		return false;
+#ifndef _WIN32
+	if(open[0] && stat(open, &now) == 0 && st.st_dev == now.st_dev && st.st_ino == now.st_ino)
+		return false;
+#else
+	(void)now;
+#endif
+	return true;
+}
+
 static void
 uiSavePawnAsPopup(void)
 {
+	static std::string replaceAgreed;	// the path the system's own dialog asked about
 	static char path[1024];
 	static int format = PAWN_CODE_NATIVE;
 	static int encoding = PAWN_TEXT_CP1252;
@@ -6538,6 +6599,7 @@ uiSavePawnAsPopup(void)
 		encoding = GetPawnTextEncoding();
 		gShowSavePawnAs = true;
 		gOpenSavePawnAs = false;
+		replaceAgreed.clear();
 		ImGui::SetNextWindowFocus();
 	}
 
@@ -6556,6 +6618,7 @@ uiSavePawnAsPopup(void)
 			if(pickPawnFileDialog(picked, sizeof(picked), true, path)){
 				strncpy(path, picked, sizeof(path)-1);
 				path[sizeof(path)-1] = '\0';
+				replaceAgreed = path;
 			}
 		}
 		char formatId[64];
@@ -6572,11 +6635,16 @@ uiSavePawnAsPopup(void)
 		ImGui::RadioButton("UTF-8##textenc", &encoding, PAWN_TEXT_UTF8);
 		ImGui::SetItemTooltip(_("Only for a server whose players' clients draw UTF-8 text:\n"
 			"the standard SA-MP and open.mp clients show accents garbled."));
+		char target[1024];
+		bool replaces = replaceAgreed != path && pawnPathWithExtension(path, target, sizeof(target)) &&
+			SaveReplacesOtherFile(target, gPawnSavePath) && !IsTextDrawFile(target);	// that one is refused
+		if(replaces)
+			uiStatusLine(false, _("This file already exists. Saving replaces it."));
 		uiDialogButtonsStart(2);
 		if(uiDialogSecondary(_("Cancel")))
 			gShowSavePawnAs = false;
 		ImGui::SameLine();
-		if(uiDialogPrimary(_("Save")) && path[0] != '\0'){
+		if(uiDialogPrimary(replaces ? _("Overwrite") : _("Save")) && path[0] != '\0'){
 			char oldPath[sizeof(gPawnSavePath)];
 			strncpy(oldPath, gPawnSavePath, sizeof(oldPath)-1);
 			oldPath[sizeof(oldPath)-1] = '\0';
@@ -7828,12 +7896,35 @@ struct SearchEntry
 	std::string hay;	// lower case: English and translated words
 };
 
+// Lower case for the languages the editor has: ASCII, Latin-1, Latin Extended-A,
+// Romanian comma letters and Cyrillic. tolower alone leaves "О" and "Ç" as they are.
 static std::string
-searchLower(std::string text)
+searchLower(const std::string &text)
 {
-	for(char &c : text)
-		c = (char)tolower((unsigned char)c);
-	return text;
+	std::string out;
+	const char *p = text.c_str(), *end = p + text.size();
+	while(p < end){
+		unsigned int c = 0;
+		int n = ImTextCharFromUtf8(&c, p, end);
+		if(n <= 0)
+			break;
+		p += n;
+		if((c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xDE && c != 0xD7) || (c >= 0x410 && c <= 0x42F))
+			c += 32;
+		else if(c >= 0x400 && c <= 0x40F)
+			c += 80;
+		else if(c == 0x130)
+			c = 'i';
+		else if(c == 0x178)
+			c = 0xFF;
+		else if((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177) || (c >= 0x218 && c <= 0x21B))
+			c |= 1;
+		else if(((c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E)) && (c & 1))
+			c++;
+		char utf8[5];
+		out.append(utf8, ImTextCharToUtf8(utf8, c));
+	}
+	return out;
 }
 
 static void
@@ -7916,7 +8007,8 @@ searchRun(const SearchEntry &e)
 	case WIN_LAUNCH_GAME: if(isSA()) TestServerLaunchGame(); break;
 	case WIN_RELOAD_GAME:
 		finishTransformPanelEdit();
-		if(!gConfirmReloadGame && !mapHasUnsavedChanges()) restartHaumeaFromUi();
+		if(!gConfirmReloadGame && !mapHasUnsavedChanges() &&
+				   !TextDrawFileHasUnsavedChanges() && !SAPaths::HasDirtyAreas()) restartHaumeaFromUi();
 		else gOpenReloadGame = true;
 		break;
 	case WIN_SAVED_SELECTIONS: showSavedSelectionsWindow = true; break;
@@ -8734,27 +8826,66 @@ uiTransformPanel(ObjectInst *inst)
 }
 
 static rw::Geometry*
-uiGetMaterialGeometry(ObjectInst *inst)
+mostMaterials(rw::Clump *clump)
 {
-	if(inst == nil)
-		return nil;
-	ObjectDef *obj = GetObjectDef(inst->m_objectId);
+	rw::Geometry *most = nil;
+	FORLIST(lnk, clump->atomics){
+		rw::Geometry *geometry = rw::Atomic::fromClump(lnk)->geometry;
+		if(geometry && (most == nil || geometry->matList.numMaterials > most->matList.numMaterials))
+			most = geometry;
+	}
+	return most;
+}
+
+rw::Geometry*
+GetModelMaterialGeometry(ObjectDef *obj)
+{
 	if(obj == nil)
 		return nil;
-	if(obj->m_type == ObjectDef::ATOMIC){
-		if(inst->m_rwObject)
-			return ((rw::Atomic*)inst->m_rwObject)->geometry;
+	if(obj->m_type == ObjectDef::ATOMIC)
 		return obj->m_atomics[0] ? obj->m_atomics[0]->geometry : nil;
+	return obj->m_clump ? mostMaterials(obj->m_clump) : nil;
+}
+
+rw::Geometry*
+GetInstanceMaterialGeometry(ObjectInst *inst)
+{
+	ObjectDef *obj = inst ? GetObjectDef(inst->m_objectId) : nil;
+	if(obj == nil)
+		return nil;
+	if(inst->m_rwObject == nil)
+		return GetModelMaterialGeometry(obj);
+	if(obj->m_type == ObjectDef::ATOMIC)
+		return ((rw::Atomic*)inst->m_rwObject)->geometry;
+	return mostMaterials((rw::Clump*)inst->m_rwObject);
+}
+
+// edited (changed from before) as it applies to another object's slot: only
+// what changed, unless that slot isn't of the same kind yet.
+static ObjectMaterialOverride
+uiMergedMaterial(ObjectInst *target, int slot, const ObjectMaterialOverride &before,
+	const ObjectMaterialOverride &edited)
+{
+	const ObjectMaterialOverride *own = GetObjectMaterialOverride((const ObjectInst*)target, slot);
+	if(own == nil || before.active != edited.active || before.textEnabled != edited.textEnabled ||
+	   own->active != edited.active || own->textEnabled != edited.textEnabled)
+		return edited;
+	ObjectMaterialOverride merged = *own;
+	// A texture is its model, TXD and name together.
+	if(before.hasTexture != edited.hasTexture || before.sourceModel != edited.sourceModel ||
+	   strcmp(before.txdName, edited.txdName) != 0 || strcmp(before.textureName, edited.textureName) != 0){
+		merged.hasTexture = edited.hasTexture;
+		merged.sourceModel = edited.sourceModel;
+		merged.txdSlot = edited.txdSlot;
+		memcpy(merged.txdName, edited.txdName, sizeof(merged.txdName));
+		memcpy(merged.textureName, edited.textureName, sizeof(merged.textureName));
 	}
-	if(inst->m_rwObject){
-		rw::Clump *clump = (rw::Clump*)inst->m_rwObject;
-		FORLIST(lnk, clump->atomics)
-			return rw::Atomic::fromClump(lnk)->geometry;
-	}else if(obj->m_clump){
-		FORLIST(lnk, obj->m_clump->atomics)
-			return rw::Atomic::fromClump(lnk)->geometry;
-	}
-	return nil;
+#define MERGE(field) if(memcmp(&before.field, &edited.field, sizeof(before.field)) != 0) \
+	memcpy(&merged.field, &edited.field, sizeof(merged.field))
+	MERGE(color); MERGE(text); MERGE(font); MERGE(fontSize); MERGE(bold); MERGE(textColor);
+	MERGE(backgroundColor); MERGE(alignment); MERGE(materialSize);
+#undef MERGE
+	return merged;
 }
 
 // The objects a material edit of inst's slot goes to: inst, and with "Edit
@@ -8771,7 +8902,7 @@ uiMaterialTargets(ObjectInst *inst, int slot, std::vector<ObjectInst*> &out)
 		if(other == inst || other->m_isDeleted || other->m_isVehicle || !IsPawnObjectEditable(other) ||
 		   GetSampElementKind(other) != SAMP_ELEMENT_OBJECT)
 			continue;
-		rw::Geometry *geometry = uiGetMaterialGeometry(other);
+		rw::Geometry *geometry = GetInstanceMaterialGeometry(other);
 		if(geometry && slot < geometry->matList.numMaterials)
 			out.push_back(other);
 	}
@@ -8792,7 +8923,7 @@ SetBatchEditSelection(bool on)
 int
 GetInstanceMaterialCount(ObjectInst *inst)
 {
-	rw::Geometry *geometry = uiGetMaterialGeometry(inst);
+	rw::Geometry *geometry = GetInstanceMaterialGeometry(inst);
 	return geometry ? geometry->matList.numMaterials : 0;
 }
 
@@ -8912,7 +9043,7 @@ uiOpenMaterialTexturePopup(ObjectInst *inst, int slot)
 		return;
 	gMaterialTextureBrowserInst = inst;
 	gMaterialTextureBrowserSlot = slot;
-	uiInitMaterialOverrideFromBase(inst, slot, uiGetMaterialGeometry(inst),
+	uiInitMaterialOverrideFromBase(inst, slot, GetInstanceMaterialGeometry(inst),
 		&gMaterialTextureBrowserInitial);
 	ObjectDef *obj = GetObjectDef(inst->m_objectId);
 	gMaterialTextureBrowserTxd = obj ? obj->m_txdSlot : -1;
@@ -8945,7 +9076,7 @@ uiApplyMaterialTextureChoice(const MaterialTextureChoice &choice)
 			edited = gMaterialTextureBrowserInitial;
 		else
 			uiInitMaterialOverrideFromBase(target, gMaterialTextureBrowserSlot,
-				uiGetMaterialGeometry(target), &edited);
+				GetInstanceMaterialGeometry(target), &edited);
 		edited.active = true;
 		edited.textEnabled = false;
 		edited.hasTexture = true;
@@ -9446,7 +9577,7 @@ uiMaterialInfo(ObjectInst *inst)
 			ImGui::SetItemTooltip("%s", _("Copy an object's materials first (right-click it > Materials > Copy Materials)."));
 	}
 
-	rw::Geometry *geometry = uiGetMaterialGeometry(inst);
+	rw::Geometry *geometry = GetInstanceMaterialGeometry(inst);
 	int materialCount = geometry ? geometry->matList.numMaterials : 0;
 	if(materialCount <= 0){
 		ImGui::TextDisabled(_("No material slots are loaded for this object yet."));
@@ -9463,7 +9594,7 @@ uiMaterialInfo(ObjectInst *inst)
 		// A color edit can replace the instance's private geometry immediately.
 		// Fetch it again after each slot instead of reading a freed geometry on
 		// the next iteration of this same ImGui frame.
-		geometry = uiGetMaterialGeometry(inst);
+		geometry = GetInstanceMaterialGeometry(inst);
 		if(geometry == nil || slot >= geometry->matList.numMaterials)
 			break;
 		ObjectMaterialOverride *material = GetObjectMaterialOverride(inst, slot);
@@ -9473,8 +9604,7 @@ uiMaterialInfo(ObjectInst *inst)
 		rw::Material *base = slot < geometry->matList.numMaterials
 			? geometry->matList.materials[slot] : nil;
 		ObjectDef *def = GetObjectDef(inst->m_objectId);
-		rw::Geometry *baseGeometry = def && def->m_type == ObjectDef::ATOMIC && def->m_atomics[0]
-			? def->m_atomics[0]->geometry : nil;
+		rw::Geometry *baseGeometry = GetModelMaterialGeometry(def);
 		if(baseGeometry && slot < baseGeometry->matList.numMaterials)
 			base = baseGeometry->matList.materials[slot];
 		const char *baseName = base && base->texture && base->texture->name[0]
@@ -9626,9 +9756,11 @@ uiMaterialInfo(ObjectInst *inst)
 			// The same slot of every selected object that has it, one undo step.
 			std::vector<ObjectInst*> targets;
 			uiMaterialTargets(inst, slot, targets);
+			ObjectMaterialOverride before = *material;	// the first Set below may free it
 			UndoBeginGroup();
 			for(ObjectInst *target : targets)
-				SetObjectMaterialOverride(target, slot, edited);
+				SetObjectMaterialOverride(target, slot, target == inst ? edited :
+					uiMergedMaterial(target, slot, before, edited));
 			UndoEndGroup();
 		}
 		if(flash){
@@ -9874,14 +10006,11 @@ uiInstInfo(ObjectInst *inst)
 	int interior = inst->m_area;
 	if(UiInputInt(_("Interior"), &interior, 0, 0)){
 		interior = clamp(interior, 0, MAX_INTERIOR_AREA_CODE);
-		for(size_t i = 0; i < selected.size(); i++){
-			ObjectInst *target = selected[i];
-			if((target != inst && !batch) || target->m_area == interior)
-				continue;
-			target->m_area = interior;
-			StampChangeSeq(target);
-			target->m_isDirty = true;
-		}
+		UndoBeginGroup();
+		for(ObjectInst *target : selected)
+			if(target == inst || batch)
+				SetInstanceInterior(target, interior);
+		UndoEndGroup();
 	}
 	if(batch)
 		ImGui::SetItemTooltip(_("Sets the interior of all %d selected."), (int)selected.size());
@@ -13063,10 +13192,14 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 				// Joining another race puts it on that race's end.
 				std::vector<ObjectInst*> joined;
 				GetRaceCheckpoints(race, joined);
-				edited.cpOrder = 0;
+				int end = 0;
+				bool batch = false;	// others come along, each as far after its place
 				for(size_t i = 0; i < joined.size(); i++)
 					if(joined[i] != inst)
-						edited.cpOrder = max(edited.cpOrder, GetObjectPawnProperties(joined[i])->cpOrder + 1);
+						end = max(end, GetObjectPawnProperties(joined[i])->cpOrder + 1);
+				for(CPtrNode *p = selection.first; p && gBatchEditSelection; p = p->next)
+					batch |= p->item != inst && uiSameElementKind(inst, (ObjectInst*)p->item);
+				edited.cpOrder = batch ? edited.cpOrder + end : end;
 				snprintf(edited.cpRace, sizeof(edited.cpRace), "%s", race);
 				changed = true;
 			}
@@ -13326,6 +13459,13 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 // other selected instances that have it, leaving their other fields alone.
 
 struct UiBatchField { size_t offset, size; bool elementOnly; };
+// The fields a vehicle has too: its group and note.
+static bool
+uiVehicleHasField(size_t offset)
+{
+	return offset == offsetof(ObjectPawnProperties, group) || offset == offsetof(ObjectPawnProperties, comment);
+}
+
 #define UI_BATCH_FIELD(field, elementOnly) \
 	{ offsetof(ObjectPawnProperties, field), sizeof(((ObjectPawnProperties*)0)->field), elementOnly }
 static const UiBatchField uiBatchFields[] = {
@@ -13449,7 +13589,7 @@ uiCommitProperties(ObjectInst *source, const ObjectPawnProperties &before,
 		const char *e = (const char*)&edited;
 		for(size_t i = 0; i < selected.size(); i++){
 			ObjectInst *other = selected[i];
-			if(other == source || other->m_isVehicle)
+			if(other == source)
 				continue;
 			ObjectPawnProperties properties = *GetObjectPawnProperties(other);
 			bool sameKind = uiSameElementKind(source, other);
@@ -13457,11 +13597,15 @@ uiCommitProperties(ObjectInst *source, const ObjectPawnProperties &before,
 			for(size_t f = 0; f < IM_ARRAYSIZE(uiBatchFields); f++){
 				const UiBatchField &field = uiBatchFields[f];
 				if(memcmp(b + field.offset, e + field.offset, field.size) == 0 ||
-				   (field.elementOnly && !sameKind))
+				   (field.elementOnly && !sameKind) || (other->m_isVehicle && !uiVehicleHasField(field.offset)))
 					continue;
 				memcpy((char*)&properties + field.offset, e + field.offset, field.size);
 				any = true;
 			}
+			// A race moved as a whole keeps its order.
+			if(any && sameKind && strcmp(before.cpRace, edited.cpRace) != 0 &&
+			   edited.cpKind == SAMP_CHECKPOINT_RACE)
+				properties.cpOrder = max(properties.cpOrder + edited.cpOrder - before.cpOrder, 0);
 			if(any)
 				SetObjectPawnProperties(other, properties);
 		}
@@ -13854,7 +13998,7 @@ uiObjectProperties(ObjectInst *inst, int part)
 			UndoBeginGroup();
 			for(CPtrNode *p = selection.first; p; p = p->next){
 				ObjectInst *selected = (ObjectInst*)p->item;
-				if(selected->m_isDeleted || selected->m_isVehicle)
+				if(selected->m_isDeleted)
 					continue;
 				ObjectPawnProperties properties = *GetObjectPawnProperties(selected);
 				strncpy(properties.group, batchGroup, sizeof(properties.group)-1);
@@ -14246,8 +14390,11 @@ uiInstWindow(void)
 				ImGui::SetItemTooltip("%s", _("Undelete"));
 			}else{
 				if(ImGui::Button(ICON_FA_TRASH "##delete", ImVec2(button, 0))){
-					finishTransformPanelEdit();
-					inst->Delete();
+					uiRunShortcut(SC_DELETE);	// the whole selection, undoably
+					ImGui::EndDisabled();
+					ImGui::PopStyleColor();
+					ImGui::End();
+					return;
 				}
 				ImGui::SetItemTooltip("%s (%s)", _("Delete"), ShortcutLabel(SC_DELETE));
 			}
@@ -14359,18 +14506,20 @@ uiInstWindow(void)
 		   uiInspectorSection(kind == SAMP_ELEMENT_NPC || kind == SAMP_ELEMENT_SOUND ? _("World###world") :
 		   _("World & Streaming###world"), 0, ICON_FA_GLOBE))
 			uiObjectProperties(inst, UI_PROPS_WORLD);
+		// Asked for again from here on: an edit in a section above replaces them.
 		// Open only for an object that is attached (or carried by a player).
-		if(isObject && uiInspectorSection(L("Attachment"), properties->attachParent != -1 || IsPlayerAttachedObject(inst) ?
+		if(isObject && uiInspectorSection(L("Attachment"), GetObjectPawnProperties(inst)->attachParent != -1 || IsPlayerAttachedObject(inst) ?
 		   ImGuiTreeNodeFlags_DefaultOpen : 0, ICON_FA_LINK))
 			uiObjectProperties(inst, UI_PROPS_ATTACH);
-		if(isObject && !IsPlayerAttachedObject(inst) && properties->attachParent == -1 &&
-		   uiInspectorSection(L("Movement"), properties->moveEnabled ? ImGuiTreeNodeFlags_DefaultOpen : 0, ICON_FA_PLAY))
+		if(isObject && !IsPlayerAttachedObject(inst) && GetObjectPawnProperties(inst)->attachParent == -1 &&
+		   uiInspectorSection(L("Movement"), GetObjectPawnProperties(inst)->moveEnabled ? ImGuiTreeNodeFlags_DefaultOpen : 0, ICON_FA_PLAY))
 			uiObjectProperties(inst, UI_PROPS_MOVE);
 		if(isObject && uiInspectorSection(L("Materials"),
 		   HasObjectMaterialOverrides(inst) ? ImGuiTreeNodeFlags_DefaultOpen : 0, ICON_FA_PAINTBRUSH))
 			uiMaterialInfo(inst);
 		{
 			char notesHeader[96];
+			properties = GetObjectPawnProperties(inst);
 			if(properties->group[0])
 				snprintf(notesHeader, sizeof(notesHeader), _("Group: %s###notes"), properties->group);
 			else
@@ -18383,6 +18532,7 @@ gui(void)
 		uiDrawSampElementOverlays();
 		uiDrawNpcPaths();
 	}
+	uiUnsavedNodesPopup();
 	uiUnsavedMapPopup();
 	uiMapChangedOnDiskPopup();
 	uiGoToCoordinatesPopup();

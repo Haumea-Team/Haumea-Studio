@@ -235,6 +235,30 @@ IsTextDrawFile(const char *path)
 	return strncmp(at, mark, sizeof(mark) - 1) == 0;
 }
 
+static void codeBoards(const std::vector<TextDraw> &tds, std::vector<std::string> &out);
+
+// The compilers tell names apart by their first 31 characters. A prefix this
+// long still leaves ten of them for the board in "_Show<Board>".
+enum { PAWN_NAME_LENGTH = 31, PAWN_SHORT_PREFIX = 16 };
+
+// Whether the file's functions would be one and the same to the compiler.
+static bool
+prefixNamesCollide(const std::string &prefix)
+{
+	if(prefix.size() <= PAWN_SHORT_PREFIX)
+		return false;
+	std::vector<std::string> names = { "_CreateTextDraws", "_ShowTextDraws" }, boards;
+	codeBoards(gTextDraws, boards);
+	if(boards.size() > 1)
+		for(const std::string &board : boards)
+			names.push_back("_Show" + TextDrawBoardSuffix(board));
+	std::map<std::string, int> seen;
+	for(const std::string &name : names)
+		if(seen[(prefix + name).substr(0, PAWN_NAME_LENGTH)]++)
+			return true;
+	return false;
+}
+
 std::string
 TextDrawFilePrefix(const char *path)
 {
@@ -250,6 +274,15 @@ TextDrawFilePrefix(const char *path)
 		prefix += isalnum((unsigned char)base[i]) || base[i] == '_' ? base[i] : '_';
 	if(base.empty())
 		prefix += "textdraws";
+	if(prefixNamesCollide(prefix)){
+		// Shorter, with a hash of the whole one so two files don't share it.
+		uint32 hash = 2166136261u;
+		for(char c : prefix)
+			hash = (hash ^ (unsigned char)c) * 16777619u;
+		char tail[8];
+		snprintf(tail, sizeof(tail), "%04x", (hash ^ hash >> 16) & 0xFFFF);
+		prefix = prefix.substr(0, PAWN_SHORT_PREFIX - 4) + tail;
+	}
 	return prefix;
 }
 
@@ -258,8 +291,7 @@ static void writeGlobals(FILE *f, const std::vector<TextDraw> &tds, const char *
 static void writeFunctions(FILE *f, const std::vector<TextDraw> &tds, const char *prefix,
 	TextDrawCodeTarget target);
 
-static void boardSuffixes(const std::vector<std::string> &boards, std::vector<std::string> &out);
-static void codeBoards(const std::vector<TextDraw> &tds, std::vector<std::string> &out);
+static void boardSuffixes(const std::vector<std::string> &boards, const char *prefix, std::vector<std::string> &out);
 
 std::string
 BuildTextDrawFileCode(const char *path)
@@ -281,7 +313,7 @@ BuildTextDrawFileCode(const char *path, TextDrawCodeTarget target)
 	std::vector<std::string> boards, suffixes;
 	codeBoards(gTextDraws, boards);
 	if(boards.size() > 1){
-		boardSuffixes(boards, suffixes);
+		boardSuffixes(boards, prefix.c_str(), suffixes);
 		fprintf(f, "// Each artboard is shown and hidden on its own, with %s_Show<Board>(playerid)\n"
 			"// and %s_Hide<Board>(playerid) for", p, p);
 		for(size_t b = 0; b < suffixes.size(); b++)
@@ -341,11 +373,19 @@ SaveTextDrawFile(const char *path, std::string *error)
 
 // ---- Undo ----
 
+static bool gHoldUndo;
+
 void
-UpdateTextDrawsUndo(void)
+HoldTextDrawsUndo(bool hold)
+{
+	gHoldUndo = hold;
+}
+
+static void
+takeUndoStep(bool now)
 {
 	// A drag or a typed field is one step, taken when it is let go.
-	if(gEditPending && !ImGui::IsAnyItemActive()){
+	if(gEditPending && (now || (!gHoldUndo && !ImGui::IsAnyItemActive()))){
 		gEditPending = false;
 		gUndo.push_back(gUndoBase);
 		gRedo.clear();
@@ -355,10 +395,16 @@ UpdateTextDrawsUndo(void)
 	}
 }
 
+void
+UpdateTextDrawsUndo(void)
+{
+	takeUndoStep(false);
+}
+
 static bool
 stepUndo(std::vector<std::vector<TextDraw>> &from, std::vector<std::vector<TextDraw>> &to)
 {
-	UpdateTextDrawsUndo();
+	takeUndoStep(true);
 	if(from.empty())
 		return false;
 	to.push_back(gTextDraws);
@@ -460,6 +506,20 @@ isIdentifier(const char *s)
 	return true;
 }
 
+// A word a variable can't be called: Pawn's own, or the functions' argument.
+static bool
+reservedName(const std::string &name)
+{
+	static const char *words[] = { "assert", "break", "case", "char", "const", "continue", "default", "defined",
+		"do", "else", "enum", "exit", "false", "for", "forward", "goto", "if", "native", "new", "operator",
+		"playerid", "public", "return", "sizeof", "sleep", "state", "static", "stock", "switch", "tagof",
+		"true", "while" };
+	for(const char *word : words)
+		if(name == word)
+			return true;
+	return false;
+}
+
 // How the code refers to each textdraw: "name" or "name[playerid]" for one
 // with a plain name of its own; the unnamed ones share an array per kind,
 // "<prefix>_td[k]" and "<prefix>_ptd[playerid][k]", once there are two or more.
@@ -500,14 +560,17 @@ buildNames(const std::vector<TextDraw> &tds, const char *prefix, TdNames &out)
 		const TextDraw &td = tds[i];
 		if(td.font == TD_FONT_REFERENCE)
 			continue;
-		if(generatedName(td.name, prefix) || used.count(td.name)){
+		std::string own = td.name;
+		if(isIdentifier(td.name) && reservedName(own))
+			own += "_";
+		if(generatedName(td.name, prefix) || used.count(own)){
 			unnamed.push_back(i);
 			(td.perPlayer ? playersUnnamed : globalsUnnamed)++;
 			continue;
 		}
-		used[td.name] = 1;
-		(td.perPlayer ? out.players : out.globals).push_back(td.name);
-		out.refs[i] = std::string(td.name) + (td.perPlayer ? "[playerid]" : "");
+		used[own] = 1;
+		(td.perPlayer ? out.players : out.globals).push_back(own);
+		out.refs[i] = own + (td.perPlayer ? "[playerid]" : "");
 	}
 	auto freeName = [&](const std::string &base){
 		std::string name = base;
@@ -629,15 +692,22 @@ codeBoards(const std::vector<TextDraw> &tds, std::vector<std::string> &out)
 	TextDrawBoards(game, out);
 }
 
-// The Show/Hide functions' suffix for each board, made unique.
+// The Show/Hide functions' suffix for each board, made unique in what the
+// compiler reads of the name. "TextDraws" is the function that shows them all.
 static void
-boardSuffixes(const std::vector<std::string> &boards, std::vector<std::string> &out)
+boardSuffixes(const std::vector<std::string> &boards, const char *prefix, std::vector<std::string> &out)
 {
 	out.clear();
+	size_t used = strlen(prefix) + strlen("_Show");
+	size_t room = used + 4 < PAWN_NAME_LENGTH ? PAWN_NAME_LENGTH - used : 4;
+	std::vector<std::string> taken = { std::string("TextDraws").substr(0, room) };
 	for(size_t i = 0; i < boards.size(); i++){
 		std::string s = TextDrawBoardSuffix(boards[i]), base = s;
-		for(int n = 2; std::find(out.begin(), out.end(), s) != out.end(); n++)
-			s = base + std::to_string(n);
+		for(int n = 2; std::find(taken.begin(), taken.end(), s.substr(0, room)) != taken.end(); n++){
+			std::string number = std::to_string(n);
+			s = base.substr(0, room - std::min(room, number.size())) + number;
+		}
+		taken.push_back(s.substr(0, room));
 		out.push_back(s);
 	}
 }
@@ -763,7 +833,7 @@ writeFunctions(FILE *f, const std::vector<TextDraw> &tds, const char *prefix, Te
 	}
 	// Artboards: each one shown and hidden on its own. Show<Board> makes its
 	// per-player textdraws the first time, Hide<Board> destroys them.
-	boardSuffixes(boards, suffixes);
+	boardSuffixes(boards, prefix, suffixes);
 	for(size_t b = 0; b < boards.size(); b++){
 		const char *s = suffixes[b].c_str();
 		fprintf(f, "stock %s_Show%s(playerid)\n{\n", prefix, s);

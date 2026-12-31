@@ -44,14 +44,18 @@ save(void)
 	std::string path = storePath();
 	if(path.empty())
 		return;
-	FILE *f = fopen(path.c_str(), "w");
+	std::string temporary = path + ".tmp";
+	FILE *f = fopen(temporary.c_str(), "w");
 	if(f == nil)
 		return;
 	fprintf(f, "name %s\n", gName);
 	for(const CamKey &k : gKeys)
 		fprintf(f, "key %.4f %.4f %.4f %.4f %.4f %.4f %d %d\n", k.pos.x, k.pos.y, k.pos.z,
 			k.look.x, k.look.y, k.look.z, k.ms, k.cut ? 1 : 0);
-	fclose(f);
+	bool written = fflush(f) == 0 && !ferror(f);
+	written = fclose(f) == 0 && written;
+	if(!written || !ReplaceFileWith(temporary.c_str(), path.c_str()))
+		remove(temporary.c_str());
 }
 
 static void sanitizeName(char *name);
@@ -409,6 +413,8 @@ DrawCameraPathWindow(bool *open)
 		ImGui::TextDisabled("%s", _("No views yet: move the camera to the first shot and add it."));
 	if(later >= 0 && later + 1 < (int)gKeys.size()){
 		std::swap(gKeys[later], gKeys[later + 1]);
+		if(gSelected == later || gSelected == later + 1)
+			gSelected = gSelected == later ? later + 1 : later;	// the same view, where it went
 		changed = true;
 	}
 	if(remove >= 0){
@@ -439,11 +445,16 @@ DrawCameraPathWindow(bool *open)
 		ImGui::InputText("##camera_path_file", gSavePath, sizeof(gSavePath));
 		if(ImGui::Button(_("Save"))){
 			std::string code = BuildCameraPathCode();
-			FILE *f = EnsureParentDirectoriesForPath(gSavePath) ? fopen(gSavePath, "wb") : nil;
-			if(f && fwrite(code.data(), 1, code.size(), f) == code.size() && fclose(f) == 0)
+			std::string temporary = std::string(gSavePath) + ".tmp";
+			FILE *f = EnsureParentDirectoriesForPath(gSavePath) ? fopen(temporary.c_str(), "wb") : nil;
+			bool written = f && fwrite(code.data(), 1, code.size(), f) == code.size();
+			if(f)
+				written = fclose(f) == 0 && written;
+			if(written && ReplaceFileWith(temporary.c_str(), gSavePath))
 				Toast(TOAST_SAVE, _("Saved %s"), gSavePath);
 			else{
-				if(f) fclose(f);
+				if(f)
+					::remove(temporary.c_str());
 				ToastFor(TOAST_SAVE, 5.0f, _("Could not save %s"), gSavePath);
 			}
 			ImGui::CloseCurrentPopup();

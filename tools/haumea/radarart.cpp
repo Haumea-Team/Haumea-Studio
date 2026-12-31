@@ -479,7 +479,7 @@ textureColour(rw::Texture *texture, uint32 fallback)
 		return it->second;
 	uint32 c;
 	if(!rasterColour(texture->raster, &c))
-		c = fallback;
+		return fallback;	// not cached: the user can change it
 	cache[texture] = c;
 	return c;
 }
@@ -497,6 +497,7 @@ modelColour(int model, uint32 fallback)
 	if(obj && !obj->IsLoaded() && !obj->m_cantLoad)
 		obj->Load();
 	uint32 colour = fallback;
+	bool usedFallback = true;	// then it isn't cached: the user can change it
 	rw::Atomic *atomic = obj ? obj->m_atomics[0] : nil;
 	rw::Geometry *geo = atomic ? atomic->geometry : nil;
 	if(geo && geo->matList.numMaterials > 0){
@@ -517,11 +518,14 @@ modelColour(int model, uint32 fallback)
 		if(total <= 0.0)
 			std::fill(weight.begin(), weight.end(), 1.0);
 		double sum[4] = { 0, 0, 0, 0 };
+		usedFallback = false;
 		for(int m = 0; m < geo->matList.numMaterials; m++){
 			rw::Material *mat = geo->matList.materials[m];
 			if(mat == nil || weight[m] <= 0.0)
 				continue;
 			uint32 c = textureColour(mat->texture, fallback);
+			// Read again with another fallback: a texture whose colour depends on it couldn't be read.
+			usedFallback |= c == fallback && textureColour(mat->texture, ~fallback & 0xFFFFFF) != c;
 			// Times the material colour, as the game draws it.
 			uint32 r = ((c >> 16) & 0xFF) * mat->color.red / 255;
 			uint32 g = ((c >> 8) & 0xFF) * mat->color.green / 255;
@@ -530,8 +534,11 @@ modelColour(int model, uint32 fallback)
 		}
 		if(sum[3] > 0.0)
 			colour = (uint32)(sum[0] / sum[3]) << 16 | (uint32)(sum[1] / sum[3]) << 8 | (uint32)(sum[2] / sum[3]);
+		else
+			usedFallback = true;
 	}
-	cache[model] = colour;
+	if(!usedFallback)
+		cache[model] = colour;
 	return colour;
 }
 

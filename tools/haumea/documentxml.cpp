@@ -450,7 +450,7 @@ bool readTextDraw(const Node &node, TextDraw &value, std::string *error)
 
 struct Instance {
 	unsigned id = 0, parent = 0, vehicle = 0, lod = 0;
-	int model = 0, area = 0, kind = SAMP_ELEMENT_OBJECT;
+	int model = 0, originalModel = 0, area = 0, kind = SAMP_ELEMENT_OBJECT;
 	bool isVehicle = false, deleted = false, world = false, hidden = false, sourceDegrees = false, radar = false;
 	bool playerTarget = false;
 	rw::V3d position = {0, 0, 0}, original = {0, 0, 0};
@@ -524,6 +524,8 @@ Node writeInstance(ObjectInst *inst, const std::string &handle)
 	node.set("runtime-handle", handle);
 	node.set("vehicle", inst->m_isVehicle);
 	node.set("world", IsPawnWorldObject(inst));
+	if (IsPawnWorldObject(inst) && inst->m_objectId != inst->m_savedObjectId)
+		node.set("original-model", PawnModelId(inst->m_savedObjectId));
 	node.set("deleted", inst->m_isDeleted);
 	node.set("hidden", inst->m_editorHidden);
 	node.set("radar", IsRadarArtStandIn(inst));
@@ -585,6 +587,9 @@ bool readInstance(const Node &node, Instance &out, std::string *error)
 	    !read(node, "source-degrees", out.degrees, error) ||
 	    !read(node, "source-rotation", out.sourceRotation, error) || !read(node, "parent", out.parent, error) ||
 	    !read(node, "npc-vehicle", out.vehicle, error) || !read(node, "lod", out.lod, error))
+		return false;
+	out.originalModel = out.model;
+	if (!read(node, "original-model", out.originalModel, error))
 		return false;
 	out.playerTarget = node.get("parent-type") == "player";
 	out.handle = node.get("runtime-handle");
@@ -704,6 +709,9 @@ void CaptureMapXMLExport(const std::vector<ObjectInst *> &objects,
 {
 	if (!capturing)
 		return;
+	// The code of a map whose names were too long is built again: only the last counts.
+	captured = Node("haumea");
+	captured.set("kind", "map");
 	captured.set("encoding", PawnTextEncodingName(GetPawnTextEncoding()));
 	captured.set("format", format);
 	captured.set("show-material-indexes", gShowMaterialIndexes);
@@ -949,7 +957,7 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 	for (CPtrNode *p = instances.first; p; p = p->next) {
 		ObjectInst *inst = (ObjectInst *)p->item;
 		if (IsPawnWorldObject(inst))
-			worldIndex[spatialKey(PawnModelId(inst->m_objectId), GetSampElementKind(inst), false,
+			worldIndex[spatialKey(PawnModelId(inst->m_savedObjectId), GetSampElementKind(inst), false,
 					      inst->m_origTranslation)]
 			    .push_back(inst);
 	}
@@ -1011,10 +1019,11 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 		}
 		if (saved.world) {
 			ObjectInst *world = nil;
-			auto found = worldIndex.find(spatialKey(saved.model, saved.kind, false, saved.original));
+			auto found = worldIndex.find(spatialKey(saved.originalModel, saved.kind, false, saved.original));
 			if (found != worldIndex.end())
 				for (ObjectInst *inst : found->second) {
-					if (!usedWorld.count(inst) && compatible(saved, inst) &&
+					if (!usedWorld.count(inst) && saved.kind == GetSampElementKind(inst) &&
+					    saved.originalModel == PawnModelId(inst->m_savedObjectId) &&
 					    samePosition(saved.original, inst->m_origTranslation, false) &&
 					    GetQuaternionSimilarity(saved.originalRotation, inst->m_origRotation) >
 						.9999f) {
@@ -1032,6 +1041,10 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 					target->m_isDeleted = true;
 				}
 				target = world;
+				// The Pawn's removal deleted it; only one that is there changes model.
+				RestoreDocumentTransform(world, saved.position, saved.rotation, false);
+				if (saved.model != PawnModelId(world->m_objectId))
+					ChangeInstanceModelId(world, EditorModelId(saved.model), false);
 			} else if (!target)
 				target = world;
 		}

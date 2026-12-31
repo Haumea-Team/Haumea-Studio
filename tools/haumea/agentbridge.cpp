@@ -45,6 +45,7 @@ bool GetHaumeaDataDirectory(char *path, size_t size);	// main.cpp
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <random>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -225,6 +226,9 @@ static std::map<std::string, AgentSession> gOtherAgentSessions;	// by agent, all
 static std::string gLoadedAgent;	// whose session the globals hold
 static std::unordered_map<int32, std::string> gLastAgentEdit;	// instance -> the agent that changed it last
 static std::string gLastTextDrawAgent;	// the agent that changed the textdraw file last
+// Which map instance ids belong to: another one for each map opened or
+// started, and for each run, as ids start over then.
+static unsigned int gDocumentSeq;
 
 bool
 AgentBridgeSessionActive(void)
@@ -235,6 +239,22 @@ AgentBridgeSessionActive(void)
 		if(other.second.active)
 			return true;
 	return false;
+}
+
+// What one request changes is one undo step.
+struct AgentUndoGroup
+{
+	AgentUndoGroup(void) { UndoBeginGroup(); }
+	~AgentUndoGroup(void) { UndoEndGroup(); }
+};
+
+static std::string
+agentDocumentId(void)
+{
+	static const unsigned int run = std::random_device{}();
+	char id[32];
+	snprintf(id, sizeof(id), "%08x-%u", run, gDocumentSeq);
+	return id;
 }
 
 static void
@@ -1220,9 +1240,13 @@ placeObject(const std::vector<std::string> &fields, size_t offset,
 		position.z = ground.z + GetPlacementBaseOffset(objectId);
 	}
 	rw::Quat rotation = MakeObjectRotationDegrees({ 0.0f, 0.0f, heading });
+	// The model picked in the Browser stays the user's.
+	int oldSpawnId = GetSpawnObjectId(), oldSpawnKind = GetSpawnElementKind();
 	SetSpawnObjectId(objectId);
 	ObjectInst *spawned[4] = {};
 	int count = SpawnPlaceObjectNoUndo(position, &rotation, spawned, 4);
+	SetSpawnObjectId(oldSpawnId);
+	SetSpawnElementKind(oldSpawnKind);
 	if(count == 0){
 		*error = "Haumea could not create the object";
 		return false;
@@ -1325,6 +1349,19 @@ clearAgentSession(void)
 	gAgentScopedWorldSnapshot.clear();
 	gAgentSessionId.clear();
 	gAgentSessionActive = false;
+}
+
+void
+AgentBridgeDocumentReplaced(void)
+{
+	gDocumentSeq++;
+	gLastAgentEdit.clear();
+	gLastTextDrawAgent.clear();
+	if(!agentMapMode())
+		return;	// a scratch IPL scene isn't the map
+	// Rolling back now would delete the new map and bring the old one back.
+	clearAgentSession();
+	gOtherAgentSessions.clear();
 }
 
 static void
@@ -1599,8 +1636,13 @@ agentKindName(int kind)
 static std::string
 jsonFloat(float value)
 {
+	// The shortest text that reads back as the same number.
 	char text[32];
-	snprintf(text, sizeof(text), "%.4g", value);
+	for(int digits = 4; digits <= 9; digits++){
+		snprintf(text, sizeof(text), "%.*g", digits, value);
+		if(strtof(text, nil) == value)
+			break;
+	}
 	return text;
 }
 
@@ -2012,7 +2054,7 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 		else{ p.moveRotation = vector; p.moveRotates = true; }
 		return true;
 	}
-	if(key == "move_speed"){
+	if(key == "move_speed" && kind != SAMP_ELEMENT_NPC){
 		if(!only({ SAMP_ELEMENT_OBJECT })) return false;
 		if(!parseFloat(value, &f) || f <= 0.0f || f > 1000.0f) return fail("expects metres a second, above 0");
 		p.moveEnabled = true; p.moveSpeed = f; return true;
@@ -2537,11 +2579,10 @@ applyAgentProperties(ObjectInst *inst, const std::vector<std::string> &lines, si
 		}else
 			DetachObjectInstance(inst);
 	}
-	if(edit.setArea && inst->m_area != edit.area){
-		inst->m_area = edit.area;
-		StampChangeSeq(inst);
-		inst->m_isDirty = true;
-	}
+	if(edit.setArea)
+		SetInstanceInterior(inst, edit.area);
+	VehicleState vehicleBefore = GetVehicleState(inst);
+	bool vehicleEdit = edit.setColors || edit.setPlate || edit.setPaintjob || edit.setMods || edit.setRespawn;
 	if(edit.setColors){
 		inst->m_vehicleColor1 = edit.color1;
 		inst->m_vehicleColor2 = edit.color2;
@@ -2569,12 +2610,13 @@ applyAgentProperties(ObjectInst *inst, const std::vector<std::string> &lines, si
 		inst->m_isDirty = true;
 	}
 	if(edit.setStatic && inst->m_vehicleStatic != edit.vehicleStatic){
-		VehicleState before = GetVehicleState(inst);
 		inst->m_vehicleStatic = edit.vehicleStatic;
 		StampChangeSeq(inst);
 		inst->m_isDirty = true;
-		UndoRecordVehicle(inst, before);
+		vehicleEdit = true;
 	}
+	if(vehicleEdit)
+		UndoRecordVehicle(inst, vehicleBefore);
 	return true;
 }
 
@@ -4078,7 +4120,8 @@ handleRequest(const std::vector<std::string> &lines)
 			jsonEscape(gAgentSessionId.c_str()) + "\",\"live_instances\":" +
 			std::to_string(countAgentInstances(false)) + ",\"logical_path\":\"" +
 			jsonEscape(gAgentSceneLogicalPath) + "\",\"physical_path\":\"" +
-			jsonEscape(gAgentScenePhysicalPath) + "\"," + agentMapStatusJson());
+			jsonEscape(gAgentScenePhysicalPath) + "\",\"document\":\"" + agentDocumentId() + "\"," +
+			agentMapStatusJson());
 		return;
 	}
 	if(command == "session_rollback"){
@@ -4638,8 +4681,12 @@ handleRequest(const std::vector<std::string> &lines)
 			SetObjectPawnProperties(hd, p, false);
 		}
 		std::string error;
+		AgentUndoGroup oneStep;
 		if(!applyAgentProperties(hd, lines, 9, &error)){
-			for(int i = 0; i < count; i++) spawned[i]->Delete();
+			for(int i = 0; i < count; i++){
+				spawned[i]->Delete();
+				UndoForgetInstance(spawned[i]);
+			}
 			writeError(requestId, error.c_str());
 			return;
 		}
@@ -5015,6 +5062,7 @@ handleRequest(const std::vector<std::string> &lines)
 			return;
 		}
 		std::string error;
+		AgentUndoGroup oneStep;
 		if(!applyAgentProperties(inst, lines, 3, &error)){
 			writeError(requestId, error.c_str());
 			return;
@@ -6693,14 +6741,20 @@ AgentBridgeUpdate(void)
 		unsigned int textDrawsBefore = TextDrawsChangeSeq();
 		gWorkerLastRequest = workerNow();
 		handleRequest(lines);
-		if(GetLatestChangeSeq() != before)
+		// Opening a map or going into a session brings in what others made: it
+		// isn't the agent's, and marking it would leave the map unsaved.
+		std::string command = lines.size() >= 2 ? lines[1] : "";
+		bool brought = command == "map_open" || command == "map_new" || command.compare(0, 12, "multiplayer_") == 0;
+		// A merge brings in others' objects too, and taking edits back makes nothing.
+		bool unmarked = command == "map_merge" || command == "session_rollback" || command == "undo" || command == "redo";
+		if(GetLatestChangeSeq() != before && !brought)
 			for(CPtrNode *p = instances.first; p; p = p->next){
 				ObjectInst *inst = (ObjectInst*)p->item;
 				if(inst->m_changeSeq > before){
 					gLastAgentEdit[inst->m_id] = agent;
 					// The map's own elements: a GTA building with any
 					// property set would be written as a replacement.
-					if(!inst->m_isDeleted && !IsPawnWorldObject(inst) && !GetObjectPawnProperties(inst)->namaka){
+					if(!unmarked && !inst->m_isDeleted && !IsPawnWorldObject(inst) && !GetObjectPawnProperties(inst)->namaka){
 						ObjectPawnProperties marked = *GetObjectPawnProperties(inst);
 						marked.namaka = true;
 						SetObjectPawnProperties(inst, marked, false);

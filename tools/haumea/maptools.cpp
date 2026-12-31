@@ -834,7 +834,8 @@ MapToolsLayAlongPreview(const std::vector<rw::V3d> &points, int model, float spa
 		float hlen = sqrtf(d.x * d.x + d.y * d.y);
 		float heading = atan2f(-d.x, d.y) * r2d + headingOffset;
 		float pitch = followSlope ? atan2f(d.z, hlen) * r2d : 0.0f;
-		for(float t = carry; t <= len + 0.0001f; t += spacing){
+		float t = carry;
+		for(; t <= len + 0.0001f; t += spacing){
 			if((int)positions.size() >= MAX_TOOL_OBJECTS)
 				return true;
 			rw::V3d p = add(a, scale(d, t / len));
@@ -845,8 +846,8 @@ MapToolsLayAlongPreview(const std::vector<rw::V3d> &points, int model, float spa
 			}
 			positions.push_back(p);
 			degrees.push_back({ pitch, 0.0f, heading });
-			carry = t + spacing - len;
 		}
+		carry = std::max(0.0f, t - len);	// also past a segment shorter than the spacing
 	}
 	return !positions.empty();
 }

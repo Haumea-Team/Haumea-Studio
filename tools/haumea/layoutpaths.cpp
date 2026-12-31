@@ -873,6 +873,11 @@ void LayoutPathsPanel()
 		ImGui::TreePop();
 	}
 	if (change) {
+		// A typed value can pass a drag's limits, which the map file holds to.
+		p->sideOffset = clamp(p->sideOffset, -2000.f, 2000.f);
+		p->heightOffset = clamp(p->heightOffset, -2000.f, 2000.f);
+		for (Knot &k : p->knots)
+			k.tilt = clamp(k.tilt, -360.f, 360.f);
 		bool valid = std::isfinite(p->spacing) && std::isfinite(p->heading) && std::isfinite(p->bank) &&
 		             std::isfinite(p->sideOffset) && std::isfinite(p->heightOffset);
 		for (const Knot &k : p->knots)
@@ -1057,7 +1062,13 @@ std::string jsonText(const std::string &text)
 std::string jsonNumber(float v)
 {
 	char text[32];
-	snprintf(text, sizeof(text), "%.4g", std::isfinite(v) ? v : 0.0f);
+	if(!std::isfinite(v))
+		v = 0.0f;
+	for(int digits = 4; digits <= 9; digits++){	// the shortest that reads back the same
+		snprintf(text, sizeof(text), "%.*g", digits, v);
+		if(strtof(text, nullptr) == v)
+			break;
+	}
 	return text;
 }
 std::string pathJson(int index, bool withPoints)
@@ -1280,8 +1291,10 @@ bool LayoutPathsAgent(const std::string &op, const std::map<std::string, std::st
 			           key == "side_offset" || key == "height_offset") {
 				if (!parseNumber(value, &v) || std::abs(v) > 1000000)
 					return paths = old, fail(key + ": a number");
-				if (key == "spacing" && v < .05f)
-					return paths = old, fail("spacing: at least 0.05 m");
+				if (key == "spacing" && (v < .1f || v > 1000))
+					return paths = old, fail("spacing: 0.1-1000 m");
+				if ((key == "side_offset" || key == "height_offset") && std::abs(v) > 2000)
+					return paths = old, fail(key + ": at most 2000 m either way");
 				if ((key == "from" || key == "to") && (v < 0 || v > 1))
 					return paths = old, fail(key + ": a fraction of the length, 0-1");
 				(key == "spacing" ? p.spacing : key == "from" ? p.from : key == "to" ? p.to : key == "heading"

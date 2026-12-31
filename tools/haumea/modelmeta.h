@@ -40,6 +40,7 @@ struct ModelMeta
 
 // After the world and SA-MP's models are loaded, and again if they change.
 void BuildModelMeta(void);
+void InvalidateModelMeta(int id);	// a custom model came or went under this id
 const ModelMeta *GetModelMeta(int id);	// nil for no model
 
 // Polygons, materials and textures: started on first need, then read a few

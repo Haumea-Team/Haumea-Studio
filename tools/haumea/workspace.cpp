@@ -285,7 +285,8 @@ saveSettings(void)
 	if(SettingsAreReadOnly())
 		return;
 	std::string path = joinPath(GetConfigDir(), WORKSPACE_SETTINGS);
-	FILE *f = fopen(path.c_str(), "w");
+	std::string temporary = path + ".tmp";
+	FILE *f = fopen(temporary.c_str(), "w");
 	if(f == nil){
 		log("Workspace: could not write %s\n", path.c_str());
 		return;
@@ -301,7 +302,12 @@ saveSettings(void)
 		fprintf(f, "recent_info %lld %d %s\n", info.lastOpened, info.pinned ? 1 : 0, recent.c_str());
 	}
 	fprintf(f, "skip_start_screen %d\n", gOpenLastWorkspace ? 1 : 0);
-	fclose(f);
+	bool written = fflush(f) == 0 && !ferror(f);
+	written = fclose(f) == 0 && written;
+	if(!written || !ReplaceFileWith(temporary.c_str(), path.c_str())){
+		log("Workspace: could not write %s\n", path.c_str());
+		remove(temporary.c_str());
+	}
 }
 
 static void

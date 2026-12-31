@@ -535,8 +535,8 @@ msgstr "%s, экземпляров: %d"
 msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec нет в папке recordings"
 
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: «%s» не является допустимым именем игрока (%d-%d букв, цифр или ][_$=()), поэтому NPC_Create завершается ошибкой."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: «%s» не является допустимым именем игрока (%d-%d букв, цифр или ][_$=()@.), поэтому NPC_Create завершается ошибкой."
 
 msgid "%s: %d object(s)"
 msgstr "%s: объектов: %d"
@@ -8958,12 +8958,6 @@ msgstr "Отменить"
 msgid "Undo / Redo"
 msgstr "Отменить / Повторить"
 
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Отмена ограничена первыми %d из %d импортированных объектов"
-
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Отмена ограничена первыми 64 из %d экземпляров"
-
 msgid "Ungroup"
 msgstr "Разгруппировать"
 
@@ -11531,3 +11525,6 @@ msgstr "Слот %d  ·  %s"
 
 msgid "Solid colour"
 msgstr "Сплошной цвет"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "Этот файл уже существует. Сохранение заменит его."

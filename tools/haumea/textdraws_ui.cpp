@@ -2811,6 +2811,7 @@ static bool gScaleShape;
 static ShapeSettings gShapeFrom;
 static std::string gShapeGroup;
 static std::vector<std::pair<int, TextDraw>> gScaleFrom;
+static size_t gScaleCount;	// textdraws when it began: its indices are good while that holds
 static int gHandle = -1;	// the handle being dragged: 0 top left, clockwise to 7 left
 static ImVec2 gHandleStart;
 
@@ -2850,6 +2851,7 @@ beginScale(void)
 	if(!selectionScaleBox(gBoxFrom))
 		return false;
 	gScaleFrom.clear();
+	gScaleCount = tds.size();
 	gScaleShape = selectedShape(&gShapeFrom, &gShapeGroup);
 	if(!gScaleShape)
 		for(int i : gSel)
@@ -2872,6 +2874,8 @@ scaleSelection(const float n[4])
 		return;
 	}
 	std::vector<TextDraw> &tds = GetTextDraws();
+	if(tds.size() != gScaleCount)
+		return;	// an undo or someone else in the session changed the list
 	for(const auto &f : gScaleFrom)
 		tds[f.first] = scaledTextDraw(f.second, gBoxFrom, n);
 	TextDrawsChanged();
@@ -4731,6 +4735,16 @@ afterFileChange(const char *toast)
 		Toast(TOAST_SAVE, toast, GetTextDrawFileName());
 }
 
+// Another file's textdraws: none of the last one's boards or selection.
+static void
+showFirstBoard(void)
+{
+	gEmptyBoards.clear();
+	std::vector<std::string> boards;
+	TextDrawBoards(GetTextDraws(), boards);
+	switchBoard(boards.empty() ? std::string() : boards.front());
+}
+
 static void
 openFile(const char *path)
 {
@@ -4743,6 +4757,7 @@ openFile(const char *path)
 		gRecent.erase(std::remove(gRecent.begin(), gRecent.end(), std::string(path)), gRecent.end());
 		return;
 	}
+	showFirstBoard();
 	if(GetTextDrawFilePath()[0] == '\0'){
 		ToastFor(TOAST_SAVE, 6.0f, _("Imported %d textdraws from %s. Save them as a textdraw file of their own."),
 			(int)GetTextDraws().size(), path);
@@ -4829,6 +4844,7 @@ static void
 newFile(void)
 {
 	NewTextDrawFile();
+	showFirstBoard();
 	afterFileChange(nil);
 	Toast(TOAST_SAVE, "%s", _("New textdraws"));
 }
@@ -4964,17 +4980,30 @@ drawPopups(void)
 		bool open = true;
 		if(ImGui::Begin(title, &open, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse |
 			ImGuiWindowFlags_NoDocking)){
+			static std::string replaceAgreed;
+			if(ImGui::IsWindowAppearing())
+				replaceAgreed.clear();
 			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 30.0f);
 			bool enter = UiInputText(L("Path"), gFileDialogPath, sizeof(gFileDialogPath), ImGuiInputTextFlags_EnterReturnsTrue);
 			ImGui::SetItemTooltip("%s", _("A .pwn or .inc file with only textdraws; your gamemode includes it."));
 			ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
 			if(ImGui::Button(ICON_FA_FOLDER_OPEN "##browse", ImVec2(ImGui::GetFrameHeight(), 0.0f))){
 				char picked[1024];
-				if(PickPawnFile(picked, sizeof(picked), gFileDialogSave, gFileDialogPath[0] ? gFileDialogPath : nil))
+				if(PickPawnFile(picked, sizeof(picked), gFileDialogSave, gFileDialogPath[0] ? gFileDialogPath : nil)){
 					snprintf(gFileDialogPath, sizeof(gFileDialogPath), "%s", picked);
+					replaceAgreed = picked;	// the system's dialog asked
+				}
 			}
 			ImGui::SetItemTooltip("%s", _("Browse..."));
-			bool go = UiFooterButton(gFileDialogSave ? L("Save") : L("Open"), gFileDialogPath[0] != '\0');
+			// Over another file: said, and only the button does it, not Enter.
+			bool replaces = gFileDialogSave && replaceAgreed != gFileDialogPath &&
+				SaveReplacesOtherFile(gFileDialogPath, GetTextDrawFilePath()) &&
+				IsTextDrawFile(gFileDialogPath);	// anything else is refused, and saveFile says why
+			if(replaces){
+				ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), "%s", _("This file already exists. Saving replaces it."));
+				enter = false;
+			}
+			bool go = UiFooterButton(!gFileDialogSave ? L("Open") : replaces ? L("Overwrite") : L("Save"), gFileDialogPath[0] != '\0');
 			if((go || enter) && gFileDialogPath[0]){
 				gShowFileDialog = false;
 				if(gFileDialogSave)
@@ -5934,6 +5963,10 @@ rowToggle(const char *icon, bool loud, const char *id, const char *tooltip)
 	return pressed;
 }
 
+// What a row's menu does to the list, run once the rows are drawn: they are
+// read from the list it adds to, takes from or reorders.
+static void (*gRowAction)(void);
+
 static void
 rowMenu(int i)
 {
@@ -5947,12 +5980,12 @@ rowMenu(int i)
 	}
 	gLayerSelection = true;
 	if(ImGui::MenuItemEx(L("Duplicate"), ICON_FA_CLONE, ShortcutLabel(SC_DUPLICATE)))
-		appendCopies(selectedCopies(), 10.0f);
+		gRowAction = []{ appendCopies(selectedCopies(), 10.0f); };
 	if(ImGui::MenuItemEx(L("Delete"), ICON_FA_TRASH, ShortcutLabel(SC_DELETE)))
-		deleteSelected();
+		gRowAction = []{ deleteSelected(); };
 	ImGui::Separator();
 	if(ImGui::MenuItemEx(L("Group"), ICON_FA_LAYER_GROUP, ShortcutLabel(SC_GROUP_SELECTION)))
-		groupSelected(newGroupName().c_str());
+		gRowAction = []{ groupSelected(newGroupName().c_str()); };
 	if(ImGui::MenuItemEx(L("Ungroup"), "")){
 		for(int k : gSel)
 			tds[k].group.clear();
@@ -6183,7 +6216,11 @@ layers(void)
 		ImGui::PopStyleColor();
 	}
 	ImGui::EndChild();
-	if(dropAt >= 0)
+	if(gRowAction){
+		void (*action)(void) = gRowAction;
+		gRowAction = nil;
+		action();
+	}else if(dropAt >= 0)
 		moveSelectionTo(dropAt);
 }
 
@@ -6294,8 +6331,11 @@ void
 DrawTextDrawsWindow(void)
 {
 	drawPopups();
-	if(!gMode)
+	if(!gMode){
+		HoldTextDrawsUndo(false);
 		return;
+	}
+	HoldTextDrawsUndo(gHandle >= 0 && ImGui::IsMouseDown(0));
 	UpdateTextDrawsUndo();
 	validateSelection();
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 24.0f, ImGui::GetFontSize() * 38.0f), ImGuiCond_FirstUseEver);

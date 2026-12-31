@@ -32,6 +32,7 @@ XVFB = shutil.which('xvfb-run')
 MAP = '''#define BASE_X 2000.0
 #define BASE_Z (10.0 + 2.5)
 #define MACRO(%0) (%0 * 2)
+#define LONG_X (1000.0 + 500.0 + 300.0 + 260.0)
 const Float:STEP = 4.0 * 2;
 
 public OnGameModeInit()
@@ -39,6 +40,7 @@ public OnGameModeInit()
 	CreateObject(1225, BASE_X + STEP, -3000.0 - 0.5, BASE_Z, 0.0, 0.0, 90.0 / 2);
 	CreateObject(728, BASE_X, -3000.0 + 0x10, BASE_Z * 2, 30.0, 0.0, 0.0);
 	CreateObject(728, BASE_X + 20.0, -3000.0, 10.0, 0.0, 0.0, 135.0);
+	CreateObject(728, LONG_X, -3000.0, 10.0, 0.0, 0.0, 0.0);
 	new guard = CreateActor(280, 2030.0, -3000.0, 10.0, 0.0);
 	ApplyActorAnimation(guard, "BD_FIRE", "BD_Fire1", 4.1, 1, 0, 0, 0, 0);
 	new jumper = CreateActor(280, 2040.0, -3000.0, 10.0, 0.0);
@@ -109,6 +111,8 @@ class ModelCheckTests(unittest.TestCase):
         # BASE_X + STEP; -3000.0 - 0.5; (10.0 + 2.5); 0x10 is 16; BASE_Z * 2.
         self.find(1225, [2008.0, -3000.5, 12.5])
         self.find(728, [2000.0, -2984.0, 25.0])
+        # An expression too long for a std::string's own buffer: it was read after it was freed.
+        self.find(728, [2060.0, -3000.0, 10.0])
 
     def test_tilted_tree_warns(self):
         tilted = self.find(728, [2000.0, -2984.0, 25.0])

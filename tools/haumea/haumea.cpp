@@ -1414,6 +1414,8 @@ CommitObjectTransformTargets(std::vector<UndoTransform> &transforms)
 	std::vector<UndoTransform> changed;
 	changed.reserve(transforms.size());
 	for(int i = 0; i < (int)transforms.size(); i++){
+		if(transforms[i].inst->m_isDeleted)
+			continue;	// meanwhile, by someone else in the session
 		if(transforms[i].flags == 0){
 			transforms[i].inst->m_isDirty = transforms[i].oldDirty;
 			continue;
@@ -1785,7 +1787,7 @@ brushBurstAt(rw::V3d hitPos, rw::V3d hitNormal)
 	}
 
 	ObjectInst *batch[MAX_BATCH_OBJECTS];
-	int n = 0;
+	int n = 0, painted = 0;
 	ClearSelection();
 
 	for(int i = 0; i < count; i++){
@@ -1809,14 +1811,16 @@ brushBurstAt(rw::V3d hitPos, rw::V3d hitNormal)
 		samplePos.z += baseOff;
 		samplePos.z += gBrushZOffset;
 
-		n += SpawnPlaceObjectNoUndo(samplePos, &rot, &batch[n], MAX_BATCH_OBJECTS - n);
+		int made = SpawnPlaceObjectNoUndo(samplePos, &rot, &batch[n], MAX_BATCH_OBJECTS - n);
+		n += made;
+		painted += made > 0;
 	}
 
 	if(n > 0){
 		UndoRecordPaste(batch, n);
 		ObjectDef *obj = GetObjectDef(objId);
 		if(count > 1)
-			Toast(TOAST_SPAWN, _("Painted %d x %s"), count, obj ? obj->m_name : "?");
+			Toast(TOAST_SPAWN, _("Painted %d x %s"), painted, obj ? obj->m_name : "?");
 		else
 			Toast(TOAST_SPAWN, _("Placed %s"), obj ? obj->m_name : "?");
 	}
@@ -1900,6 +1904,10 @@ updateObjectDragEarly(void)
 		leader = nil;
 		transforms.clear();
 	};
+	if(armed && !gObjectDragActive){	// another map was opened
+		stop();
+		return;
+	}
 	bool toolFree = !gGizmoEnabled && !gPlaceMode && !gBrushMode && !gPrefabPlaceMode &&
 		!AttachmentTargetPickActive() && !CoordinatePinOwnsMouse() && !LayoutPathsOwnsMouse() && !MapToolsPickingLine();
 	if(!toolFree){
@@ -1999,7 +2007,7 @@ updateRectSelectEarly(void)
 	// Start: Shift+LMB just pressed, not blocked
 	if(!gRectSelectActive && !blockInput &&
 	   CPad::IsShiftDown() && CPad::IsMButtonJustDown(1) &&
-	   !gPlaceMode && !gBrushMode){
+	   !gPlaceMode && !gBrushMode && !gPrefabPlaceMode){
 		gRectSelectActive = true;
 		sRectSelectDragging = false;
 		sRectStartX = (float)CPad::newMouseState.x;

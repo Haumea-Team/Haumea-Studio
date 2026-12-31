@@ -7,6 +7,8 @@ void AgentBridgeUpdate(void);
 bool AgentBridgeWorkerResting(void);	// --background, idle: this frame draws nothing
 // An agent edit session is open (begin_edit_session until commit or rollback).
 bool AgentBridgeSessionActive(void);
+// Another map was opened or started: the edit sessions were the last one's.
+void AgentBridgeDocumentReplaced(void);
 void AgentBridgeCaptureAfterWorldRender(void);
 void AgentBridgeCaptureAfterUiRender(void);	// capture_screen: with the panels
 // The socket this editor listens on for Namaka, or "" (not listening, or TCP).

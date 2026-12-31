@@ -310,8 +310,8 @@ msgstr "%s.rec não está na pasta de gravações"
 
 #: tools/haumea/mapcheck.cpp:575
 #, c-format
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: \"%s\" não é um nome de jogador válido (%d-%d letras, dígitos ou ][_$=()), então o NPC_Create falha."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: \"%s\" não é um nome de jogador válido (%d-%d letras, dígitos ou ][_$=()@.), então o NPC_Create falha."
 
 #: tools/haumea/mapcheck.cpp:533
 #, c-format
@@ -1901,3 +1901,6 @@ msgstr "testando o mapa no jogo"
 #: tools/haumea/agentbridge.cpp
 msgid "undoing"
 msgstr "desfazendo"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "Este arquivo já existe. Salvar o substitui."

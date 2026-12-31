@@ -605,8 +605,8 @@ msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec 不在录制文件夹中"
 
 #, c-format
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s：\"%s\" 不是有效的玩家名称（%d-%d 个字母、数字或 ][_$=()），因此 NPC_Create 会失败。"
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s：\"%s\" 不是有效的玩家名称（%d-%d 个字母、数字或 ][_$=()@.），因此 NPC_Create 会失败。"
 
 #, c-format
 msgid "%s: %d object(s)"
@@ -8483,14 +8483,6 @@ msgstr "撤销"
 msgid "Undo / Redo"
 msgstr "撤销 / 重做"
 
-#, c-format
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "撤销仅限前 %d 个（共 %d 个已导入物体）"
-
-#, c-format
-msgid "Undo limited to first 64 of %d instances"
-msgstr "撤销仅限前 64 个（共 %d 个实例）"
-
 msgid "Ungroup"
 msgstr "取消编组"
 
@@ -12011,3 +12003,6 @@ msgstr "槽位 %d  ·  %s"
 
 msgid "Solid colour"
 msgstr "纯色"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "此文件已存在。保存会替换它。"

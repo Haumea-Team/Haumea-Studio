@@ -1,0 +1,22 @@
+# Save As onto another file that exists says so and takes a second click.
+open "$UI_FIXTURES/ui_floor.pwn"
+wait 5
+click_item '*' 'File'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+set_item 'Save Pawn Map As' 'Path' "$UI_FIXTURES/ui_map.pwn"
+wait 3
+assert item 'Save Pawn Map As' 'Overwrite'
+assert file_contains "$UI_FIXTURES/ui_map.pwn" "CreateObject(1634"
+click_item 'Save Pawn Map As' 'Overwrite'
+wait 10
+assert no_window "Save Pawn Map As"
+assert file_lacks "$UI_FIXTURES/ui_map.pwn" "CreateObject(1634"
+assert file_contains "$UI_FIXTURES/ui_map.pwn" "CreateObject(19377"
+# Its own file: nothing to ask.
+click_item '*' 'File'
+wait 3
+click_item '*' 'Save As...'
+wait 5
+assert no_item 'Save Pawn Map As' 'Overwrite'

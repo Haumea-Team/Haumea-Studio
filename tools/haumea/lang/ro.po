@@ -535,8 +535,8 @@ msgstr "%s, instanțe: %d"
 msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec nu este în folderul recordings"
 
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: „%s” nu este un nume de jucător valid (%d-%d litere, cifre sau ][_$=()), deci NPC_Create eșuează."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: „%s” nu este un nume de jucător valid (%d-%d litere, cifre sau ][_$=()@.), deci NPC_Create eșuează."
 
 msgid "%s: %d object(s)"
 msgstr "%s (obiecte: %d)"
@@ -8958,12 +8958,6 @@ msgstr "Anulează acțiunea"
 msgid "Undo / Redo"
 msgstr "Anulează / Refă"
 
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Anularea limitată la primele %d din %d obiecte importate"
-
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Anularea limitată la primele 64 din %d instanțe"
-
 msgid "Ungroup"
 msgstr "Dezgrupează"
 
@@ -11531,3 +11525,6 @@ msgstr "Slot %d  ·  %s"
 
 msgid "Solid colour"
 msgstr "Culoare uniformă"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "Acest fișier există deja. Salvarea îl înlocuiește."

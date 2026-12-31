@@ -535,8 +535,8 @@ msgstr "%s, %d örnek"
 msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec recordings klasöründe yok"
 
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: \"%s\" geçerli bir oyuncu adı değil (%d-%d harf, rakam veya ][_$=()), bu yüzden NPC_Create başarısız olur."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: \"%s\" geçerli bir oyuncu adı değil (%d-%d harf, rakam veya ][_$=()@.), bu yüzden NPC_Create başarısız olur."
 
 msgid "%s: %d object(s)"
 msgstr "%s: %d nesne"
@@ -8958,12 +8958,6 @@ msgstr "Geri al"
 msgid "Undo / Redo"
 msgstr "Geri al / Yinele"
 
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Geri alma, içe aktarılan %d / %d nesneyle sınırlandı"
-
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Geri alma, %d örneğin ilk 64'üyle sınırlandı"
-
 msgid "Ungroup"
 msgstr "Grubu çöz"
 
@@ -11531,3 +11525,6 @@ msgstr "Yuva %d  ·  %s"
 
 msgid "Solid colour"
 msgstr "Düz renk"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "Bu dosya zaten var. Kaydetmek onun yerini alır."

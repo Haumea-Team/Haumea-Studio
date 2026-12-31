@@ -656,7 +656,7 @@ RecPlayerUpdate(void)
 		// The user moved or rotated it: keep their edit as its own transform.
 		if(p->applied && !sameTransform(inst, p->lastPos, p->lastRot)){
 			p->applied = false;
-			p->playing = false;
+			restore(p, inst);	// its own animation, and it stops
 		}
 		if(p->playing && p->loaded){
 			float duration = RecDuration(p->rec);

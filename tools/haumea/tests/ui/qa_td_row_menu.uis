@@ -1,0 +1,29 @@
+# A layer's menu changes the list it is drawn from: duplicate, then delete the last one.
+open "$UI_FIXTURES/ui_map.pwn"
+click_item '*' '##editor'
+wait 2
+click_item '*' 'TextDraws'
+wait 5
+click_item 'TextDraws' 'Text' 1
+wait 3
+click_item 'TextDraws' 'Text' 1
+wait 3
+assert textdraws == 2
+click_item 'TextDraws' 'text  Text' 1 right
+wait 3
+click_item '*' 'Duplicate'
+wait 3
+assert textdraws == 3
+click_item 'TextDraws' 'text  Text' -1 right
+wait 3
+click_item '*' 'Delete'
+wait 3
+assert textdraws == 2
+click_item 'TextDraws' 'text  Text' 1 right
+wait 3
+click_item '*' 'Delete'
+wait 3
+assert textdraws == 1
+key Ctrl+Z
+wait 3
+assert textdraws == 2

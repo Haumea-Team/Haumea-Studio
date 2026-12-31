@@ -535,8 +535,8 @@ msgstr "%s, instancje: %d"
 msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec nie ma w folderze recordings"
 
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: \"%s\" nie jest prawidłową nazwą gracza (%d-%d znaków: litery, cyfry lub ][_$=()), więc NPC_Create kończy się błędem."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: \"%s\" nie jest prawidłową nazwą gracza (%d-%d znaków: litery, cyfry lub ][_$=()@.), więc NPC_Create kończy się błędem."
 
 msgid "%s: %d object(s)"
 msgstr "%s (obiekty: %d)"
@@ -8958,12 +8958,6 @@ msgstr "Cofnij"
 msgid "Undo / Redo"
 msgstr "Cofnij / Ponów"
 
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Cofanie ograniczone do pierwszych %d z %d zaimportowanych obiektów"
-
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Cofanie ograniczone do pierwszych 64 z %d instancji"
-
 msgid "Ungroup"
 msgstr "Rozgrupuj"
 
@@ -11531,3 +11525,6 @@ msgstr "Slot %d  ·  %s"
 
 msgid "Solid colour"
 msgstr "Jednolity kolor"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "Ten plik już istnieje. Zapisanie go zastąpi."

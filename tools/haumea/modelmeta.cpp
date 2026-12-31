@@ -399,6 +399,15 @@ BuildModelMeta(void)
 	log("ModelMeta: %d zones\n", (int)gZones.size());
 }
 
+void
+InvalidateModelMeta(int id)
+{
+	if(id < 0 || id >= (int)gMeta.size())
+		return;
+	gMeta[id].valid = false;
+	gDetailsNext = std::min(gDetailsNext, id);	// its polygons and materials too
+}
+
 const ModelMeta*
 GetModelMeta(int id)
 {
@@ -433,7 +442,7 @@ ModelMetaTick(void)
 	while(gDetailsNext < (int)gMeta.size() &&
 	      std::chrono::steady_clock::now() - start < std::chrono::milliseconds(4)){
 		for(int n = 0; n < 32 && gDetailsNext < (int)gMeta.size(); n++, gDetailsNext++)
-			if(gMeta[gDetailsNext].valid)
+			if(const ModelMeta *m = GetModelMeta(gDetailsNext); m && m->polygons < 0)
 				readDetails(gDetailsNext);
 	}
 }

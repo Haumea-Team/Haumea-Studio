@@ -3,6 +3,7 @@
 #include "autocol.h"
 #include "workspace.h"
 #include "categories.h"
+#include "modelmeta.h"
 #include "i18n.h"
 #include "serverartwork.h"
 
@@ -382,6 +383,13 @@ addModel(int pawnId, int baseId, const std::string &dff, const std::string &txd,
 			problems.push_back(message(translated ? _("ID %d is already a game model") : "ID %d is already a game model", pawnId));
 		return;	// listed twice: the first one counts, as on the server
 	}
+	// A session's list names the files that came with it, never a path: one
+	// could lead to any file here, which would then be sent on to the others.
+	for(const std::string &name : { dff, txd })
+		if(!gLookupDir.empty() && (name.find_first_of("/\\:") != std::string::npos || name[0] == '.')){
+			problems.push_back(message("not a file name: %s", name));
+			return;
+		}
 	std::string dffPath = findModelFile(dff);
 	std::string txdPath = findModelFile(txd);
 	if(dffPath.empty() || txdPath.empty()){
@@ -407,6 +415,7 @@ addModel(int pawnId, int baseId, const std::string &dff, const std::string &txd,
 		obj->m_timeOff = timeOff;
 	}
 	SetObjectCategory(editorId, CUSTOM_MODELS_CATEGORY);
+	InvalidateModelMeta(editorId);
 	CustomModel model = { editorId, dffPath, pawnId, baseId, txdPath, timed, character, timeOn, timeOff, inArtconfig };
 	gModels.push_back(model);
 	for(const std::string *path : { &dffPath, &txdPath }){
@@ -485,6 +494,7 @@ unloadModels(void)
 	for(size_t i = 0; i < gModels.size(); i++){
 		RemoveObjectDef(gModels[i].editorId);
 		SetObjectCategory(gModels[i].editorId, -1);
+		InvalidateModelMeta(gModels[i].editorId);
 	}
 	gModels.clear();
 	// TXD slots stay registered; a TXD that comes back keeps its slot.

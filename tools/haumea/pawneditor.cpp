@@ -69,6 +69,11 @@ std::string draftPath()
 {
 	return std::string(GetConfigDir()) + "/pawn-ide/draft.pwn";
 }
+// The draft itself is UTF-8; how its script is to be saved is kept beside it.
+std::string draftEncodingPath()
+{
+	return draftPath() + ".encoding";
+}
 bool dirty()
 {
 	return loaded && (recovered || text != saved || encoding != savedEncoding);
@@ -176,6 +181,12 @@ void setup()
 	editor.SetFindReplaceEnabled(true);
 	std::string draft;
 	if (readFile(draftPath(), draft) && IsValidUtf8(draft)) {
+		// Without the note (an older draft), the script's own header says.
+		std::string name;
+		if (readFile(draftEncodingPath(), name))
+			encoding = name == PawnTextEncodingName(PAWN_TEXT_UTF8) ? PAWN_TEXT_UTF8 : PAWN_TEXT_CP1252;
+		else if (draft.find("// Text encoding: ") < 4096)
+			DecodePawnFileText(draft, &encoding);
 		setDocument(draft, false);
 		followMap = false;
 		recovered = true;
@@ -397,12 +408,14 @@ void PawnEditorFlushDraft(void)
 	if (!ready || !loaded)
 		return;
 	if (dirty()) {
-		if (!writeFile(draftPath(), text)) {
+		if (!writeFile(draftEncodingPath(), PawnTextEncodingName(encoding)) || !writeFile(draftPath(), text)) {
 			error = _("Could not preserve the code draft. Save the script before closing.");
 			return;
 		}
-	} else
+	} else {
 		std::remove(draftPath().c_str());
+		std::remove(draftEncodingPath().c_str());
+	}
 	draftPending = false;
 }
 

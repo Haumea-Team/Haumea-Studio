@@ -671,10 +671,9 @@ static void
 handleMouse(ImVec2 origin, float cellWidth, float cellHeight, bool hovered)
 {
 	ImGuiIO &io = ImGui::GetIO();
-	int col = (int)((io.MousePos.x - origin.x) / cellWidth);
-	int row = (int)((io.MousePos.y - origin.y) / cellHeight);
-	col = std::max(0, std::min(col, gTerm.cols - 1));
-	row = std::max(0, std::min(row, gTerm.rows - 1));
+	// Clamped before the cast: with the mouse outside the window it is -FLT_MAX.
+	int col = (int)std::max(0.0f, std::min((io.MousePos.x - origin.x) / cellWidth, gTerm.cols - 1.0f));
+	int row = (int)std::max(0.0f, std::min((io.MousePos.y - origin.y) / cellHeight, gTerm.rows - 1.0f));
 	VTermModifier mod = modifiers();
 
 	// What asked for the mouse gets it; Shift keeps it ours, as in other terminals.

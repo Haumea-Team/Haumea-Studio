@@ -1,4 +1,6 @@
 #include "haumea.h"
+#include "buildreplay.h"
+#include "checkpoints.h"
 #include "particles.h"
 #include "coordinatepin.h"
 #include "haumea_races_inc.h"
@@ -30,6 +32,7 @@
 #include <cstdlib>
 #include <string>
 #include <algorithm>
+#include <deque>
 #include <map>
 #ifdef _WIN32
 #include <windows.h>
@@ -3350,6 +3353,8 @@ InsidePawnAreaRemoval(const ObjectInst *inst)
 	return false;
 }
 
+static void clearClipboard(void);
+
 int
 ResetPawnMap(void)
 {
@@ -3359,10 +3364,15 @@ ResetPawnMap(void)
 	ClearLastPawnImportReport();
 	ResetMapTextDraws();
 	ResetMapToolsLine();
+	StopRacePreview();
+	BuildReplayStop();
+	gObjectDragActive = false;	// a drag of the old map's objects ends here
 	ResetCoordinatePins();
 	ResetLayoutPaths();
 	ClearRadarArtLayers();
 	gAreaRemovals.clear();
+	// What was copied loses its settings below and its place in the map.
+	clearClipboard();
 	ClearSelection();
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
@@ -6503,17 +6513,23 @@ RenderPreviewObject(int objectId)
 static std::vector<ObjectInst*> clipboard;
 static bool clipboardIsCut;
 
+static void
+clearClipboard(void)
+{
+	clipboard.clear();
+	clipboardIsCut = false;
+}
+
 // Undo/Redo system
-#define MAX_UNDO 128
-static UndoAction undoStack[MAX_UNDO];
+#define MAX_UNDO 128	// steps: a group of actions is one, however many it holds
+static std::deque<UndoAction> undoStack;
 static int undoCount;	// number of actions in stack
 static int undoPos;	// current position (next undo)
 
 void
 ResetUndoHistory(void)
 {
-	for(int i = 0; i < undoCount; i++)
-		undoStack[i] = UndoAction();
+	undoStack.clear();
 	undoCount = 0;
 	undoPos = 0;
 }
@@ -6597,6 +6613,7 @@ coalesceUndo(UndoAction *a)
 		case UNDO_PROPERTIES: top->newProperties = a->newProperties; return true;
 		case UNDO_VEHICLE: top->newVehicle = a->newVehicle; return true;
 		case UNDO_MODEL_ID: top->newModelId = a->newModelId; return true;
+		case UNDO_INTERIOR: top->newInterior = a->newInterior; return true;
 		case UNDO_MATERIAL:
 			if(top->materialSlot != a->materialSlot)
 				continue;
@@ -6670,26 +6687,33 @@ pushUndo(UndoAction *a)
 	if(coalesceUndo(a))
 		return;
 	a->group = undoGroupDepth > 0 ? undoCurrentGroup : 0;
-	if(a->group == 0 || a->group != undoLastPushedGroup)
+	bool newStep = a->group == 0 || a->group != undoLastPushedGroup;
+	if(newStep)
 		undoStepsRecorded++;
 	undoLastPushedGroup = a->group;
 	// If we're not at the top, discard redo history
-	for(int i = undoPos; i < undoCount; i++)
-		undoStack[i] = UndoAction();
-	undoCount = undoPos;
-	if(undoCount >= MAX_UNDO){
-		// Shift everything down
-		for(int i = 1; i < MAX_UNDO; i++)
-			undoStack[i-1] = std::move(undoStack[i]);
-		undoStack[MAX_UNDO-1] = UndoAction();
-		undoCount--;
-		undoPos--;
-		if(undoCoalesceStart > 0)
-			undoCoalesceStart--;
+	undoStack.resize(undoPos);
+	undoStack.push_back(std::move(*a));
+	undoCount = undoPos = (int)undoStack.size();
+	if(newStep){
+		// Too many steps: the oldest goes, whole. Half of a group left behind
+		// would undo half of the edit.
+		auto stepEnd = [](size_t i) {
+			int group = undoStack[i++].group;
+			while(group != 0 && i < undoStack.size() && undoStack[i].group == group)
+				i++;
+			return i;
+		};
+		int steps = 0;
+		for(size_t i = 0; i < undoStack.size(); i = stepEnd(i))
+			steps++;
+		if(steps > MAX_UNDO){
+			size_t end = stepEnd(0);
+			undoStack.erase(undoStack.begin(), undoStack.begin() + end);
+			undoCount = undoPos = (int)undoStack.size();
+			undoCoalesceStart = std::max(0, undoCoalesceStart - (int)end);
+		}
 	}
-	undoStack[undoCount] = std::move(*a);
-	undoCount++;
-	undoPos = undoCount;
 	if(undoCoalesceStart > undoCount - 1)
 		undoCoalesceStart = undoCount - 1;
 }
@@ -6709,8 +6733,7 @@ forgetUndoSteps(Forget forget)
 			undoStack[kept] = std::move(undoStack[i]);
 		kept++;
 	}
-	for(int i = kept; i < undoCount; i++)
-		undoStack[i] = UndoAction();
+	undoStack.resize(kept);
 	undoCount = kept;
 	undoPos = keptBeforePos;
 	undoCoalesceWidget = 0;	// its indices may have moved
@@ -6737,6 +6760,7 @@ UndoForgetInstance(ObjectInst *inst)
 		case UNDO_PROPERTIES:
 		case UNDO_VEHICLE:
 		case UNDO_MODEL_ID:
+		case UNDO_INTERIOR:
 			return a.inst == inst;
 		case UNDO_DELETE:
 			return (a.numDeleted = drop(a.deletedInsts)) == 0;
@@ -6928,6 +6952,29 @@ UndoRecordModelId(ObjectInst *inst, int oldModelId)
 	pushUndo(&a);
 }
 
+static void
+applyInterior(ObjectInst *inst, int interior)
+{
+	inst->m_area = interior;
+	StampChangeSeq(inst);
+	inst->m_isDirty = true;
+}
+
+void
+SetInstanceInterior(ObjectInst *inst, int interior, bool recordUndo)
+{
+	if(inst == nil || inst->m_area == interior)
+		return;
+	UndoAction a = {};
+	a.type = UNDO_INTERIOR;
+	a.inst = inst;
+	a.oldInterior = inst->m_area;
+	a.newInterior = interior;
+	applyInterior(inst, interior);
+	if(recordUndo)
+		pushUndo(&a);
+}
+
 void
 UndoRecordNodes(const std::vector<int> &areas, const std::vector<std::shared_ptr<void>> &before,
 	const std::vector<std::shared_ptr<void>> &after)
@@ -6979,6 +7026,7 @@ static void redoStep(void);
 void
 Undo(void)
 {
+	EndTexturePreview();	// or leaving the texture would put its old one back
 	if(undoPos <= 0) return;
 	int group = undoStack[undoPos-1].group;
 	do
@@ -6989,6 +7037,7 @@ Undo(void)
 void
 Redo(void)
 {
+	EndTexturePreview();	// or leaving the texture would put its old one back
 	if(undoPos >= undoCount) return;
 	int group = undoStack[undoPos].group;
 	do
@@ -7050,6 +7099,12 @@ undoStep(void)
 		break;
 	case UNDO_MODEL_ID:
 		ChangeInstanceModelId(a->inst, a->oldModelId, false);
+		break;
+	case UNDO_INTERIOR:
+		applyInterior(a->inst, a->oldInterior);
+		break;
+	case UNDO_AREA_REMOVALS:
+		SetPawnAreaRemovals(*std::static_pointer_cast<std::vector<PawnAreaRemoval>>(a->radarBefore));
 		break;
 	case UNDO_NODES:
 		SAPaths::RestoreNodeAreas(a->nodeAreas, a->nodesBefore);
@@ -7117,6 +7172,12 @@ redoStep(void)
 		break;
 	case UNDO_MODEL_ID:
 		ChangeInstanceModelId(a->inst, a->newModelId, false);
+		break;
+	case UNDO_INTERIOR:
+		applyInterior(a->inst, a->newInterior);
+		break;
+	case UNDO_AREA_REMOVALS:
+		SetPawnAreaRemovals(*std::static_pointer_cast<std::vector<PawnAreaRemoval>>(a->radarAfter));
 		break;
 	case UNDO_NODES:
 		SAPaths::RestoreNodeAreas(a->nodeAreas, a->nodesAfter);
@@ -7400,7 +7461,7 @@ getClipboardPasteOffset(ObjectInst **toPaste, int numToPaste, bool pasteInPlace)
 
 	for(int i = 0; i < numToPaste; i++){
 		ObjectInst *inst = toPaste[i];
-		if(inst == nil || inst->m_isDeleted)
+		if(inst == nil)	// a deleted one still copies, from where it was
 			continue;
 		anchor.x += inst->m_translation.x;
 		anchor.y += inst->m_translation.y;
@@ -7434,10 +7495,12 @@ PasteCutClipboard(void)
 		ObjectInst *inst = clipboard[i];
 		if(inst == nil)
 			continue;
-		if(inst->m_isDeleted)
+		// One that an Undo already brought back isn't this paste's to undo.
+		if(inst->m_isDeleted){
 			inst->Undelete();
+			restored.push_back(inst);
+		}
 		inst->Select();
-		restored.push_back(inst);
 	}
 
 	if(!restored.empty()){
@@ -7452,6 +7515,11 @@ static int
 pasteClipboard(bool pasteInPlace)
 {
 	if(clipboard.empty()) return 0;
+	EndTexturePreview();
+	// After the cut was undone, there is nothing to put back: paste copies.
+	if(clipboardIsCut && std::none_of(clipboard.begin(), clipboard.end(),
+	   [](const ObjectInst *inst) { return inst && inst->m_isDeleted; }))
+		clipboardIsCut = false;
 	if(clipboardIsCut)
 		return PasteCutClipboard();
 
@@ -7837,7 +7905,9 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 		return 0;
 	}
 
-	FILE *f = fopen(path, "w");
+	// Written beside it first: a full disk leaves the prefab that was there.
+	std::string temporary = std::string(path) + ".tmp";
+	FILE *f = fopen(temporary.c_str(), "w");
 	if(f == nil){
 		log("ExportPrefab: failed to open %s for writing\n", path);
 		return 0;
@@ -8062,7 +8132,13 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 				properties->gateRange, properties->gateCloseDelay, properties->gateSilent ? 0 : 1);
 	}
 
-	fclose(f);
+	bool written = fflush(f) == 0 && !ferror(f);
+	written = fclose(f) == 0 && written;
+	if(!written || !ReplaceFileWith(temporary.c_str(), path)){
+		remove(temporary.c_str());
+		log("ExportPrefab: could not write %s\n", path);
+		return 0;
+	}
 	log("ExportPrefab: wrote %d instance(s) to %s\n", numInsts, path);
 	return numInsts;
 }
@@ -8373,6 +8449,60 @@ pawnBuildFunctionPrefix(const char *path, char *prefix, size_t size)
 	prefix[used] = '\0';
 }
 
+// Both compilers tell names apart by their first 31 characters, so a map
+// with a long file name could get two functions, or two variables, that are
+// one to them. Set while such a map is written: a shorter prefix, with a
+// hash of the whole one so two maps don't share it.
+static bool gPawnShortNames;
+
+static void
+pawnShortenPrefix(char *prefix)
+{
+	const size_t keep = 16;	// "_vehicle_12345" still fits
+	if(strlen(prefix) <= keep)
+		return;
+	uint32 hash = 2166136261u;
+	for(const char *p = prefix; *p; p++)
+		hash = (hash ^ (unsigned char)*p) * 16777619u;
+	snprintf(prefix + keep - 4, 5, "%04x", (hash ^ hash >> 16) & 0xFFFF);
+}
+
+// Whether two of the names the writer made look the same to the compiler,
+// or a timer's callback is cut and never found.
+static bool
+pawnNamesCollide(const std::string &code, const char *path)
+{
+	char prefix[96];
+	pawnBuildFunctionPrefix(path, prefix, sizeof(prefix));
+	size_t length = strlen(prefix);
+	std::map<std::string, std::string> seen;
+	bool inComment = false;
+	for(size_t i = 0; i < code.size(); i++){
+		if(code[i] == '\n')
+			inComment = false;
+		else if(code[i] == '/' && i + 1 < code.size() && code[i+1] == '/')
+			inComment = true;
+		if(inComment || code[i] != 'H' || (i > 0 && (isalnum((unsigned char)code[i-1]) || code[i-1] == '_')) ||
+		   code.compare(i, length, prefix) != 0)
+			continue;
+		size_t end = i;
+		while(end < code.size() && (isalnum((unsigned char)code[end]) || code[end] == '_'))
+			end++;
+		std::string name = code.substr(i, end - i);
+		if(name.size() > 31){
+			if(i > 0 && code[i-1] == '"')
+				return true;
+		}
+		std::string &first = seen[name.substr(0, 31)];
+		if(first.empty())
+			first = name;
+		else if(first != name)
+			return true;
+		i = end - 1;
+	}
+	return false;
+}
+
 // Weapon constants. The writer uses the first name for an ID, which is
 // SA-MP 0.3.7's spelling; open.mp also knows those. 0.3.7 has no name for
 // 0, 44 and 45, so a map that uses them defines the open.mp name itself.
@@ -8423,7 +8553,12 @@ pawnWriteQuotedString(FILE *f, const char *value)
 			case '\n': fputs("\\n", f); break;
 			case '\r': fputs("\\r", f); break;
 			case '\t': fputs("\\t", f); break;
-			default: fputc(*p, f); break;
+			default:
+				if((unsigned char)*p < 32)
+					fprintf(f, "\\%d;", *p);
+				else
+					fputc(*p, f);
+				break;
 			}
 		}
 	}
@@ -9280,6 +9415,8 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 
 	char prefix[96];
 	pawnBuildFunctionPrefix(path, prefix, sizeof(prefix));
+	if(gPawnShortNames)
+		pawnShortenPrefix(prefix);
 	// A deleted building inside a -1 removal is covered by that one line.
 	const std::vector<PawnAreaRemoval> &areaRemovals = selectedOnly ? std::vector<PawnAreaRemoval>() : gAreaRemovals;
 	auto coveredByArea = [&](ObjectInst *inst){
@@ -9469,10 +9606,10 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			ObjectInst *inst = insts[i];
 			if(!pawnIsWorldObject(inst) || coveredByArea(inst))
 				continue;
-			ObjectDef *obj = GetObjectDef(inst->m_objectId);
+			ObjectDef *obj = GetObjectDef(inst->m_savedObjectId);
 			const char *name = obj && obj->m_name[0] ? obj->m_name : "unknown";
 			fprintf(f, "\tRemoveBuildingForPlayer(playerid, %d, %s, %s, %s, 0.25); // %s\n",
-				inst->m_objectId,
+				PawnModelId(inst->m_savedObjectId),	// the game's, whatever it was changed to
 				PawnNum(inst->m_origTranslation.x).s, PawnNum(inst->m_origTranslation.y).s, PawnNum(inst->m_origTranslation.z).s,
 				name);
 		}
@@ -10130,8 +10267,8 @@ ExportPawnCode(const char *path, PawnCodeFormat format, bool selectedOnly, int *
 	return count;
 }
 
-int
-BuildPawnCode(const char *pathHint, PawnCodeFormat format, bool selectedOnly,
+static int
+buildPawnCodeOnce(const char *pathHint, PawnCodeFormat format, bool selectedOnly,
 	std::string &code, int *numSkipped)
 {
 	code.clear();
@@ -10162,6 +10299,20 @@ BuildPawnCode(const char *pathHint, PawnCodeFormat format, bool selectedOnly,
 		return -1;
 	}
 	fclose(f);
+	return count;
+}
+
+int
+BuildPawnCode(const char *pathHint, PawnCodeFormat format, bool selectedOnly,
+	std::string &code, int *numSkipped)
+{
+	EndTexturePreview();	// a texture being tried isn't part of the map
+	int count = buildPawnCodeOnce(pathHint, format, selectedOnly, code, numSkipped);
+	if(count >= 0 && pawnNamesCollide(code, pathHint && pathHint[0] ? pathHint : "haumea-map.pwn")){
+		gPawnShortNames = true;
+		count = buildPawnCodeOnce(pathHint, format, selectedOnly, code, numSkipped);
+		gPawnShortNames = false;
+	}
 	return count;
 }
 
@@ -10335,7 +10486,7 @@ static std::map<std::string, double> gPawnNumericDefines;
 
 struct PawnExpression
 {
-	const std::string &s;
+	const std::string s;	// a copy: callers pass temporaries
 	const std::map<std::string, double> &names;
 	size_t pos;
 	bool valid;
@@ -10663,7 +10814,15 @@ pawnParseMaterialInt(const std::string &value, int *out)
 static bool
 pawnParseMaterialColor(const std::string &value, uint32 *out)
 {
-	return pawnParseUInt32(pawnStripTag(value), out);
+	std::string token = pawnStripTag(value);
+	if(pawnParseUInt32(token, out))
+		return true;
+	// A named colour: #define COLOR_RED 0xFF0000FF.
+	std::map<std::string, double>::const_iterator it = gPawnNumericDefines.find(token);
+	if(it == gPawnNumericDefines.end() || !(it->second >= -2147483648.0 && it->second <= 4294967295.0))
+		return false;
+	*out = (uint32)(int64)it->second;
+	return true;
 }
 
 // String #defines the importer resolves: the map's own, then the workspace's
@@ -10789,6 +10948,40 @@ pawnWorkspaceDefines(void)
 	return defines;
 }
 
+// What follows a backslash, at s[i], which moves to its last character. Pawn
+// also has \187; and \xBB; for a character by its number.
+static std::string
+pawnDecodeEscape(const std::string &s, size_t &i)
+{
+	int value = -1;
+	switch(s[i]){
+	case 'n': return "\n";
+	case 'r': return "\r";
+	case 't': return "\t";
+	case 'a': value = 7; break;
+	case 'b': value = 8; break;
+	case 'e': value = 27; break;
+	case 'f': value = 12; break;
+	case 'v': value = 11; break;
+	default: {
+		bool hex = s[i] == 'x';
+		size_t at = i + (hex ? 1 : 0), start = at;
+		int number = 0;
+		while(at < s.size() && at - start < 6 && (hex ? isxdigit((unsigned char)s[at]) : isdigit((unsigned char)s[at]))){
+			int c = tolower((unsigned char)s[at++]);
+			number = number * (hex ? 16 : 10) + (c <= '9' ? c - '0' : c - 'a' + 10);
+		}
+		if(at == start)
+			return std::string(1, s[i]);
+		value = number & 0xFF;
+		i = at < s.size() && s[at] == ';' ? at : at - 1;
+	}
+	}
+	if(value == 0)
+		return "";	// the end of the text, to Pawn
+	return Cp1252ToUtf8(std::string(1, (char)value));	// the source is UTF-8 by now
+}
+
 // A string expression: literals side by side (Pawn joins them) and names
 // that expand to more of the same. Unknown names are left out and listed;
 // at least one literal is needed, so a plain variable still isn't text.
@@ -10813,8 +11006,9 @@ pawnExpandStringExpression(const std::string &expr, std::string &out, int depth,
 					break;
 				}
 				if(d == '\\' && i + 1 < n){
-					char escaped = expr[++i];
-					d = escaped == 'n' ? '\n' : escaped == 'r' ? '\r' : escaped == 't' ? '\t' : escaped;
+					i++;
+					out += pawnDecodeEscape(expr, i);
+					continue;
 				}
 				out += d;
 			}
@@ -10880,15 +11074,11 @@ pawnParseString(const std::string &value, char *out, size_t outSize)
 			break;
 		}
 		if(c == '\\' && i + 1 < token.size()){
-			char escaped = token[++i];
-			switch(escaped){
-			case 'n': c = '\n'; break;
-			case 'r': c = '\r'; break;
-			case 't': c = '\t'; break;
-			case '\\': c = '\\'; break;
-			case '"': c = '"'; break;
-			default: c = escaped; break;
-			}
+			i++;
+			for(char d : pawnDecodeEscape(token, i))
+				if(out && outSize > 1 && write + 1 < outSize)
+					out[write++] = d;
+			continue;
 		}
 		if(out && outSize > 1 && write + 1 < outSize)
 			out[write++] = c;
@@ -10913,6 +11103,16 @@ pawnParseToken(const std::string &value, char *out, size_t outSize)
 	return true;
 }
 
+// The " of a character constant, '"' or '\"': it starts no string.
+static bool
+pawnQuoteCharacter(const std::string &source, size_t i)
+{
+	return i > 0 && i + 1 < source.size() && source[i] == '"' && source[i+1] == '\'' &&
+		(source[i-1] == '\'' || (source[i-1] == '\\' && i > 1 && source[i-2] == '\''));
+}
+
+// Comments become spaces, one for each character: positions in the result
+// are positions in the source, where the tags in the comments are read.
 static std::string
 pawnStripComments(const std::string &source)
 {
@@ -10931,19 +11131,19 @@ pawnStripComments(const std::string &source)
 				inString = false;
 			continue;
 		}
-		if(c == '"'){
+		if(c == '"' && !pawnQuoteCharacter(source, i)){
 			inString = true;
 			out.push_back(c);
 		}else if(c == '/' && i + 1 < source.size() && source[i+1] == '/'){
 			i++;
+			out.append(2, ' ');
 			while(i + 1 < source.size() && source[i+1] != '\n'){
 				i++;
 				out.push_back(' ');
 			}
-			if(i + 1 < source.size())
-				out.push_back('\n');
 		}else if(c == '/' && i + 1 < source.size() && source[i+1] == '*'){
 			i += 2;
+			out.append(2, ' ');
 			while(i < source.size()){
 				if(source[i] == '\n') out.push_back('\n');
 				else out.push_back(' ');
@@ -10971,7 +11171,7 @@ pawnPositionInString(const std::string &source, size_t position)
 			if(escaped) escaped = false;
 			else if(c == '\\') escaped = true;
 			else if(c == '"') inString = false;
-		}else if(c == '"'){
+		}else if(c == '"' && !pawnQuoteCharacter(source, i)){
 			inString = true;
 		}
 	}
@@ -10997,7 +11197,7 @@ struct PawnStringScanner
 				if(escaped) escaped = false;
 				else if(c == '\\') escaped = true;
 				else if(c == '"') inString = false;
-			}else if(c == '"')
+			}else if(c == '"' && !pawnQuoteCharacter(source, at))
 				inString = true;
 		}
 		return inString;
@@ -12945,7 +13145,9 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 	}
 
 	int numRemoved = 0;
+	UndoBeginGroup();	// a merge is one step: its removals and its objects
 	if(!removals.empty()){
+		std::vector<PawnAreaRemoval> areasBefore = gAreaRemovals;
 		std::vector<ObjectInst*> matches;
 		std::vector<bool> removalMatched(removals.size(), false);
 		for(size_t i = 0; i < removals.size(); i++){
@@ -12964,7 +13166,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 			for(CPtrNode *p = instances.first; p; p = p->next){
 				ObjectInst *inst = (ObjectInst*)p->item;
 				if(!IsPawnWorldObject(inst) || inst->m_isDeleted ||
-				   (!area && inst->m_objectId != removal.objectId))
+				   (!area && inst->m_savedObjectId != removal.objectId))
 					continue;
 				// As the client does: the building's position within the radius.
 				if(!insideRemovalSphere(inst, removal.x, removal.y, removal.z, removal.radius))
@@ -12980,6 +13182,13 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 				}
 				removalMatched[i] = true;
 			}
+		}
+		if(gAreaRemovals.size() != areasBefore.size()){
+			UndoAction a = {};
+			a.type = UNDO_AREA_REMOVALS;
+			a.radarBefore = std::make_shared<std::vector<PawnAreaRemoval>>(areasBefore);
+			a.radarAfter = std::make_shared<std::vector<PawnAreaRemoval>>(gAreaRemovals);
+			pushUndo(&a);
 		}
 		if(!matches.empty()){
 			// RemoveBuildingForPlayer removes exactly the listed model, so no
@@ -13267,7 +13476,6 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 	ClearSelection();
 	for(size_t i = 0; i < created.size(); i++)
 		created[i]->Select();
-	UndoBeginGroup();
 	if(!created.empty()){
 		UndoRecordPaste(&created[0], (int)created.size());
 	}
@@ -13287,8 +13495,6 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 	}
 	UndoEndGroup();
 	if(numSkipped) *numSkipped = skipped;
-	if(created.size() > MAX_BATCH_OBJECTS)
-		Toast(TOAST_SPAWN, _("Undo limited to first %d of %d imported objects"), MAX_BATCH_OBJECTS, (int)created.size());
 	report.placed = (int)created.size();
 	report.removed = numRemoved;
 	std::sort(report.unknownModels.begin(), report.unknownModels.end());
@@ -13591,9 +13797,7 @@ ImportPrefabAtEx(const char *path, rw::V3d spawnPos, float heading, const char *
 	}
 
 	if(numPasted > 0){
-		if(numPasted > 64)
-			Toast(TOAST_SPAWN, _("Undo limited to first 64 of %d instances"), numPasted);
-		UndoRecordPaste(pasted, numPasted > 64 ? 64 : numPasted);
+		UndoRecordPaste(pasted, numPasted);
 	}
 
 	log("ImportPrefab: placed %d instance(s) from %s\n", numPasted, path);

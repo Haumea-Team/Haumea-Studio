@@ -285,7 +285,8 @@ std::string escape(const std::string &s)
 			out += "&#9;";
 			break;
 		default:
-			out += (char)c;
+			if (c >= 32)	// XML has no way to write the other control characters
+				out += (char)c;
 			break;
 		}
 	return out;

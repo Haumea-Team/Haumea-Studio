@@ -535,8 +535,8 @@ msgstr "%s, %d instans"
 msgid "%s.rec is not in the recordings folder"
 msgstr "%s.rec tidak ada di folder recordings"
 
-msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()), so NPC_Create fails."
-msgstr "%s: \"%s\" bukan nama pemain yang valid (%d-%d huruf, angka, atau ][_$=()), jadi NPC_Create gagal."
+msgid "%s: \"%s\" isn't a valid player name (%d-%d letters, digits or ][_$=()@.), so NPC_Create fails."
+msgstr "%s: \"%s\" bukan nama pemain yang valid (%d-%d huruf, angka, atau ][_$=()@.), jadi NPC_Create gagal."
 
 msgid "%s: %d object(s)"
 msgstr "%s: %d objek"
@@ -8958,12 +8958,6 @@ msgstr "Urungkan"
 msgid "Undo / Redo"
 msgstr "Urungkan / Ulangi"
 
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Urungkan dibatasi pada %d pertama dari %d objek yang diimpor"
-
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Urungkan dibatasi pada 64 pertama dari %d instans"
-
 msgid "Ungroup"
 msgstr "Pisahkan grup"
 
@@ -11531,3 +11525,6 @@ msgstr "Slot %d  ·  %s"
 
 msgid "Solid colour"
 msgstr "Warna solid"
+
+msgid "This file already exists. Saving replaces it."
+msgstr "File ini sudah ada. Menyimpan akan menggantinya."

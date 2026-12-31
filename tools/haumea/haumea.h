@@ -859,6 +859,8 @@ enum UndoType {
 	UNDO_NODES,
 	UNDO_RADAR_ART,	// the radar art layers (radarart.cpp)
 	UNDO_LAYOUT_PATHS,
+	UNDO_INTERIOR,
+	UNDO_AREA_REMOVALS,	// RemoveBuildingForPlayer(playerid, -1, ...) lines a merge added
 };
 
 struct UndoHistoryStep {
@@ -896,6 +898,14 @@ struct VehicleState
 VehicleState GetVehicleState(const struct ObjectInst *inst);
 void SetVehicleState(struct ObjectInst *inst, const VehicleState &state);
 
+// A large value only some undo steps have: allocated when set, so a bulk
+// edit's steps stay small.
+template <typename T> struct UndoValue {
+	std::shared_ptr<const T> value;
+	UndoValue &operator=(const T &v) { value = std::make_shared<const T>(v); return *this; }
+	operator const T&() const { return *value; }
+};
+
 struct UndoAction {
 	int type;
 	int group;	// non-zero: undone and redone together with its neighbours
@@ -920,16 +930,17 @@ struct UndoAction {
 	int numTransforms;
 	// For one material-slot edit
 	int materialSlot;
-	ObjectMaterialOverride oldMaterial;
-	ObjectMaterialOverride newMaterial;
+	UndoValue<ObjectMaterialOverride> oldMaterial;
+	UndoValue<ObjectMaterialOverride> newMaterial;
 	// For one object-properties edit
-	ObjectPawnProperties oldProperties;
-	ObjectPawnProperties newProperties;
+	UndoValue<ObjectPawnProperties> oldProperties;
+	UndoValue<ObjectPawnProperties> newProperties;
 	std::vector<ObjectInst*> convertedWorldObjects;
 	// For a vehicle edit (colours, plate, paintjob, parts)
 	VehicleState oldVehicle;
 	VehicleState newVehicle;
 	int oldModelId, newModelId;
+	int oldInterior, newInterior;
 	// For a Nodes tool edit: the areas it changed (SAPaths' own copies)
 	std::vector<int> nodeAreas;
 	std::vector<std::shared_ptr<void>> nodesBefore;
@@ -947,6 +958,7 @@ void UndoRecordMaterial(ObjectInst *inst, int slot, const ObjectMaterialOverride
 void UndoRecordProperties(ObjectInst *inst, const ObjectPawnProperties &oldProperties);
 void UndoRecordVehicle(ObjectInst *inst, const VehicleState &before);	// after is the vehicle now
 void UndoRecordModelId(ObjectInst *inst, int oldModelId);
+void SetInstanceInterior(ObjectInst *inst, int interior, bool recordUndo = true);
 int GetUndoPosition(void);	// undo steps recorded so far, for tests
 bool MapHasUndoHistory(void);	// any step to undo or redo since the map was opened
 void UndoRecordNodes(const std::vector<int> &areas, const std::vector<std::shared_ptr<void>> &before,
@@ -1104,6 +1116,7 @@ int ExportTextureStudioMap(const char *path, std::string &error, TStudioExportRe
 void CollectPawnExportInstances(std::vector<ObjectInst*> &out, int *numSkipped = nil);
 void GetPawnExportRotation(const ObjectInst *inst, double *rx, double *ry, double *rz);
 int GetPawnStreamerInterior(const ObjectInst *inst);
+bool SaveReplacesOtherFile(const char *path, const char *open);	// path exists and isn't open
 bool ReplaceFileWith(const char *src, const char *dst);	// moves src over dst
 // What the last ImportPawnCode call did, for explaining skipped content.
 struct PawnImportReport
@@ -1168,6 +1181,11 @@ bool UiScriptDropsEvent(sk::Event e);
 void UiScriptRestateMouse(void);	// d3d9: the script's pointer over the backend's
 // Texture Browser (texbrowser.cpp)
 void DrawTextureBrowserWindow(bool *open);
+void EndTexturePreview(void);	// puts back what a hovered texture shows on the selection
+// The geometry with an instance's material slots: a model of several parts
+// takes the part with the most, as each slot changes in every part.
+rw::Geometry *GetInstanceMaterialGeometry(ObjectInst *inst);
+rw::Geometry *GetModelMaterialGeometry(ObjectDef *obj);	// the model's own, unedited
 // Help > About > Licenses (licenses.cpp)
 void DrawLicensesWindow(bool *open);
 struct TextureSearchResult { int model; std::string txd, texture; bool samp, custom; int tstudioIndex;

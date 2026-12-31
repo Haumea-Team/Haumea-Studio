@@ -1,0 +1,25 @@
+# Quitting with path nodes that were changed and not saved asks first.
+open "$UI_FIXTURES/ui_floor_inland.pwn"
+shortcut window_nodes
+wait 10
+click_item 'Nodes' 'Vehicle nodes'
+click_item 'Nodes' 'Vehicle'
+wait 3
+click_world 1997 -2000 200
+wait 5
+key Esc
+wait 3
+click_item '*' 'File'
+wait 3
+click_item '*' 'Exit'
+wait 5
+assert window "Discard node changes?"
+click_item 'Discard node changes?' 'Cancel'
+wait 5
+assert no_window "Discard node changes?"
+click_item '*' '##window_close'
+wait 5
+assert window "Discard node changes?"
+click_item 'Discard node changes?' 'Cancel'
+wait 5
+assert objects == 1

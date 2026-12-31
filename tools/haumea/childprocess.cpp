@@ -229,7 +229,8 @@ ProcessPoll(Process *p, const std::function<void(const std::string&)> &onLine)
 	int status;
 	bool exited = waitpid(p->pid, &status, WNOHANG) == p->pid;
 	if(exited){
-		fcntl(p->out, F_SETFL, fcntl(p->out, F_GETFL) & ~O_NONBLOCK);
+		// Its output is all in the pipe by now. Still not waiting for the end:
+		// something it left running would hold that, and the editor with it.
 		while((n = read(p->out, buf, sizeof(buf))) > 0)
 			chunk.append(buf, n);
 		p->exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;

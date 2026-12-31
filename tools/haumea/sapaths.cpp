@@ -193,6 +193,7 @@ static AreaData gUndoBaseline[NUM_PATH_AREAS];
 static bool gUndoBaselineValid;
 static uint32 gNodesEditSerial, gNodesRecordedSerial;
 static bool gAreaFromSession[NUM_PATH_AREAS];	// multiplayer: taken from the session
+static bool gAreaCustom[NUM_PATH_AREAS];	// not the game's any more: saved edits, or read from a folder
 static bool gLoadAttempted;
 static bool gLoadSucceeded;
 static bool gLoadFailed;
@@ -4890,6 +4891,12 @@ parseAreaData(int areaId, const std::vector<uint8> &fileData, const char *source
 		return false;
 	}
 
+	// Counts a damaged file can't hold, before making room for them.
+	if(sizeof(DiskNode)*(size_t)area.numNodes > fileData.size() - offset){
+		if(outReason && outReasonSize > 0)
+			snprintf(outReason, outReasonSize, "short_nodes");
+		return false;
+	}
 	area.nodes.resize(area.numNodes);
 	for(uint32 i = 0; i < area.numNodes; i++){
 		if(!readExact(fileBytes, fileData.size(), &offset, &area.nodes[i].raw, sizeof(DiskNode))){
@@ -4901,6 +4908,11 @@ parseAreaData(int areaId, const std::vector<uint8> &fileData, const char *source
 		area.nodes[i].index = i;
 	}
 
+	if(sizeof(DiskCarPathLink)*(size_t)area.numCarPathLinks > fileData.size() - offset){
+		if(outReason && outReasonSize > 0)
+			snprintf(outReason, outReasonSize, "short_navis");
+		return false;
+	}
 	area.naviNodes.resize(area.numCarPathLinks);
 	if(!area.naviNodes.empty() &&
 	   !readExact(fileBytes, fileData.size(), &offset,
@@ -4911,6 +4923,11 @@ parseAreaData(int areaId, const std::vector<uint8> &fileData, const char *source
 	}
 
 	if(area.numAddresses > 0){
+		if(sizeof(NodeAddress)*numLinkSlots > fileData.size() - offset){
+			if(outReason && outReasonSize > 0)
+				snprintf(outReason, outReasonSize, "short_links");
+			return false;
+		}
 		area.nodeLinks.resize(numLinkSlots);
 		area.linkLengths.resize(numLinkSlots);
 		area.intersections.resize(numLinkSlots);
@@ -5073,6 +5090,7 @@ Reset(void)
 	gLastLoadFailureReason[0] = '\0';
 	gFolderSourceDir[0] = '\0';
 	memset(gAreaFromSession, 0, sizeof(gAreaFromSession));
+	memset(gAreaCustom, 0, sizeof(gAreaCustom));
 	gBlockedCrossAreaNodeMove = false;
 	gBlockedCrossAreaNaviMove = false;
 }
@@ -8018,8 +8036,11 @@ SaveAreasToFolder(const char *dir, int *saved, char *err, size_t errSize)
 		}
 		count++;
 	}
-	for(int areaId = 0; areaId < NUM_PATH_AREAS; areaId++)
+	for(int areaId = 0; areaId < NUM_PATH_AREAS; areaId++){
+		if(gAreas[areaId].dirty)
+			gAreaCustom[areaId] = true;
 		gAreas[areaId].dirty = false;
+	}
 	if(saved) *saved = count;
 	log("SAPaths: saved %d node files to %s\n", count, base.c_str());
 	return true;
@@ -8068,12 +8089,28 @@ LoadAreasFromFolder(const char *dir, int *loaded, char *err, size_t errSize)
 		if(err) snprintf(err, errSize, _("no NODES*.DAT files in %s"), base.c_str());
 		return false;
 	}
-	// Areas missing from the folder keep the game's data.
-	for(int areaId = 0; areaId < NUM_PATH_AREAS; areaId++)
-		if(found[areaId])
-			gAreas[areaId] = std::move(parsed[areaId]);
-	for(int areaId = 0; areaId < NUM_PATH_AREAS; areaId++)
+	// Areas missing from the folder get the game's data back, not an edit or
+	// another folder's. The session's go on as ours, so the others get them too.
+	bool fromSession[NUM_PATH_AREAS];
+	memcpy(fromSession, gAreaFromSession, sizeof(fromSession));
+	ReloadGameNodes();
+	if(!gLoadSucceeded){
+		if(err) snprintf(err, errSize, _("the game's node files aren't loaded"));
+		return false;
+	}
+	for(int areaId = 0; areaId < NUM_PATH_AREAS; areaId++){
+		gAreaCustom[areaId] = fromSession[areaId];
+		if(!found[areaId])
+			continue;
+		std::vector<uint8> game, folder;
+		if(gAreas[areaId].loaded)
+			buildAreaFileData(gAreas[areaId], game);
+		buildAreaFileData(parsed[areaId], folder);
+		if(game != folder)
+			gAreaCustom[areaId] = true;
+		gAreas[areaId] = std::move(parsed[areaId]);
 		gAreas[areaId].dirty = false;
+	}
 	snprintf(gFolderSourceDir, sizeof(gFolderSourceDir), "%s", base.c_str());
 	afterStructureChange(NodeAddress{ 0xFFFF, 0xFFFF });
 	if(loaded) *loaded = count;
@@ -8091,6 +8128,7 @@ void
 ReloadGameNodes(void)
 {
 	Reset();
+	UndoForgetKind(UNDO_NODES);	// steps of the nodes that were here
 	EnsureLoaded();
 }
 
@@ -8163,7 +8201,7 @@ NodesEditSerial(void)
 	return gNodesEditSerial;
 }
 
-// Multiplayer: an area edited here (unsaved) or taken from the session goes
+// Multiplayer: an area edited here, read from a folder or taken from the session goes
 // to the others; one nobody touched never replaces theirs.
 bool
 GetSharedAreaData(int areaId, std::vector<uint8> &data)
@@ -8171,7 +8209,7 @@ GetSharedAreaData(int areaId, std::vector<uint8> &data)
 	if(areaId < 0 || areaId >= NUM_PATH_AREAS || !gLoadSucceeded)
 		return false;
 	AreaData &area = gAreas[areaId];
-	if(!area.loaded || !(area.dirty || gAreaFromSession[areaId]))
+	if(!area.loaded || !(area.dirty || gAreaCustom[areaId] || gAreaFromSession[areaId]))
 		return false;
 	buildAreaFileData(area, data);
 	return true;

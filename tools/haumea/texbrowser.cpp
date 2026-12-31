@@ -85,6 +85,8 @@ textureTilesFromData(const uint8 *s, const uint8 *end)
 	}
 	if(pixels == nil || w < 4 || h < 4)
 		return 0;
+	if((uint64)w * h > (uint64)size * 2)
+		return 0;	// less data than any format needs: a damaged TXD
 	std::vector<uint8> rgb(w * h * 3);
 	if(dxt){
 		if(size < (uint32)((w / 4) * (h / 4) * (dxt == 1 ? 8 : 16)) || w % 4 || h % 4)
@@ -575,6 +577,12 @@ endPreview(void)
 	gPreview = decltype(gPreview)();
 }
 
+void
+EndTexturePreview(void)
+{
+	endPreview();
+}
+
 static void
 preview(const Pick &pick, const std::string &key)
 {
@@ -679,15 +687,7 @@ targetBar(const std::vector<ObjectInst*> &targets)
 	}
 	ObjectInst *first = targets.front();
 	ObjectDef *obj = GetObjectDef(first->m_objectId);
-	rw::Geometry *base = nil;
-	if(obj->m_type == ObjectDef::ATOMIC && obj->m_atomics[0])
-		base = obj->m_atomics[0]->geometry;
-	else if(obj->m_type != ObjectDef::ATOMIC && obj->m_clump){
-		FORLIST(lnk, obj->m_clump->atomics){
-			base = rw::Atomic::fromClump(lnk)->geometry;
-			break;
-		}
-	}
+	rw::Geometry *base = GetModelMaterialGeometry(obj);
 	int total = GetInstanceMaterialCount(first);
 	int count = std::min(total, (int)MAX_PAWN_MATERIALS);
 	if(gSlot >= count)

@@ -225,6 +225,32 @@ class TextDrawTests(unittest.TestCase):
             self.assertEqual(Path(tmp, 'hud2.pwn').read_text().replace('hud2', 'hud'), hud)
             self.compile(tmp, GAMEMODE_HUD, ('OMP_INCLUDE',))
 
+    def test_names_the_compiler_can_tell_apart(self):
+        """A long file name, artboards alike in their first letters or called
+        "Text draws", and a Pawn word as a name: the code still compiles."""
+        boards = ['Text draws', 'Leaderboard of the winners', 'Leaderboard of the losers',
+                  'Leaderboard of the winners 2']
+        words = ['new', 'state', 'playerid', 'Own']
+        source = ''.join(f'new Text:{word};\n' for word in words) + 'stock Make()\n{\n' + ''.join(
+            f'\t{word} = TextDrawCreate(10.0, 10.0, "A"); // Haumea: board "{board}"\n'
+            for word, board in zip(words, boards)) + '}\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'in.pwn').write_text(source)
+            for name in ('hud', 'my_servers_scoreboard', 'my_servers_scoreboard_for_the_racing_mode'):
+                result = run_editor([BINARY, '--game', GAME_DIR, '--textdraw-roundtrip', str(Path(tmp, 'in.pwn')),
+                                     str(Path(tmp, name + '.pwn'))],
+                                    cwd=tmp, env=editor_env(tmp), capture_output=True, text=True)
+                self.assertIn(': 4 textdraw(s)', result.stdout, result.stdout[-2000:])
+                code = Path(tmp, name + '.pwn').read_text()
+                functions = re.findall(r'^stock (\w+)\(', code, re.M)
+                self.assertEqual(len(functions), 2 + 2 * len(boards) + 1, code)
+                self.assertEqual(len({f[:31] for f in functions}), len(functions), functions)
+                self.assertIn('new Text:Own;', code)
+                self.assertIn('new Text:state_;', code)
+                prefix = re.search(r'stock (\w+)_CreateTextDraws', code).group(1)
+                self.compile(tmp, GAMEMODE_HUD.replace('hud.pwn', name + '.pwn').replace('Haumea_hud', prefix),
+                             ('OMP_INCLUDE',))
+
 
 if __name__ == '__main__':
     unittest.main()

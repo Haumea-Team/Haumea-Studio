@@ -96,6 +96,7 @@ std::string BuildTextDrawFileCode(const char *path, TextDrawCodeTarget target);
 std::string TextDrawFilePrefix(const char *path);	// Haumea_<name>
 
 // Undo for the textdraw file, apart from the map's.
+void HoldTextDrawsUndo(bool hold);	// a drag that no widget owns: one step when it is let go
 void UpdateTextDrawsUndo(void);	// every frame: a finished edit becomes one step
 bool UndoTextDraws(void);
 bool RedoTextDraws(void);

@@ -2307,17 +2307,9 @@ msgstr "O modelo %d (%s) não usa o TXD \"%s\". O SA-MP carrega o TXD do modelo 
 msgid "Resolves in game: model %d loads %s:%s."
 msgstr "Resolve no jogo: o modelo %d carrega %s:%s."
 
-#: objectinst.cpp:10806
-msgid "Undo limited to first %d of %d imported objects"
-msgstr "Desfazer limitado aos primeiros %d de %d objetos importados"
-
 #: objectinst.cpp:10942
 msgid "Model %d was a modloader/Haumea import: open a map that uses it to move it to the server"
 msgstr "O modelo %d era uma importação do modloader/Haumea: abra um mapa que o use para movê-lo para o servidor"
-
-#: objectinst.cpp:11097
-msgid "Undo limited to first 64 of %d instances"
-msgstr "Desfazer limitado às primeiras 64 de %d instâncias"
 
 #: tools/haumea/namaka.cpp
 msgid "Copy for Codex"
