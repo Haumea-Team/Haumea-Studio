@@ -1,5 +1,6 @@
 #include "haumea.h"
 #include "modloader.h"
+#include "textdraws.h"
 #include <set>
 #include <string>
 
@@ -85,6 +86,7 @@ RemoveTxdSlot(int i)
 			rw::TexDictionary::setCurrent(defaultTxd);
 		if(pushedTxd == td->txd)
 			pushedTxd = defaultTxd;
+		TextDrawsForgetExactFrame();
 		td->txd->destroy();
 		td->txd = nil;
 	}
@@ -107,6 +109,7 @@ UnloadTxd(int i)
 		rw::TexDictionary::setCurrent(defaultTxd);
 	if(pushedTxd == td->txd)
 		pushedTxd = defaultTxd;
+	TextDrawsForgetExactFrame();
 	td->txd->destroy();
 	td->txd = nil;
 }

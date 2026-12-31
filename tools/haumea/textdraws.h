@@ -156,6 +156,7 @@ void DrawTextDrawsOverlay(void);	// the canvas
 std::string DescribeTextDrawColours(const TextDraw &td);
 bool TextDrawSpriteTextureAvailable(const TextDraw &td);
 void TextDrawsBeforeWorldRender(void);	// model previews, offscreen
+void TextDrawsForgetExactFrame(void);	// a texture it may use is going away
 void TextDrawsAfterWorldRender(void);	// takes the still frame
 bool TextDrawModeShortcut(int action);	// true when the mode handled it
 void SelectTextDraw(int index);	// enters TextDraw mode with it selected, e.g. from Map Check

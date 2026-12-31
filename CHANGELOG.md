@@ -28,6 +28,9 @@
 
 ### Fixes
 
+- TextDraw mode with **Pixel-exact** on no longer crashes the Direct3D 9 build.
+- Custom TXDs with DXT textures of any size load instead of crashing the editor on AMD cards, and DXT4
+  textures (weapon icons in some modded games) are no longer white.
 - Textdraw files opened as maps (File → Open, a drop, the start screen's recent list, the
   command line) open in the TextDraw editor instead of turning into a read-only map. The start
   screen lists recent textdraw files, and TextDraw mode reopens the last one.

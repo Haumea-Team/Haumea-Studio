@@ -10,7 +10,8 @@ haumea.exe, then every map in fixtures/ and pawn/maps/ is opened and saved
 (--pawn-roundtrip) by the Linux editor and by the exe under Wine, and the
 two outputs must be identical byte for byte. A capture_screen smoke check
 then opens a map in the exe and grabs a frame with the editor's panels over
-the agent's TCP bridge; it must be a real image, not a blank one. Last, a
+the agent's TCP bridge; it must be a real image, not a blank one. TextDraw
+mode's Pixel-exact canvas must draw a box and a text without a crash. Last, a
 plain start with Namaka installed must listen on loopback TCP through
 connection.json, and a second start must leave it alone.
 
@@ -246,6 +247,33 @@ class WindowsCheck:
             run(['wineserver', '-k'], env=self.wine_env, timeout=60)
             editor.wait(timeout=60)
 
+    def pixel_exact(self, gfx, exe):
+        # TextDraw mode with Pixel-exact on: it draws ImGui's own texture (a box, a
+        # letter) through librw, which crashed the Direct3D 9 build.
+        config = self.work / gfx / 'pixel-exact-config'
+        config.mkdir(parents=True, exist_ok=True)
+        (config / 'savesettings.txt').write_text(
+            'settings_version 8\nlanguage en\nshow_textdraws_hint 0\nshow_code_hint 0\n'
+            'textdraw_canvas 0 1 0 10 1 1 0 1 0 1\n')
+        script = config / 'exact.uis'
+        script.write_text("wait 30\nclick_item '*' '##editor'\nwait 2\nclick_item '*' 'TextDraws'\nwait 5\n"
+                          "click_item 'TextDraws' 'Box'\nwait 10\nclick_item 'TextDraws' 'Text'\nwait 10\n"
+                          "assert textdraws == 2\nexit\n")
+        env = dict(self.wine_env, HAUMEA_CONFIG_DIR=winpath(config), HAUMEA_NO_UPDATE='1', HAUMEA_NO_REPORTS='1',
+                   HAUMEA_NO_TELEMETRY='1', HAUMEA_NO_DISCORD='1')
+        try:
+            result = run(['wine', str(exe), '--game', winpath(self.game), '--ui-script', winpath(script)],
+                         env=env, timeout=120)
+            code = result.returncode
+        except subprocess.TimeoutExpired:
+            code = 'none in 120 s'	# Wine can keep a crashed editor around
+            run(['wineserver', '-k'], env=self.wine_env, timeout=60)
+        if code != 0:
+            crash = ''.join(p.read_text(errors='replace')[:1500] for p in config.glob('reports/*.raw'))
+            self.fail('%s pixel-exact textdraws: exit code %s\n%s' % (gfx, code, crash))
+        else:
+            print('ok   %s pixel-exact textdraws: a box and a text drawn' % gfx)
+
     def namaka_listen(self, gfx, exe):
         # With Namaka installed, a plain start listens on loopback TCP and writes
         # <config>/namaka/connection.json for haumea_ipc; a second start finds it
@@ -307,6 +335,7 @@ class WindowsCheck:
                 self.roundtrips(gfx, exe)
                 if not self.args.no_capture:
                     self.capture(gfx, exe)
+                    self.pixel_exact(gfx, exe)
                     self.namaka_listen(gfx, exe)
         finally:
             run(['wineserver', '-k'], env=getattr(self, 'wine_env', None), timeout=60) \

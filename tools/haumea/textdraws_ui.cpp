@@ -204,6 +204,7 @@ static const int NUM_HUD_WEAPONS = IM_ARRAYSIZE(gHudWeapons);
 static void
 releaseStillFrame(void)
 {
+	TextDrawsForgetExactFrame();	// it may show the still frame
 	if(gStillFrame){
 		gStillFrame->destroy();
 		gStillFrame = nil;
@@ -244,7 +245,7 @@ ExitTextDrawMode(void)
 	gStillPending = false;
 	gLayerSelection = false;
 	gIsolatedGroup.clear();
-	releaseStillFrame();
+	releaseStillFrame();	// and the pixel-exact list, whose textures can go before the next time
 }
 
 void
@@ -1078,6 +1079,51 @@ exactTarget(int w, int h)
 	return true;
 }
 
+// Last frame's list names textures: it can't be drawn once one of them is gone.
+void
+TextDrawsForgetExactFrame(void)
+{
+	if(gExactList)
+		gExactList->_ResetForNewFrame();
+}
+
+// Binds a command's texture; false when it can't be drawn this frame.
+static bool
+setExactTexture(const ImDrawCmd &cmd)
+{
+#ifdef RW_D3D9
+	// ImGui's own texture (letters, plain boxes) is the DX9 backend's
+	// IDirect3DTexture9, not an rw::Texture: a raster of ours lends it to librw.
+	if(cmd.TexRef._TexData){
+		static rw::Raster *lent;
+		void *d3dTexture = (void*)(uintptr_t)cmd.TexRef._TexData->TexID;
+		if(d3dTexture == nil)
+			return false;	// the device was reset; the next frame has it again
+		if(lent == nil)
+			lent = rw::Raster::create(1, 1, 32, rw::Raster::C8888|rw::Raster::TEXTURE|rw::Raster::DONTALLOCATE);
+		if(lent == nil)
+			return false;
+		// librw binds a raster only when it changes, and this one's texture can.
+		rw::SetRenderStatePtr(rw::TEXTURERASTER, nil);
+		GETD3DRASTEREXT(lent)->texture = d3dTexture;
+		rw::SetRenderStatePtr(rw::TEXTURERASTER, lent);
+		rw::SetRenderState(rw::TEXTUREADDRESSU, rw::Texture::CLAMP);
+		rw::SetRenderState(rw::TEXTUREADDRESSV, rw::Texture::CLAMP);
+		rw::SetRenderState(rw::TEXTUREFILTER, rw::Texture::LINEAR);
+		return true;
+	}
+#endif
+	rw::Texture *tex = (rw::Texture*)cmd.GetTexID();
+	if(tex && tex->raster){
+		rw::SetRenderStatePtr(rw::TEXTURERASTER, tex->raster);
+		rw::SetRenderState(rw::TEXTUREADDRESSU, tex->getAddressU());
+		rw::SetRenderState(rw::TEXTUREADDRESSV, tex->getAddressV());
+		rw::SetRenderState(rw::TEXTUREFILTER, tex->getFilter());
+	}else
+		rw::SetRenderStatePtr(rw::TEXTURERASTER, nil);
+	return true;
+}
+
 static void
 renderExactScreen(int w, int h)
 {
@@ -1122,14 +1168,8 @@ renderExactScreen(int w, int h)
 		const ImDrawCmd &cmd = list->CmdBuffer[i];
 		if(cmd.UserCallback || cmd.ElemCount == 0)
 			continue;
-		rw::Texture *tex = (rw::Texture*)cmd.GetTexID();
-		if(tex && tex->raster){
-			rw::SetRenderStatePtr(rw::TEXTURERASTER, tex->raster);
-			rw::SetRenderState(rw::TEXTUREADDRESSU, tex->getAddressU());
-			rw::SetRenderState(rw::TEXTUREADDRESSV, tex->getAddressV());
-			rw::SetRenderState(rw::TEXTUREFILTER, tex->getFilter());
-		}else
-			rw::SetRenderStatePtr(rw::TEXTURERASTER, nil);
+		if(!setExactTexture(cmd))
+			continue;
 		rw::im2d::RenderIndexedPrimitive(rw::PRIMTYPETRILIST, verts.data() + cmd.VtxOffset,
 			list->VtxBuffer.Size - cmd.VtxOffset, list->IdxBuffer.Data + cmd.IdxOffset, cmd.ElemCount);
 	}
@@ -3524,8 +3564,10 @@ DrawTextDrawsOverlay(void)
 			dl->AddImage((ImTextureID)gExactTexture, cv.at(0, 0), cv.at(640, 448));
 		else
 			drawScreen(dl, cv);
-	}else
+	}else{
+		TextDrawsForgetExactFrame();	// turned on again later, it would be an old one
 		drawScreen(dl, cv);
+	}
 	const std::vector<TextDraw> &mapTds = GetMapTextDraws();
 	for(size_t i = 0; i < mapTds.size(); i++){
 		float x0, y0, x1, y1;
