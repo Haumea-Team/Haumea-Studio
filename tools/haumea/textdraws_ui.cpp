@@ -429,7 +429,9 @@ SaveTextDrawSettings(FILE *f)
 // font2 holds Beckett (0) above Bank Gothic (2), font1 Aharoni (1) above
 // Pricedown (3). fonts.dat's first table is font2's, the second font1's.
 static rw::Texture *gFontTex[2];
-static int gPropWidths[2][208];
+// 208 is one past the table, where the game keeps the replacement space's
+// width: Pricedown's ! has it.
+static int gPropWidths[2][209];
 static int gUnpropWidth[2] = { 27, 27 };
 static bool gFontsLoaded;
 
@@ -444,20 +446,21 @@ loadFonts(void)
 	gFontTex[0] = FindTextureInTxd(slot, "font2");
 	gFontTex[1] = FindTextureInTxd(slot, "font1");
 	for(int f = 0; f < 2; f++)
-		for(int i = 0; i < 208; i++)
+		for(int i = 0; i < 209; i++)
 			gPropWidths[f][i] = 27;
 	FILE *file = fopen(GamePath("data/fonts.dat").c_str(), "r");
 	if(file == nil)
 		return;
 	char line[512];
 	int font = -1, count = 0;
-	enum { NONE, PROP, UNPROP, OTHER } section = NONE;
+	enum { NONE, PROP, UNPROP, SPACE, OTHER } section = NONE;
 	while(fgets(line, sizeof(line), file)){
 		char *hash = strchr(line, '#');
 		if(hash) *hash = '\0';
 		if(strstr(line, "[FONT_ID]")){ section = OTHER; font++; count = 0; continue; }
 		if(strstr(line, "[PROP]")){ section = PROP; continue; }
 		if(strstr(line, "[UNPROP]")){ section = UNPROP; continue; }
+		if(strstr(line, "[REPLACEMENT_SPACE_CHAR]")){ section = SPACE; continue; }
 		if(strchr(line, '[')){ section = OTHER; continue; }
 		if(font < 0 || font > 1)
 			continue;
@@ -470,6 +473,8 @@ loadFonts(void)
 				gPropWidths[font][count++] = v;
 			else if(section == UNPROP)
 				gUnpropWidth[font] = v;
+			else if(section == SPACE)
+				gPropWidths[font][208] = v;
 		}
 	}
 	fclose(file);
@@ -1505,6 +1510,29 @@ drawTextDraw(ImDrawList *dl, const Canvas &cv, const TextDraw &td)
 	}else if(td.shadow != 0)
 		drawGlyphs(dl, cv, td, glyphs, (float)td.shadow, (float)td.shadow, back, true);
 	drawGlyphs(dl, cv, td, glyphs, 0.0f, 0.0f, 0, false);
+}
+
+void
+DrawGameFontText(ImDrawList *dl, float x, float y, float sx, float sy, const TextDraw &td)
+{
+	loadFonts();
+	Canvas cv = {};
+	cv.x = x; cv.y = y;
+	cv.sx = sx; cv.sy = sy;
+	drawTextDraw(dl, cv, td);
+}
+
+float
+MeasureGameFontText(const TextDraw &td, int *lines)
+{
+	loadFonts();
+	std::vector<Glyph> glyphs;
+	float minX, maxX;
+	int n;
+	layoutText(td, glyphs, &minX, &maxX, &n);
+	if(lines)
+		*lines = n;
+	return maxX - minX;
 }
 
 // ---- The game's HUD ----

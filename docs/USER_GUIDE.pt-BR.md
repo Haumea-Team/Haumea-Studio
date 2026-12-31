@@ -286,6 +286,19 @@ trajeto na vista 3D. **Copiar Pawn** ou **Salvar .pwn** gera o código que o seu
 `Cam_<nome>_Play(playerid)`; `Cam_<nome>_Stop(playerid)` o interrompe. As vistas ficam guardadas na
 pasta de configuração até você removê-las.
 
+## Diálogos, menus e game text
+
+**Jogo → Telas do cliente** cria o que um script mostra na tela do jogador. Adicione um diálogo, um
+menu, um game text, mensagens de chat ou um balão de chat; a prévia segue os tamanhos do próprio
+cliente, na **Tela do jogador** escolhida, e os avisos dizem o que o cliente cortaria, pularia ou
+poderia travar. Em uma lista ou tabela cada linha é um item, com um Tab entre as células.
+
+**Copiar Pawn** dá o código do selecionado e **Salvar tudo como .pwn** um arquivo que seu gamemode
+inclui: `Dialog_<nome>_Show(playerid)` com um `Dialog_<nome>_Reply` para preencher,
+`Menu_<nome>_Create()` e `Menu_<nome>_Show(playerid)`, `Text_<nome>_Show`, `Chat_<nome>_Send` e
+`Bubble_<nome>_Show`. Os estilos de game text 7 a 17 precisam do include
+[GameText+](https://github.com/itsneufox/GameText-Plus) no gamemode.
+
 ## Ferramentas de mapa
 
 **Ferramentas** também tem ferramentas de arranjo: **Matriz** (cópias em linha ou em círculo),

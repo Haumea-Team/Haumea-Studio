@@ -10,6 +10,9 @@
 - **Windows → Game tools → Camera Path**: camera shots for a cutscene or login screen. Add views from the
   3D view, set each one's time and Glide or Jump cut, preview it, then copy or save Pawn that plays it
   with InterpolateCameraPos and InterpolateCameraLookAt.
+- **Game → Client Screens**: design dialogs, GTA menus, game text, chat messages and chat bubbles with
+  a preview laid out as the player's client does it, warnings for what the client cuts, skips or can
+  crash on, and Pawn to copy or save. Game text also has the GameText+ styles (7 to 17).
 - Community prefabs: **Get community prefabs** in the Prefabs tab downloads reviewed prefabs
   that other mappers shared into a Community folder; **Share with the community...** sends one
   of yours for review.
@@ -28,6 +31,8 @@
 
 ### Fixes
 
+- A `!` in a textdraw's Pricedown font has the game's width, instead of a random one that could move the
+  whole line off the screen.
 - TextDraw mode with **Pixel-exact** on no longer crashes the Direct3D 9 build.
 - Custom TXDs with DXT textures of any size load instead of crashing the editor on AMD cards, and DXT4
   textures (weapon icons in some modded games) are no longer white.

@@ -14,6 +14,7 @@
 ImFont *gCodeFont;
 ImFont *gIconFont;	// Lucide: the ribbon's outline icons
 ImFont *gTerminalFont;
+ImFont *gClientFont;	// clientscreens.cpp
 ImFont *gTitleFont;	// large Inter for the splash screen title
 ImFont *gBoldFont;	// Manrope SemiBold at the UI size: tabs, section titles, the selected row
 
@@ -840,15 +841,17 @@ SetupFonts(void)
 
  // A real monospace face, bundled for material text in every release.
  char editorRoot[2048];
- std::string mono;
- if(GetEditorRootDirectory(editorRoot, sizeof(editorRoot))){
-  const char *paths[] = { "/fonts/material/LiberationMono-Regular.ttf", "/../../../fonts/material/LiberationMono-Regular.ttf" };
-  for(const char *relative : paths){
-   std::string candidate = std::string(editorRoot) + relative;
+ auto bundled = [&editorRoot](const char *name) -> std::string {
+  if(!GetEditorRootDirectory(editorRoot, sizeof(editorRoot)))
+   return "";
+  for(const char *folder : { "/fonts/material/", "/../../../fonts/material/" }){
+   std::string candidate = std::string(editorRoot) + folder + name;
    FILE *f = fopen(candidate.c_str(), "rb");
-   if(f){ fclose(f); mono = candidate; break; }
+   if(f){ fclose(f); return candidate; }
   }
- }
+  return "";
+ };
+ std::string mono = bundled("LiberationMono-Regular.ttf");
 	// --- Ribbon icons: Lucide (embedded), a face of its own: its codepoints
 	// share Font Awesome's private-use range. ---
 	ImFontConfig lucideCfg;
@@ -867,6 +870,13 @@ SetupFonts(void)
   0x0020, 0x02FF, 0x0370, 0x04FF, 0x2000, 0x20CF, 0x2100, 0x22FF, 0x25A0, 0x25FF, 0,
  };
  gTerminalFont = mono.empty() ? gCodeFont : io.Fonts->AddFontFromFileTTF(mono.c_str(), fontSize, nullptr, terminalRanges);
+ // SA-MP's own interface (dialogs, chat): Liberation Sans has Arial's widths.
+ // The characters a Windows-1252 client has, for the Client Screens previews.
+ static const ImWchar clientRanges[] = {
+  0x0020, 0x017F, 0x0192, 0x0192, 0x02C6, 0x02DC, 0x2013, 0x2022, 0x2026, 0x2026, 0x2030, 0x203A, 0x20AC, 0x20AC, 0x2122, 0x2122, 0,
+ };
+ std::string client = bundled("LiberationSans-Bold.ttf");
+ gClientFont = client.empty() ? nullptr : io.Fonts->AddFontFromFileTTF(client.c_str(), 20.0f, nullptr, clientRanges);
 
 	// --- Title font: the splash wordmark. Baked large because the backend
 	// cannot render fonts at new sizes, so it is only ever scaled down; only

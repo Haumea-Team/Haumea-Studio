@@ -1,0 +1,237 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Dialog"
+msgstr "Diálogo"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Game text"
+msgstr "Game text"
+
+msgid "Chat message"
+msgstr "Mensagem no chat"
+
+msgid "Chat bubble"
+msgstr "Balão de chat"
+
+msgid "Middle, gold"
+msgstr "Meio, dourado"
+
+msgid "Bottom right, gold"
+msgstr "Embaixo à direita, dourado"
+
+msgid "Wasted, white"
+msgstr "Wasted, branco"
+
+msgid "Small, gold"
+msgstr "Pequeno, dourado"
+
+msgid "Small and higher, gold"
+msgstr "Pequeno e mais alto, dourado"
+
+msgid "Small, white (slides in)"
+msgstr "Pequeno, branco (entra deslizando)"
+
+msgid "Top, light blue"
+msgstr "Em cima, azul-claro"
+
+msgid "Vehicle Name"
+msgstr "Nome do veículo"
+
+msgid "Location Name"
+msgstr "Nome do local"
+
+msgid "Radio Station Name"
+msgstr "Nome da rádio"
+
+msgid "Radio Station Name While Switching"
+msgstr "Nome da rádio ao trocar"
+
+msgid "Positive Money"
+msgstr "Dinheiro positivo"
+
+msgid "Negative Money"
+msgstr "Dinheiro negativo"
+
+msgid "Stunt Bonus"
+msgstr "Bônus de manobra"
+
+msgid "In-Game Clock"
+msgstr "Relógio do jogo"
+
+msgid "Notification Popup"
+msgstr "Popup de notificação"
+
+msgid "Lower Notification"
+msgstr "Notificação mais baixa"
+
+msgid "Subtitles"
+msgstr "Legendas"
+
+msgid "The game's font has no %s."
+msgstr "A fonte do jogo não tem %s."
+
+msgid "Without a title the client doesn't show the dialog."
+msgstr "Sem título o cliente não mostra o diálogo."
+
+msgid "Without text the client doesn't show the dialog."
+msgstr "Sem texto o cliente não mostra o diálogo."
+
+msgid "The first button has no text."
+msgstr "O primeiro botão não tem texto."
+
+msgid "The title is %d characters; the client keeps 64."
+msgstr "O título tem %d caracteres; o cliente guarda 64."
+
+msgid "The text is %d characters; the client reads 4095."
+msgstr "O texto tem %d caracteres; o cliente lê 4095."
+
+msgid "The first line has %d columns; the client shows 4."
+msgstr "A primeira linha tem %d colunas; o cliente mostra 4."
+
+msgid "Line %d is empty: the list leaves it out, and it has no listitem."
+msgstr "A linha %d está vazia: a lista a ignora, e ela não tem listitem."
+
+msgid "Line %d is longer than 256 characters: the rest becomes another row."
+msgstr "A linha %d tem mais de 256 caracteres: o resto vira outra linha."
+
+msgid "Line %d is longer than 128 characters, which can crash the 0.3.DL client."
+msgstr "A linha %d tem mais de 128 caracteres, o que pode travar o cliente 0.3.DL."
+
+msgid "Line %d has an empty cell: the client skips it and the next cells move left. Put a space in it."
+msgstr "A linha %d tem uma célula vazia: o cliente a pula e as próximas vão para a esquerda. Coloque um espaço nela."
+
+msgid "Line %d has a cell longer than 128 characters."
+msgstr "A linha %d tem uma célula com mais de 128 caracteres."
+
+msgid "The first line is the headers: the list has no rows yet."
+msgstr "A primeira linha são os cabeçalhos: a lista ainda não tem itens."
+
+msgid "The menu has no rows."
+msgstr "O menu não tem linhas."
+
+msgid "%s is %d characters; a menu keeps %d."
+msgstr "%s tem %d caracteres; um menu guarda %d."
+
+msgid "%s has a ~ without its pair, which can crash the game."
+msgstr "%s tem um ~ sem par, o que pode travar o jogo."
+
+msgid "The title"
+msgstr "O título"
+
+msgid "A column header"
+msgstr "O cabeçalho de uma coluna"
+
+msgid "Row %d"
+msgstr "Linha %d"
+
+msgid "Row %d has no text."
+msgstr "A linha %d não tem texto."
+
+msgid "The client gives both columns the first one's width."
+msgstr "O cliente dá às duas colunas a largura da primeira."
+
+msgid "There is no text to show."
+msgstr "Não há texto para mostrar."
+
+msgid "The text is %d characters; GameText+ keeps 255."
+msgstr "O texto tem %d caracteres; o GameText+ guarda 255."
+
+msgid "The text is %d characters; the client shows none over 200."
+msgstr "O texto tem %d caracteres; o cliente não mostra nada acima de 200."
+
+msgid "A ~ has no pair, which can crash the game."
+msgstr "Um ~ está sem par, o que pode travar o jogo."
+
+msgid "Message %d is %d characters; over 144 it isn't sent."
+msgstr "A mensagem %d tem %d caracteres; acima de 144 ela não é enviada."
+
+msgid "The text is %d characters; the client shows none over 144."
+msgstr "O texto tem %d caracteres; o cliente não mostra nada acima de 144."
+
+msgid "Nothing yet: add a dialog, a menu or a text."
+msgstr "Nada ainda: adicione um diálogo, um menu ou um texto."
+
+msgid "Undo remove"
+msgstr "Desfazer remoção"
+
+msgid "Part of the Pawn names. Letters, digits and _."
+msgstr "Parte dos nomes no Pawn. Letras, números e _."
+
+msgid "Dialog ID"
+msgstr "ID do diálogo"
+
+msgid "Title"
+msgstr "Título"
+
+msgid "One row a line, a Tab between its cells."
+msgstr "Uma linha da tabela por linha, com um Tab entre as células."
+
+msgid "One row a line."
+msgstr "Um item por linha."
+
+msgid "Button 1"
+msgstr "Botão 1"
+
+msgid "Button 2"
+msgstr "Botão 2"
+
+msgid "Column width"
+msgstr "Largura da coluna"
+
+msgid "Header 1"
+msgstr "Cabeçalho 1"
+
+msgid "Header 2"
+msgstr "Cabeçalho 2"
+
+msgid "Off: the row shows grey and can't be picked (DisableMenuRow)."
+msgstr "Desligado: a linha aparece cinza e não pode ser escolhida (DisableMenuRow)."
+
+msgid "Add row"
+msgstr "Adicionar linha"
+
+msgid "A menu has %d rows at most."
+msgstr "Um menu tem no máximo %d linhas."
+
+msgid "This style needs the GameText+ include (gametext_plus.inc) in your gamemode."
+msgstr "Este estilo precisa do include GameText+ (gametext_plus.inc) no seu gamemode."
+
+msgid "~r~ red, ~g~ green, ~b~ blue, ~y~ yellow, ~p~ purple, ~w~ white, ~h~ lighter, ~n~ new line."
+msgstr "~r~ vermelho, ~g~ verde, ~b~ azul, ~y~ amarelo, ~p~ roxo, ~w~ branco, ~h~ mais claro, ~n~ nova linha."
+
+msgid "One message a line."
+msgstr "Uma mensagem por linha."
+
+msgid "Add colour tag"
+msgstr "Adicionar tag de cor"
+
+msgid "Puts {RRGGBB} at the end of the text: what comes after it has this colour."
+msgstr "Coloca {RRGGBB} no fim do texto: o que vier depois tem essa cor."
+
+msgid "Code of %s copied"
+msgstr "Código de %s copiado"
+
+msgid "The selected one's code, to paste into your gamemode."
+msgstr "O código do selecionado, para colar no seu gamemode."
+
+msgid "Save all as .pwn..."
+msgstr "Salvar tudo como .pwn..."
+
+msgid "A file your gamemode includes (#include \"client_screens.pwn\")."
+msgstr "Um arquivo que seu gamemode inclui (#include \"client_screens.pwn\")."
+
+msgid "Client Screens"
+msgstr "Telas do cliente"
+
+msgid "Whole screen"
+msgstr "Tela inteira"
+
+msgid "Dialogs, menus, game text and chat messages, as the player's client shows them. Add one to start."
+msgstr "Diálogos, menus, game text e mensagens de chat, como o cliente do jogador mostra. Adicione um para começar."
+
+msgid "Dialogs, menus, game text and chat messages: designed as the player sees them, saved as Pawn."
+msgstr "Diálogos, menus, game text e mensagens de chat: criados como o jogador vê, salvos como Pawn."

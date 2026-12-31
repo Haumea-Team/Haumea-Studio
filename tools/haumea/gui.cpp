@@ -47,6 +47,7 @@
 #include "keycast.h"
 #include "radar.h"
 #include "camerapath.h"
+#include "clientscreens.h"
 #include "communityprefabs.h"
 #include <chrono>
 #include <deque>
@@ -109,6 +110,7 @@ static bool showNodesWindow;
 static bool showTestServerWindow;
 static bool showInteriorsWindow;
 static bool showCameraPathWindow;
+static bool showClientScreensWindow;
 static bool showNamakaWindow;
 static bool showMultiplayerWindow;
 static bool showTerminalWindow;
@@ -4365,6 +4367,8 @@ uiMainMenuItems(void)
 			if(uiMenuItem(ICON_FA_MAP_PIN, L("Interiors"), nil, showInteriorsWindow)) showInteriorsWindow ^= 1;
 			if(uiMenuItem(ICON_FA_VIDEO, L("Camera Path"), nil, showCameraPathWindow)) showCameraPathWindow ^= 1;
 			ImGui::SetItemTooltip("%s", _("Camera shots for a cutscene or login screen, as InterpolateCameraPos code."));
+			if(uiMenuItem(ICON_FA_LIST, L("Client Screens"), nil, showClientScreensWindow)) showClientScreensWindow ^= 1;
+			ImGui::SetItemTooltip("%s", _("Dialogs, menus, game text and chat messages: designed as the player sees them, saved as Pawn."));
 			if(uiMenuItem(ICON_FA_LOCATION_DOT, L("Nodes (open.mp only)"), ShortcutLabel(SC_WINDOW_NODES), showNodesWindow)) showNodesWindow ^= 1;
 			if(uiMenuItem(ICON_FA_LINK, L("Attachment Workspace"), nil, IsAttachmentWorkspaceActive())){
 				if(IsAttachmentWorkspaceActive())
@@ -7851,7 +7855,7 @@ uiHelpTopic(const char *title)
 // Every command of the shortcut list, the windows without a key, and the
 // "How do I..." answers: type what you want to do, Enter runs it.
 enum { SEARCH_COMMAND, SEARCH_WINDOW, SEARCH_HELP };
-enum { WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SERVER, WIN_MULTIPLAYER,
+enum { WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_CLIENT_SCREENS, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SERVER, WIN_MULTIPLAYER,
 	WIN_HISTORY, WIN_NAMAKA, WIN_HELP, WIN_WORKSPACE, WIN_PREFABS,
 	// Menu commands with no shortcut of their own
 	WIN_SWITCH_WORKSPACE, WIN_MERGE_PAWN, WIN_CUSTOM_MODEL, WIN_EXPORT_PAWN, WIN_EXPORT_TSTUDIO,
@@ -7862,6 +7866,7 @@ struct SearchWindowEntry { int id; const char *name; const char *menu; const cha
 static const SearchWindowEntry gSearchWindows[] = {
 	{ WIN_FULL_MAP, N_("Full Map"), N_("Game"), "radar gang zone gangzone map icon draw" },
 	{ WIN_CAMERA_PATH, N_("Camera Path"), N_("Game"), "cutscene interpolate camera login animation" },
+	{ WIN_CLIENT_SCREENS, N_("Client Screens"), N_("Game"), "dialog showplayerdialog menu createmenu gametext chat message bubble list tablist" },
 	{ WIN_INTERIORS, N_("Interiors"), N_("Game"), "interior inside house shop go" },
 	{ WIN_TEXTDRAWS, N_("TextDraws"), N_("Map"), "textdraw td hud interface sprite" },
 	{ WIN_TEST_SERVER, N_("Test Server"), N_("Game"), "test server game play open.mp" },
@@ -7988,6 +7993,7 @@ searchRun(const SearchEntry &e)
 	switch(e.id){
 	case WIN_FULL_MAP: if(isSA()) RadarOpenMap(0); break;
 	case WIN_CAMERA_PATH: showCameraPathWindow = true; break;
+	case WIN_CLIENT_SCREENS: showClientScreensWindow = true; break;
 	case WIN_INTERIORS: showInteriorsWindow = true; break;
 	case WIN_TEXTDRAWS: if(!InTextDrawMode()) EnterTextDrawMode(); break;
 	case WIN_TEST_SERVER: showTestServerWindow = true; break;
@@ -18640,6 +18646,7 @@ gui(void)
 	DrawAddCustomModelDialog();
 	if(showTestServerWindow) TestServerWindow(&showTestServerWindow, gPawnSaveFormat);
 	if(mapPanels && showInteriorsWindow) InteriorsWindow(&showInteriorsWindow);
+	if(mapPanels && showClientScreensWindow) DrawClientScreensWindow(&showClientScreensWindow);
 	if(mapPanels && showCameraPathWindow) DrawCameraPathWindow(&showCameraPathWindow);
 	CameraPathUpdate(showCameraPathWindow && mapPanels ? ImGui::GetIO().DeltaTime : 1.0e9f);	// closed: the preview ends
 	uiWorkspaceNewHints();

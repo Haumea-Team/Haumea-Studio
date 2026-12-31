@@ -12006,3 +12006,237 @@ msgstr "纯色"
 
 msgid "This file already exists. Saving replaces it."
 msgstr "此文件已存在。保存会替换它。"
+
+msgid "Dialog"
+msgstr "对话框"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgid "Game text"
+msgstr "游戏文本"
+
+msgid "Chat message"
+msgstr "聊天消息"
+
+msgid "Chat bubble"
+msgstr "聊天气泡"
+
+msgid "Middle, gold"
+msgstr "居中，金色"
+
+msgid "Bottom right, gold"
+msgstr "右下，金色"
+
+msgid "Wasted, white"
+msgstr "Wasted，白色"
+
+msgid "Small, gold"
+msgstr "小号，金色"
+
+msgid "Small and higher, gold"
+msgstr "小号偏上，金色"
+
+msgid "Small, white (slides in)"
+msgstr "小号，白色（滑入）"
+
+msgid "Top, light blue"
+msgstr "顶部，浅蓝色"
+
+msgid "Vehicle Name"
+msgstr "载具名称"
+
+msgid "Location Name"
+msgstr "地点名称"
+
+msgid "Radio Station Name"
+msgstr "电台名称"
+
+msgid "Radio Station Name While Switching"
+msgstr "切换时的电台名称"
+
+msgid "Positive Money"
+msgstr "正金额"
+
+msgid "Negative Money"
+msgstr "负金额"
+
+msgid "Stunt Bonus"
+msgstr "特技奖励"
+
+msgid "In-Game Clock"
+msgstr "游戏时钟"
+
+msgid "Notification Popup"
+msgstr "通知弹窗"
+
+msgid "Lower Notification"
+msgstr "较低的通知"
+
+msgid "Subtitles"
+msgstr "字幕"
+
+msgid "The game's font has no %s."
+msgstr "游戏字体没有 %s。"
+
+msgid "Without a title the client doesn't show the dialog."
+msgstr "没有标题时客户端不会显示对话框。"
+
+msgid "Without text the client doesn't show the dialog."
+msgstr "没有文本时客户端不会显示对话框。"
+
+msgid "The first button has no text."
+msgstr "第一个按钮没有文本。"
+
+msgid "The title is %d characters; the client keeps 64."
+msgstr "标题有 %d 个字符；客户端保留 64 个。"
+
+msgid "The text is %d characters; the client reads 4095."
+msgstr "文本有 %d 个字符；客户端读取 4095 个。"
+
+msgid "The first line has %d columns; the client shows 4."
+msgstr "第一行有 %d 列；客户端只显示 4 列。"
+
+msgid "Line %d is empty: the list leaves it out, and it has no listitem."
+msgstr "第 %d 行为空：列表会忽略它，它也没有 listitem。"
+
+msgid "Line %d is longer than 256 characters: the rest becomes another row."
+msgstr "第 %d 行超过 256 个字符：其余部分会变成另一行。"
+
+msgid "Line %d is longer than 128 characters, which can crash the 0.3.DL client."
+msgstr "第 %d 行超过 128 个字符，可能导致 0.3.DL 客户端崩溃。"
+
+msgid "Line %d has an empty cell: the client skips it and the next cells move left. Put a space in it."
+msgstr "第 %d 行有空单元格：客户端会跳过它，后面的单元格会左移。请在其中放一个空格。"
+
+msgid "Line %d has a cell longer than 128 characters."
+msgstr "第 %d 行有一个单元格超过 128 个字符。"
+
+msgid "The first line is the headers: the list has no rows yet."
+msgstr "第一行是标题：列表还没有任何行。"
+
+msgid "The menu has no rows."
+msgstr "菜单没有任何行。"
+
+msgid "%s is %d characters; a menu keeps %d."
+msgstr "%s有 %d 个字符；菜单最多保留 %d 个。"
+
+msgid "%s has a ~ without its pair, which can crash the game."
+msgstr "%s有一个未配对的 ~，可能导致游戏崩溃。"
+
+msgid "The title"
+msgstr "标题"
+
+msgid "A column header"
+msgstr "列标题"
+
+msgid "Row %d"
+msgstr "第 %d 行"
+
+msgid "Row %d has no text."
+msgstr "第 %d 行没有文本。"
+
+msgid "The client gives both columns the first one's width."
+msgstr "客户端对两列都使用第一列的宽度。"
+
+msgid "There is no text to show."
+msgstr "没有可显示的文本。"
+
+msgid "The text is %d characters; GameText+ keeps 255."
+msgstr "文本有 %d 个字符；GameText+ 保留 255 个。"
+
+msgid "The text is %d characters; the client shows none over 200."
+msgstr "文本有 %d 个字符；超过 200 个客户端不会显示。"
+
+msgid "A ~ has no pair, which can crash the game."
+msgstr "有一个 ~ 未配对，可能导致游戏崩溃。"
+
+msgid "Message %d is %d characters; over 144 it isn't sent."
+msgstr "第 %d 条消息有 %d 个字符；超过 144 个则不会发送。"
+
+msgid "The text is %d characters; the client shows none over 144."
+msgstr "文本有 %d 个字符；超过 144 个客户端不会显示。"
+
+msgid "Nothing yet: add a dialog, a menu or a text."
+msgstr "还没有内容：添加对话框、菜单或文本。"
+
+msgid "Undo remove"
+msgstr "撤销移除"
+
+msgid "Part of the Pawn names. Letters, digits and _."
+msgstr "Pawn 名称的一部分。字母、数字和 _。"
+
+msgid "Dialog ID"
+msgstr "对话框 ID"
+
+msgid "Title"
+msgstr "标题"
+
+msgid "One row a line, a Tab between its cells."
+msgstr "每行一条，单元格之间用 Tab 分隔。"
+
+msgid "One row a line."
+msgstr "每行一条。"
+
+msgid "Button 1"
+msgstr "按钮 1"
+
+msgid "Button 2"
+msgstr "按钮 2"
+
+msgid "Column width"
+msgstr "列宽"
+
+msgid "Header 1"
+msgstr "标题 1"
+
+msgid "Header 2"
+msgstr "标题 2"
+
+msgid "Off: the row shows grey and can't be picked (DisableMenuRow)."
+msgstr "关闭：该行显示为灰色且无法选择 (DisableMenuRow)。"
+
+msgid "Add row"
+msgstr "添加行"
+
+msgid "A menu has %d rows at most."
+msgstr "菜单最多有 %d 行。"
+
+msgid "This style needs the GameText+ include (gametext_plus.inc) in your gamemode."
+msgstr "此样式需要游戏模式包含 GameText+ (gametext_plus.inc)。"
+
+msgid "~r~ red, ~g~ green, ~b~ blue, ~y~ yellow, ~p~ purple, ~w~ white, ~h~ lighter, ~n~ new line."
+msgstr "~r~ 红，~g~ 绿，~b~ 蓝，~y~ 黄，~p~ 紫，~w~ 白，~h~ 更亮，~n~ 换行。"
+
+msgid "One message a line."
+msgstr "每行一条消息。"
+
+msgid "Add colour tag"
+msgstr "添加颜色标签"
+
+msgid "Puts {RRGGBB} at the end of the text: what comes after it has this colour."
+msgstr "在文本末尾加入 {RRGGBB}：其后的内容使用此颜色。"
+
+msgid "Code of %s copied"
+msgstr "已复制 %s 的代码"
+
+msgid "The selected one's code, to paste into your gamemode."
+msgstr "所选项的代码，可粘贴到游戏模式中。"
+
+msgid "Save all as .pwn..."
+msgstr "全部保存为 .pwn..."
+
+msgid "A file your gamemode includes (#include \"client_screens.pwn\")."
+msgstr "由游戏模式包含的文件 (#include \"client_screens.pwn\")。"
+
+msgid "Client Screens"
+msgstr "客户端界面"
+
+msgid "Whole screen"
+msgstr "整个屏幕"
+
+msgid "Dialogs, menus, game text and chat messages, as the player's client shows them. Add one to start."
+msgstr "对话框、菜单、游戏文本和聊天消息，与玩家客户端中的显示一致。添加一个即可开始。"
+
+msgid "Dialogs, menus, game text and chat messages: designed as the player sees them, saved as Pawn."
+msgstr "对话框、菜单、游戏文本和聊天消息：按玩家所见设计，保存为 Pawn。"

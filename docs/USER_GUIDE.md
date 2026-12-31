@@ -358,6 +358,19 @@ jumps and waits (CAMERA_CUT). **Preview** plays it in the 3D view. **Copy Pawn**
 that your gamemode calls with `Cam_<name>_Play(playerid)`; `Cam_<name>_Stop(playerid)` stops it.
 The views are kept in the config folder until you remove them.
 
+## Dialogs, menus and game text
+
+**Game → Client Screens** designs what a script shows on a player's screen. **Add** a dialog, a menu,
+a game text, chat messages or a chat bubble; the preview follows the client's own sizes, at the
+**Player's screen** you pick, and warnings below the settings say what the client would cut, skip or
+could crash on. In a list or a table each line is a row, with a Tab between a table's cells.
+
+**Copy Pawn** gives the selected one's code and **Save all as .pwn** a file your gamemode includes:
+`Dialog_<name>_Show(playerid)` with a `Dialog_<name>_Reply` to fill in for OnDialogResponse,
+`Menu_<name>_Create()` and `Menu_<name>_Show(playerid)`, `Text_<name>_Show`, `Chat_<name>_Send` and
+`Bubble_<name>_Show`. Game text styles 7 to 17 need the
+[GameText+](https://github.com/itsneufox/GameText-Plus) include in the gamemode.
+
 ## Map tools
 
 **Tools** also has tools for layouts: **Array** (copies in a line or a ring), **Mirror**,

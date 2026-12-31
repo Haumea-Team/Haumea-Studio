@@ -154,6 +154,11 @@ void DrawTextDrawsOverlay(void);	// the canvas
 // Each line's text colours as RRGGBBAA, after the ~colour~, ~h~ and ~n~
 // tokens (tests: --textdraw-colours).
 std::string DescribeTextDrawColours(const TextDraw &td);
+// Text in the game's fonts anywhere: the 640x448 screen starts at x, y and is
+// sx by sy a unit (clientscreens.cpp). Measured: the widest line and the lines.
+struct ImDrawList;
+void DrawGameFontText(ImDrawList *dl, float x, float y, float sx, float sy, const TextDraw &td);
+float MeasureGameFontText(const TextDraw &td, int *lines);
 bool TextDrawSpriteTextureAvailable(const TextDraw &td);
 void TextDrawsBeforeWorldRender(void);	// model previews, offscreen
 void TextDrawsForgetExactFrame(void);	// a texture it may use is going away
