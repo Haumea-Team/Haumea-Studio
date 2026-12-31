@@ -549,10 +549,31 @@ receiveElement(uint32 origin, const std::string &blob)
 		gUnresolved[element] = blob;
 }
 
+// Whether everything an element refers to is here now.
+static bool
+referencesArrived(const std::string &blob)
+{
+	MpElementHead h;
+	MpReader r(blob);
+	if(!r.get(&h))
+		return true;
+	bool world = (h.flags & EL_WORLD) != 0;
+	for(uint32 element : { h.attachParent, h.npcVehicle, world ? 0 : h.lod })
+		if(element && instanceOf(element) == nil)
+			return false;
+	return true;
+}
+
 static void
 retryUnresolved(void)
 {
 	for(auto it = gUnresolved.begin(); it != gUnresolved.end();){
+		// Applied once more when what it needs has come, not before: that
+		// would take back whatever was done to it here since.
+		if(!referencesArrived(it->second)){
+			++it;
+			continue;
+		}
 		std::string blob = it->second;
 		if(applyElement(blob))
 			it = gUnresolved.erase(it);
@@ -667,6 +688,8 @@ applyCustomModels(const std::string &data)
 		std::string key = line.substr(5, space - 5), name = line.substr(space + 1);
 		if(name.empty() || name.find_first_of("/\\:") != std::string::npos || name[0] == '.')
 			continue;	// a file name, nothing more
+		if(key.empty() || key.find_first_not_of("0123456789abcdef-") != std::string::npos)
+			continue;	// MpFileKey's, not a path
 		std::string bytes, target = sessionPath("models", name);
 		if(fileKey(target) == key || !readBytes(sessionPath("files", key), &bytes))
 			continue;

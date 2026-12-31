@@ -50,6 +50,8 @@ struct Room
 	std::unordered_map<std::string, uint32_t> world;	// a GTA building's one id
 	std::string channels[MP_CHANNEL_COUNT];
 	bool hasChannel[MP_CHANNEL_COUNT] = {};
+	uint32_t channelBy[MP_CHANNEL_COUNT] = {};	// who sent it last, and when
+	double channelAt[MP_CHANNEL_COUNT] = {}, channelRace[MP_CHANNEL_COUNT] = {};	// race: two at once
 	std::unordered_map<uint32_t, uint32_t> counters;	// a peer id's highest element count
 	std::map<std::string, std::string> files;	// by key (MpFileKey)
 	size_t fileBytes = 0;
@@ -84,6 +86,7 @@ struct Client : MpConnection
 	std::string account;	// with accounts: whose it is (an agent: its owner's)
 	int role = MP_ROLE_BUILDER;	// in its room
 	bool inLobby = false;
+	bool loading = false;	// the map went to it and nothing came back yet
 	double noticed = 0.0;	// when it was last told its edits weren't kept
 };
 struct AgentToken
@@ -101,6 +104,7 @@ struct Strikes
 
 static const int MP_MAX_STRIKES = 5;	// wrong passwords from one address, then
 static const double MP_STRIKE_PAUSE = 600.0;	// it waits this long
+static const double MP_LOAD_TIMEOUT = 180.0;	// an editor busy placing a big map answers nothing meanwhile
 static const size_t MP_MAX_ELEMENTS = 4u << 20;
 static const size_t MP_MAX_FILE_BYTES = (size_t)1 << 30;	// the session's custom model files
 static const uint32_t STATE_MAGIC = 0x53504d48;	// "HMPS"
@@ -657,6 +661,7 @@ static void
 sendSession(Client &c)
 {
 	c.waiting = false;
+	c.loading = true;
 	welcome(c, false);
 	// What the elements need first: the files custom models are made of, the format.
 	for(const auto &file : gRoom->files)
@@ -862,7 +867,14 @@ enterRoom(Client &c, const std::string &name, const std::string &roomPassword, s
 		return true;
 	}
 	if(gRoom->seeder == 0){
-		// An empty session: this editor's map becomes it.
+		// An empty session: this editor's map becomes it. A viewer's can't.
+		if(c.role < MP_ROLE_BUILDER){
+			c.peer = 0;
+			c.room = nullptr;
+			c.inLobby = gAccounts.isOpen();
+			*why = "that room has no map yet: a builder has to go in first";
+			return false;
+		}
 		gRoom->seeder = c.peer;
 		gRoom->game = c.game;
 		memcpy(gRoom->sizes, c.sizes, sizeof(c.sizes));
@@ -908,6 +920,7 @@ hello(Client &c, const MpFrame &frame)
 	name[MP_NAME_LEN - 1] = '\0';
 	gStrikes.erase(c.address);	// its hello opened: the password is right
 	c.authenticated = true;
+	c.limited = false;
 	c.agent = agent != 0;
 	c.game = game;
 	memcpy(c.sizes, sizes, sizeof(sizes));
@@ -1114,7 +1127,7 @@ dropClient(size_t index)
 		// Gone before the whole map arrived: the next one waiting sends theirs.
 		clearSession();
 		for(Client &other : gClients)
-			if(other.waiting && other.peer && other.room == gRoom){
+			if(other.waiting && other.peer && other.room == gRoom && other.role >= MP_ROLE_BUILDER){
 				other.waiting = false;
 				gRoom->seeder = other.peer;
 				welcome(other, true);
@@ -1146,7 +1159,7 @@ leaveRoom(Client &c)
 	if(peer && peer == gRoom->seeder && !gRoom->seeded){
 		clearSession();
 		for(Client &other : gClients)
-			if(other.waiting && other.peer && other.room == gRoom){
+			if(other.waiting && other.peer && other.room == gRoom && other.role >= MP_ROLE_BUILDER){
 				other.waiting = false;
 				gRoom->seeder = other.peer;
 				welcome(other, true);
@@ -1481,7 +1494,8 @@ admin(Client &c, const std::string &payload)
 	getString(r, &b);
 	getString(r, &d);
 	const MpAccount *me = gAccounts.find(c.account);
-	int mine = me ? me->role : MP_ROLE_NONE;
+	// An agent has its role in the room, never its owner's everywhere.
+	int mine = me && !c.agent ? me->role : MP_ROLE_NONE;
 	int here = c.role;
 	std::string room = gRoom ? gRoom->name : std::string();
 	if(op == MP_ADMIN_AGENT_TOKEN){
@@ -1516,6 +1530,14 @@ admin(Client &c, const std::string &payload)
 		return;
 	}
 	int actor = (std::max)(here, mine);
+	// What reaches past this room takes a role on the whole server.
+	if(mine < MP_ROLE_ADMIN && (op == MP_ADMIN_INVITE || op == MP_ADMIN_USERS || op == MP_ADMIN_DELETE_ROOM ||
+	   (op == MP_ADMIN_SET_ROLE && d != room))){
+		adminReply(c, false, "only an admin of the whole server can do that");
+		return;
+	}
+	if(op == MP_ADMIN_INVITE || op == MP_ADMIN_DELETE_ROOM || (op == MP_ADMIN_SET_ROLE && d != room))
+		actor = mine;
 	switch(op){
 	case MP_ADMIN_INVITE: {
 		int role = MpParseRole(a);
@@ -1537,6 +1559,10 @@ admin(Client &c, const std::string &payload)
 			return;
 		}
 		std::string where = d;
+		if(!where.empty() && !roomNameValid(where)){
+			adminReply(c, false, "no such room");
+			return;
+		}
 		int targetRole = where.empty() ? target->role : roleIn(target->name, where);
 		if(!mayChange(actor, (std::max)(targetRole, target->role), to) || target->name == c.account){
 			adminReply(c, false, "you can't change that one's role");
@@ -1627,6 +1653,12 @@ admin(Client &c, const std::string &payload)
 			adminReply(c, false, "people are in it");
 			return;
 		}
+		// Those on their way out still point at it.
+		for(Client &other : gClients)
+			if(other.room == target){
+				other.room = nullptr;
+				other.peer = 0;
+			}
 		// Its files go aside, not away.
 		std::string aside = target->statePath + "." + stamp() + ".deleted";
 		rename(target->statePath.c_str(), aside.c_str());
@@ -1722,6 +1754,16 @@ receiveFrame(Client &c, const MpFrame &frame)
 		gRoom->mapChanged = true;
 		journal(JOURNAL_CHANNEL, frame.payload.substr(4));
 		broadcast(MpMakeFrame(MSG_CHANNEL, MpChannelPayload(c.peer, channel, gRoom->channels[channel])), c.peer);
+		// Another's just before may have reached this one after it sent its own,
+		// and replaced it there: the list as it is now, so all have the same.
+		// Those it sends right after too, or this one would undo them there.
+		double now = MpNow();
+		if(gRoom->channelBy[channel] && gRoom->channelBy[channel] != c.peer && now - gRoom->channelAt[channel] < 5.0)
+			gRoom->channelRace[channel] = now;
+		if(gRoom->channelRace[channel] > 0.0 && now - gRoom->channelRace[channel] < 5.0)
+			sendTo(c, MSG_CHANNEL, MpChannelPayload(0, channel, gRoom->channels[channel]));
+		gRoom->channelBy[channel] = c.peer;
+		gRoom->channelAt[channel] = now;
 		return;
 	}
 	case MSG_PRESENCE: {
@@ -1917,6 +1959,7 @@ MpRelayUpdate(void)
 		Client c;
 		c.socket = socket;
 		c.heard = MpNow();
+		c.limited = true;	// until its hello opens
 		addressText(from, c.address, sizeof(c.address));
 		if(gStrikes[c.address].until > MpNow())
 			reject(c, "too many wrong passwords: try again later");
@@ -1927,6 +1970,8 @@ MpRelayUpdate(void)
 	for(size_t i = 0; i < gClients.size(); i++){
 		std::vector<MpFrame> frames;
 		bool alive = MpReceive(gClients[i], frames);
+		if(!frames.empty())
+			gClients[i].loading = false;
 		for(const MpFrame &frame : frames){
 			// hello() and receiveFrame() may add to gClients' frames but not to gClients.
 			Client &c = gClients[i];
@@ -1975,7 +2020,7 @@ MpRelayUpdate(void)
 	for(size_t i = 0; i < gClients.size();){
 		Client &c = gClients[i];
 		double silence = t - c.heard;
-		bool keep = MpFlush(c) && silence <= MP_TIMEOUT && !(c.peer == 0 && silence > MP_CONNECT_TIMEOUT) &&
+		bool keep = MpFlush(c) && silence <= (c.loading ? MP_LOAD_TIMEOUT : MP_TIMEOUT) && !(c.peer == 0 && silence > MP_CONNECT_TIMEOUT) &&
 			!(c.closing && c.out.empty());
 		if(keep)
 			i++;

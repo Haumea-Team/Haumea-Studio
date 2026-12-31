@@ -8,21 +8,32 @@
 #include "haumea.h"
 #include "upnp.h"
 
+#include <atomic>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
 #include <thread>
 
 static std::mutex gLock;
 static std::condition_variable gWake;
-static std::thread gThread;
-static bool gStop;
+// One forward's thread. Closing it only asks: taking the forward away can take
+// the router seconds, so the next one, or the exit, waits for it instead.
+struct Forward
+{
+	std::thread thread;
+	std::atomic<bool> stop{false};
+};
+static std::shared_ptr<Forward> gForward;	// the last one, open or closing
+static bool gClosed = true;
 static int gState = UPNP_OFF;
 static std::string gExternal, gError;
 
 static void
-setState(int state, const std::string &error = "")
+setState(const Forward &forward, int state, const std::string &error = "")
 {
 	std::lock_guard<std::mutex> lock(gLock);
+	if(forward.stop)
+		return;	// closed since: the state isn't its own any more
 	gState = state;
 	gError = error;
 }
@@ -76,7 +87,7 @@ dechunk(const std::string &body)
 		if(end == std::string::npos)
 			break;
 		size_t size = strtoul(body.substr(at, end - at).c_str(), nil, 16);
-		if(size == 0)
+		if(size == 0 || size > body.size())
 			break;
 		out += body.substr(end + 2, size);
 		at = end + 2 + size + 2;
@@ -321,13 +332,20 @@ deleteMapping(const Gateway &gateway, int port)
 }
 
 static void
-run(int port)
+run(Forward *self, std::shared_ptr<Forward> before, int port)
 {
+	if(before && before->thread.joinable())
+		before->thread.join();
+	before.reset();
+	if(self->stop)
+		return;
 	Gateway gateway;
 	if(!findGateway(&gateway)){
-		setState(UPNP_FAILED, "no router here answers UPnP");
+		setState(*self, UPNP_FAILED, "no router here answers UPnP");
 		return;
 	}
+	if(self->stop)
+		return;
 	// An hour at a time, renewed, so a forward Haumea didn't get to take
 	// away (a crash) goes by itself; some routers only keep permanent ones.
 	int lease = 3600;
@@ -335,16 +353,16 @@ run(int port)
 	if(!addMapping(gateway, port, lease, &error)){
 		lease = 0;
 		if(!addMapping(gateway, port, lease, &error)){
-			setState(UPNP_FAILED, error);
+			setState(*self, UPNP_FAILED, error);
 			return;
 		}
 	}
-	setState(UPNP_OPEN);
+	setState(*self, UPNP_OPEN);
 	log("UPnP: port %d forwarded by the router (%s)\n", port, UpnpExternalAddress().c_str());
 	std::unique_lock<std::mutex> lock(gLock);
-	while(!gStop){
+	while(!self->stop){
 		gWake.wait_for(lock, std::chrono::seconds(lease ? lease / 2 : 3600));
-		if(gStop || lease == 0)
+		if(self->stop || lease == 0)
 			continue;
 		lock.unlock();
 		if(!addMapping(gateway, port, lease, &error))
@@ -356,6 +374,14 @@ run(int port)
 	log("UPnP: port %d no longer forwarded\n", port);
 }
 
+static void
+closeAndWait(void)
+{
+	UpnpClosePort();
+	if(gForward && gForward->thread.joinable())
+		gForward->thread.join();
+}
+
 void
 UpnpOpenPort(int port)
 {
@@ -363,30 +389,34 @@ UpnpOpenPort(int port)
 	if(!MpStartNetwork())
 		return;
 	// However the editor ends, the forward goes and the thread is joined.
-	static bool registered = !atexit(UpnpClosePort);
+	static bool registered = !atexit(closeAndWait);
 	(void)registered;
 	{
 		std::lock_guard<std::mutex> lock(gLock);
-		gStop = false;
+		gClosed = false;
 		gState = UPNP_WORKING;
 		gError.clear();
 		gExternal.clear();
 	}
-	gThread = std::thread(run, port);
+	std::shared_ptr<Forward> before = gForward;
+	gForward = std::make_shared<Forward>();
+	gForward->thread = std::thread(run, gForward.get(), before, port);
 }
 
 void
 UpnpClosePort(void)
 {
-	if(!gThread.joinable())
+	if(gClosed)
 		return;
 	{
 		std::lock_guard<std::mutex> lock(gLock);
-		gStop = true;
+		gClosed = true;
+		gForward->stop = true;
+		gState = UPNP_OFF;
+		gError.clear();
+		gExternal.clear();
 	}
 	gWake.notify_all();
-	gThread.join();
-	setState(UPNP_OFF);
 }
 
 int

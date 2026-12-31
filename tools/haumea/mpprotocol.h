@@ -137,6 +137,7 @@ static const uint32_t MP_MAGIC = 0x504d4d48;	// "HMMP"
 static const uint32_t MP_PROTOCOL = 5;
 static const size_t MP_MAX_FRAME = 48 << 20;	// a big DFF
 static const size_t MP_MAX_UNPACKED = 64 << 20;
+static const size_t MP_MAX_LOGIN_FRAME = 64 << 10;	// before it signed in
 static const size_t MP_MAX_BACKLOG = 256 << 20;	// unsent bytes before a peer is dropped
 static const int MP_MAX_CLIENTS = 32;
 static const int MP_MAX_SELECTION = 256;
@@ -390,6 +391,8 @@ struct MpConnection
 	char address[64] = {};
 	double heard = 0.0;
 	bool closing = false;	// close once the rest was sent (a rejection)
+	bool stalled = false;	// the socket was full at the last flush
+	bool limited = false;	// not signed in yet: only small frames, or strangers could fill the memory
 	// Our X25519 key for this connection, then the two sealing keys.
 	uint8_t secret[MP_KEY_LEN] = {}, publicKey[MP_KEY_LEN] = {};
 	bool sealed = false;
@@ -473,10 +476,18 @@ MpFlush(MpConnection &c)
 		int n = (int)send(c.socket, c.out.data() + sent, size, MSG_NOSIGNAL);
 		if(n > 0){
 			sent += n;
+			// Room again after there was none: the other side took some of what
+			// was sent. A big map can take it longer than MP_TIMEOUT. (That a
+			// send works says nothing by itself: one to a dead line does too.)
+			if(c.stalled)
+				c.heard = MpNow();
+			c.stalled = false;
 			continue;
 		}
-		if(n < 0 && MpWouldBlock())
+		if(n < 0 && MpWouldBlock()){
+			c.stalled = true;
 			break;
+		}
 		return false;
 	}
 	c.out.erase(0, sent);
@@ -484,7 +495,7 @@ MpFlush(MpConnection &c)
 }
 
 static inline bool
-MpUnpack(const char *data, size_t size, MpFrame *frame)
+MpUnpack(const char *data, size_t size, MpFrame *frame, size_t limit = MP_MAX_UNPACKED)
 {
 	if(size < 1)
 		return false;
@@ -499,7 +510,7 @@ MpUnpack(const char *data, size_t size, MpFrame *frame)
 	if(size < 4 || !MpLzoReady())
 		return false;
 	memcpy(&unpacked, data, 4);
-	if(unpacked > MP_MAX_UNPACKED)
+	if(unpacked > limit)
 		return false;
 	frame->payload.resize(unpacked);
 	lzo_uint out = unpacked;
@@ -515,7 +526,9 @@ MpReceive(MpConnection &c, std::vector<MpFrame> &frames)
 {
 	char buffer[65536];
 	bool open = true;
-	for(size_t total = 0; total < (32u << 20);){
+	size_t maxFrame = c.limited ? MP_MAX_LOGIN_FRAME : MP_MAX_FRAME;
+	size_t maxUnpacked = c.limited ? MP_MAX_LOGIN_FRAME : MP_MAX_UNPACKED;
+	for(size_t total = 0; total < (c.limited ? 2 * MP_MAX_LOGIN_FRAME : (size_t)32 << 20);){
 		int n = (int)recv(c.socket, buffer, sizeof(buffer), 0);
 		if(n > 0){
 			c.in.append(buffer, n);
@@ -531,7 +544,7 @@ MpReceive(MpConnection &c, std::vector<MpFrame> &frames)
 	while(c.in.size() - at >= 4){
 		uint32_t size;
 		memcpy(&size, c.in.data() + at, 4);
-		if(size < 2 || size > MP_MAX_FRAME + 17)
+		if(size < 2 || size > maxFrame + 17)
 			return false;
 		if(c.in.size() - at - 4 < size)
 			break;
@@ -540,7 +553,7 @@ MpReceive(MpConnection &c, std::vector<MpFrame> &frames)
 		std::string record;
 		MpFrame frame;
 		if(c.in[at + 4] == 0){
-			if(!MpUnpack(body, length, &frame) || (c.sealed && frame.type != MSG_REJECT))
+			if(!MpUnpack(body, length, &frame, maxUnpacked) || (c.sealed && frame.type != MSG_REJECT))
 				return false;
 		}else{
 			if(!c.sealed || length < 17)
@@ -553,7 +566,7 @@ MpReceive(MpConnection &c, std::vector<MpFrame> &frames)
 				c.unopened = true;
 				return false;
 			}
-			if(!MpUnpack(record.data(), record.size(), &frame))
+			if(!MpUnpack(record.data(), record.size(), &frame, maxUnpacked))
 				return false;
 		}
 		bool keying = frame.type == MSG_CHALLENGE || frame.type == MSG_KEY;

@@ -279,7 +279,10 @@ class MultiplayerTests(EditorsMixin, unittest.TestCase):
         self.assertTrue(host.command('multiplayer_leave').get('ok'))
         wait_for(lambda: guest.command('multiplayer_status')['state'] == 'off', 'the guest to be told')
         self.assertTrue(self.same_map('after'))
-        deleted = next(body for action, body in self.router.calls if action == 'DeletePortMapping')
+        # (The editor doesn't wait for the router, which can take seconds.)
+        self.assertEqual(host.command('multiplayer_status')['upnp']['state'], 'off')
+        deleted = wait_for(lambda: next((body for action, body in self.router.calls
+                                         if action == 'DeletePortMapping'), None), 'the forward to go')
         self.assertIn('<NewExternalPort>%d</NewExternalPort>' % port, deleted)
 
 

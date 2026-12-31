@@ -13,7 +13,7 @@ enum UpnpState {
 };
 
 void UpnpOpenPort(int port);	// TCP port, to this computer; renewed while open
-void UpnpClosePort(void);	// takes the forward away again (waits a moment for the router)
+void UpnpClosePort(void);	// takes the forward away again, on its thread; the exit waits for it
 int GetUpnpState(void);
 std::string UpnpExternalAddress(void);	// the router's internet address, when it says
 std::string UpnpError(void);

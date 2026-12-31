@@ -209,6 +209,29 @@ class AccountTests(base.EditorsMixin, unittest.TestCase):
         self.assertEqual(self.status(bia)['room'], 'scratch')
         bia.command('multiplayer_enter', 'side')
 
+        # An admin of one room only: that room's settings, nothing past it.
+        self.assertTrue(self.admin(ana, ADMIN_AGENTS, 'builder')['ok'])
+        s = self.join(cid, 'cid-pass-123', 'x', 'account', 'Cid', 'main')
+        self.assertEqual((s['state'], s['role']), ('joined', 'viewer'))
+        self.assertTrue(self.admin(ana, ADMIN_SET_ROLE, 'Cid', 'admin', 'main')['ok'])
+        base.wait_for(lambda: any(p['name'] == 'Cid' and p['role'] == 'admin' for p in self.status(ana)['peers']),
+                      'Cid as main\'s admin')
+        self.assertTrue(self.admin(cid, ADMIN_AGENTS, 'none')['ok'])
+        self.assertTrue(self.admin(cid, ADMIN_AGENTS, 'builder')['ok'])
+        for request in ((ADMIN_INVITE, 'admin', '1', '7'), (ADMIN_SET_ROLE, 'Cid', 'admin', ''),
+                        (ADMIN_SET_ROLE, 'Cid', 'admin', 'side'), (ADMIN_USERS,), (ADMIN_DELETE_ROOM, 'scratch')):
+            self.assertFalse(self.admin(cid, *request)['ok'], request)
+        self.assertEqual(self.users().get('Cid'), 'viewer')
+        # A room's name, never a path.
+        self.assertFalse(self.admin(ana, ADMIN_SET_ROLE, 'Cid', 'builder', '../outside')['ok'])
+        self.assertFalse(list(self.tmp.glob('**/outside*')))
+        self.assertTrue(self.admin(ana, ADMIN_SET_ROLE, 'Cid', 'viewer', 'main')['ok'])
+        cid.command('multiplayer_leave')
+
+        # Deleting a room as the last one in it leaves.
+        self.assertTrue(self.admin(ana, ADMIN_DELETE_ROOM, 'scratch')['ok'])
+        self.assertTrue(self.status(ana)['state'] == 'joined' and self.server.poll() is None)
+
         # Ping, measured both ways.
         base.wait_for(lambda: self.status(ana)['ping'] >= 0 and all(p['ping'] >= 0 for p in self.status(ana)['peers']),
                       'the pings')
