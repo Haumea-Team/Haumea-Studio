@@ -158,10 +158,12 @@ if "$HERE/pawn/fetch_toolchain.sh" "$PAWN_TOOLCHAIN"; then
 fi
 
 # Namaka's installer tests (test_namaka_install, namaka.uis) need its wheels:
-# fetched once into a cache, like the toolchain, so they don't skip unseen.
+# fetched into a cache, like the toolchain, so they don't skip unseen, and
+# again when pyproject.toml (which names them) changes.
 if [ -z "${NAMAKA_WHEELHOUSE:-}" ]; then
 	NAMAKA_WHEELHOUSE=$HERE/.wheelhouse
-	if [ ! -f "$NAMAKA_WHEELHOUSE/.complete" ]; then
+	if [ ! -f "$NAMAKA_WHEELHOUSE/.complete" ] ||
+		[ "$ROOT/pyproject.toml" -nt "$NAMAKA_WHEELHOUSE/.complete" ]; then
 		rm -rf "$NAMAKA_WHEELHOUSE"
 		if sh "$ROOT/tools/release/fetch_wheelhouse.sh" linux "$NAMAKA_WHEELHOUSE" > "$WORK/wheelhouse.log" 2>&1; then
 			touch "$NAMAKA_WHEELHOUSE/.complete"
