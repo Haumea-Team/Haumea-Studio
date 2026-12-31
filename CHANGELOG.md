@@ -54,6 +54,8 @@
   checkpoints keep attachments, and one that can't be restored leaves the scene as it was.
 - Multiplayer: joining with a big map no longer times out, two people changing the same list at once end
   up with the same one, and an object whose parent hasn't come yet can be edited.
+- Multiplayer: in a session hosted from the editor, an autosave that arrives after someone saved is dropped,
+  so it no longer overwrites the map with another editor's file name.
 - Multiplayer servers: an admin of one room has no say over the rest of the server, a viewer can't give an
   empty room its map, and connections that haven't signed in can only send small messages. Model file
   names from a session can't lead outside its folder.

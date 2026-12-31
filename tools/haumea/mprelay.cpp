@@ -1322,6 +1322,12 @@ receiveMapFile(Client &c, const std::string &payload)
 	r.get(&reason);
 	if(!getString(r, &name) || !getString(r, &pawn) || pawn.empty() || pawn.size() > MP_MAX_MAP_FILE)
 		return;
+	// An autosave nobody is waiting for any more: a save came first, and this
+	// would put another editor's file name over it.
+	if(reason && (gRoom->saveAsked == 0.0 || c.peer != gRoom->saveAskedPeer)){
+		relayLog("%s autosaved after the map was saved; dropped", c.name);
+		return;
+	}
 	std::string where;
 	bool ok = keepMap(name, pawn, &where);
 	gRoom->lastMapFile = MpNow();
