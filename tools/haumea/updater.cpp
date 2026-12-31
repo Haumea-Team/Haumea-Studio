@@ -759,6 +759,8 @@ rollBack(void)
 		Toast(TOAST_SELECTION, _("Couldn't roll back: %s"), error.c_str());
 		return;
 	}
+	// A newer version already downloaded would install itself at the start.
+	UpdateRemoveTree(updateDir() + "/staged");
 	// Don't offer the version just left again.
 	snprintf(gUpdateSkip, sizeof(gUpdateSkip), "%s", from.c_str());
 	SaveEditorSettingsNow();
@@ -1060,7 +1062,7 @@ UpdaterHelpMenuItems(void)
 			snprintf(label + strlen(label), sizeof(label) - strlen(label), "###rollback");
 		}
 		const char *blocker = restartBlocker();
-		if(ImGui::MenuItemEx(label, ICON_FA_ROTATE_LEFT, nil, false, blocker == nil))
+		if(ImGui::MenuItemEx(label, ICON_FA_ROTATE_LEFT, nil, false, blocker == nil && !gWorking))
 			rollBack();
 		ImGui::SetItemTooltip("%s", blocker ? blocker : _("Puts back the version before the last update, then restarts."));
 	}

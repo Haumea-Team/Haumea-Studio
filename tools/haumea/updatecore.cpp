@@ -855,9 +855,11 @@ UpdateInstall(const std::string &staged, const std::string &installDir, UpdateIn
 	if(!ok){
 		std::string undoError;
 		undoJournal(installDir, done, &undoError);
-		UpdateRemoveTree(prev);
-		if(!undoError.empty())
-			*error += "; " + undoError;
+		// What couldn't be put back is still in there: the only copy.
+		if(undoError.empty())
+			UpdateRemoveTree(prev);
+		else
+			*error += "; " + undoError + ". The previous files are in " + prev;
 		return false;
 	}
 	return true;
