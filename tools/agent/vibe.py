@@ -6,6 +6,7 @@ import copy
 import hashlib
 import json
 import math
+import shutil
 import time
 import uuid
 from pathlib import Path
@@ -27,9 +28,25 @@ class VibeWorkflow:
         self.s = service
 
     def identity(self):
-        session = self.s.engine("session_status")
-        identity = json.dumps([session.get("logical_path"), session.get("physical_path")])
-        return hashlib.sha256(identity.encode()).hexdigest()[:24]
+        """The open map's: a background Namaka works on the user's map, so it asks their editor."""
+        service = getattr(self.s, "owner", None) or self.s
+        session = service.engine("session_status")
+        fields = [session.get("logical_path"), session.get("physical_path")]
+        path = (session.get("map") or {}).get("path")
+        if path:
+            fields.append(path)
+        identity = hashlib.sha256(json.dumps(fields).encode()).hexdigest()[:24]
+        # Saved under another name, the map keeps its project.
+        document, before = session.get("document"), getattr(self.s, "project_seen", None)
+        self.s.project_seen = (document, identity, bool(path))
+        if document and before and before[0] == document and before[1] != identity:
+            old, new = (self.s.state_dir / "projects" / name for name in (before[1], identity))
+            if old.is_dir() and not new.exists():
+                if before[2]:
+                    shutil.copytree(old, new)
+                else:
+                    old.rename(new)
+        return identity
 
     def directory(self):
         return self.s.state_dir / "projects" / self.identity()

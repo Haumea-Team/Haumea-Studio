@@ -237,6 +237,7 @@ class NamakaTeam:
 		state = self.owner.state_dir if name == DEFAULT_WORKER else self.owner.state_dir / "team" / name
 		service = HaumeaService(folder / "s", self.owner.database, self.owner.client.timeout,
 		                        self.owner.discovery_dir, state)
+		service.owner = self.owner
 		client = service.client
 		client.agent = "namaka-" + name
 		client.automatic = False

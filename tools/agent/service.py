@@ -114,6 +114,8 @@ class HaumeaService:
 		self.state_dir = Path(state_dir)
 		self._stable_keys_by_instance: dict[int, str] = {}
 		self.is_worker = False	# a background Namaka (namaka_team.py)
+		self.owner = None	# its user's editor
+		self.project_seen = None	# vibe.py: the map last asked about, its project and whether it had a file
 
 	@property
 	def vibe(self):
@@ -141,6 +143,9 @@ class HaumeaService:
 		identity = "\0".join([
 			str(session.get("session_id", "")), str(session.get("logical_path", "")),
 			str(session.get("physical_path", "")),
+			# Instance ids start over with each map and run: another map's keys
+			# would name unrelated objects here.
+			str(session.get("document", "")),
 		])
 		return self.composition_dir / f"{hashlib.sha256(identity.encode()).hexdigest()}.json"
 
@@ -344,24 +349,20 @@ class HaumeaService:
 		return "".join(out)
 
 	@classmethod
-	def _material_field(cls, text: str, name: str, *, raw: bool = False) -> str:
+	def _material_field(cls, text: str, name: str) -> str:
 		# The editor keeps text as UTF-8 and writes the map in its text encoding
 		# (Windows-1252, what clients draw); map_check names characters that
-		# encoding lacks. raw passes U+0000-U+00FF through as single bytes.
-		try:
-			data = text.encode("latin-1") if raw else text.encode("utf-8")
-		except UnicodeEncodeError as error:
-			raise ValueError(f"{name}: raw text must be U+0000-U+00FF") from error
-		return cls._escape_material_bytes(data)
+		# encoding lacks.
+		return cls._escape_material_bytes(text.encode("utf-8"))
 
 	def set_object_material(self, instance_id: int, slot: int, model_id: int,
 	                        txd: str = "none", texture: str = "none",
-	                        color: int | str = 0, *, raw: bool = False) -> dict:
+	                        color: int | str = 0) -> dict:
 		if not 0 <= slot <= 15:
 			raise ValueError("slot must be 0-15")
 		return self.engine("material", [int(instance_id), int(slot), int(model_id),
-		                                self._material_field(txd, "txd", raw=raw),
-		                                self._material_field(texture, "texture", raw=raw),
+		                                self._material_field(txd, "txd"),
+		                                self._material_field(texture, "texture"),
 		                                self._argb(color, "color")])
 
 	def set_object_material_text(self, instance_id: int, slot: int, text: str, *,
@@ -369,8 +370,7 @@ class HaumeaService:
 	                             text_color: int | str = 0xFFFFFFFF,
 	                             background_color: int | str = 0,
 	                             alignment: int | str = "left",
-	                             material_size: int | str = "256x128",
-	                             raw: bool = False) -> dict:
+	                             material_size: int | str = "256x128") -> dict:
 		if not 0 <= slot <= 15:
 			raise ValueError("slot must be 0-15")
 		if isinstance(material_size, str):
@@ -386,9 +386,9 @@ class HaumeaService:
 			raise ValueError("font_size must be 1-255")
 		return self.engine("material_text", [
 			int(instance_id), int(slot), int(material_size),
-			self._material_field(font, "font", raw=raw), int(font_size), 1 if bold else 0,
+			self._material_field(font, "font"), int(font_size), 1 if bold else 0,
 			self._argb(text_color, "text_color"), self._argb(background_color, "background_color"),
-			int(alignment), self._material_field(text, "text", raw=raw)])
+			int(alignment), self._material_field(text, "text")])
 
 	def clear_object_material(self, instance_id: int, slot: int = -1) -> dict:
 		return self.engine("material_clear", [int(instance_id), int(slot)])
@@ -402,7 +402,7 @@ class HaumeaService:
 	                   "url", "sound_kind", "checkpoint_kind", "race", "area", "area_shape"}
 
 	@classmethod
-	def _property_lines(cls, properties: dict | None, *, raw: bool = False) -> list[str]:
+	def _property_lines(cls, properties: dict | None) -> list[str]:
 		lines = []
 		for key, value in (properties or {}).items():
 			key = str(key).strip().lower()
@@ -415,11 +415,12 @@ class HaumeaService:
 				flat = [v for point in value for v in (point if isinstance(point, (list, tuple)) else [point])]
 				text = ",".join(repr(float(v)) for v in flat)
 			elif isinstance(value, (list, tuple)):
-				text = ",".join(str(int(v)) for v in value)
+				# Colours and weapons are whole numbers; offsets and rotations aren't.
+				text = ",".join(str(int(v)) if float(v).is_integer() else repr(float(v)) for v in value)
 			elif value is None:
 				text = ""
 			elif key in cls.TEXT_PROPERTIES:
-				text = cls._material_field(str(value), key, raw=raw)
+				text = cls._material_field(str(value), key)
 			else:
 				text = str(value)
 			lines.append(f"{key}={text}")
@@ -427,12 +428,12 @@ class HaumeaService:
 
 	def place_element(self, kind: str, x: float, y: float, z: float, *, heading: float = 0.0,
 	                  model: int | str | None = None, snap: bool = True,
-	                  properties: dict | None = None, raw: bool = False) -> dict:
+	                  properties: dict | None = None) -> dict:
 		kind = str(kind).lower()
 		if kind not in self.ELEMENT_KINDS:
 			raise ValueError(f"kind must be one of {', '.join(self.ELEMENT_KINDS)}")
 		result = self.engine("place_element", [kind, -1 if model is None else model, x, y, z,
-			heading, int(bool(snap)), *self._property_lines(properties, raw=raw)])
+			heading, int(bool(snap)), *self._property_lines(properties)])
 		if kind in ("checkpoint", "area") and result.get("map", self.client.command("map_status").get("map", {})).get("format") == "native":
 			result["warning"] = (f"{kind}s are only written in the streamer format: "
 			                     "save_map(format='streamer') keeps them")
@@ -534,24 +535,57 @@ class HaumeaService:
 			raise ValueError("properties must name at least one setting")
 		return self.engine("properties", [int(instance_id), *self._property_lines(properties)])
 
-	def recreate_item(self, item: dict) -> int:
-		"""Place a listed item again (kind, properties, rotation, materials); returns its id."""
-		position, rotation = item["position"], item["rotation"]
+	# What an element refers to: set once everything is back (_reattach).
+	LATER_PROPERTIES = ("area", "vehicle", "seat")
+
+	@classmethod
+	def _placement(cls, item: dict) -> tuple[str, object, dict]:
+		"""A listed item's kind, model and the properties to place it with."""
 		kind = item.get("kind", "object")
+		# items only counts what is limited to an area.
 		properties = {key: value for key, value in (item.get("properties") or {}).items()
-		              if key not in {"attach_to", "order"}}
-		if kind == "pathpoint" and "order" in (item.get("properties") or {}):
-			properties["order"] = item["properties"]["order"]
+		              if key != "items" and key not in cls.LATER_PROPERTIES and not key.startswith("attach_")}
+		if kind == "checkpoint":
+			properties.pop("order", None)	# placing puts it at the end of its race
 		model = item["model_id"] if kind in {"object", "vehicle"} else \
 			properties.pop("skin", properties.pop("model", None))
-		placed = self.place_element(kind, *position, heading=rotation[2], model=model, snap=False,
-		                            properties=properties, raw=True)
-		new_id = int(placed["instance_id"])
+		return kind, model, properties
+
+	def _finish_recreated(self, item: dict, new_id: int, position: list, rotation: list) -> None:
 		if abs(rotation[0]) > 0.001 or abs(rotation[1]) > 0.001:
 			self.engine("transform3d", [new_id, *position, *rotation])
 		if item.get("materials"):
 			self._restore_materials(new_id, item["materials"])
+
+	def recreate_item(self, item: dict) -> int:
+		"""Place a listed item again (kind, properties, rotation, materials); returns its id."""
+		position, rotation = item["position"], item["rotation"]
+		kind, model, properties = self._placement(item)
+		placed = self.place_element(kind, *position, heading=rotation[2], model=model, snap=False,
+		                            properties=properties)
+		new_id = int(placed["instance_id"])
+		self._finish_recreated(item, new_id, position, rotation)
 		return new_id
+
+	def _reattach(self, items: list[tuple[dict, int]]) -> None:
+		"""What recreated items refer to, as it was: the new instance of what they were on, else the same one."""
+		new_ids = {int(item["instance_id"]): new_id for item, new_id in items if item.get("instance_id") is not None}
+		for item, new_id in items:
+			had = item.get("properties") or {}
+			later = {}
+			if had.get("area"):
+				later["area"] = had["area"]
+			if int(had.get("vehicle", -1)) >= 0:
+				later["vehicle"] = new_ids.get(int(had["vehicle"]), int(had["vehicle"]))
+				later["seat"] = had.get("seat", 0)
+			if item.get("kind") == "checkpoint" and "order" in had:
+				later["order"] = had["order"]
+			if had.get("attach_to") is not None:
+				later.update({key: value for key, value in had.items() if key.startswith("attach_")})
+				if later["attach_to"] != "player":
+					later["attach_to"] = new_ids.get(int(later["attach_to"]), int(later["attach_to"]))
+			if later:
+				self.engine("properties", [new_id, *self._property_lines(later)])
 
 	def open_map(self, path: str, *, discard_changes: bool = False) -> dict:
 		resolved = Path(path).expanduser().resolve()
@@ -706,6 +740,10 @@ class HaumeaService:
 		heading = ch if heading is None else heading
 		if snap:
 			result = self.engine("transform", [instance_id, x, y, pz if z is None else z, heading, 1])
+			pitch, roll = cp if pitch is None else pitch, cr if roll is None else roll
+			if abs(pitch) > 0.001 or abs(roll) > 0.001:	# transform stands it upright
+				result = self.engine("transform3d", [instance_id, *self.get_element(instance_id)["position"],
+					pitch, roll, heading])
 		else:
 			result = self.engine("transform3d", [instance_id, x, y, pz if z is None else z,
 				cp if pitch is None else pitch, cr if roll is None else roll, heading])
@@ -741,7 +779,12 @@ class HaumeaService:
 		target = str(Path(path).expanduser().resolve()) if path else ""
 		# Saving means keeping the edits: commit an open session first.
 		committed = None
-		if self.client.command("session_status").get("active"):
+		status = self.client.command("session_status")
+		if not self.is_worker:
+			if not target and (status.get("map") or {}).get("path") == "":
+				raise ValueError("the map is untitled: give a path to save it to")
+			self.vibe.identity()	# an untitled map's project goes with it to its file
+		if status.get("active"):
 			committed = self.client.command("session_commit").get("committed_session")
 		if self.is_worker:
 			# Its edits are already in the session; the map's file is the user's.
@@ -765,11 +808,11 @@ class HaumeaService:
 					text_color=int(material["text_color"]),
 					background_color=int(material["background_color"]),
 					alignment=int(material["alignment"]),
-					material_size=int(material["material_size"]), raw=True)
+					material_size=int(material["material_size"]))
 			else:
 				self.set_object_material(
 					instance_id, int(material["slot"]), int(material["model_id"]),
-					material["txd"], material["texture"], int(material["color"]), raw=True)
+					material["txd"], material["texture"], int(material["color"]))
 
 	def search_assets(self, query: str, *, category: str | None = None,
 	                  max_width: float | None = None, max_depth: float | None = None,
@@ -1462,12 +1505,16 @@ class HaumeaService:
 			# objects first, then restore transforms and remove new placements. Stable
 			# caller keys absorb the runtime-ID remap in the sidecar state.
 			compensated = True
+			recreated = []
 			for key, original in deleted:
 				try:
 					new_id = self.recreate_item(original)
+					recreated.append((original, new_id))
 					state["objects"].setdefault(key, {})["instance_id"] = new_id
 				except Exception:
 					compensated = False
+			try: self._reattach(recreated)
+			except Exception: compensated = False
 			for instance_id, original in reversed(transformed):
 				position, rotation = original["position"], original["rotation"]
 				try: self.engine("transform3d", [instance_id, *position, *rotation])
@@ -1646,8 +1693,6 @@ class HaumeaService:
 		items = [scene[key] for key in members if key in scene]
 		if len(items) != len(members):
 			raise RuntimeError("group membership is stale; inspect and repair the group")
-		if len(items) != len(members):
-			raise RuntimeError("group membership is stale; inspect and repair the group")
 		cx = sum(float(item["position"][0]) for item in items) / len(items)
 		cy = sum(float(item["position"][1]) for item in items) / len(items)
 		angle = math.radians(dheading)
@@ -1656,9 +1701,10 @@ class HaumeaService:
 		for key, item in zip(members, items):
 			x, y, z = map(float, item["position"])
 			rx, ry = x - cx, y - cy
-			operations.append({"action": "transform", "key": key,
+			operations.append({"action": "transform3d", "key": key,
 				"x": cx + rx * cosine - ry * sine + dx,
 				"y": cy + rx * sine + ry * cosine + dy, "z": z + dz,
+				"pitch": float(item["rotation"][0]), "roll": float(item["rotation"][1]),
 				"heading": float(item["rotation"][2]) + dheading, "snap": False})
 		return self.apply_scene_patch(operations, patch_id=patch_id,
 		                              expected_revision=expected_revision)
@@ -1674,6 +1720,8 @@ class HaumeaService:
 			raise ValueError("source group must exist and destination group must be new")
 		scene = {item["object_key"]: item for item in self.enumerate_scene()}
 		items = [scene[key] for key in members if key in scene]
+		if len(items) != len(members):
+			raise RuntimeError("group membership is stale; inspect and repair the group")
 		cx = sum(float(item["position"][0]) for item in items) / len(items)
 		cy = sum(float(item["position"][1]) for item in items) / len(items)
 		angle = math.radians(dheading)
@@ -1682,13 +1730,37 @@ class HaumeaService:
 		for index, item in enumerate(items):
 			x, y, z = map(float, item["position"])
 			rx, ry = x - cx, y - cy
-			operations.append({"action": "place", "key": f"{key_prefix}.{index:03d}",
-				"model": int(item["model_id"]),
+			kind, model, properties = self._placement(item)
+			for name in ("name", "npc_name", "order"):	# its own
+				properties.pop(name, None)
+			operation = {"action": "place", "key": f"{key_prefix}.{index:03d}",
 				"x": cx + rx * cosine - ry * sine + dx,
 				"y": cy + rx * sine + ry * cosine + dy, "z": z + dz,
 				"heading": float(item["rotation"][2]) + dheading, "snap": False,
-				"group": new_group})
-		return self.apply_scene_patch(operations, patch_id=patch_id)
+				"group": new_group, "properties": properties}
+			if kind != "object":
+				operation["kind"] = kind
+			if model is not None:
+				operation["model"] = int(model)
+			operations.append(operation)
+		result = self.apply_scene_patch(operations, patch_id=patch_id)
+		if result.get("replayed"):
+			return result
+		# The tilt, materials and what each is attached to come after.
+		state, _, _ = self._load_composition()
+		new_ids = {operation["key"]: int(state["objects"][operation["key"]]["instance_id"])
+		           for operation in operations}
+		copies = [(item, new_ids[operation["key"]]) for item, operation in zip(items, operations)]
+		try:
+			for (item, new_id), operation in zip(copies, operations):
+				self._finish_recreated(item, new_id, [operation[axis] for axis in ("x", "y", "z")],
+				                       [float(item["rotation"][0]), float(item["rotation"][1]), operation["heading"]])
+			self._reattach([({**item, "properties": {key: value for key, value in (item.get("properties") or {}).items()
+			                                         if key != "order"}}, new_id) for item, new_id in copies])
+		except Exception as error:
+			self.delete_group(new_group)
+			raise RuntimeError(f"the group couldn't be copied whole, so nothing was: {error}") from error
+		return result
 
 	def delete_group(self, group: str, *, patch_id: str | None = None) -> dict:
 		group = self._safe_key(group, "group key")
@@ -1728,8 +1800,9 @@ class HaumeaService:
 		child_bottom = float(child_asset["collision_bounds"][0][2])
 		position = list(map(float, child_item["position"]))
 		position[2] = parent_top - child_bottom + float(clearance)
-		result = self.apply_scene_patch([{"action": "transform", "key": child_key,
+		result = self.apply_scene_patch([{"action": "transform3d", "key": child_key,
 			"x": position[0], "y": position[1], "z": position[2],
+			"pitch": float(child_item["rotation"][0]), "roll": float(child_item["rotation"][1]),
 			"heading": float(child_item["rotation"][2]), "snap": False}],
 			patch_id=f"support:{uuid.uuid4().hex}")
 		self.set_support(child_key, parent_key)
@@ -1869,10 +1942,12 @@ class HaumeaService:
 		name = self._safe_checkpoint_name(name)
 		objects = self.enumerate_scene()
 		layer_uuid = str(uuid.uuid4())
+		renamed = {}
 		for index, item in enumerate(objects):
 			# Caller-owned keys survive; legacy runtime keys are upgraded in the manifest.
 			if item["object_key"].startswith("runtime:"):
-				item["object_key"] = f"{layer_uuid}:{index:06d}"
+				renamed[item["object_key"]] = f"{layer_uuid}:{index:06d}"
+				item["object_key"] = renamed[item["object_key"]]
 			self._stable_keys_by_instance[int(item["instance_id"])] = item["object_key"]
 		session = self.engine("session_status")
 		manifest = {
@@ -1890,7 +1965,11 @@ class HaumeaService:
 		manifest["project"] = self.vibe.project()
 		if session.get("active"):
 			state, _, _ = self._load_composition()
-			manifest["composition"] = {"groups": state["groups"], "supports": state["supports"]}
+			manifest["composition"] = {
+				"groups": {group: [renamed.get(key, key) for key in members]
+				           for group, members in state["groups"].items()},
+				"supports": {renamed.get(child, child): renamed.get(parent, parent)
+				             for child, parent in state["supports"].items()}}
 		self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
 		target = self.checkpoint_dir / f"{name}.json"
 		with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=self.checkpoint_dir,
@@ -1905,11 +1984,12 @@ class HaumeaService:
 			if candidate.get("schema") != CHECKPOINT_SCHEMA or candidate.get("layer_uuid") != layer_uuid:
 				raise ValueError("checkpoint verification failed")
 			os.replace(temporary, target)
-			directory_fd = os.open(self.checkpoint_dir, os.O_RDONLY)
-			try:
-				os.fsync(directory_fd)
-			finally:
-				os.close(directory_fd)
+			if os.name != "nt":	# Windows can't open a folder
+				directory_fd = os.open(self.checkpoint_dir, os.O_RDONLY)
+				try:
+					os.fsync(directory_fd)
+				finally:
+					os.close(directory_fd)
 		finally:
 			temporary.unlink(missing_ok=True)
 		return {"checkpoint": name, "path": str(target), "object_count": len(objects)}
@@ -1929,10 +2009,22 @@ class HaumeaService:
 		for item in manifest["objects"]:
 			if not self.probe_asset(int(item["model_id"]), ensure_renderable=True).get("renderable"):
 				raise ValueError(f"checkpoint model unavailable: {item['model_id']}")
+		before = self.enumerate_scene()
 		self.engine("clear")
+		try:
+			restored = [(item, self.recreate_item(item)) for item in manifest["objects"]]
+			self._reattach(restored)
+		except Exception as error:
+			# Not half a checkpoint: what was there comes back.
+			self.engine("clear")
+			try:
+				self._reattach([(item, self.recreate_item(item)) for item in before])
+			except Exception as again:
+				raise RuntimeError(f"checkpoint restore failed ({error}) and the scene couldn't be put back "
+				                   f"({again}): undo_edit or finish_edit_session(commit=False)") from error
+			raise RuntimeError(f"checkpoint restore failed, the scene is as it was: {error}") from error
 		mapping = []
-		for item in manifest["objects"]:
-			instance_id = self.recreate_item(item)
+		for item, instance_id in restored:
 			mapping.append({"object_key": item["object_key"], "instance_id": instance_id})
 			self._stable_keys_by_instance[instance_id] = item["object_key"]
 		session = self.engine("session_status")

@@ -428,7 +428,7 @@ class AssetIndex:
 			rows = connection.execute("""
 				SELECT *,
 					(CASE WHEN category = ? THEN 3 ELSE 0 END) +
-					(CASE WHEN txd = ? THEN 2 ELSE 0 END) +
+					(CASE WHEN txd = ? THEN 2 ELSE 0 END) -
 					(abs(coalesce(max_dim, 0) - coalesce(?, 0)) / max(coalesce(?, 1), 1)) AS score
 				FROM assets WHERE id != ? AND category != 'lod'
 				ORDER BY score DESC, native_count DESC LIMIT ?

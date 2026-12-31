@@ -6,13 +6,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 import uuid
 
 if __package__:
+	from . import haumea_ipc
 	from .haumea_ipc import HaumeaClient, HaumeaError, DEFAULT_ENGINE_SOCKET
 else:
+	import haumea_ipc
 	from haumea_ipc import HaumeaClient, HaumeaError, DEFAULT_ENGINE_SOCKET
 if __package__:
 	from .asset_index import AssetIndex, DEFAULT_DATABASE, GEOMETRY_UNAVAILABLE, build_index
@@ -114,8 +117,9 @@ def add_engine_commands(sub: argparse._SubParsersAction) -> None:
 	views.add_argument("--center", type=float, nargs=3, metavar=("X", "Y", "Z"))
 	views.add_argument("--span", type=float)
 	save = sub.add_parser("save")
-	save.add_argument("--output", type=Path, help="Pawn source output path; defaults to haumea_data/pawn-exports/map.pwn")
-	save.add_argument("--format", choices=("native", "streamer"), default="native")
+	save.add_argument("--output", type=Path, help="Pawn source output path; defaults to the open map's file")
+	save.add_argument("--format", choices=("native", "streamer"),
+	                  help="defaults to the map's own")
 
 
 def engine_command(client: HaumeaClient, args: argparse.Namespace) -> dict:
@@ -124,7 +128,7 @@ def engine_command(client: HaumeaClient, args: argparse.Namespace) -> dict:
 		return client.command(command)
 	if command == "save":
 		output = str(args.output.resolve()) if args.output else ""
-		return client.command("save", output, args.format)
+		return client.command("save", output, args.format or "")
 	if command == "scene": return client.command("scene", args.logical, args.physical.resolve())
 	if command == "session":
 		fields = [args.name] if args.session_command == "begin" and args.name else []
@@ -306,6 +310,9 @@ def main(argv: list[str] | None = None) -> int:
 	support_snap.add_argument("--clearance", type=float, default=0.0)
 	sub.add_parser("validate-composition")
 	args = parser.parse_args(argv)
+	# Each command is a process of its own: one name, so an edit session goes on from one to the next.
+	if not os.environ.get("HAUMEA_AGENT_ID"):
+		haumea_ipc.AGENT_ID = "haumeactl"
 	try:
 		if args.command in {"call", "survey", "environment"}:
 			service = HaumeaService(args.socket, args.db, args.timeout, args.discovery_dir, args.state_dir)

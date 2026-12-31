@@ -35,6 +35,47 @@
   scale; a player attachment takes the next free slot.
 - Pickups are placed at a player's height (1 m above the ground), and To ground keeps them there.
 - The Windows build has its own icon, for the exe, the taskbar, shortcuts and the installer.
+- Opening a gamemode no longer loses objects whose positions are sums of `#define`s, or that come after a
+  `'"'` character in the code. Colours given as `#define`d names are read too.
+- Undo takes back a merge, a big prefab or a big selection whole, whatever its size, and interior
+  changes, textdraw resizes and the vehicle settings Namaka changes too.
+- Cut, Undo, then Paste keeps both copies. What was copied no longer pastes into another map as if it were there.
+- **Save As** onto a file that exists says so and its button reads **Overwrite**.
+- A map that can't be read leaves a new, untitled map: Save can't write over the last one.
+- Quitting, or **Reload Game Files**, asks about unsaved path nodes, and Reload about unsaved textdraws.
+- Prefabs and camera paths are written whole or not at all, so a full disk can't leave half a file.
+- Maps with very long names compile: their functions get shorter names when Pawn would cut them to the same one.
+- A GTA building whose model was changed keeps it after saving and opening the map again.
+- **Edit all selected** changes only the material fields you touched.
+- Command search finds words with accents and in Cyrillic, whatever their case.
+- Fixed crashes with a model removed while Object Info shows it, damaged collision files, and textdraw
+  layer menus.
+- Opening a map through Namaka no longer marks everything in it as made by Namaka, nor as unsaved. Its
+  checkpoints keep attachments, and one that can't be restored leaves the scene as it was.
+- Multiplayer: joining with a big map no longer times out, two people changing the same list at once end
+  up with the same one, and an object whose parent hasn't come yet can be edited.
+- Multiplayer servers: an admin of one room has no say over the rest of the server, a viewer can't give an
+  empty room its map, and connections that haven't signed in can only send small messages. Model file
+  names from a session can't lead outside its folder.
+- A failed update that can't put a file back keeps the old files and says where they are.
+- **Roll Back** no longer installs a newer version that was already downloaded.
+- Opening a map while an agent has an edit session ends that session: rolling it back later emptied the new
+  map and put the old one's objects in it.
+- Namaka's checkpoints keep NPCs, seated drivers, dynamic areas and what is limited to them, race order and
+  text in any alphabet. An NPC's `move_speed` can be set, coordinates it reads are exact, one `undo_edit` takes
+  back one placement, moved groups keep their tilt and copied ones their materials and settings.
+- Each map has its own Namaka project (brief, zones, locks). Files a background Namaka exports go to your
+  folders. `haumeactl` edit sessions last from one command to the next, and its `save` keeps the map's format.
+- Loading path nodes from a folder puts the areas it lacks back to the game's, Undo no longer brings the old
+  nodes back over them, and a multiplayer session gets saved and loaded areas too.
+- Textdraw files and boards with alike long names, or named like a Pawn keyword, compile.
+- Text with `\187;`-style escapes opens as written, and control characters in text save as such escapes.
+- Damaged or cut game files, node files, animations, Texture Studio databases and MTA maps are refused instead
+  of hanging or crashing the editor. A model that can't be read isn't tried again every frame.
+- Test in Game replaces the test server's files after an update, and restarts one still running the old ones.
+- Closing a hosted session no longer freezes the window while the router's port closes.
+- Recovered Pawn drafts keep their text encoding. Settings are written whole or not at all.
+- Crash reports leave out map names with spaces or in capitals too.
 
 ## 1.1.1: Changes since 1.1.0
 
