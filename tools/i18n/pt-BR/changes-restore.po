@@ -1,0 +1,18 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "-   Every building within %.1f m of %.1f, %.1f, %.1f"
+msgstr "-   Todos os prédios a até %.1f m de %.1f, %.1f, %.1f"
+
+msgid "Brings back everything deleted or removed. Undo takes it back."
+msgstr "Traz de volta tudo que foi excluído ou removido. Desfazer volta atrás."
+
+msgid "Brings it back: the saved map no longer removes it."
+msgstr "Traz de volta: o mapa salvo não o remove mais."
+
+msgid "Restore all deleted"
+msgstr "Restaurar todos os excluídos"
+
+msgid "Restored %d object(s)"
+msgstr "%d objeto(s) restaurado(s)"

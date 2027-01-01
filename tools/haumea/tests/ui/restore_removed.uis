@@ -1,0 +1,46 @@
+# The Changes window brings removed buildings back, one, an area or all.
+open "$UI_FIXTURES/ui_removed.pwn"
+wait 5
+assert rendered.map_model 3555 == 0
+shortcut window_changes
+wait 5
+assert window 'Changes for Pawn Export'
+# Two areas, the building, its LOD and the pool.
+click_item 'Changes for Pawn Export' 'Deleted 5'
+wait 3
+assert item_count "Restore" == 5
+# The first row is the pool's area: the pool comes back with it.
+click_item 'Changes for Pawn Export' 'Restore' 1
+wait 5
+assert item_count "Restore" == 3
+key ctrl+s
+wait 10
+assert file_lacks "$UI_FIXTURES/ui_removed.pwn" "4206"
+assert file_contains "$UI_FIXTURES/ui_removed.pwn" "-1, 2063"
+key ctrl+z
+wait 5
+assert item_count "Restore" == 5
+key ctrl+y
+wait 5
+assert item_count "Restore" == 3
+# A building brings its LOD with it and ends the area.
+click_item 'Changes for Pawn Export' 'Restore' 3
+wait 5
+key ctrl+s
+wait 10
+assert file_lacks "$UI_FIXTURES/ui_removed.pwn" "-1, 2063"
+key ctrl+z
+wait 5
+assert item_count "Restore" == 3
+# Opened again, the saved map still lists its removes.
+key ctrl+s
+wait 10
+open "$UI_FIXTURES/ui_removed.pwn"
+wait 10
+assert item_count "Restore" == 3
+click_item 'Changes for Pawn Export' 'Restore all deleted'
+wait 5
+assert no_item 'Changes for Pawn Export' 'Restore'
+key ctrl+s
+wait 10
+assert file_lacks "$UI_FIXTURES/ui_removed.pwn" "RemoveBuildingForPlayer(playerid, "

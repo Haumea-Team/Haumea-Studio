@@ -860,6 +860,7 @@ enum UndoType {
 	UNDO_RADAR_ART,	// the radar art layers (radarart.cpp)
 	UNDO_LAYOUT_PATHS,
 	UNDO_INTERIOR,
+	UNDO_RESTORE,	// RestoreDeletedInstances, pastedInsts
 	UNDO_AREA_REMOVALS,	// RemoveBuildingForPlayer(playerid, -1, ...) lines a merge added
 };
 
@@ -1722,6 +1723,11 @@ const std::vector<PawnAreaRemoval> &GetPawnAreaRemovals(void);
 void SetPawnAreaRemovals(const std::vector<PawnAreaRemoval> &removals);	// multiplayer
 // Whether a world building's original position is inside one of them.
 bool InsidePawnAreaRemoval(const ObjectInst *inst);
+// Brings deleted objects and removed GTA buildings back (each with its LOD), as
+// one undo step. A remove of a whole area one of them is in ends: the other
+// buildings in it stay removed, each by its own line. Returns how many.
+int RestoreDeletedInstances(const std::vector<ObjectInst*> &insts);
+int RestorePawnAreaRemoval(const PawnAreaRemoval &removal);	// and every building in it
 void RemoveInstFromSectors(ObjectInst *inst);
 
 // Optional single-IPL document focus. The whole GTA world remains loaded as

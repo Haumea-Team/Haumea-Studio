@@ -912,6 +912,10 @@ msgstr ", e não tem nenhuma"
 msgid ", but artwork is off in the server's config (Add Custom Model turns it on)"
 msgstr ", mas o artwork está desativado na configuração do servidor (Adicionar modelo personalizado o ativa)"
 
+#, c-format
+msgid "-   Every building within %.1f m of %.1f, %.1f, %.1f"
+msgstr "-   Todos os prédios a até %.1f m de %.1f, %.1f, %.1f"
+
 msgid ""
 "-1 keeps the original texture, 0 is SA-MP's blank white texture.\n"
 "Otherwise SA-MP loads this model so its TXD is available."
@@ -2104,6 +2108,12 @@ msgstr "Destaca por um instante, na vista 3D, todas as faces que usam este slot.
 
 msgid "Bring Panels Back to Main Window"
 msgstr "Trazer painéis de volta à janela principal"
+
+msgid "Brings back everything deleted or removed. Undo takes it back."
+msgstr "Traz de volta tudo que foi excluído ou removido. Desfazer volta atrás."
+
+msgid "Brings it back: the saved map no longer removes it."
+msgstr "Traz de volta: o mapa salvo não o remove mais."
 
 msgid "Brown Streak (538)"
 msgstr "Brown Streak (538)"
@@ -8513,11 +8523,18 @@ msgstr "Reinicia o Haumea e recarrega os arquivos do jogo do disco."
 msgid "Restore"
 msgstr "Restaurar"
 
+msgid "Restore all deleted"
+msgstr "Restaurar todos os excluídos"
+
 msgid "Restore the default camera FOV (70°)."
 msgstr "Restaura o FOV padrão da câmera (70°)."
 
 msgid "Restored"
 msgstr "Restaurados"
+
+#, c-format
+msgid "Restored %d object(s)"
+msgstr "%d objeto(s) restaurado(s)"
 
 msgid "Restores the panels to one column on the right: the browser above Object Info."
 msgstr "Restaura os painéis numa coluna à direita: o navegador acima das informações do objeto."

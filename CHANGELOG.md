@@ -13,6 +13,9 @@
 - **Game → Client Screens**: design dialogs, GTA menus, game text, chat messages and chat bubbles with
   a preview laid out as the player's client does it, warnings for what the client cuts, skips or can
   crash on, and Pawn to copy or save. Game text also has the GameText+ styles (7 to 17).
+- **Changes** has a **Restore** button on everything deleted or removed, and **Restore all deleted**. Imported
+  `RemoveBuildingForPlayer(playerid, -1, ...)` lines, which remove a whole area, are listed there too:
+  restoring one, or a building in it, ends the area and keeps the other buildings removed one by one.
 - Community prefabs: **Get community prefabs** in the Prefabs tab downloads reviewed prefabs
   that other mappers shared into a Community folder; **Share with the community...** sends one
   of yours for review.
@@ -34,6 +37,7 @@
 - Autosave no longer freezes the editor on large maps: it keeps only what changed since the map was last
   saved instead of writing the whole map each time (0.2 s instead of 6.6 s with 43,000 objects). Recover
   Autosave puts the whole map together again. Freezes over a second are noted in the log.
+- Restoring one removed building no longer brings back every building that shares its distant model.
 - A `!` in a textdraw's Pricedown font has the game's width, instead of a random one that could move the
   whole line off the screen.
 - TextDraw mode with **Pixel-exact** on no longer crashes the Direct3D 9 build.

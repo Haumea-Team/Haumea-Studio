@@ -3403,20 +3403,12 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 			if(!IsPawnWorldObject(inst) || !IsInstInIplMapDocument(inst))
 				return fail("instance " + std::to_string(inst->m_id) + " is not a GTA world building");
 		if(op == "restore"){
-			// Undelete, recorded like a paste: undo removes them again.
-			std::vector<ObjectInst*> restored;
-			for(ObjectInst *inst : objs){
-				if(!inst->m_isDeleted)
-					continue;
-				noteAgentWorldEdit(inst);
-				inst->Undelete();
-				if(!inst->m_isDeleted)
-					restored.push_back(inst);
-			}
-			if(!restored.empty())
-				UndoRecordPaste(restored.data(), (int)restored.size());
+			for(ObjectInst *inst : objs)
+				if(inst->m_isDeleted)
+					noteAgentWorldEdit(inst);
+			int restored = RestoreDeletedInstances(objs);
 			gAgentSceneRevision++;
-			return reply("\"restored\":" + std::to_string(restored.size()));
+			return reply("\"restored\":" + std::to_string(restored));
 		}
 		// Kept in place as CreateObject (or CreateDynamicObject) plus
 		// RemoveBuildingForPlayer when the map is saved.

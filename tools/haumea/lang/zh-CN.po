@@ -12240,3 +12240,18 @@ msgstr "对话框、菜单、游戏文本和聊天消息，与玩家客户端中
 
 msgid "Dialogs, menus, game text and chat messages: designed as the player sees them, saved as Pawn."
 msgstr "对话框、菜单、游戏文本和聊天消息：按玩家所见设计，保存为 Pawn。"
+
+msgid "-   Every building within %.1f m of %.1f, %.1f, %.1f"
+msgstr "-   %.1f 米内的所有建筑，中心 %.1f, %.1f, %.1f"
+
+msgid "Brings back everything deleted or removed. Undo takes it back."
+msgstr "恢复所有已删除或移除的内容。可以撤销。"
+
+msgid "Brings it back: the saved map no longer removes it."
+msgstr "恢复它：保存的地图不再移除它。"
+
+msgid "Restore all deleted"
+msgstr "恢复所有已删除项"
+
+msgid "Restored %d object(s)"
+msgstr "已恢复 %d 个对象"

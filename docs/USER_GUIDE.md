@@ -612,6 +612,9 @@ the code style:
 - **Native**: `CreateObject`, `CreateActor`, ... for any server.
 - **Streamer**: `CreateDynamicObject`, ... with the streamer plugin, for big maps.
 
+To bring a deleted object or a removed GTA building back, also one an imported map removes, open
+**Changes** and press **Restore** on its row, or **Restore all deleted**. Undo takes it back.
+
 A map that uses the streamer stays in streamer code when you open and save it. Moved or deleted
 GTA buildings become `RemoveBuildingForPlayer` calls. The first lines of the saved file say which
 functions to call from your gamemode. The code compiles without warnings with both the open.mp

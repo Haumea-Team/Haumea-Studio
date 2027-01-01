@@ -4062,6 +4062,7 @@ uiUndoStepName(int type)
 	case UNDO_ROTATE: return _("Rotate");
 	case UNDO_DELETE: return _("Delete");
 	case UNDO_PASTE: return _("Paste");
+	case UNDO_RESTORE: return _("Restore");
 	case UNDO_TRANSFORM_BATCH: return _("Transform");
 	case UNDO_MATERIAL: return _("Materials");
 	case UNDO_PROPERTIES: return _("Edit");
@@ -11082,7 +11083,7 @@ uiEditorWindow(void)
 				if(ImGui::IsItemHovered()){
 					if(ImGui::IsMouseClicked(1)){
 						if(inst->m_isDeleted && IsPawnObjectEditable(inst))
-							inst->Undelete();
+							RestoreDeletedInstances({ inst });
 						else
 							inst->Select();
 					}
@@ -14429,7 +14430,7 @@ uiInstWindow(void)
 			ImGui::BeginDisabled(!canEdit);
 			if(inst->m_isDeleted){
 				if(ImGui::Button(ICON_FA_ROTATE_LEFT "##undelete", ImVec2(button, 0)))
-					inst->Undelete();
+					RestoreDeletedInstances({ inst });
 				ImGui::SetItemTooltip("%s", _("Undelete"));
 			}else{
 				if(ImGui::Button(ICON_FA_TRASH "##delete", ImVec2(button, 0))){
@@ -17589,6 +17590,9 @@ uiDiffWindow(void)
 	}
 
 	int total = numAdded + numDeleted + numMoved + numRotated + numModel + numMaterial + numRestored;
+	const std::vector<PawnAreaRemoval> &areas = GetPawnAreaRemovals();
+	numDeleted += (int)areas.size();
+	total += (int)areas.size();
 	if(total == 0){
 		ImGui::Spacing();
 		ImGui::TextDisabled(_("No changes requiring Pawn export."));
@@ -17624,30 +17628,60 @@ uiDiffWindow(void)
 	ImGui::Spacing();
 
 	// Collect changed instances into temp array for sorting
-	ObjectInst *changed[4096];
-	int numChanged = 0;
+	std::vector<ObjectInst*> changed, deleted;
 	for(CPtrNode *p = instances.first; p; p = p->next){
 		ObjectInst *inst = (ObjectInst*)p->item;
 		if(!IsPawnObjectSelectable(inst))
 			continue;
 		int flags = GetInstanceDiffFlags(inst);
-		if(flags == 0) continue;
-		if(gDiffFilter != 0 && !(flags & gDiffFilter)) continue;
-		if(numChanged < 4096)
-			changed[numChanged++] = inst;
+		if(flags & DIFF_DELETED)
+			deleted.push_back(inst);
+		if(flags != 0 && (gDiffFilter == 0 || (flags & gDiffFilter)))
+			changed.push_back(inst);
 	}
 
-	// Sort by m_changeSeq descending (most recent first)
-	for(int i = 0; i < numChanged - 1; i++)
-		for(int j = i + 1; j < numChanged; j++)
-			if(changed[j]->m_changeSeq > changed[i]->m_changeSeq){
-				ObjectInst *tmp = changed[i];
-				changed[i] = changed[j];
-				changed[j] = tmp;
-			}
+	// Most recent first
+	std::stable_sort(changed.begin(), changed.end(), [](const ObjectInst *a, const ObjectInst *b){
+		return a->m_changeSeq > b->m_changeSeq;
+	});
+
+	// What to bring back, after the list is drawn.
+	std::vector<ObjectInst*> restore;
+	PawnAreaRemoval restoreArea = {};
+	bool restoreAll = false, restoreTheArea = false;
+	if((gDiffFilter == 0 || gDiffFilter == DIFF_DELETED) && numDeleted > 0){
+		restoreAll = ImGui::Button(LI(ICON_FA_ROTATE_LEFT, "Restore all deleted"));
+		ImGui::SetItemTooltip("%s", _("Brings back everything deleted or removed. Undo takes it back."));
+	}
+	// At the right end of a deleted row.
+	auto restoreButton = []{
+		const char *label = _("Restore");
+		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize(label).x -
+			ImGui::GetStyle().FramePadding.x*2.0f);
+		bool pressed = ImGui::SmallButton(label);
+		ImGui::SetItemTooltip("%s", _("Brings it back: the saved map no longer removes it."));
+		return pressed;
+	};
 
 	ImGui::BeginChild("DiffList", UiFillRest(UiListMinHeight()), true);
-	for(int i = 0; i < numChanged; i++){
+	if(gDiffFilter == 0 || gDiffFilter == DIFF_DELETED)
+		for(size_t i = 0; i < areas.size(); i++){
+			ImGui::PushID((int)i);
+			ImGui::PushStyleColor(ImGuiCol_Text, UiSemanticColor(UI_COLOR_ERROR));
+			ImGui::AlignTextToFramePadding();
+			ImGui::Text(_("-   Every building within %.1f m of %.1f, %.1f, %.1f"), areas[i].radius,
+				areas[i].x, areas[i].y, areas[i].z);
+			ImGui::PopStyleColor();
+			if(restoreButton()){
+				restoreArea = areas[i];
+				restoreTheArea = true;
+			}
+			ImGui::PopID();
+		}
+	ImGuiListClipper clipper;
+	clipper.Begin((int)changed.size());
+	while(clipper.Step())
+	for(int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++){
 		ObjectInst *inst = changed[i];
 		int flags = GetInstanceDiffFlags(inst);
 		ObjectDef *obj = GetObjectDef(inst->m_objectId);
@@ -17705,13 +17739,17 @@ uiDiffWindow(void)
 
 		ImGui::PushStyleColor(ImGuiCol_Text, color);
 		ImGui::PushID(inst);
+		ImGui::SetNextItemAllowOverlap();
 		if(ImGui::Selectable(buf)){
 			inst->Select();
 		}
-		ImGui::PopID();
+		bool hovered = ImGui::IsItemHovered();
 		ImGui::PopStyleColor();
+		if((flags & DIFF_DELETED) && restoreButton())
+			restore.push_back(inst);
+		ImGui::PopID();
 
-		if(ImGui::IsItemHovered()){
+		if(hovered){
 			inst->m_highlight = HIGHLIGHT_HOVER;
 			MarkInstTouched(inst);
 			if(ImGui::IsMouseDoubleClicked(0))
@@ -17721,6 +17759,17 @@ uiDiffWindow(void)
 	ImGui::EndChild();
 
 	ImGui::End();
+
+	if(restoreAll || restoreTheArea || !restore.empty()){
+		UndoBeginGroup();
+		int restored = restoreTheArea ? RestorePawnAreaRemoval(restoreArea) :
+			RestoreDeletedInstances(restoreAll ? deleted : restore);
+		if(restoreAll)	// the areas with nothing in them
+			while(!GetPawnAreaRemovals().empty())
+				restored += RestorePawnAreaRemoval(GetPawnAreaRemovals()[0]);
+		UndoEndGroup();
+		Toast(TOAST_DELETE, _("Restored %d object(s)"), restored);
+	}
 }
 
 bool

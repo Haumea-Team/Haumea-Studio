@@ -3344,6 +3344,9 @@ SetPawnAreaRemovals(const std::vector<PawnAreaRemoval> &removals)
 	BumpChangeSeq();
 }
 
+static void setAreaRemovalsUndoably(const std::vector<PawnAreaRemoval> &areas);
+static void recordRestore(const std::vector<ObjectInst*> &insts);
+
 bool
 InsidePawnAreaRemoval(const ObjectInst *inst)
 {
@@ -3351,6 +3354,53 @@ InsidePawnAreaRemoval(const ObjectInst *inst)
 		if(insideRemovalSphere(inst, r.x, r.y, r.z, r.radius))
 			return true;
 	return false;
+}
+
+int
+RestoreDeletedInstances(const std::vector<ObjectInst*> &insts)
+{
+	// Each with the LOD it was deleted with, not the LOD's other buildings.
+	std::vector<ObjectInst*> restored;
+	for(ObjectInst *inst : insts)
+		for(ObjectInst *one : { inst, resolveInstanceLod(inst) })
+			if(one && one->m_isDeleted && IsInstInIplMapDocument(one)){
+				setDeletedWithoutCascade(one, false);
+				restored.push_back(one);
+			}
+	if(restored.empty())
+		return 0;
+	std::vector<PawnAreaRemoval> areas;
+	for(const PawnAreaRemoval &r : gAreaRemovals)
+		if(std::none_of(restored.begin(), restored.end(), [&r](const ObjectInst *inst){
+			return IsPawnWorldObject((ObjectInst*)inst) && insideRemovalSphere(inst, r.x, r.y, r.z, r.radius); }))
+			areas.push_back(r);
+	UndoBeginGroup();
+	setAreaRemovalsUndoably(areas);
+	recordRestore(restored);
+	UndoEndGroup();
+	return (int)restored.size();
+}
+
+int
+RestorePawnAreaRemoval(const PawnAreaRemoval &removal)
+{
+	const PawnAreaRemoval r = removal;	// it may be the list's own, which changes
+	std::vector<ObjectInst*> inside;
+	for(CPtrNode *p = instances.first; p; p = p->next){
+		ObjectInst *inst = (ObjectInst*)p->item;
+		if(inst->m_isDeleted && IsPawnWorldObject(inst) && insideRemovalSphere(inst, r.x, r.y, r.z, r.radius))
+			inside.push_back(inst);
+	}
+	int restored = RestoreDeletedInstances(inside);
+	if(restored == 0){
+		// Nothing of this game is in it; the line goes all the same.
+		std::vector<PawnAreaRemoval> areas;
+		for(const PawnAreaRemoval &other : gAreaRemovals)
+			if(other.x != r.x || other.y != r.y || other.z != r.z || other.radius != r.radius)
+				areas.push_back(other);
+		setAreaRemovalsUndoably(areas);
+	}
+	return restored;
 }
 
 static void clearClipboard(void);
@@ -6650,7 +6700,7 @@ GetUndoHistory(std::vector<UndoHistoryStep> &steps)
 	int done = 0;
 	for(int i = 0; i < undoCount; i++){
 		const UndoAction &a = undoStack[i];
-		int objects = a.type == UNDO_DELETE ? a.numDeleted : a.type == UNDO_PASTE ? a.numPasted :
+		int objects = a.type == UNDO_DELETE ? a.numDeleted : a.type == UNDO_PASTE || a.type == UNDO_RESTORE ? a.numPasted :
 			a.type == UNDO_TRANSFORM_BATCH ? a.numTransforms : 1;
 		// A batch that only moved (or only turned) things says so.
 		int type = a.type;
@@ -6765,6 +6815,7 @@ UndoForgetInstance(ObjectInst *inst)
 		case UNDO_DELETE:
 			return (a.numDeleted = drop(a.deletedInsts)) == 0;
 		case UNDO_PASTE:
+		case UNDO_RESTORE:
 			return (a.numPasted = drop(a.pastedInsts)) == 0;
 		case UNDO_WORLD_CONVERSION:
 			return drop(a.convertedWorldObjects) == 0;
@@ -6893,6 +6944,29 @@ ConvertWorldObjectsToMapObjects(const std::vector<ObjectInst*> &objects)
 	if(count)
 		pushUndo(&action);
 	return count;
+}
+
+static void
+recordRestore(const std::vector<ObjectInst*> &insts)
+{
+	UndoAction a = {};
+	a.type = UNDO_RESTORE;
+	a.numPasted = (int)insts.size();
+	a.pastedInsts = insts;
+	pushUndo(&a);
+}
+
+static void
+setAreaRemovalsUndoably(const std::vector<PawnAreaRemoval> &areas)
+{
+	if(areas.size() == gAreaRemovals.size())
+		return;
+	UndoAction a = {};
+	a.type = UNDO_AREA_REMOVALS;
+	a.radarBefore = std::make_shared<std::vector<PawnAreaRemoval>>(gAreaRemovals);
+	a.radarAfter = std::make_shared<std::vector<PawnAreaRemoval>>(areas);
+	pushUndo(&a);
+	SetPawnAreaRemovals(areas);
 }
 
 VehicleState
@@ -7071,6 +7145,10 @@ undoStep(void)
 		for(int i = 0; i < a->numDeleted; i++)
 			setDeletedWithoutCascade(a->deletedInsts[i], false);
 		break;
+	case UNDO_RESTORE:
+		for(ObjectInst *inst : a->pastedInsts)
+			setDeletedWithoutCascade(inst, true);
+		break;
 	case UNDO_PASTE:
 		for(int i = 0; i < a->numPasted; i++){
 			a->pastedInsts[i]->Deselect();
@@ -7143,6 +7221,10 @@ redoStep(void)
 	case UNDO_DELETE:
 		for(int i = 0; i < a->numDeleted; i++)
 			setDeletedWithoutCascade(a->deletedInsts[i], true);
+		break;
+	case UNDO_RESTORE:
+		for(ObjectInst *inst : a->pastedInsts)
+			setDeletedWithoutCascade(inst, false);
 		break;
 	case UNDO_PASTE:
 		for(int i = 0; i < a->numPasted; i++){

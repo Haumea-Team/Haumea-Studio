@@ -498,6 +498,9 @@ arquivo novo ou o estilo do código:
 - **Nativo**: `CreateObject`, `CreateActor`, ... para qualquer servidor.
 - **Streamer**: `CreateDynamicObject`, ... com o plugin streamer, para mapas grandes.
 
+Para trazer de volta um objeto excluído ou um prédio do GTA removido, mesmo por um mapa importado, abra
+**Mudanças** e aperte **Restaurar** na linha dele, ou **Restaurar todos os excluídos**. Desfazer volta atrás.
+
 Um mapa que usa o streamer continua em código streamer quando você o abre e salva. Construções do
 GTA movidas ou excluídas viram chamadas `RemoveBuildingForPlayer`. As primeiras linhas do arquivo
 salvo dizem quais funções chamar no seu gamemode. O código compila sem avisos tanto com os includes
