@@ -1,0 +1,20 @@
+# An explosion read from the map, its settings changed, saved and undone.
+open "$UI_FIXTURES/ui_explosion.pwn"
+wait 5
+click_object 0
+wait 5
+assert selected == 1
+shortcut window_object_info
+wait 5
+click_item 'Object Info' 'Type'
+wait 5
+click_item '*' '7  Aircraft'
+wait 5
+key Ctrl+S
+wait 5
+assert pawn_contains "CreateExplosion(2000.0, -3000.0, 4.5, 7, 8.0);"
+key Ctrl+Z
+wait 5
+key Ctrl+S
+wait 5
+assert pawn_contains "CreateExplosion(2000.0, -3000.0, 4.5, 2, 8.0);"

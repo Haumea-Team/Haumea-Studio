@@ -11,6 +11,7 @@ It stores structured fields, rather than a copy of Pawn source:
   Euler angles, interior, world/removal state, visibility, properties, vehicle settings and materials.
 - Object `parent`, `npc-vehicle` and `lod`: references to document IDs, resolved anew on load.
   Runtime instance IDs and cached texture slots are not persisted.
+- `settings`: server-wide settings: `set` is a bit mask (`MapSettingFlag`) of the values that count.
 - `removals`: original model `-1` removal spheres; `radar`: editable layer names, modes and zones.
 - `textdraws`: every layer in order, including reference images, hidden/locked layers, artboards,
   shape settings and ruler guides. Runtime values are present here as well.

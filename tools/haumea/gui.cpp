@@ -1,4 +1,5 @@
 #include "haumea.h"
+#include "mapsettings.h"
 #include "checkpoints.h"
 #include "particles.h"
 #include "discordpresence.h"
@@ -110,6 +111,7 @@ static bool showMapCheckWindow;
 static bool showNodesWindow;
 static bool showTestServerWindow;
 static bool showInteriorsWindow;
+static bool showMapSettingsWindow;
 static bool showCameraPathWindow;
 static bool showClientScreensWindow;
 static bool showNamakaWindow;
@@ -4080,6 +4082,7 @@ uiUndoStepName(int type)
 	case UNDO_LAYOUT_PATHS: return _("Paths & curves");
 	case UNDO_INTERIOR: return _("Interior");
 	case UNDO_AREA_REMOVALS: return _("Delete");
+	case UNDO_MAP_SETTINGS: return _("Map Settings");
 	}
 	return "?";
 }
@@ -4388,6 +4391,8 @@ uiMainMenuItems(void)
 				else RadarOpenMap(0);
 			}
 			ImGui::SetItemTooltip("%s", _("The game's map, to draw gang zones and put map icons on it."));
+			if(uiMenuItem(ICON_FA_SLIDERS, L("Map Settings"), nil, showMapSettingsWindow)) showMapSettingsWindow ^= 1;
+			ImGui::SetItemTooltip("%s", _("What the map sets for the whole server: gravity, name tags, player markers, world bounds."));
 			if(uiMenuItem(ICON_FA_MAP_PIN, L("Interiors"), nil, showInteriorsWindow)) showInteriorsWindow ^= 1;
 			if(uiMenuItem(ICON_FA_VIDEO, L("Camera Path"), nil, showCameraPathWindow)) showCameraPathWindow ^= 1;
 			ImGui::SetItemTooltip("%s", _("Camera shots for a cutscene or login screen, as InterpolateCameraPos code."));
@@ -7899,7 +7904,7 @@ uiHelpTopic(const char *title)
 // Every command of the shortcut list, the windows without a key, and the
 // "How do I..." answers: type what you want to do, Enter runs it.
 enum { SEARCH_COMMAND, SEARCH_WINDOW, SEARCH_HELP };
-enum { WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_CLIENT_SCREENS, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SERVER, WIN_MULTIPLAYER,
+enum { WIN_MAP_SETTINGS, WIN_FULL_MAP, WIN_CAMERA_PATH, WIN_CLIENT_SCREENS, WIN_INTERIORS, WIN_TEXTDRAWS, WIN_TEST_SERVER, WIN_MULTIPLAYER,
 	WIN_HISTORY, WIN_NAMAKA, WIN_HELP, WIN_WORKSPACE, WIN_PREFABS,
 	// Menu commands with no shortcut of their own
 	WIN_SWITCH_WORKSPACE, WIN_MERGE_PAWN, WIN_CUSTOM_MODEL, WIN_EXPORT_PAWN, WIN_EXPORT_TSTUDIO,
@@ -7911,6 +7916,7 @@ static const SearchWindowEntry gSearchWindows[] = {
 	{ WIN_FULL_MAP, N_("Full Map"), N_("Game"), "radar gang zone gangzone map icon draw" },
 	{ WIN_CAMERA_PATH, N_("Camera Path"), N_("Game"), "cutscene interpolate camera login animation" },
 	{ WIN_CLIENT_SCREENS, N_("Client Screens"), N_("Game"), "dialog showplayerdialog menu createmenu gametext chat message bubble list tablist" },
+	{ WIN_MAP_SETTINGS, N_("Map Settings"), N_("Game"), "gravity name tags nametag player markers stunt bonus interior entrances world bounds server" },
 	{ WIN_INTERIORS, N_("Interiors"), N_("Game"), "interior inside house shop go" },
 	{ WIN_TEXTDRAWS, N_("TextDraws"), N_("Map"), "textdraw td hud interface sprite" },
 	{ WIN_TEST_SERVER, N_("Test Server"), N_("Game"), "test server game play open.mp" },
@@ -8039,6 +8045,7 @@ searchRun(const SearchEntry &e)
 	case WIN_CAMERA_PATH: showCameraPathWindow = true; break;
 	case WIN_CLIENT_SCREENS: showClientScreensWindow = true; break;
 	case WIN_INTERIORS: showInteriorsWindow = true; break;
+	case WIN_MAP_SETTINGS: showMapSettingsWindow = true; break;
 	case WIN_TEXTDRAWS: if(!InTextDrawMode()) EnterTextDrawMode(); break;
 	case WIN_TEST_SERVER: showTestServerWindow = true; break;
 	case WIN_MULTIPLAYER: showMultiplayerWindow = true; break;
@@ -11811,6 +11818,82 @@ uiMapCheckBefore(const char *action)
 	ToastFor(TOAST_SAVE, 8.0f, fmt, summary.c_str(), uiKey(SC_WINDOW_MAP_CHECK));
 }
 
+// What the map sets for the whole server; only what is ticked is written.
+static void
+uiMapSettingsWindow(void)
+{
+	ImGuiWindowFlags flags = UiPlaceToolWindow(LI(ICON_FA_SLIDERS, "Map Settings"), 26.0f, true);
+	if(!ImGui::Begin(LI(ICON_FA_SLIDERS, "Map Settings"), &showMapSettingsWindow, flags)){
+		ImGui::End();
+		return;
+	}
+	uiFitItemsToPanel();
+	ImGui::TextWrapped("%s", _("These apply to the whole server. What you leave off keeps the game's default and isn't written."));
+	MapSettings s = GetMapSettings();
+	bool changed = false;
+	auto toggle = [&](const char *label, int flag, const char *tip){
+		bool on = s.set & flag;
+		bool picked = UiCheckbox(label, &on);
+		if(picked){
+			s.set ^= flag;
+			changed = true;
+		}
+		ImGui::SetItemTooltip("%s", tip);
+		return picked && on;
+	};
+
+	ImGui::SeparatorText(_("World"));
+	if(toggle(_("Gravity"), MAP_SET_GRAVITY, "SetGravity"))
+		s.gravity = 0.008f;
+	if(s.set & MAP_SET_GRAVITY){
+		if(UiInputFloat(_("Strength"), &s.gravity, 0.001f, 0.002f, "%.4f")) changed = true;
+		ImGui::SetItemTooltip("%s", _("The game's own is 0.008. Lower makes players and vehicles float longer."));
+	}
+	if(toggle(_("World bounds"), MAP_SET_WORLD_BOUNDS, _("SetPlayerWorldBounds: players can't walk out of this "
+	   "rectangle. It shows as a red outline in the view."))){
+		s.minX = floorf(TheCamera.m_target.x) - 200.0f;
+		s.minY = floorf(TheCamera.m_target.y) - 200.0f;
+		s.maxX = s.minX + 400.0f;
+		s.maxY = s.minY + 400.0f;
+	}
+	if(s.set & MAP_SET_WORLD_BOUNDS){
+		if(UiInputFloat(_("West (min X)"), &s.minX, 5.0f, 50.0f, "%.1f")) changed = true;
+		if(UiInputFloat(_("East (max X)"), &s.maxX, 5.0f, 50.0f, "%.1f")) changed = true;
+		if(UiInputFloat(_("South (min Y)"), &s.minY, 5.0f, 50.0f, "%.1f")) changed = true;
+		if(UiInputFloat(_("North (max Y)"), &s.maxY, 5.0f, 50.0f, "%.1f")) changed = true;
+	}
+	toggle(_("Close the game's interior entrances"), MAP_SET_NO_INTERIOR_ENTRANCES,
+		_("DisableInteriorEnterExits: the yellow markers at shops and houses are gone."));
+	toggle(_("No stunt bonuses"), MAP_SET_NO_STUNT_BONUS, "EnableStuntBonusForAll(false)");
+	toggle(_("Camera passes through objects"), MAP_SET_NO_OBJECT_CAMERA_COL,
+		_("SetObjectsDefaultCameraCol: for every object. One object has its own setting in Object Info."));
+
+	ImGui::SeparatorText(_("Players"));
+	toggle(_("Hide name tags"), MAP_SET_HIDE_NAMETAGS, "ShowNameTags(false)");
+	if(!(s.set & MAP_SET_HIDE_NAMETAGS)){
+		toggle(_("Name tags show through walls"), MAP_SET_NAMETAGS_NO_LOS, "DisableNameTagLOS");
+		if(toggle(_("Name tag distance"), MAP_SET_NAMETAG_DISTANCE, "SetNameTagDrawDistance"))
+			s.nameTagDistance = 70.0f;
+		if(s.set & MAP_SET_NAMETAG_DISTANCE)
+			if(UiInputFloat(_("Seen from"), &s.nameTagDistance, 5.0f, 20.0f, "%.1f m")) changed = true;
+	}
+	const char *modes[] = { _("Not set"), _("Off"), _("All players"), _("Nearby players") };
+	int mode = s.set & MAP_SET_MARKERS ? s.playerMarkers + 1 : 0;
+	if(UiCombo(_("Player markers"), &mode, modes, IM_ARRAYSIZE(modes))){
+		s.set = mode ? s.set | MAP_SET_MARKERS : s.set & ~MAP_SET_MARKERS;
+		s.playerMarkers = mode ? mode - 1 : 0;
+		changed = true;
+	}
+	ImGui::SetItemTooltip("%s", _("ShowPlayerMarkers: the players' dots on the radar."));
+	if(toggle(_("Limit the marker distance"), MAP_SET_MARKER_RADIUS, "LimitPlayerMarkerRadius"))
+		s.markerRadius = 200.0f;
+	if(s.set & MAP_SET_MARKER_RADIUS)
+		if(UiInputFloat(_("Marker distance"), &s.markerRadius, 10.0f, 50.0f, "%.1f m")) changed = true;
+	if(changed)
+		SetMapSettings(s, true);
+	ImGui::End();
+}
+
 static void
 uiMapCheckWindow(void)
 {
@@ -12827,6 +12910,35 @@ uiVehicleMenuItems(const ObjectInst *current, ObjectInst **picked)
 	return chosen;
 }
 
+// AttachTrailerToVehicle: the vehicle that tows this one.
+static void
+uiVehicleTowedBy(ObjectInst *inst)
+{
+	ObjectPawnProperties edited = *GetObjectPawnProperties(inst);
+	ObjectInst *vehicle = GetTowingVehicle(inst);
+	char preview[128];
+	if(vehicle)
+		uiVehicleLabel(vehicle, preview, sizeof(preview));
+	else
+		snprintf(preview, sizeof(preview), "%s", edited.npcVehicle >= 0 ? _("(deleted vehicle)") : _("None"));
+	if(UiBeginCombo(_("Towed by"), preview, ImGuiComboFlags_HeightLarge)){
+		ObjectInst *picked = nil;
+		if(ImGui::Selectable(_("None"), edited.npcVehicle < 0) && edited.npcVehicle >= 0){
+			edited.npcVehicle = -1;
+			SetObjectPawnProperties(inst, edited);
+		}else if(uiVehicleMenuItems(vehicle, &picked)){
+			if(CanTowVehicle(picked, inst)){
+				edited.npcVehicle = picked->m_id;
+				SetObjectPawnProperties(inst, edited);
+			}else
+				Toast(TOAST_SELECTION, "%s", _("That vehicle can't tow this one: it is this one, or is towed by it."));
+		}
+		ImGui::EndCombo();
+	}
+	ImGui::SetItemTooltip("%s", _("AttachTrailerToVehicle: the game hangs this vehicle from that one's hitch. Lorries tow "
+		"trailers and the tow truck tows cars. Place it right behind."));
+}
+
 // NPC_PutInVehicle: the vehicle and seat, picked from a list or from the
 // selection (select the NPC and a vehicle).
 static bool
@@ -13602,9 +13714,45 @@ uiSampElementSettings(ObjectInst *inst, ObjectPawnProperties &edited)
 					ImGui::SameLine();
 					UiBadge(_("streamer"), _("The map includes the streamer for its areas."));
 				}
+			}else{
+				bool flashes = edited.zoneFlashColor != 0;
+				if(UiCheckbox(_("Flashes"), &flashes)){
+					edited.zoneFlashColor = flashes ? 0xFFFFFFAA : 0;
+					changed = true;
+				}
+				ImGui::SetItemTooltip("%s", _("GangZoneFlashForPlayer: it blinks between its colour and this one."));
+				if(flashes && uiPawnColorEdit(_("Flash colour"), &edited.zoneFlashColor)){
+					if(edited.zoneFlashColor == 0)
+						edited.zoneFlashColor = 0xFFFFFF00;	// 0 would be "doesn't flash"
+					changed = true;
+				}
 			}
 		}
 		break;
+	case SAMP_ELEMENT_EXPLOSION: {
+		ImGui::TextWrapped("%s", _("It goes off when your gamemode calls <map>_Explode()."));
+		// The game's eExplosionType, in its order.
+		static const char *types[] = { N_("Grenade"), N_("Molotov"), N_("Rocket"), N_("Weak rocket"), N_("Car"),
+			N_("Car, quick"), N_("Boat"), N_("Aircraft"), N_("Land mine"), N_("Object"), N_("Tank shell"), N_("Small"),
+			N_("RC vehicle") };
+		int type = edited.explosionType;
+		char number[16];
+		snprintf(number, sizeof(number), "%d", type);
+		if(UiBeginCombo(_("Type"), type < IM_ARRAYSIZE(types) ? _(types[type]) : number)){
+			for(int i = 0; i < 14; i++){
+				char row[96];
+				if(i < IM_ARRAYSIZE(types)) snprintf(row, sizeof(row), "%d  %s", i, _(types[i]));
+				else snprintf(row, sizeof(row), "%d", i);
+				if(ImGui::Selectable(row, i == type) && i != type){
+					edited.explosionType = i;
+					changed = true;
+				}
+			}
+			ImGui::EndCombo();
+		}
+		if(UiInputFloat(_("Radius"), &edited.explosionRadius, 1.0f, 10.0f, "%.1f m")) changed = true;
+		break;
+	}
 	case SAMP_ELEMENT_MAPICON:
 		if(ImGui::Button(TI(ICON_FA_GLOBE, "Edit on the Full Map"), ImVec2(-FLT_MIN, 0)))
 			RadarOpenMap(0, true, inst->m_translation.x, inst->m_translation.y);
@@ -13649,7 +13797,10 @@ static const UiBatchField uiBatchFields[] = {
 	UI_BATCH_FIELD(classWeapons[2], true), UI_BATCH_FIELD(classAmmo[0], true),
 	UI_BATCH_FIELD(classAmmo[1], true), UI_BATCH_FIELD(classAmmo[2], true),
 	UI_BATCH_FIELD(zoneSizeX, true), UI_BATCH_FIELD(zoneSizeY, true),
-	UI_BATCH_FIELD(zoneColor, true), UI_BATCH_FIELD(zoneMode, true), UI_BATCH_FIELD(mapIconType, true),
+	UI_BATCH_FIELD(zoneColor, true), UI_BATCH_FIELD(zoneMode, true), UI_BATCH_FIELD(zoneFlashColor, true),
+	UI_BATCH_FIELD(explosionType, true), UI_BATCH_FIELD(explosionRadius, true),
+	UI_BATCH_FIELD(noCameraCol, false), UI_BATCH_FIELD(cameraMount, false),
+	UI_BATCH_FIELD(mapIconType, true),
 	UI_BATCH_FIELD(mapIconColor, true), UI_BATCH_FIELD(mapIconStyle, true),
 	UI_BATCH_FIELD(npcArmour, true), UI_BATCH_FIELD(npcWeapon, true),
 	UI_BATCH_FIELD(npcAmmo, true), UI_BATCH_FIELD(pathName, true),
@@ -13812,7 +13963,8 @@ enum { UI_PROPS_VARIABLE, UI_PROPS_ELEMENT, UI_PROPS_WORLD, UI_PROPS_NOTES, UI_P
 static bool
 uiHasWorldSettings(int kind)
 {
-	return kind != SAMP_ELEMENT_CLASS && kind != SAMP_ELEMENT_GANGZONE && kind != SAMP_ELEMENT_PATHPOINT;
+	return kind != SAMP_ELEMENT_CLASS && kind != SAMP_ELEMENT_GANGZONE && kind != SAMP_ELEMENT_PATHPOINT &&
+		kind != SAMP_ELEMENT_EXPLOSION;
 }
 
 // "Only inside area": the dynamic area a streamer item is limited to (its
@@ -13958,7 +14110,8 @@ uiObjectProperties(ObjectInst *inst, int part)
 			"(the model's own distance natively, STREAMER_OBJECT_DD for the streamer)."));
 	}
 	if(kind != SAMP_ELEMENT_CLASS && kind != SAMP_ELEMENT_GANGZONE && kind != SAMP_ELEMENT_NPC &&
-	   kind != SAMP_ELEMENT_PATHPOINT && kind != SAMP_ELEMENT_SOUND && kind != SAMP_ELEMENT_AREA){
+	   kind != SAMP_ELEMENT_PATHPOINT && kind != SAMP_ELEMENT_SOUND && kind != SAMP_ELEMENT_AREA &&
+	   kind != SAMP_ELEMENT_EXPLOSION){
 		if(UiInputFloat(_("Stream distance"), &edited.streamDistance, 10.0f, 100.0f, "%.1f")) changed = true;
 		ImGui::SetItemTooltip(_("Streamer only. 0 uses the streamer's default for this kind."));
 	}
@@ -13972,7 +14125,7 @@ uiObjectProperties(ObjectInst *inst, int part)
 		ImGui::EndDisabled();
 		ImGui::SetItemTooltip(_("Game sounds only: -1 plays it in every world. The interior is set\n"
 			"under Position."));
-	}else if(kind != SAMP_ELEMENT_CLASS && kind != SAMP_ELEMENT_GANGZONE && kind != SAMP_ELEMENT_PATHPOINT){
+	}else if(uiHasWorldSettings(kind)){
 		if(UiInputInt(_("Virtual world"), &edited.virtualWorld)) changed = true;
 		ImGui::SetItemTooltip("%s", kind == SAMP_ELEMENT_OBJECT ?
 			_("Streamer only; -1 shows the object in every world.\n"
@@ -13982,6 +14135,14 @@ uiObjectProperties(ObjectInst *inst, int part)
 	}
 	if(SampElementTakesArea(kind) && !inst->m_isVehicle)
 		if(uiAreaPicker(edited)) changed = true;
+	}
+
+	if(part == UI_PROPS_WORLD && kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle && !IsPlayerAttachedObject(inst)){
+		if(UiCheckbox(_("Camera passes through"), &edited.noCameraCol)) changed = true;
+		ImGui::SetItemTooltip("%s", _("SetObjectNoCameraCol: the player's camera isn't pushed in by it."));
+		if(UiCheckbox(_("Carries a camera"), &edited.cameraMount)) changed = true;
+		ImGui::SetItemTooltip("%s", _("Writes <map>_AttachCamera(playerid, number), which puts the player's camera on this "
+			"object. With a moving object it makes a camera ride."));
 	}
 
 	if(part == UI_PROPS_MOVE && kind == SAMP_ELEMENT_OBJECT){
@@ -14656,6 +14817,9 @@ uiInstWindow(void)
 				std::vector<ObjectInst*> selected;
 				uiSelectedInstances(selected);
 				uiVehicleSettings(inst, selected, gBatchEditSelection && selected.size() > 1, canEdit);
+				ImGui::BeginDisabled(!canEdit);
+				uiVehicleTowedBy(inst);
+				ImGui::EndDisabled();
 			}
 		}else if(!isObject){
 			// Its own ID: a field may have the kind's name (a sound's Sound).
@@ -15812,6 +15976,7 @@ uiBrowserElementsTab(void)
 		{ SAMP_ELEMENT_CHECKPOINT, ICON_FA_LOCATION_CROSSHAIRS, N_("Place a checkpoint or add it to a race."), N_("streamer only") },
 		{ SAMP_ELEMENT_LABEL, ICON_FA_FONT, N_("Add text in the 3D world."), nil },
 		{ SAMP_ELEMENT_SOUND, ICON_FA_VOLUME_HIGH, N_("Play a sound or audio stream near this point."), nil },
+		{ SAMP_ELEMENT_EXPLOSION, ICON_FA_BOLT, N_("Place an explosion your gamemode sets off."), nil },
 		{ SAMP_ELEMENT_GANGZONE, ICON_FA_SQUARE, N_("Mark a coloured area on the radar."), nil },
 		{ SAMP_ELEMENT_AREA, ICON_FA_VECTOR_SQUARE, N_("Limit streamed elements to an area."), N_("streamer only") },
 	};
@@ -16444,6 +16609,19 @@ uiDrawSampElementOverlays(void)
 {
 	if(!gRenderSampElements)
 		return;
+	if(GetMapSettings().set & MAP_SET_WORLD_BOUNDS){
+		// Two levels and posts, so it reads from above and from the ground.
+		const MapSettings &b = GetMapSettings();
+		rw::RGBA red = { 230, 70, 70, 255 };
+		const float xs[] = { b.minX, b.maxX, b.maxX, b.minX }, ys[] = { b.minY, b.minY, b.maxY, b.maxY };
+		float z = TheCamera.m_target.z;
+		for(int i = 0; i < 4; i++){
+			int n = (i + 1) % 4;
+			for(float up : { 0.0f, 20.0f })
+				RenderLine({ xs[i], ys[i], z + up }, { xs[n], ys[n], z + up }, red, red);
+			RenderLine({ xs[i], ys[i], z - 50.0f }, { xs[i], ys[i], z + 50.0f }, red, red);
+		}
+	}
 	ImDrawList *drawList = uiWorldOverlayDrawList();
 	rw::V3d cam = TheCamera.m_position;
 	int classIndex = 0;
@@ -16485,6 +16663,8 @@ uiDrawSampElementOverlays(void)
 			// As in game, unless it is selected.
 			if((dist > drawDistance && !selected) || !toScreen(inst->m_translation, &screen))
 				break;
+			if(properties->labelTestLOS && PlayerViewLabelBlocked(inst))
+				break;
 			uiDrawPawnLabelText(drawList, screen, properties->labelText, properties->labelColor);
 			break;
 		}
@@ -16496,6 +16676,8 @@ uiDrawSampElementOverlays(void)
 			maxY = inst->m_translation.y + properties->zoneSizeY * 0.5f;
 			float z = inst->m_translation.z + 0.3f;
 			uint32 c = properties->zoneColor;
+			if(properties->zoneFlashColor && !selected && fmod(ImGui::GetTime(), 1.0) >= 0.5)
+				c = properties->zoneFlashColor;
 			rw::RGBA line = { (uint8)(c >> 24), (uint8)(c >> 16), (uint8)(c >> 8), 255 };
 			if(selected)
 				line = { 255, 220, 90, 255 };
@@ -16552,6 +16734,21 @@ uiDrawSampElementOverlays(void)
 				snprintf(tag, sizeof(tag), "%s %d/%d  %s", properties->cpRace, position, (int)points.size(), type);
 			}else
 				snprintf(tag, sizeof(tag), _("Checkpoint  size %.1f"), properties->cpSize);
+			uiDrawWorldTag(drawList, screen, tag, tagColor);
+			break;
+		}
+		case SAMP_ELEMENT_EXPLOSION: {
+			if((dist > gStreamDistance && !selected) || !toScreen(inst->m_translation, &screen))
+				break;
+			rw::RGBA ring = selected ? rw::RGBA{ 255, 220, 90, 255 } : rw::RGBA{ 255, 130, 40, 220 };
+			const rw::V3d &c = inst->m_translation;
+			float r = properties->explosionRadius;
+			for(int k = 0; k < 48; k++){
+				float a0 = k / 48.0f * 2.0f * (float)M_PI, a1 = (k + 1) / 48.0f * 2.0f * (float)M_PI;
+				RenderLine({ c.x + r * cosf(a0), c.y + r * sinf(a0), c.z + 0.3f },
+					{ c.x + r * cosf(a1), c.y + r * sinf(a1), c.z + 0.3f }, ring, ring);
+			}
+			snprintf(tag, sizeof(tag), _("Explosion %d"), properties->explosionType);
 			uiDrawWorldTag(drawList, screen, tag, tagColor);
 			break;
 		}
@@ -16978,7 +17175,7 @@ uiOutlinerRebuild(void)
 			{ SAMP_ELEMENT_CHECKPOINT, N_("Checkpoints and races") }, { SAMP_ELEMENT_PICKUP, N_("Pickups") },
 			{ SAMP_ELEMENT_LABEL, N_("3D text labels") }, { SAMP_ELEMENT_GANGZONE, N_("Gang zones") },
 			{ SAMP_ELEMENT_MAPICON, N_("Map icons") }, { SAMP_ELEMENT_SOUND, N_("Sounds") },
-			{ SAMP_ELEMENT_AREA, N_("Dynamic areas") },
+			{ SAMP_ELEMENT_AREA, N_("Dynamic areas") }, { SAMP_ELEMENT_EXPLOSION, N_("Explosions") },
 		};
 		std::unordered_set<ObjectInst*> shown(objects.begin(), objects.end());
 		for(const Category &c : categories){
@@ -18853,6 +19050,7 @@ gui(void)
 	DrawAddCustomModelDialog();
 	if(showTestServerWindow) TestServerWindow(&showTestServerWindow, gPawnSaveFormat);
 	if(mapPanels && showInteriorsWindow) InteriorsWindow(&showInteriorsWindow);
+	if(mapPanels && showMapSettingsWindow) uiMapSettingsWindow();
 	if(mapPanels && showClientScreensWindow) DrawClientScreensWindow(&showClientScreensWindow);
 	if(mapPanels && showCameraPathWindow) DrawCameraPathWindow(&showCameraPathWindow);
 	CameraPathUpdate(showCameraPathWindow && mapPanels ? ImGui::GetIO().DeltaTime : 1.0e9f);	// closed: the preview ends

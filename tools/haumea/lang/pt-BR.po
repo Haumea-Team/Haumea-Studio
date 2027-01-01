@@ -1432,6 +1432,9 @@ msgstr "Buzina a ar"
 msgid "Air horn (long)"
 msgstr "Buzina a ar (longa)"
 
+msgid "Aircraft"
+msgstr "Avião"
+
 msgid "Airport"
 msgstr "Aeroporto"
 
@@ -1509,6 +1512,9 @@ msgstr "Todas as linhas, avisos e erros, ou só erros"
 
 msgid "All objects"
 msgstr "Todos os objetos"
+
+msgid "All players"
+msgstr "Todos os jogadores"
 
 msgid "All textures"
 msgstr "Todas as texturas"
@@ -1811,6 +1817,9 @@ msgstr "Anexar ao alvo"
 msgid "Attach to..."
 msgstr "Anexar a..."
 
+msgid "AttachTrailerToVehicle: the game hangs this vehicle from that one's hitch. Lorries tow trailers and the tow truck tows cars. Place it right behind."
+msgstr "AttachTrailerToVehicle: o jogo prende este veículo no engate do outro. Caminhões puxam reboques e o guincho puxa carros. Coloque-o logo atrás."
+
 #, c-format
 msgid "Attached %d object(s) to the selected target."
 msgstr "%d objeto(s) anexado(s) ao alvo selecionado."
@@ -2016,6 +2025,9 @@ msgstr "Prancheta"
 #, c-format
 msgid "Board %s has %d sprites: a player's screen shows at most %d at once, so some are left out when it is shown whole."
 msgstr "A prancheta %s tem %d sprites: a tela de um jogador mostra no máximo %d de uma vez, então alguns ficam de fora quando ela é mostrada inteira."
+
+msgid "Boat"
+msgstr "Barco"
 
 msgid "Boats"
 msgstr "Barcos"
@@ -2270,6 +2282,12 @@ msgstr "Câmera em %.2f, %.2f, %.2f"
 msgid "Camera click"
 msgstr "Clique de câmera"
 
+msgid "Camera passes through"
+msgstr "A câmera atravessa"
+
+msgid "Camera passes through objects"
+msgstr "A câmera atravessa os objetos"
+
 msgid "Camera path code copied"
 msgstr "Código do trajeto da câmera copiado"
 
@@ -2313,6 +2331,9 @@ msgstr "Bengala"
 msgid "Canvas"
 msgstr "Tela"
 
+msgid "Car"
+msgstr "Carro"
+
 msgid "Car doors"
 msgstr "Portas do carro"
 
@@ -2325,8 +2346,14 @@ msgstr "Estacionamentos"
 msgid "Car windows"
 msgstr "Vidros do carro"
 
+msgid "Car, quick"
+msgstr "Carro, rápida"
+
 msgid "Carl Johnson"
 msgstr "Carl Johnson"
+
+msgid "Carries a camera"
+msgstr "Leva uma câmera"
 
 msgid "Cars"
 msgstr "Carros"
@@ -2729,6 +2756,9 @@ msgstr "Relógio"
 
 msgid "Close"
 msgstr "Fechar"
+
+msgid "Close the game's interior entrances"
+msgstr "Fechar as entradas de interiores do jogo"
 
 msgid "Closed"
 msgstr "Fechado"
@@ -3461,6 +3491,9 @@ msgstr ""
 "Em escala de -100..100. Define para que lado os veículos andam.\n"
 "Use 'Apontar para o nó' para calcular pela geometria."
 
+msgid "DisableInteriorEnterExits: the yellow markers at shops and houses are gone."
+msgstr "DisableInteriorEnterExits: os marcadores amarelos das lojas e casas somem."
+
 msgid "Discard"
 msgstr "Descartar"
 
@@ -3773,6 +3806,9 @@ msgstr "Cada quadrado de 750x750 é um arquivo NODES<id>.DAT."
 msgid "Each dot is a textdraw: SA-MP allows 2048 global and 256 per player."
 msgstr "Cada ponto é um textdraw: o SA-MP permite 2048 globais e 256 por jogador."
 
+msgid "East (max X)"
+msgstr "Leste (X máx.)"
+
 msgid "Edit"
 msgstr "Editar"
 
@@ -3928,6 +3964,13 @@ msgstr "Explode"
 
 msgid "Explosion"
 msgstr "Explosão"
+
+#, c-format
+msgid "Explosion %d"
+msgstr "Explosão %d"
+
+msgid "Explosions"
+msgstr "Explosões"
 
 msgid "Export"
 msgstr "Exportar"
@@ -4228,6 +4271,12 @@ msgstr "Lança-chamas"
 msgid "Flash"
 msgstr "Piscar"
 
+msgid "Flash colour"
+msgstr "Cor ao piscar"
+
+msgid "Flashes"
+msgstr "Pisca"
+
 msgid "Flight school results music"
 msgstr "Música do resultado da escola de voo"
 
@@ -4518,6 +4567,9 @@ msgstr "Gang zone de %.0f x %.0f m adicionada. Informações do objeto define a 
 msgid "Gang zones"
 msgstr "Gang zones"
 
+msgid "GangZoneFlashForPlayer: it blinks between its colour and this one."
+msgstr "GangZoneFlashForPlayer: pisca entre a cor dela e esta."
+
 msgid "Gap"
 msgstr "Espaço"
 
@@ -4662,6 +4714,9 @@ msgstr "Gráficos"
 
 msgid "Grass"
 msgstr "Grama"
+
+msgid "Gravity"
+msgstr "Gravidade"
 
 msgid "Grenade"
 msgstr "Granada"
@@ -4898,6 +4953,9 @@ msgstr "Esconder atrás de paredes (test LOS)"
 
 msgid "Hide in the viewport. Only the editor hides it; the map keeps it."
 msgstr "Ocultar na viewport. Só o editor esconde; o mapa mantém."
+
+msgid "Hide name tags"
+msgstr "Ocultar name tags"
 
 msgid "Hide the checklist. Help shows it again."
 msgstr "Esconder a lista. A Ajuda mostra de novo."
@@ -5338,6 +5396,9 @@ msgstr "Ela já tem um servidor."
 msgid "It goes into the workspace's models folder; maps that use it register it in their code."
 msgstr "Ele vai para a pasta models do workspace; os mapas que o usam o registram no próprio código."
 
+msgid "It goes off when your gamemode calls <map>_Explode()."
+msgstr "Ela acontece quando a sua gamemode chama <mapa>_Explode()."
+
 msgid "It goes to the Haumea team for review; once it is added, everyone gets it in Community."
 msgstr "Ele vai para a equipe do Haumea para revisão; depois de adicionado, todos o recebem em Comunidade."
 
@@ -5464,6 +5525,9 @@ msgstr "LMB = pintar   ·   MMB+arrastar = olhar em volta   ·   Esc = cancelar"
 
 msgid "LMB drag"
 msgstr "LMB + arrastar"
+
+msgid "Land mine"
+msgstr "Mina terrestre"
 
 msgid "Land on ground"
 msgstr "Pousar no chão"
@@ -5629,6 +5693,9 @@ msgstr "Limitar taxa de quadros"
 
 msgid "Limit streamed elements to an area."
 msgstr "Limite os elementos transmitidos a uma área."
+
+msgid "Limit the marker distance"
+msgstr "Limitar a distância dos marcadores"
 
 msgid "Limits"
 msgstr "Limites"
@@ -5917,6 +5984,9 @@ msgstr "Verificação do mapa"
 msgid "Map Objects"
 msgstr "Objetos do mapa"
 
+msgid "Map Settings"
+msgstr "Configurações do mapa"
+
 msgid "Map as Texture Studio .db..."
 msgstr "Mapa como .db do Texture Studio..."
 
@@ -5986,6 +6056,9 @@ msgstr "Marque uma área colorida no radar."
 
 msgid "Marker (colour)"
 msgstr "Marcador (cor)"
+
+msgid "Marker distance"
+msgstr "Distância dos marcadores"
 
 msgid "Markers"
 msgstr "Marcadores"
@@ -6478,6 +6551,12 @@ msgstr "Dê um nome, adicione tags e salve em Meus ou no Workspace."
 msgid "Name or ID"
 msgstr "Nome ou ID"
 
+msgid "Name tag distance"
+msgstr "Distância das name tags"
+
+msgid "Name tags show through walls"
+msgstr "Name tags aparecem através das paredes"
+
 msgid "Name the current view and Save it to come back to it."
 msgstr "Dê um nome à vista atual e salve-a para voltar a ela."
 
@@ -6549,6 +6628,9 @@ msgid ""
 msgstr ""
 "Nós navi: pontos de faixa nas ligações de veículos que definem a largura da via,\n"
 "o número de faixas e a direção do trânsito entre dois nós"
+
+msgid "Nearby players"
+msgstr "Jogadores próximos"
 
 msgid "Neck"
 msgstr "Pescoço"
@@ -6784,6 +6866,9 @@ msgstr "Nenhum atalho corresponde ao filtro atual."
 msgid "No sprites match."
 msgstr "Nenhum sprite corresponde."
 
+msgid "No stunt bonuses"
+msgstr "Sem bônus de manobras"
+
 msgid "No textdraws on this board yet."
 msgstr "Nenhum textdraw nesta prancheta ainda."
 
@@ -6859,6 +6944,9 @@ msgstr ""
 
 msgid "North"
 msgstr "Norte"
+
+msgid "North (max Y)"
+msgstr "Norte (Y máx.)"
 
 msgid "Not Highway"
 msgstr "Não é rodovia"
@@ -7724,6 +7812,9 @@ msgstr "Coloque um NPC que pode se mover e interagir."
 msgid "Place an NPC, then in Object Info > NPC > Movement pick \"Follow a path\"."
 msgstr "Coloque um NPC e, em Informações do objeto > NPC > Movimento, escolha \"Seguir um caminho\"."
 
+msgid "Place an explosion your gamemode sets off."
+msgstr "Coloque uma explosão que a sua gamemode dispara."
+
 msgid "Place an item players can collect."
 msgstr "Coloque um item que os jogadores podem coletar."
 
@@ -7806,6 +7897,9 @@ msgstr "Classe de jogador"
 msgid "Player classes"
 msgstr "Classes de jogador"
 
+msgid "Player markers"
+msgstr "Marcadores de jogadores"
+
 msgid "Player menu map"
 msgstr "Mapa do menu do jogador"
 
@@ -7836,6 +7930,9 @@ msgstr "Tela do jogador"
 
 msgid "PlayerPlaySound. Any ID from the game's data/AudioEvents.txt works."
 msgstr "PlayerPlaySound. Qualquer ID de data/AudioEvents.txt do jogo funciona."
+
+msgid "Players"
+msgstr "Jogadores"
 
 msgid "Players can click it while SelectTextDraw is on (OnPlayerClickTextDraw)."
 msgstr "Os jogadores podem clicar nele enquanto SelectTextDraw está ativo (OnPlayerClickTextDraw)."
@@ -8156,6 +8253,9 @@ msgstr "Python"
 
 msgid "Quarry"
 msgstr "Pedreira"
+
+msgid "RC vehicle"
+msgstr "Veículo de controle remoto"
 
 msgid "RMB"
 msgstr "RMB"
@@ -8742,6 +8842,9 @@ msgstr "Ruas e ferrovias"
 msgid "Roads, railways and airports"
 msgstr "Ruas, ferrovias e aeroportos"
 
+msgid "Rocket"
+msgstr "Foguete"
+
 msgid "Rocket launcher"
 msgstr "Lança-foguetes"
 
@@ -9244,6 +9347,9 @@ msgstr "Ver outro interior ou mundo virtual"
 msgid "See-through (alpha)"
 msgstr "Transparente (alfa)"
 
+msgid "Seen from"
+msgstr "Vistas de"
+
 msgid "Segments"
 msgstr "Segmentos"
 
@@ -9489,6 +9595,15 @@ msgstr "Define as rotações X, Y e Z como zero."
 msgid "Set a workspace (File > Workspace) to save prefabs with the server."
 msgstr "Defina um workspace (Arquivo > Workspace) para salvar prefabs com o servidor."
 
+msgid "SetObjectNoCameraCol: the player's camera isn't pushed in by it."
+msgstr "SetObjectNoCameraCol: ele não empurra a câmera do jogador."
+
+msgid "SetObjectsDefaultCameraCol: for every object. One object has its own setting in Object Info."
+msgstr "SetObjectsDefaultCameraCol: para todos os objetos. Um objeto sozinho tem a opção dele em Informações do objeto."
+
+msgid "SetPlayerWorldBounds: players can't walk out of this rectangle. It shows as a red outline in the view."
+msgstr "SetPlayerWorldBounds: os jogadores não conseguem sair deste retângulo. Ele aparece como um contorno vermelho na vista."
+
 msgid "SetVehicleHealth. 0 keeps the default, 1000. Under 250 it burns."
 msgstr "SetVehicleHealth. 0 mantém o padrão, 1000. Abaixo de 250 ele pega fogo."
 
@@ -9625,6 +9740,9 @@ msgstr "Mostrar o ponto-alvo"
 
 msgid "Show what Namaka is doing"
 msgstr "Mostrar o que o Namaka está fazendo"
+
+msgid "ShowPlayerMarkers: the players' dots on the radar."
+msgstr "ShowPlayerMarkers: os pontos dos jogadores no radar."
 
 #, c-format
 msgid "Showing %d hidden instance(s)"
@@ -9782,6 +9900,9 @@ msgstr "Lento (Alt)"
 msgid "Slower fly speed"
 msgstr "Voo mais lento"
 
+msgid "Small"
+msgstr "Pequena"
+
 msgid "Small (under 2 m)"
 msgstr "Pequeno (menos de 2 m)"
 
@@ -9888,6 +10009,9 @@ msgstr "Origem"
 #, c-format
 msgid "Source: %s"
 msgstr "Origem: %s"
+
+msgid "South (min Y)"
+msgstr "Sul (Y mín.)"
 
 msgid "Space evenly across"
 msgstr "Espaçar igualmente na horizontal"
@@ -10132,6 +10256,9 @@ msgstr "Coronas de postes e de luzes de prédios, como o cliente as desenha."
 msgid "Street objects"
 msgstr "Objetos de rua"
 
+msgid "Strength"
+msgstr "Força"
+
 msgid "Strip club (0.3.7-R2)"
 msgstr "Clube de striptease (0.3.7-R2)"
 
@@ -10207,6 +10334,9 @@ msgstr ""
 
 msgid "Taking it..."
 msgstr "Tirando..."
+
+msgid "Tank shell"
+msgstr "Tiro de tanque"
 
 msgid "Target"
 msgstr "Alvo"
@@ -10390,6 +10520,9 @@ msgstr "Isso não é uma sessão do Haumea."
 msgid "That target can't accept the selected objects. Click another target or cancel."
 msgstr "Esse alvo não aceita os objetos selecionados. Clique em outro alvo ou cancele."
 
+msgid "That vehicle can't tow this one: it is this one, or is towed by it."
+msgstr "Esse veículo não pode rebocar este: é ele mesmo, ou é rebocado por ele."
+
 msgid "That's the game's own data. Pick a server's scriptfiles/NPCs/nodes."
 msgstr "Esses são os dados do próprio jogo. Escolha a scriptfiles/NPCs/nodes de um servidor."
 
@@ -10509,6 +10642,9 @@ msgstr "A fonte do jogo não tem %s."
 
 msgid "The game's map, to draw gang zones and put map icons on it."
 msgstr "O mapa do jogo, para desenhar gang zones e colocar map icons nele."
+
+msgid "The game's own is 0.008. Lower makes players and vehicles float longer."
+msgstr "A do jogo é 0.008. Menor faz jogadores e veículos flutuarem por mais tempo."
 
 msgid "The game's path nodes. open.mp NPCs follow them with NPC_PlayNode."
 msgstr "Os nós de caminho do jogo. NPCs do open.mp os seguem com NPC_PlayNode."
@@ -10763,6 +10899,9 @@ msgstr "Não há texto para mostrar."
 msgid "Thermal goggles"
 msgstr "Óculos térmicos"
 
+msgid "These apply to the whole server. What you leave off keeps the game's default and isn't written."
+msgstr "Valem para o servidor inteiro. O que ficar desligado mantém o padrão do jogo e não é escrito."
+
 msgid "They can't be dragged on the canvas. New ones can still be made."
 msgstr "Não podem ser arrastadas na tela. Ainda dá para criar novas."
 
@@ -11002,6 +11141,9 @@ msgid ""
 msgstr ""
 "Largura total da via neste ponto navi.\n"
 "Afeta a posição das faixas e o deslocamento lateral dos veículos."
+
+msgid "Towed by"
+msgstr "Rebocado por"
 
 msgid "Towers"
 msgstr "Torres"
@@ -11477,6 +11619,9 @@ msgstr "Waypoint"
 msgid "Weak hit"
 msgstr "Pancada fraca"
 
+msgid "Weak rocket"
+msgstr "Foguete fraco"
+
 msgid "Weaker hit"
 msgstr "Pancada mais fraca"
 
@@ -11501,6 +11646,9 @@ msgstr "Bem-vindo ao Haumea Studio"
 
 msgid "Well Stacked Pizza"
 msgstr "Well Stacked Pizza"
+
+msgid "West (min X)"
+msgstr "Oeste (X mín.)"
 
 msgid "Wet Only"
 msgstr "Só molhado"
@@ -11537,6 +11685,9 @@ msgstr "O que a vista 3D mostra"
 
 msgid "What the HUD shows"
 msgstr "O que o HUD mostra"
+
+msgid "What the map sets for the whole server: gravity, name tags, player markers, world bounds."
+msgstr "O que o mapa define para o servidor inteiro: gravidade, name tags, marcadores de jogadores, limites do mundo."
 
 msgid "What's new"
 msgstr "Novidades"
@@ -11728,6 +11879,9 @@ msgstr ""
 "Mundo virtual %d, interior %d.\n"
 "Os objetos de outros interiores ficam ocultos; o mundo virtual conta na Visão do jogador, como no jogo."
 
+msgid "World bounds"
+msgstr "Limites do mundo"
+
 msgid "World origin"
 msgstr "Origem do mundo"
 
@@ -11746,6 +11900,9 @@ msgid ""
 msgstr ""
 "Grava as coordenadas relativas ao centro da exportação (o ponto mais baixo para a altura),\n"
 "para o código poder ser colocado em qualquer lugar somando uma posição. Prédios do GTA removidos mantêm as coordenadas reais."
+
+msgid "Writes <map>_AttachCamera(playerid, number), which puts the player's camera on this object. With a moving object it makes a camera ride."
+msgstr "Gera <mapa>_AttachCamera(playerid, number), que põe a câmera do jogador neste objeto. Com um objeto que se move, vira um passeio de câmera."
 
 msgid ""
 "Writes a copy of the open map to the autosave folder in Haumea's config\n"

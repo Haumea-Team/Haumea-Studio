@@ -254,7 +254,7 @@ class HaumeaService:
 	                 "undo", "redo", "clear", "suppress_world_models"}
 	AUTO_SESSION = "agent-edits"
 	# Commands with an operation, and the operations of theirs that change the map.
-	EDIT_OPS = {"world": {"restore", "convert"}, "clipboard": {"cut", "paste", "paste_in_place"},
+	EDIT_OPS = {"world": {"restore", "convert"}, "map_settings": {"set"}, "clipboard": {"cut", "paste", "paste_in_place"},
 	            "history": {"goto"}, "radar_layers": {"delete"},
 	            "textdraw_tool": {"board_new", "board_rename", "board_duplicate", "board_delete", "code_target",
 	                              "guide_add", "guides_clear", "guide_layout", "arrange", "shape", "image", "import"},
@@ -396,7 +396,7 @@ class HaumeaService:
 	# SA-MP / open.mp elements. Every kind is placed and edited the same way;
 	# `properties` holds the kind's settings (see ELEMENT_PROPERTIES).
 	ELEMENT_KINDS = ("object", "vehicle", "pickup", "label", "actor", "class",
-	                 "gangzone", "mapicon", "npc", "pathpoint", "sound", "checkpoint", "area")
+	                 "gangzone", "mapicon", "npc", "pathpoint", "sound", "checkpoint", "area", "explosion")
 	TEXT_PROPERTIES = {"name", "group", "comment", "text", "npc_name", "path", "recording",
 	                   "anim_lib", "anim_name", "plate",
 	                   "url", "sound_kind", "checkpoint_kind", "race", "area", "area_shape"}

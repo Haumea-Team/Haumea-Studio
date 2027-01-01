@@ -6,8 +6,18 @@ stock hv_samp_RemoveWorldObjectsForPlayer(playerid)
 	RemoveBuildingForPlayer(playerid, 3563, 2063.132813, -1731.781250, 15.273438, 0.25);
 }
 
+static lift_cam = -1;
+
 stock hv_samp_CreateObjects()
 {
+	SetGravity(0.006);
+	SetNameTagDrawDistance(40.0);
+	DisableNameTagLOS();
+	ShowPlayerMarkers(PLAYER_MARKERS_MODE_STREAMED);
+	LimitPlayerMarkerRadius(150.0);
+	EnableStuntBonusForAll(false);
+	DisableInteriorEnterExits();
+	SetObjectsDefaultCameraCol(true);
 	new wall = CreateObject(19353, 1600.000000, -1890.000000, 14.000000, 0.000000, 0.000000, 90.000000, 300.00); // wall
 	SetObjectMaterial(wall, 0, 19297, "matcolours", "white", 0xFFFF0000);
 	new sign = CreateObject(19353, 1604.000000, -1890.000000, 14.000000, 0.000000, 0.000000, 90.000000); // sign @group("Shop") @note("front sign")
@@ -41,17 +51,36 @@ stock hv_samp_CreateObjects()
 
 	gate_zone = GangZoneCreate(1590.000000, -1910.000000, 1630.000000, -1870.000000);
 
+	lift_cam = CreateObject(1271, 1700.000000, -1700.000000, 20.000000, 0.000000, 0.000000, 0.000000);
+	SetObjectNoCameraCol(lift_cam);
+	new thin = CreateObject(1271, 1704.000000, -1700.000000, 20.000000, 0.000000, 0.000000, 0.000000);
+	SetObjectNoCameraCol(thin);
+	new lorry = CreateVehicle(411, 1710.000000, -1700.000000, 14.000000, 0.000000, 1, 1, 60);
+	new trailer = CreateVehicle(560, 1710.000000, -1710.000000, 14.000000, 0.000000, 1, 1, 60);
+	AttachTrailerToVehicle(trailer, lorry);
+}
 
-
-
-
-
+stock hv_samp_AttachCamera(playerid, camera)
+{
+	switch(camera){
+		case 0: AttachCameraToObject(playerid, lift_cam);
+	}
 }
 
 static gate_zone = -1;
 
 stock hv_samp_ShowForPlayer(playerid)
 {
+	SetPlayerWorldBounds(playerid, 3000.0, 1000.0, 1500.0, -3000.0);
 	GangZoneShowForPlayer(playerid, gate_zone, 0xFF000088);
+	GangZoneFlashForPlayer(playerid, gate_zone, 0xFFFFFFAA);
 	SetPlayerMapIcon(playerid, 0, 1600.000000, -1880.000000, 13.500000, 6, 0x00000000, 0);
+}
+
+stock hv_samp_Explode(number = -1)
+{
+	if(number == -1 || number == 0)
+		CreateExplosion(1720.0, -1700.0, 14.0, 6, 12.5);
+	if(number == -1 || number == 1)
+		CreateExplosion(1730.0, -1700.0, 14.0, 11, 3.0);
 }

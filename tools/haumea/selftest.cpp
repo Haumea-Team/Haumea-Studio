@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "haumea.h"
+#include "mapsettings.h"
 #include "selftest.h"
 #include "editoricons.h"
 #include "sapaths.h"
@@ -219,6 +220,13 @@ RunUndoSelfTest(FILE *out)
 		p.soundRadius += 15.0f;
 		p.soundId = 1139;
 	}); });
+	undoTest("map settings", [&]{
+		MapSettings s = GetMapSettings();
+		s.set |= MAP_SET_GRAVITY;
+		s.gravity += 0.004f;
+		SetMapSettings(s, true);
+		return true;
+	});
 	undoTest("checkpoint size", [&]{ return editProperties(plainCp, [](ObjectPawnProperties &p){
 		p.cpSize = 6.0f;
 	}); });

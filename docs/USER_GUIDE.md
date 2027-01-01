@@ -157,7 +157,7 @@ Use the feature dropdown at the top of the Asset Browser:
 | Paths | NPC path points (open.mp only) |
 | Markers | Pickups, map icons, checkpoints (streamer only) |
 | Text & audio | 3D text labels and sound places |
-| Zones | Gang zones and dynamic areas |
+| Zones | Gang zones, dynamic areas and explosions |
 
 Choose a type, configure its skin, path or other options in the setup panel,
 then click **Place** and click in the world. Choosing a type alone does not start
@@ -173,6 +173,13 @@ existing scripts. Gang zones and native map icons are shown to a player by the m
 
 A **sound place** plays an audio stream (a URL) or a game sound (picked from a list) to players
 who come within its radius.
+
+An **explosion** goes off when your gamemode calls `<map>_Explode()`: all of them, or one by its number. Pick its
+type and radius in Object Info. Global gang zones can **flash** between two colours.
+
+In an object's **World & Streaming** section, **Camera passes through** keeps the player's camera from being pushed in
+by it, and **Carries a camera** writes `<map>_AttachCamera(playerid, number)`, which puts the player's camera on
+the object. `SetCameraBehindPlayer` takes it back.
 
 ## NPCs (open.mp only)
 
@@ -195,7 +202,8 @@ animation (library, name, speed, loop, locks, freeze and time), and you see it o
 
 Vehicles are in the browser like objects. In Object Info set static (`AddStaticVehicleEx`) or
 dynamic creation, the respawn delay, the two colours (-1 is random), a number plate, a
-paintjob and tuning parts. Only parts that fit the model are offered, one per slot.
+paintjob and tuning parts. Only parts that fit the model are offered, one per slot. **Towed by** hangs it from
+another vehicle (`AttachTrailerToVehicle`); place a trailer right behind its lorry.
 
 **Trains** (Freight 537, Brown Streak 538, Tram 449) go on the track as SA-MP puts them: placing
 one snaps it to the nearest track and dragging slides it along (hold `Alt` to move it freely),
@@ -469,6 +477,12 @@ every object, the selection or one group, seen from above, and puts the zones in
 
 **Apply** makes the zones, and one undo removes them all.
 
+## Map Settings
+
+**Game → Map Settings** holds what the map sets for the whole server: gravity, name tags, player markers, stunt
+bonuses, the game's interior entrances and world bounds players can't leave. What you leave off keeps the game's
+default and isn't written. They go in the map's `_CreateObjects`; the world bounds go in `_ShowForPlayer`.
+
 ## Interiors
 
 **Game → Interiors** lists GTA's interiors. Click one to go there and show it. Right-click one
@@ -479,7 +493,8 @@ to copy the Pawn code that takes a player there (`SetPlayerInterior` and `SetPla
 - **Map Check** (`F6`) lists what will break in game: limits, unknown models, elements outside
   the world, bad colour codes and more. Click an item to select what it is about.
 - **Player view** (`P`, or the checkbox in **View → View Options**) draws the map as a player at the camera would
-  see it: draw and stream distances, the streamer's limits, the virtual world and the interior.
+  see it: draw and stream distances, the streamer's limits, the virtual world and the interior. 3D text labels
+  that test the line of sight are hidden behind walls.
 
 ## Test in game
 

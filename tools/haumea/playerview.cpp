@@ -5,6 +5,8 @@
 #include "areas.h"
 
 #include <algorithm>
+#include <chrono>
+#include <unordered_map>
 #include <vector>
 
 bool gPlayerView;
@@ -159,6 +161,53 @@ PlayerViewUpdate(void)
 			continue;
 		stats.objectsVisible++;
 	}
+}
+
+// Tested a few times a second for each label: a map has thousands of walls.
+bool
+PlayerViewLabelBlocked(const ObjectInst *label)
+{
+	struct Seen { double at; bool blocked; };
+	static std::unordered_map<int, Seen> seen;
+	if(!gPlayerView || label->m_selected)
+		return false;
+	double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	if(seen.size() > 4096)
+		seen.clear();
+	Seen &s = seen[label->m_id];
+	if(s.at != 0.0 && now - s.at < 0.2)
+		return s.blocked;
+	s.at = now;
+	s.blocked = false;
+	rw::V3d start = TheCamera.m_position, delta = sub(label->m_translation, start);
+	float distance = length(delta);
+	if(distance < 0.1f)
+		return false;
+	Ray ray = { start, scale(delta, 1.0f/distance) };
+	for(CPtrNode *p = instances.first; p; p = p->next){
+		ObjectInst *inst = (ObjectInst*)p->item;
+		if(inst->m_isDeleted || inst->m_numChildren > 0 || inst->m_playerView == PV_HIDDEN ||
+		   GetSampElementKind(inst) != SAMP_ELEMENT_OBJECT)
+			continue;
+		if(!gNoAreaCull && inst->m_area != currentArea && inst->m_area != 13)
+			continue;
+		ObjectDef *def = GetObjectDef(inst->m_objectId);
+		if(def == nil || def->m_colModel == nil)
+			continue;
+		// Far from the line: most of the map.
+		const CSphere &sphere = def->m_colModel->boundingSphere;
+		float reach = sphere.radius + length(sphere.center);
+		rw::V3d to = sub(inst->m_translation, start);
+		float along = clamp(dot(to, ray.dir), 0.0f, distance);
+		if(length(sub(to, scale(ray.dir, along))) > reach)
+			continue;
+		rw::V3d hit;
+		if(IntersectRayColModel(ray, inst, &hit) && dot(sub(hit, start), ray.dir) < distance - 0.05f){
+			s.blocked = true;
+			break;
+		}
+	}
+	return s.blocked;
 }
 
 bool

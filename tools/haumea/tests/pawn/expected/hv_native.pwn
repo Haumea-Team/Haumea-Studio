@@ -4,8 +4,9 @@
 // A moved, rotated, deleted, or material-edited world object is exported
 // as RemoveBuildingForPlayer plus a scripted replacement when it is not deleted.
 // Call Haumea_hv_native_CreateObjects() from OnGameModeInit (it also adds the player classes).
-// Call Haumea_hv_native_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons and sounds.
+// Call Haumea_hv_native_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons, sounds and the world bounds.
 // A player hears one audio stream at a time: the last one started plays.
+// Explosions go off when you call Haumea_hv_native_Explode(): all of them, or one by its number.
 // The NPC_* calls need open.mp with its NPCs component; SA-MP 0.3.7 has no NPC natives.
 // Call Haumea_hv_native_RemoveWorldObjectsForPlayer(playerid) from OnPlayerConnect.
 // Deleted world objects have a removal line but no CreateObject call.
@@ -49,8 +50,24 @@ stock Haumea_hv_native_RemoveWorldObjectsForPlayer(playerid)
 
 static gate_zone = -1;
 
+static lift_cam = -1;
+
 stock Haumea_hv_native_CreateObjects()
 {
+	// ---- server settings ----
+	SetGravity(0.006);
+	SetNameTagDrawDistance(40.0);
+	DisableNameTagLOS();
+	ShowPlayerMarkers(PLAYER_MARKERS_MODE_STREAMED);
+	LimitPlayerMarkerRadius(150.0);
+	EnableStuntBonusForAll(false);
+	DisableInteriorEnterExits();
+	#if defined _INC_open_mp
+	SetObjectsDefaultCameraCollision(true);
+	#else
+	SetObjectsDefaultCameraCol(true);
+	#endif
+
 	// ---- NPC paths (open.mp) ----
 	new path_a = NPC_CreatePath();
 	NPC_AddPointToPath(path_a, 1600.0, -1920.0, 13.5, 0.5); // path point
@@ -120,6 +137,16 @@ stock Haumea_hv_native_CreateObjects()
 
 	new streak = AddStaticVehicleEx(538, 2864.75, 1254.159, 12.126, 180.0, -1, -1, 100); // streak
 
+	lift_cam = CreateObject(1271, 1700.0, -1700.0, 20.0, 0.0, 0.0, 0.0); // gunbox
+	SetObjectNoCameraCol(lift_cam);
+
+	new thin = CreateObject(1271, 1704.0, -1700.0, 20.0, 0.0, 0.0, 0.0); // gunbox
+	SetObjectNoCameraCol(thin);
+
+	new lorry = CreateVehicle(411, 1710.0, -1700.0, 14.0, 0.0, 1, 1, 60); // infernus
+
+	new trailer = CreateVehicle(560, 1710.0, -1710.0, 14.0, 0.0, 1, 1, 60); // sultan
+
 	new sign = CreateObject(19353, 1604.0, -1890.0, 14.0, 0.0, 0.0, 90.0); // wall001
 	SetObjectMaterialText(sign, "OPEN", 0, OBJECT_MATERIAL_SIZE_256x128, "Arial", 24, true, 0xFFFFFFFF, 0xFF000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
 
@@ -129,6 +156,9 @@ stock Haumea_hv_native_CreateObjects()
 	// ---- NPCs in vehicles ----
 	NPC_PutInVehicle(driver, streak, 0);
 
+	// ---- trailers ----
+	AttachTrailerToVehicle(trailer, lorry);
+
 	// ---- NPC movement ----
 	NPC_OpenNode(15); // scriptfiles/NPCs/nodes/NODES15.DAT
 	NPC_MoveByPath(walker, path_a, NPC_MOVE_TYPE_WALK, NPC_MOVE_SPEED_AUTO, false);
@@ -137,9 +167,28 @@ stock Haumea_hv_native_CreateObjects()
 	NPC_StartPlayback(driver, "TRAIN_LINDEN_TO_UNITY", true, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 }
 
+stock Haumea_hv_native_Explode(number = -1)
+{
+	if(number == -1 || number == 0)
+		CreateExplosion(1720.0, -1700.0, 14.0, 6, 12.5); // explosion
+	if(number == -1 || number == 1)
+		CreateExplosion(1730.0, -1700.0, 14.0, 11, 3.0); // explosion
+}
+
+// Puts the player's camera on an object, which carries it along when it moves;
+// SetCameraBehindPlayer(playerid) takes it back.
+stock Haumea_hv_native_AttachCamera(playerid, camera)
+{
+	switch(camera){
+		case 0: AttachCameraToObject(playerid, lift_cam);
+	}
+}
+
 stock Haumea_hv_native_ShowForPlayer(playerid)
 {
+	SetPlayerWorldBounds(playerid, 3000.0, 1000.0, 1500.0, -3000.0);
 	GangZoneShowForPlayer(playerid, gate_zone, 0xFF000088); // gangzone
+	GangZoneFlashForPlayer(playerid, gate_zone, 0xFFFFFFAA);
 	SetPlayerMapIcon(playerid, 0, 1600.0, -1880.0, 13.5, 6, 0x00000000, MAPICON_LOCAL); // mapicon [map icon]
 	PlayAudioStreamForPlayer(playerid, "http://example.com/plaza.mp3", 1604.0, -1900.0, 13.5, 40.0, true); // sound
 }

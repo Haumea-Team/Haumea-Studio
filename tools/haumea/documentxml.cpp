@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "haumea.h"
+#include "mapsettings.h"
 #include "documentxml.h"
 #include "xmlfields.h"
 #include "coordinatepin.h"
@@ -62,6 +63,11 @@ void writeProperties(Node &node, const ObjectPawnProperties &value)
 	write(node, "zoneSizeY", value.zoneSizeY);
 	write(node, "zoneColor", value.zoneColor);
 	write(node, "zoneMode", value.zoneMode);
+	write(node, "zoneFlashColor", value.zoneFlashColor);
+	write(node, "explosionType", value.explosionType);
+	write(node, "explosionRadius", value.explosionRadius);
+	write(node, "noCameraCol", value.noCameraCol);
+	write(node, "cameraMount", value.cameraMount);
 	write(node, "mapIconType", value.mapIconType);
 	write(node, "mapIconColor", value.mapIconColor);
 	write(node, "mapIconStyle", value.mapIconStyle);
@@ -184,6 +190,11 @@ bool readProperties(const Node &node, ObjectPawnProperties &value, std::string *
 	if (!read(node, "zoneSizeY", value.zoneSizeY, error))
 		return false;
 	if (!read(node, "zoneColor", value.zoneColor, error))
+		return false;
+	if (!read(node, "zoneFlashColor", value.zoneFlashColor, error) ||
+	    !read(node, "explosionType", value.explosionType, error) ||
+	    !read(node, "explosionRadius", value.explosionRadius, error) ||
+	    !read(node, "noCameraCol", value.noCameraCol, error) || !read(node, "cameraMount", value.cameraMount, error))
 		return false;
 	if (!read(node, "zoneMode", value.zoneMode, error))
 		return false;
@@ -604,7 +615,7 @@ bool readInstance(const Node &node, Instance &out, std::string *error)
 		return false;
 	out.playerTarget = node.get("parent-type") == "player";
 	out.handle = node.get("runtime-handle");
-	if (out.kind < SAMP_ELEMENT_OBJECT || out.kind > SAMP_ELEMENT_AREA || out.model < -30000 ||
+	if (out.kind < SAMP_ELEMENT_OBJECT || out.kind >= NUM_SAMP_ELEMENT_KINDS || out.model < -30000 ||
 	    out.model >= NUMOBJECTDEFS ||
 	    (out.rotation.x * out.rotation.x + out.rotation.y * out.rotation.y + out.rotation.z * out.rotation.z +
 	     out.rotation.w * out.rotation.w) < .000001f) {
@@ -710,6 +721,9 @@ bool decodeMap(const Node &root, std::vector<Instance> &items, std::vector<Radar
 	std::vector<PawnAreaRemoval> removals;
 	if (!ReadMapXMLRemovals(root, removals, error))
 		return false;
+	MapSettings settings;
+	if (!ReadMapXMLSettings(root, settings, error))
+		return false;
 	if (!readRadar(root, radar, error))
 		return false;
 	if (const Node *td = root.child("textdraws"))
@@ -728,6 +742,17 @@ void writeMapLists(Node &document)
 		n.set("z", r.z);
 		n.set("radius", r.radius);
 	}
+	const MapSettings &map = GetMapSettings();
+	Node &settings = document.add("settings");
+	settings.set("set", map.set);
+	settings.set("gravity", map.gravity);
+	settings.set("nameTagDistance", map.nameTagDistance);
+	settings.set("playerMarkers", map.playerMarkers);
+	settings.set("markerRadius", map.markerRadius);
+	settings.set("minX", map.minX);
+	settings.set("minY", map.minY);
+	settings.set("maxX", map.maxX);
+	settings.set("maxY", map.maxY);
 	Node &radar = document.add("radar");
 	for (const RadarArtLayer &layer : GetRadarArtLayers()) {
 		Node &l = radar.add("layer");
@@ -1320,6 +1345,21 @@ int RestoreMapXMLWorkspace(const char *path)
 	int format = -1;
 	read(root, "format", format, &error);
 	return state == 1 ? format : -1;
+}
+
+bool ReadMapXMLSettings(const Node &document, MapSettings &settings, std::string *error)
+{
+	MapSettings s = {};
+	if (const Node *n = document.child("settings"))
+		if (!read(*n, "set", s.set, error) || !read(*n, "gravity", s.gravity, error) ||
+		    !read(*n, "nameTagDistance", s.nameTagDistance, error) ||
+		    !read(*n, "playerMarkers", s.playerMarkers, error) ||
+		    !read(*n, "markerRadius", s.markerRadius, error) || !read(*n, "minX", s.minX, error) ||
+		    !read(*n, "minY", s.minY, error) || !read(*n, "maxX", s.maxX, error) ||
+		    !read(*n, "maxY", s.maxY, error))
+			return false;
+	settings = NormalizeMapSettings(s);
+	return true;
 }
 
 bool ReadMapXMLRemovals(const Node &document, std::vector<PawnAreaRemoval> &removals, std::string *error)

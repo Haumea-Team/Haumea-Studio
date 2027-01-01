@@ -11,7 +11,7 @@
 
 namespace {
 
-enum IconKind { ICON_LABEL, ICON_SOUND, ICON_MAPICON, ICON_GANGZONE, ICON_PATHPOINT, ICON_CHECKPOINT, ICON_AREA, ICON_PARTICLE, NUM_ICONS };
+enum IconKind { ICON_LABEL, ICON_SOUND, ICON_MAPICON, ICON_GANGZONE, ICON_PATHPOINT, ICON_CHECKPOINT, ICON_AREA, ICON_PARTICLE, ICON_EXPLOSION, NUM_ICONS };
 
 struct IconStyle {
 	uint8 r, g, b;			// the disc
@@ -27,6 +27,7 @@ const IconStyle kStyles[NUM_ICONS] = {
 	{ 220,  30,  30, 255, 255, 255 },	// checkpoint: red, as in game (its marker is drawn too)
 	{   0, 150, 160, 255, 255, 255 },	// dynamic area: teal
 	{ 200,  80, 160, 255, 255, 255 },	// particle emitter: magenta
+	{ 190,  60,  10, 255, 225, 120 },	// explosion: burnt orange, yellow glyph
 };
 
 int
@@ -40,6 +41,7 @@ iconOf(int kind)
 	case SAMP_ELEMENT_PATHPOINT: return ICON_PATHPOINT;
 	case SAMP_ELEMENT_CHECKPOINT: return ICON_CHECKPOINT;
 	case SAMP_ELEMENT_AREA: return ICON_AREA;
+	case SAMP_ELEMENT_EXPLOSION: return ICON_EXPLOSION;
 	}
 	return -1;
 }
@@ -101,6 +103,10 @@ glyph(int icon, float x, float y)
 			segmentDistance(x,y,0,-.40f,0,.40f)<.045f ||
 			segmentDistance(x,y,-.28f,-.28f,.28f,.28f)<.04f ||
 			segmentDistance(x,y,-.28f,.28f,.28f,-.28f)<.04f;
+	case ICON_EXPLOSION: {	// a star of eight points
+		float r = sqrtf(x*x + y*y), turn = fabsf(fmodf(atan2f(y, x) + pi*2.0f, pi/4.0f) - pi/8.0f) / (pi/8.0f);
+		return r < 0.24f + 0.30f*turn*turn;
+	}
 	case ICON_LABEL:	// a "T"
 		return inRect(x, y, -0.42f, 0.28f, 0.42f, 0.44f) || inRect(x, y, -0.09f, -0.48f, 0.09f, 0.44f);
 	case ICON_SOUND:	// a speaker and two waves

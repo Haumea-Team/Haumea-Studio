@@ -17,6 +17,7 @@
 #include "mpprotocol.h"	// first: winsock2.h before windows.h
 #include "mprelay.h"
 #include "haumea.h"
+#include "mapsettings.h"
 #include "upnp.h"
 #include "multiplayer.h"
 #include "mpaccounts.h"
@@ -791,6 +792,7 @@ channelState(int channel)
 	case MP_CHANNEL_META:
 		MpPut(out, (int32)GetPawnMapFormat());
 		MpPut(out, (int32)GetPawnTextEncoding());
+		MpPut(out, GetMapSettings());	// older editors stop before it
 		break;
 	case MP_CHANNEL_CUSTOM_MODELS:
 		out = customModelsState(nil);
@@ -840,6 +842,9 @@ applyChannel(int channel, const std::string &data)
 			if(encoding == PAWN_TEXT_CP1252 || encoding == PAWN_TEXT_UTF8)
 				SetPawnTextEncoding((PawnTextEncoding)encoding);
 		}
+		MapSettings settings;
+		if(r.ok && r.left >= sizeof(settings) && r.get(&settings))
+			SetMapSettings(settings, false);
 		break;
 	}
 	case MP_CHANNEL_TEXTDRAWS: {

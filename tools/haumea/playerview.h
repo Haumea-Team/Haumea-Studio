@@ -21,6 +21,8 @@ extern int gPlayerViewWorld;	// the virtual world the player is in
 void PlayerViewUpdate(void);
 // For the renderer: whether a map element is left out, and whether it is in
 // by the player view's own distance rules (so the editor's culling is skipped).
+// A label with testLOS behind a wall, as the client hides it.
+bool PlayerViewLabelBlocked(const ObjectInst *label);
 bool PlayerViewHides(const ObjectInst *inst);
 bool PlayerViewShows(const ObjectInst *inst);
 

@@ -1,4 +1,5 @@
 #include "haumea.h"
+#include "mapsettings.h"
 #include "buildreplay.h"
 #include "checkpoints.h"
 #include "particles.h"
@@ -1965,6 +1966,10 @@ normalizeObjectPawnProperties(ObjectPawnProperties *properties)
 	properties->zoneSizeY = clamp(properties->zoneSizeY, 0.0f, 12000.0f);
 	if(properties->zoneMode < 0 || properties->zoneMode >= NUM_SAMP_ZONE_MODES)
 		properties->zoneMode = SAMP_ZONE_GLOBAL;
+	if(properties->elementKind != SAMP_ELEMENT_GANGZONE || properties->zoneMode != SAMP_ZONE_GLOBAL)
+		properties->zoneFlashColor = 0;
+	if(properties->elementKind != SAMP_ELEMENT_OBJECT)
+		properties->noCameraCol = properties->cameraMount = false;
 	properties->mapIconType = clamp(properties->mapIconType, 0, 63);
 	properties->mapIconStyle = clamp(properties->mapIconStyle, 0, 3);
 	properties->npcName[sizeof(properties->npcName)-1] = '\0';
@@ -1989,6 +1994,13 @@ normalizeObjectPawnProperties(ObjectPawnProperties *properties)
 	}
 	properties->animDelta = clamp(properties->animDelta, 0.0f, 100.0f);
 	properties->animTime = max(properties->animTime, 0);
+	if(properties->elementKind == SAMP_ELEMENT_EXPLOSION){
+		properties->explosionType = clamp(properties->explosionType, 0, 13);
+		properties->explosionRadius = clamp(properties->explosionRadius, 0.0f, 10000.0f);
+	}else{
+		properties->explosionType = 0;
+		properties->explosionRadius = 0.0f;
+	}
 	properties->soundUrl[sizeof(properties->soundUrl)-1] = '\0';
 	if(properties->elementKind != SAMP_ELEMENT_SOUND){
 		properties->soundKind = SAMP_SOUND_STREAM;
@@ -2051,10 +2063,12 @@ normalizeObjectPawnProperties(ObjectPawnProperties *properties)
 		properties->npcRecording[0] = '\0';
 		properties->npcRecordingAtNpc = false;
 	}
-	if(properties->elementKind != SAMP_ELEMENT_NPC || properties->npcVehicle < 0){
+	// A vehicle's is the one towing it (its kind is an object's).
+	if((properties->elementKind != SAMP_ELEMENT_NPC && properties->elementKind != SAMP_ELEMENT_OBJECT) ||
+	   properties->npcVehicle < 0)
 		properties->npcVehicle = -1;
+	if(properties->elementKind != SAMP_ELEMENT_NPC || properties->npcVehicle < 0)
 		properties->npcSeat = 0;
-	}
 	properties->npcSeat = clamp(properties->npcSeat, 0, 3);
 	properties->pathStopRange = clamp(properties->pathStopRange, 0.0f, 1000.0f);
 	properties->npcMoveType = clamp(properties->npcMoveType, 0, 5);
@@ -2343,6 +2357,26 @@ GetNpcVehicle(const ObjectInst *npc)
 		return nil;
 	ObjectInst *vehicle = GetInstanceByID(npc->m_pawnProperties->npcVehicle);
 	return vehicle && vehicle->m_isVehicle && !vehicle->m_isDeleted ? vehicle : nil;
+}
+
+ObjectInst*
+GetTowingVehicle(const ObjectInst *trailer)
+{
+	if(trailer == nil || !trailer->m_isVehicle || trailer->m_pawnProperties == nil ||
+	   trailer->m_pawnProperties->npcVehicle < 0)
+		return nil;
+	ObjectInst *vehicle = GetInstanceByID(trailer->m_pawnProperties->npcVehicle);
+	return vehicle && vehicle != trailer && vehicle->m_isVehicle && !vehicle->m_isDeleted ? vehicle : nil;
+}
+
+bool
+CanTowVehicle(const ObjectInst *vehicle, const ObjectInst *trailer)
+{
+	int left = 1000;	// a file edited by hand may hold a loop
+	for(const ObjectInst *v = vehicle; v; v = GetTowingVehicle(v))
+		if(v == trailer || --left == 0)
+			return false;
+	return vehicle && trailer && vehicle->m_isVehicle && trailer->m_isVehicle && !vehicle->m_isDeleted;
 }
 
 ObjectInst*
@@ -3422,6 +3456,7 @@ ResetPawnMap(void)
 	ResetLayoutPaths();
 	ClearRadarArtLayers();
 	gAreaRemovals.clear();
+	SetMapSettings(MapSettings(), false);
 	// What was copied loses its settings below and its place in the map.
 	clearClipboard();
 	ClearSelection();
@@ -3645,6 +3680,7 @@ GetSampElementProxyModel(int kind)
 	case SAMP_ELEMENT_PATHPOINT: return 1559;	// diamond_3, the yellow marker
 	case SAMP_ELEMENT_SOUND: return 2232;	// MED_SPEAKER_4
 	case SAMP_ELEMENT_CHECKPOINT: return 1317;	// Cylinder, the game's marker
+	case SAMP_ELEMENT_EXPLOSION: return 1225;	// barrel4; an editor icon stands for it
 	case SAMP_ELEMENT_AREA: return 1313;	// never drawn: an editor icon and its outline
 	}
 	return -1;
@@ -3665,6 +3701,7 @@ GetSampElementKindName(int kind)
 	case SAMP_ELEMENT_SOUND: return N_("Sound");
 	case SAMP_ELEMENT_CHECKPOINT: return N_("Checkpoint");
 	case SAMP_ELEMENT_AREA: return N_("Dynamic area");
+	case SAMP_ELEMENT_EXPLOSION: return N_("Explosion");
 	}
 	return N_("Object");
 }
@@ -4286,6 +4323,10 @@ InitSampElementProperties(ObjectPawnProperties *properties, int kind)
 			snprintf(properties->pathName, sizeof(properties->pathName), "%s", spawnPathName);
 		properties->pathOrder = nextPathOrder(properties->pathName);
 		properties->pathStopRange = 0.2f;	// NPC_Move's default
+		break;
+	case SAMP_ELEMENT_EXPLOSION:
+		properties->explosionType = 0;
+		properties->explosionRadius = 10.0f;
 		break;
 	case SAMP_ELEMENT_SOUND:
 		properties->soundKind = SAMP_SOUND_GAME;
@@ -5120,6 +5161,35 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 				el.soundUsePos = usePos != 0;
 				el.soundStopOnLeave = stop != 0;
 				prefabNextToken(&cursor, el.soundUrl, sizeof(el.soundUrl));
+				continue;
+			}
+			if(strcmp(type, "explosion") == 0){
+				// explosion <index> <type> <radius>
+				int kind = 0;
+				if(prefabNextToken(&cursor, token, sizeof(token)) && prefabParseIntToken(token, &objectIndex) &&
+				   objectIndex >= 0 && objectIndex < numEntries &&
+				   prefabNextToken(&cursor, token, sizeof(token)) && prefabParseIntToken(token, &kind) &&
+				   prefabNextToken(&cursor, token, sizeof(token))){
+					entries[objectIndex].properties.explosionType = kind;
+					entries[objectIndex].properties.explosionRadius = (float)atof(token);
+				}
+				continue;
+			}
+			if(strcmp(type, "flash") == 0){
+				if(prefabNextToken(&cursor, token, sizeof(token)) && prefabParseIntToken(token, &objectIndex) &&
+				   objectIndex >= 0 && objectIndex < numEntries && prefabNextToken(&cursor, token, sizeof(token)))
+					entries[objectIndex].properties.zoneFlashColor = (uint32)strtoul(token, nil, 0);
+				continue;
+			}
+			if(strcmp(type, "camera") == 0){
+				int pass = 0, mount = 0;
+				if(prefabNextToken(&cursor, token, sizeof(token)) && prefabParseIntToken(token, &objectIndex) &&
+				   objectIndex >= 0 && objectIndex < numEntries &&
+				   prefabNextToken(&cursor, token, sizeof(token)) && prefabParseIntToken(token, &pass) &&
+				   prefabNextToken(&cursor, token, sizeof(token)) && prefabParseIntToken(token, &mount)){
+					entries[objectIndex].properties.noCameraCol = pass != 0;
+					entries[objectIndex].properties.cameraMount = mount != 0;
+				}
 				continue;
 			}
 			if(strcmp(type, "zone") == 0){
@@ -6990,6 +7060,16 @@ setAreaRemovalsUndoably(const std::vector<PawnAreaRemoval> &areas)
 	SetPawnAreaRemovals(areas);
 }
 
+void
+UndoRecordMapSettings(const MapSettings &before, const MapSettings &after)
+{
+	UndoAction a = {};
+	a.type = UNDO_MAP_SETTINGS;
+	a.radarBefore = std::make_shared<MapSettings>(before);
+	a.radarAfter = std::make_shared<MapSettings>(after);
+	pushUndo(&a);
+}
+
 static bool
 vehicleConditionSet(const VehicleCondition &c)
 {
@@ -7226,6 +7306,9 @@ undoStep(void)
 	case UNDO_AREA_REMOVALS:
 		SetPawnAreaRemovals(*std::static_pointer_cast<std::vector<PawnAreaRemoval>>(a->radarBefore));
 		break;
+	case UNDO_MAP_SETTINGS:
+		SetMapSettings(*std::static_pointer_cast<MapSettings>(a->radarBefore), false);
+		break;
 	case UNDO_NODES:
 		SAPaths::RestoreNodeAreas(a->nodeAreas, a->nodesBefore);
 		break;
@@ -7302,6 +7385,9 @@ redoStep(void)
 		break;
 	case UNDO_AREA_REMOVALS:
 		SetPawnAreaRemovals(*std::static_pointer_cast<std::vector<PawnAreaRemoval>>(a->radarAfter));
+		break;
+	case UNDO_MAP_SETTINGS:
+		SetMapSettings(*std::static_pointer_cast<MapSettings>(a->radarAfter), false);
 		break;
 	case UNDO_NODES:
 		SAPaths::RestoreNodeAreas(a->nodeAreas, a->nodesAfter);
@@ -7447,10 +7533,11 @@ cloneInstanceWithObjectId(ObjectInst *src, GameFile *dstFile, int iplIndex, rw::
 		copy.attachOffset = { 0.0f, 0.0f, 0.0f };
 		copy.attachRotation = { 0.0f, 0.0f, 0.0f };
 		copy.attachSyncRotation = true;
+		// Two vehicles cannot hang from one hitch.
+		copy.npcVehicle = -1;
 		// Two NPCs cannot share a player name, or one seat.
 		if(copy.elementKind == SAMP_ELEMENT_NPC){
 			MakeUniqueNpcName(copy.npcName, copy.npcName, sizeof(copy.npcName));
-			copy.npcVehicle = -1;
 			copy.npcSeat = 0;
 		}
 		if(copy.elementKind == SAMP_ELEMENT_PATHPOINT)
@@ -7721,6 +7808,16 @@ pasteClipboard(bool pasteInPlace)
 		pasted.push_back(newHd);
 		copies.push_back({ src, newHd });
 	}
+
+	// A trailer copied with the vehicle that tows it is towed by that copy.
+	for(const std::pair<ObjectInst*, ObjectInst*> &c : copies)
+		if(ObjectInst *towing = GetTowingVehicle(c.first))
+			for(const std::pair<ObjectInst*, ObjectInst*> &other : copies)
+				if(other.first == towing){
+					ObjectPawnProperties properties = *GetObjectPawnProperties(c.second);
+					properties.npcVehicle = other.second->m_id;
+					SetObjectPawnProperties(c.second, properties, false);
+				}
 
 	// In place (Duplicate, Paste in Place) a copy stays where its source is,
 	// so it stays attached as its source is: to the copy of its parent when
@@ -8163,6 +8260,13 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 		if(properties->elementKind == SAMP_ELEMENT_GANGZONE && properties->zoneMode != SAMP_ZONE_GLOBAL)
 			// zone <index> <mode>
 			fprintf(f, "zone %d %d\n", i, properties->zoneMode);
+		if(properties->elementKind == SAMP_ELEMENT_EXPLOSION)
+			fprintf(f, "explosion %d %d %f\n", i, properties->explosionType, properties->explosionRadius);
+		if(properties->zoneFlashColor)
+			fprintf(f, "flash %d 0x%08X\n", i, properties->zoneFlashColor);
+		if(properties->noCameraCol || properties->cameraMount)
+			// camera <index> <passes through> <rides on it>
+			fprintf(f, "camera %d %d %d\n", i, properties->noCameraCol ? 1 : 0, properties->cameraMount ? 1 : 0);
 		if(properties->elementKind == SAMP_ELEMENT_CHECKPOINT){
 			// checkpoint <index> <kind> <size> <race type> <order> "race"
 			fprintf(f, "checkpoint %d %d %.3f %d %d ", i, properties->cpKind, properties->cpSize,
@@ -8237,7 +8341,7 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 			}
 		}
 		// npcveh <index> <vehicle index> <seat>
-		ObjectInst *npcVehicle = GetNpcVehicle(inst);
+		ObjectInst *npcVehicle = inst->m_isVehicle ? GetTowingVehicle(inst) : GetNpcVehicle(inst);
 		for(int j = 0; npcVehicle && j < numInsts; j++)
 			if(insts[j] == npcVehicle)
 				fprintf(f, "npcveh %d %d %d\n", i, j, inst->m_pawnProperties->npcSeat);
@@ -9232,7 +9336,9 @@ pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 		return;
 	}
 	if(handle && handle[0])
-		fprintf(f, strcmp(handle, PAWN_SHARED_OBJECT_HANDLE) == 0 ? "\t%s = " : "\tnew %s = ", handle);
+		// The shared variable, and a camera's (at file scope), are declared already.
+		fprintf(f, strcmp(handle, PAWN_SHARED_OBJECT_HANDLE) == 0 || GetObjectPawnProperties(inst)->cameraMount ?
+			"\t%s = " : "\tnew %s = ", handle);
 	else
 		fputs("\t", f);
 	const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
@@ -9624,7 +9730,9 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			(GetObjectPawnProperties(insts[i])->soundKind == SAMP_SOUND_STREAM ?
 				audioStreams : gameSounds).push_back(insts[i]);
 	bool nativeGameSounds = !gameSounds.empty() && format != PAWN_CODE_STREAMER;
-	bool hasPlayerElements = !audioStreams.empty() || nativeGameSounds;
+	const MapSettings mapSettings = selectedOnly ? MapSettings() : GetMapSettings();
+	bool worldBounds = mapSettings.set & MAP_SET_WORLD_BOUNDS;
+	bool hasPlayerElements = !audioStreams.empty() || nativeGameSounds || worldBounds;
 	for(size_t i = 0; i < insts.size(); i++){
 		int kind = GetSampElementKind(insts[i]);
 		if(!insts[i]->m_isDeleted && (kind == SAMP_ELEMENT_GANGZONE ||
@@ -9633,7 +9741,8 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 	}
 	fprintf(f, "// Call %s_CreateObjects() from OnGameModeInit (it also adds the player classes).\n", prefix);
 	if(hasPlayerElements)
-		fprintf(f, "// Call %s_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons and sounds.\n", prefix);
+		fprintf(f, "// Call %s_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons%s sounds%s.\n", prefix,
+			worldBounds ? "," : " and", worldBounds ? " and the world bounds" : "");
 	if(!audioStreams.empty())
 		fprintf(f, "// A player hears one audio stream at a time: the last one started plays.\n");
 	if(nativeGameSounds)
@@ -9643,6 +9752,12 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fprintf(f, "// Game sounds play when a player walks in: call %s_SoundArea(playerid, areaid, true)\n"
 			"// from OnPlayerEnterDynamicArea and %s_SoundArea(playerid, areaid, false) from\n"
 			"// OnPlayerLeaveDynamicArea.\n", prefix, prefix);
+	std::vector<ObjectInst*> explosions;
+	for(ObjectInst *inst : insts)
+		if(!inst->m_isDeleted && GetSampElementKind(inst) == SAMP_ELEMENT_EXPLOSION)
+			explosions.push_back(inst);
+	if(!explosions.empty())
+		fprintf(f, "// Explosions go off when you call %s_Explode(): all of them, or one by its number.\n", prefix);
 	bool hasNpcs = false;
 	for(size_t i = 0; i < insts.size(); i++){
 		int kind = GetSampElementKind(insts[i]);
@@ -9818,6 +9933,11 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		ObjectInst *vehicle = insts[i]->m_isDeleted ? nil : GetNpcVehicle(insts[i]);
 		if(vehicle && exported.count(vehicle))
 			npcVehicles.insert(vehicle);
+		ObjectInst *towing = insts[i]->m_isDeleted ? nil : GetTowingVehicle(insts[i]);
+		if(towing && exported.count(towing)){
+			npcVehicles.insert(towing);
+			npcVehicles.insert(insts[i]);
+		}
 	}
 	std::unordered_set<const ObjectInst*> needsHandle;
 	for(std::unordered_map<const ObjectInst*, const ObjectInst*>::iterator it = attachParents.begin();
@@ -9867,11 +9987,11 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			bool usedLater = (inst->m_isVehicle && (vehicleNeedsHandle(inst) || npcVehicles.count(inst) || needsHandle.count(inst))) ||
 				kind == SAMP_ELEMENT_GANGZONE || nativeActorExtras || kind == SAMP_ELEMENT_NPC ||
 				(kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle && !IsPlayerAttachedObject(inst) &&
-				 (HasObjectMaterialOverrides(inst) || needsHandle.count(inst)));
+				 (HasObjectMaterialOverrides(inst) || properties->noCameraCol || properties->cameraMount || needsHandle.count(inst)));
 			char handle[128];
 			handle[0] = '\0';
 			if(kind == SAMP_ELEMENT_CLASS || kind == SAMP_ELEMENT_PATHPOINT || kind == SAMP_ELEMENT_SOUND ||
-			   kind == SAMP_ELEMENT_AREA ||
+			   kind == SAMP_ELEMENT_AREA || kind == SAMP_ELEMENT_EXPLOSION ||
 			   (kind == SAMP_ELEMENT_GANGZONE && properties->zoneMode != SAMP_ZONE_GLOBAL) ||
 			   (kind == SAMP_ELEMENT_CHECKPOINT &&
 			    (format != PAWN_CODE_STREAMER || properties->cpKind == SAMP_CHECKPOINT_RACE)) ||
@@ -9889,12 +10009,14 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			else if(kind == SAMP_ELEMENT_NPC)
 				snprintf(handle, sizeof(handle), "%s_npc_%d", prefix, generatedHandles++);
 			else if(kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle && !IsPlayerAttachedObject(inst) &&
-				!needsHandle.count(inst) && !properties->name[0] && HasObjectMaterialOverrides(inst))
+				!needsHandle.count(inst) && !properties->name[0] && !properties->cameraMount &&
+				(HasObjectMaterialOverrides(inst) || properties->noCameraCol))
 				// Only its own material calls use it, right after: one shared
 				// "objectid", declared once at the top of the function.
 				strncpy(handle, PAWN_SHARED_OBJECT_HANDLE, sizeof(handle)-1);
 			else if(kind == SAMP_ELEMENT_OBJECT && !inst->m_isVehicle && !IsPlayerAttachedObject(inst) &&
-				(HasObjectMaterialOverrides(inst) || needsHandle.count(inst) || properties->name[0]))
+				(HasObjectMaterialOverrides(inst) || properties->noCameraCol || properties->cameraMount ||
+				 needsHandle.count(inst) || properties->name[0]))
 				snprintf(handle, sizeof(handle), "%s_obj_%d", prefix, generatedHandles++);
 			if(handle[0]){
 				handles[inst] = handle;
@@ -9922,6 +10044,17 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			fprintf(f, "static %s = -1;\n", handles[gangZones[i]].c_str());
 		fputc('\n', f);
 	}
+
+	// Objects a player's camera rides on, at file scope for <prefix>_AttachCamera.
+	std::vector<ObjectInst*> cameras;
+	for(ObjectInst *inst : insts)
+		if(!inst->m_isDeleted && !inst->m_isVehicle && GetObjectPawnProperties(inst)->cameraMount &&
+		   handles.count(inst) && !IsPlayerAttachedObject(inst))
+			cameras.push_back(inst);
+	for(ObjectInst *inst : cameras)
+		fprintf(f, "static %s = -1;\n", handles[inst].c_str());
+	if(!cameras.empty())
+		fputc('\n', f);
 
 	// NPC paths, by name, each point in its order. The path's variable is
 	// its name, unless an object already took that name.
@@ -9971,6 +10104,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			sharedHandle = true;
 	if(sharedHandle)
 		fprintf(f, "\tnew %s;\n\n", PAWN_SHARED_OBJECT_HANDLE);
+	WriteMapSettingsPawn(f, mapSettings);
 	// Its custom models first, registered in its own code as open.mp does it
 	// (those the server's artconfig.txt has are left out).
 	std::string registrations = CustomModelRegistrations(customModels, "\t");
@@ -10097,6 +10231,8 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 				continue;	// written to _ShowForPlayer
 			if(kind == SAMP_ELEMENT_PATHPOINT || kind == SAMP_ELEMENT_AREA)
 				continue;	// written with its path, or with the areas, above
+			if(kind == SAMP_ELEMENT_EXPLOSION)
+				continue;	// written to _Explode
 			if(kind == SAMP_ELEMENT_CHECKPOINT &&
 			   (format != PAWN_CODE_STREAMER || properties->cpKind == SAMP_CHECKPOINT_RACE))
 				continue;	// streamer only; races are written above
@@ -10130,6 +10266,9 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			pawnWriteObjectCall(f, inst, format, handle);
 			if(!inst->m_isVehicle && kind == SAMP_ELEMENT_OBJECT)
 				pawnWriteMaterialCalls(f, inst, format, handle);
+			if(properties->noCameraCol && handle[0] && !IsPlayerAttachedObject(inst))
+				fprintf(f, "\t%s(%s);\n", format == PAWN_CODE_STREAMER ? "SetDynamicObjectNoCameraCol" :
+					"SetObjectNoCameraCol", handle);
 			if(unusedHandles.count(inst))
 				fprintf(f, "\t#pragma unused %s\n", handle);
 			wroteCalls = true;
@@ -10217,6 +10356,16 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 		fprintf(f, "\tNPC_PutInVehicle(%s, %s, %d);\n", handles[inst].c_str(),
 			handles[vehicle].c_str(), properties->npcSeat);
 	}
+	bool trailerHeader = false;
+	for(ObjectInst *inst : insts){
+		ObjectInst *towing = inst->m_isDeleted ? nil : GetTowingVehicle(inst);
+		if(towing == nil || !handles.count(inst) || !handles.count(towing))
+			continue;
+		if(!trailerHeader)
+			fputs("\n\t// ---- trailers ----\n", f);
+		trailerHeader = true;
+		fprintf(f, "\tAttachTrailerToVehicle(%s, %s);\n", handles[inst].c_str(), handles[towing].c_str());
+	}
 	// NPCs start walking once every NPC and path exists.
 	bool movementHeader = false;
 	static const char *moveTypes[] = {
@@ -10290,6 +10439,27 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			fprintf(f, ", %s);\n", properties->npcPathReversed ? "true" : "false");
 	}
 	fprintf(f, "}\n");
+	if(!explosions.empty()){
+		fprintf(f, "\nstock %s_Explode(number = -1)\n{\n", prefix);
+		for(size_t i = 0; i < explosions.size(); i++){
+			const rw::V3d &p = explosions[i]->m_translation;
+			const ObjectPawnProperties *properties = GetObjectPawnProperties(explosions[i]);
+			fprintf(f, "\tif(number == -1 || number == %d)\n\t\tCreateExplosion(%s, %s, %s, %d, %s);", (int)i,
+				PawnNum(p.x).s, PawnNum(p.y).s, PawnNum(p.z).s, properties->explosionType,
+				PawnNum(properties->explosionRadius).s);
+			pawnWriteTrailingTags(f, "explosion", "", properties);
+		}
+		fputs("}\n", f);
+	}
+	if(!cameras.empty()){
+		fprintf(f, "\n// Puts the player's camera on an object, which carries it along when it moves;\n"
+			"// SetCameraBehindPlayer(playerid) takes it back.\n"
+			"stock %s_AttachCamera(playerid, camera)\n{\n\tswitch(camera){\n", prefix);
+		for(size_t i = 0; i < cameras.size(); i++)
+			fprintf(f, "\t\tcase %d: %s(playerid, %s);\n", (int)i, format == PAWN_CODE_STREAMER ?
+				"AttachCameraToDynamicObject" : "AttachCameraToObject", handles[cameras[i]].c_str());
+		fputs("\t}\n}\n", f);
+	}
 	bool playerAttachmentHelper = false;
 	for(ObjectInst *inst : playerAttachments){
 		const ObjectPawnProperties *properties = GetObjectPawnProperties(inst);
@@ -10317,6 +10487,7 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 
 	if(hasPlayerElements){
 		fprintf(f, "\nstock %s_ShowForPlayer(playerid)\n{\n", prefix);
+		WriteMapSettingsForPlayerPawn(f, mapSettings);
 		if(nativeGameSounds)
 			fprintf(f, "\tfor(new i = 0; i < sizeof %s_soundIn[]; i++)\n"
 				"\t\t%s_soundIn[playerid][i] = false;\n", prefix, prefix);
@@ -10334,6 +10505,9 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			fprintf(f, "\tGangZoneShowForPlayer(playerid, %s, 0x%08X);",
 				handles[gangZones[i]].c_str(), properties->zoneColor);
 			pawnWriteTrailingTags(f, "gangzone", "", properties);
+			if(properties->zoneFlashColor)
+				fprintf(f, "\tGangZoneFlashForPlayer(playerid, %s, 0x%08X);\n",
+					handles[gangZones[i]].c_str(), properties->zoneFlashColor);
 		}
 		for(size_t i = 0; i < nativeMapIcons.size(); i++){
 			ObjectInst *inst = nativeMapIcons[i];
@@ -11718,6 +11892,9 @@ pawnLinkRaceCheckpoints(std::vector<PawnImportEntry> &entries)
 		}
 }
 
+// The map settings the last parsed source sets.
+static MapSettings gParsedMapSettings;
+
 static void
 pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entries,
 	std::vector<PawnRemoveEntry> &removals,
@@ -11727,6 +11904,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 	std::vector<PawnElementSetterEntry> &setters, int *numSkipped)
 {
 	const std::string source = pawnStripComments(rawSource);
+	gParsedMapSettings = MapSettings();
 	// Handles refer to whichever object was assigned to them last, so
 	// Texture Studio's "tmpobjid = CreateObject(...)" chains resolve per object.
 	std::map<std::string, int> handleEntries;
@@ -11787,6 +11965,12 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		PAWN_CALL_NPC_MOVE_BY_PATH,
 		PAWN_CALL_NPC_START_PLAYBACK,
 		PAWN_CALL_NPC_PUT_IN_VEHICLE,
+		PAWN_CALL_ATTACH_TRAILER,
+		PAWN_CALL_NO_CAMERA_COL,
+		PAWN_CALL_ATTACH_CAMERA,
+		PAWN_CALL_ZONE_FLASH,
+		PAWN_CALL_MAP_SETTING,
+		PAWN_CALL_EXPLOSION,
 		PAWN_CALL_NPC_OPEN_NODE,
 		PAWN_CALL_NPC_SET_NODE_POINT,
 		PAWN_CALL_NPC_PLAY_NODE,
@@ -11873,6 +12057,26 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		// Ex takes a loaded record ID, which a map cannot name; only this one.
 		{ "NPC_StartPlayback", 0, false, PAWN_CALL_NPC_START_PLAYBACK },
 		{ "NPC_PutInVehicle", 0, false, PAWN_CALL_NPC_PUT_IN_VEHICLE },
+		{ "AttachTrailerToVehicle", 0, false, PAWN_CALL_ATTACH_TRAILER },
+		{ "SetObjectNoCameraCol", 0, false, PAWN_CALL_NO_CAMERA_COL },
+		{ "SetObjectNoCameraCollision", 0, false, PAWN_CALL_NO_CAMERA_COL },
+		{ "SetDynamicObjectNoCameraCol", 0, true, PAWN_CALL_NO_CAMERA_COL },
+		{ "AttachCameraToObject", 1, false, PAWN_CALL_ATTACH_CAMERA },
+		{ "AttachCameraToDynamicObject", 1, true, PAWN_CALL_ATTACH_CAMERA },
+		{ "GangZoneFlashForPlayer", 1, false, PAWN_CALL_ZONE_FLASH },
+		{ "GangZoneFlashForAll", 0, false, PAWN_CALL_ZONE_FLASH },
+		{ "SetGravity", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "CreateExplosion", 0, false, PAWN_CALL_EXPLOSION },
+		{ "SetNameTagDrawDistance", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "ShowNameTags", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "DisableNameTagLOS", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "ShowPlayerMarkers", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "LimitPlayerMarkerRadius", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "EnableStuntBonusForAll", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "DisableInteriorEnterExits", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "SetObjectsDefaultCameraCol", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "SetObjectsDefaultCameraCollision", 0, false, PAWN_CALL_MAP_SETTING },
+		{ "SetPlayerWorldBounds", 0, false, PAWN_CALL_MAP_SETTING },
 		{ "NPC_OpenNode", 0, false, PAWN_CALL_NPC_OPEN_NODE },
 		{ "NPC_SetNodePoint", 0, false, PAWN_CALL_NPC_SET_NODE_POINT },
 		{ "NPC_PlayNode", 0, false, PAWN_CALL_NPC_PLAY_NODE },
@@ -11953,6 +12157,12 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		pos = afterCall;
 
 		const int offset = call->offset;
+		if(call->kind == PAWN_CALL_MAP_SETTING){
+			bool valid = false;
+			ReadMapSettingCall(call->name, args, &gParsedMapSettings, pawnParseFloat, pawnParseMaterialInt, &valid);
+			if(!valid && numSkipped) (*numSkipped)++;
+			continue;
+		}
 		if(call->kind == PAWN_CALL_REMOVE){
 			if((int)args.size() < offset + 5){
 				if(numSkipped) (*numSkipped)++;
@@ -12534,6 +12744,41 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			el.npcNodeSetAngle = setAngle != 0;
 			continue;
 		}
+		if(call->kind == PAWN_CALL_ATTACH_TRAILER){
+			// AttachTrailerToVehicle(trailerid, vehicleid)
+			char trailerName[64], vehicleName[64];
+			bool valid = args.size() >= 2 && pawnParseToken(args[0], trailerName, sizeof(trailerName)) &&
+				pawnParseToken(args[1], vehicleName, sizeof(vehicleName));
+			auto trailer = valid ? handleEntries.find(trailerName) : handleEntries.end();
+			auto vehicle = valid ? handleEntries.find(vehicleName) : handleEntries.end();
+			if(trailer == handleEntries.end() || vehicle == handleEntries.end() || trailer->second == vehicle->second ||
+			   !entries[trailer->second].isVehicle || !entries[vehicle->second].isVehicle){
+				if(numSkipped) (*numSkipped)++;
+				continue;
+			}
+			entries[trailer->second].npcVehicleEntry = vehicle->second + 1;
+			continue;
+		}
+		if(call->kind == PAWN_CALL_NO_CAMERA_COL || call->kind == PAWN_CALL_ATTACH_CAMERA ||
+		   call->kind == PAWN_CALL_ZONE_FLASH){
+			char target[64];
+			bool zone = call->kind == PAWN_CALL_ZONE_FLASH;
+			bool valid = (int)args.size() > offset + (zone ? 1 : 0) &&
+				pawnParseToken(args[offset], target, sizeof(target));
+			auto it = valid ? handleEntries.find(target) : handleEntries.end();
+			uint32 color = 0;
+			if(it == handleEntries.end() || entries[it->second].isVehicle ||
+			   entries[it->second].elementKind != (zone ? SAMP_ELEMENT_GANGZONE : SAMP_ELEMENT_OBJECT) ||
+			   (zone && !pawnParseMaterialColor(args[offset + 1], &color))){
+				if(numSkipped) (*numSkipped)++;
+				continue;
+			}
+			ObjectPawnProperties &el = entries[it->second].element;
+			if(zone) el.zoneFlashColor = color;
+			else if(call->kind == PAWN_CALL_NO_CAMERA_COL) el.noCameraCol = true;
+			else el.cameraMount = true;
+			continue;
+		}
 		if(call->kind == PAWN_CALL_NPC_PUT_IN_VEHICLE){
 			// NPC_PutInVehicle(npcid, vehicleid, seatid)
 			char npcName[64], vehicleName[64];
@@ -12666,7 +12911,7 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		   call->kind == PAWN_CALL_ADD_SOUND || call->kind == PAWN_CALL_CHECKPOINT ||
 		   call->kind == PAWN_CALL_ADD_PLAYER_ZONE || call->kind == PAWN_CALL_ADD_STREAMED_ZONE ||
 		   call->kind == PAWN_CALL_RACE_CHECKPOINT || call->kind == PAWN_CALL_AREA ||
-		   call->kind == PAWN_CALL_MAPRACE_CHECKPOINT){
+		   call->kind == PAWN_CALL_MAPRACE_CHECKPOINT || call->kind == PAWN_CALL_EXPLOSION){
 			PawnImportEntry entry = {};
 			entry.interior = -1;
 			entry.world = -1;
@@ -12840,6 +13085,15 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 					optInt(9, &el.mapIconStyle);
 				}else
 					optInt(5, &el.mapIconStyle);
+				break;
+			case PAWN_CALL_EXPLOSION:
+				// CreateExplosion(x, y, z, type, radius); one at a player's place is the script's own.
+				entry.elementKind = SAMP_ELEMENT_EXPLOSION;
+				entry.objectId = GetSampElementProxyModel(SAMP_ELEMENT_EXPLOSION);
+				valid = n >= o + 5 && pawnParseFloat(arg(0), &entry.x) && pawnParseFloat(arg(1), &entry.y) &&
+					pawnParseFloat(arg(2), &entry.z) && pawnParseElementInt(arg(3), &el.explosionType) &&
+					pawnParseFloat(arg(4), &el.explosionRadius);
+				notAnElement = !valid;
 				break;
 			case PAWN_CALL_AUDIO_STREAM: {
 				// PlayAudioStreamForPlayer(playerid, url[], x = 0.0, y = 0.0, z = 0.0,
@@ -13354,6 +13608,11 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 	int skipped = 0;
 	pawnParseSource(source, entries, removals, vehicleInteriors, materials, attachments,
 		setters, &skipped);
+	MapSettings importedSettings = NormalizeMapSettings(gParsedMapSettings);
+	if(xmlState==1&&document.child("settings")){
+		MapSettings snapshot;
+		if(ReadMapXMLSettings(document,snapshot,&xmlError))importedSettings=snapshot;
+	}
 	if(xmlState==1&&document.child("removals")){
 		std::vector<PawnAreaRemoval> snapshot;
 		if(ReadMapXMLRemovals(document,snapshot,&xmlError)){
@@ -13381,7 +13640,7 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 	int numTextDraws = ImportTextDrawsFromSource(source, GetMapTextDraws());
 	if(numTextDraws > 0)
 		log("ImportPawnCode: %d textdraw(s) from %s, read-only in the map\n", numTextDraws, path);
-	if(entries.empty() && removals.empty() && materials.empty() && xmlState<=0){
+	if(entries.empty() && removals.empty() && materials.empty() && importedSettings.set == 0 && xmlState<=0){
 		if(numSkipped) *numSkipped = skipped;
 		log("ImportPawnCode: no supported Pawn object calls found in %s\n", path);
 		return 0;
@@ -13389,6 +13648,21 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 
 	int numRemoved = 0;
 	UndoBeginGroup();	// a merge is one step: its removals and its objects
+	if(importedSettings.set & ~GetMapSettings().set){
+		// A merged map adds the settings this one doesn't have.
+		MapSettings merged = GetMapSettings();
+		int added = importedSettings.set & ~merged.set;
+		merged.set |= added;
+		if(added & MAP_SET_GRAVITY) merged.gravity = importedSettings.gravity;
+		if(added & MAP_SET_NAMETAG_DISTANCE) merged.nameTagDistance = importedSettings.nameTagDistance;
+		if(added & MAP_SET_MARKERS) merged.playerMarkers = importedSettings.playerMarkers;
+		if(added & MAP_SET_MARKER_RADIUS) merged.markerRadius = importedSettings.markerRadius;
+		if(added & MAP_SET_WORLD_BOUNDS){
+			merged.minX = importedSettings.minX; merged.minY = importedSettings.minY;
+			merged.maxX = importedSettings.maxX; merged.maxY = importedSettings.maxY;
+		}
+		SetMapSettings(merged, true);
+	}
 	if(!removals.empty()){
 		std::vector<PawnAreaRemoval> areasBefore = gAreaRemovals;
 		std::vector<ObjectInst*> matches;
@@ -13536,6 +13810,9 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 				if(e.elementKind != SAMP_ELEMENT_OBJECT){
 					properties = e.element;
 					properties.elementKind = e.elementKind;
+				}else{
+					properties.noCameraCol = e.element.noCameraCol;
+					properties.cameraMount = e.element.cameraMount;
 				}
 				// Only native calls and streamer calls without one leave it at -1.
 				properties.interiorZeroOnly = e.interior == 0;

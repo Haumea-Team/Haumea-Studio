@@ -12396,3 +12396,160 @@ msgstr "完好"
 
 msgid "Windscreen"
 msgstr "挡风玻璃"
+
+msgid "Aircraft"
+msgstr "飞机"
+
+msgid "All players"
+msgstr "所有玩家"
+
+msgid "AttachTrailerToVehicle: the game hangs this vehicle from that one's hitch. Lorries tow trailers and the tow truck tows cars. Place it right behind."
+msgstr "AttachTrailerToVehicle：游戏会把此车辆挂在另一辆车的挂钩上。卡车可拖挂车，拖车可拖汽车。请将它放在正后方。"
+
+msgid "Boat"
+msgstr "船"
+
+msgid "Camera passes through"
+msgstr "镜头可穿过"
+
+msgid "Camera passes through objects"
+msgstr "镜头可穿过物体"
+
+msgid "Car"
+msgstr "汽车"
+
+msgid "Car, quick"
+msgstr "汽车（快速）"
+
+msgid "Carries a camera"
+msgstr "携带镜头"
+
+msgid "Close the game's interior entrances"
+msgstr "关闭游戏自带的室内入口"
+
+msgid "DisableInteriorEnterExits: the yellow markers at shops and houses are gone."
+msgstr "DisableInteriorEnterExits：商店和房屋的黄色标记将消失。"
+
+msgid "East (max X)"
+msgstr "东（最大 X）"
+
+#, c-format
+msgid "Explosion %d"
+msgstr "爆炸 %d"
+
+msgid "Explosions"
+msgstr "爆炸"
+
+msgid "Flash colour"
+msgstr "闪烁颜色"
+
+msgid "Flashes"
+msgstr "闪烁"
+
+msgid "GangZoneFlashForPlayer: it blinks between its colour and this one."
+msgstr "GangZoneFlashForPlayer：在自身颜色与此颜色之间闪烁。"
+
+msgid "Gravity"
+msgstr "重力"
+
+msgid "Hide name tags"
+msgstr "隐藏名字标签"
+
+msgid "It goes off when your gamemode calls <map>_Explode()."
+msgstr "当你的 gamemode 调用 <map>_Explode() 时引爆。"
+
+msgid "Land mine"
+msgstr "地雷"
+
+msgid "Limit the marker distance"
+msgstr "限制标记距离"
+
+msgid "Map Settings"
+msgstr "地图设置"
+
+msgid "Marker distance"
+msgstr "标记距离"
+
+msgid "Name tag distance"
+msgstr "名字标签距离"
+
+msgid "Name tags show through walls"
+msgstr "名字标签可透过墙壁显示"
+
+msgid "Nearby players"
+msgstr "附近的玩家"
+
+msgid "No stunt bonuses"
+msgstr "无特技奖励"
+
+msgid "North (max Y)"
+msgstr "北（最大 Y）"
+
+msgid "Place an explosion your gamemode sets off."
+msgstr "放置由你的 gamemode 引爆的爆炸。"
+
+msgid "Player markers"
+msgstr "玩家标记"
+
+msgid "Players"
+msgstr "玩家"
+
+msgid "RC vehicle"
+msgstr "遥控车辆"
+
+msgid "Rocket"
+msgstr "火箭弹"
+
+msgid "Seen from"
+msgstr "可见距离"
+
+msgid "SetObjectNoCameraCol: the player's camera isn't pushed in by it."
+msgstr "SetObjectNoCameraCol：它不会推近玩家的镜头。"
+
+msgid "SetObjectsDefaultCameraCol: for every object. One object has its own setting in Object Info."
+msgstr "SetObjectsDefaultCameraCol：作用于所有物体。单个物体可在物体信息中单独设置。"
+
+msgid "SetPlayerWorldBounds: players can't walk out of this rectangle. It shows as a red outline in the view."
+msgstr "SetPlayerWorldBounds：玩家无法走出此矩形。它在视图中显示为红色轮廓。"
+
+msgid "ShowPlayerMarkers: the players' dots on the radar."
+msgstr "ShowPlayerMarkers：雷达上的玩家圆点。"
+
+msgid "Small"
+msgstr "小型"
+
+msgid "South (min Y)"
+msgstr "南（最小 Y）"
+
+msgid "Strength"
+msgstr "强度"
+
+msgid "Tank shell"
+msgstr "坦克炮弹"
+
+msgid "That vehicle can't tow this one: it is this one, or is towed by it."
+msgstr "该车辆无法拖挂此车辆：它就是此车辆，或正被其拖挂。"
+
+msgid "The game's own is 0.008. Lower makes players and vehicles float longer."
+msgstr "游戏默认值为 0.008。数值越低，玩家和车辆滞空越久。"
+
+msgid "These apply to the whole server. What you leave off keeps the game's default and isn't written."
+msgstr "这些设置作用于整个服务器。未启用的项保持游戏默认值，且不会写入。"
+
+msgid "Towed by"
+msgstr "被拖挂于"
+
+msgid "Weak rocket"
+msgstr "弱火箭弹"
+
+msgid "West (min X)"
+msgstr "西（最小 X）"
+
+msgid "What the map sets for the whole server: gravity, name tags, player markers, world bounds."
+msgstr "地图为整个服务器设置的内容：重力、名字标签、玩家标记、世界边界。"
+
+msgid "World bounds"
+msgstr "世界边界"
+
+msgid "Writes <map>_AttachCamera(playerid, number), which puts the player's camera on this object. With a moving object it makes a camera ride."
+msgstr "生成 <map>_AttachCamera(playerid, number)，将玩家镜头放到此物体上。配合移动物体可实现镜头漫游。"

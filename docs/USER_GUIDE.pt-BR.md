@@ -131,6 +131,12 @@ volta de scripts existentes. Gang zones e map icons nativos são mostrados a um 
 Um **local de som** toca um audio stream (uma URL) ou um som do jogo (escolhido numa lista) para os
 jogadores que chegam dentro do raio dele.
 
+Uma **explosão** acontece quando a sua gamemode chama `<mapa>_Explode()`: todas, ou uma pelo número. Escolha o
+tipo e o raio em Informações do objeto. Gang zones globais podem **piscar** entre duas cores.
+
+Num objeto, **A câmera atravessa** impede que ele empurre a câmera do jogador, e **Leva uma câmera** gera
+`<mapa>_AttachCamera(playerid, number)`, que põe a câmera do jogador no objeto. `SetCameraBehindPlayer` a devolve.
+
 <img src="images/samp-elements.png" alt="A aba SA-MP" width="360">
 
 ## NPCs (só open.mp)
@@ -348,6 +354,12 @@ Ela usa todos os objetos, a seleção ou um grupo, vistos de cima, e coloca as z
   anda, para mapas grandes). As duas últimas são só do open.mp.
 
 **Aplicar** cria as zonas, e um desfazer remove todas.
+
+## Configurações do mapa
+
+**Jogo → Configurações do mapa** reúne o que o mapa define para o servidor inteiro: gravidade, name tags,
+marcadores de jogadores, bônus de manobras, as entradas de interiores do jogo e os limites do mundo. O que
+ficar desligado mantém o padrão do jogo e não é escrito.
 
 ## Interiores
 

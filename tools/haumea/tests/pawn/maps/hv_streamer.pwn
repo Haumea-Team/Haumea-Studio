@@ -7,8 +7,18 @@ stock hv_streamer_RemoveWorldObjectsForPlayer(playerid)
 	RemoveBuildingForPlayer(playerid, 3563, 2063.132813, -1731.781250, 15.273438, 0.25);
 }
 
+static lift_cam = -1;
+
 stock hv_streamer_CreateObjects()
 {
+	SetGravity(0.006);
+	SetNameTagDrawDistance(40.0);
+	DisableNameTagLOS();
+	ShowPlayerMarkers(PLAYER_MARKERS_MODE_STREAMED);
+	LimitPlayerMarkerRadius(150.0);
+	EnableStuntBonusForAll(false);
+	DisableInteriorEnterExits();
+	SetObjectsDefaultCameraCol(true);
 	new STREAMER_TAG_OBJECT:tmp = CreateDynamicObject(19353, 1600.000000, -1890.000000, 14.000000, 0.000000, 0.000000, 90.000000, 0, -1, -1, 300.00, 300.00);
 	SetDynamicObjectMaterial(tmp, 0, 19297, "matcolours", "white", 0xFFFF0000);
 	tmp = CreateDynamicObject(19353, 1604.000000, -1890.000000, 14.000000, 0.000000, 0.000000, 90.000000, 5, 3, -1, 200.00, 150.00);
@@ -76,11 +86,36 @@ stock hv_streamer_CreateObjects()
 	new streak = AddStaticVehicleEx(538, 2864.750000, 1254.159058, 12.126000, 180.000000, -1, -1, 100);
 	NPC_PutInVehicle(dr, streak, 0);
 	NPC_StartPlayback(dr, "TRAIN_LINDEN_TO_UNITY", true, 1700.000000, -1950.000000, 14.000000, 0.0, 0.0, 0.0);
+
+	lift_cam = CreateDynamicObject(1271, 1700.000000, -1700.000000, 20.000000, 0.000000, 0.000000, 0.000000);
+	SetDynamicObjectNoCameraCol(lift_cam);
+	new thin = CreateDynamicObject(1271, 1704.000000, -1700.000000, 20.000000, 0.000000, 0.000000, 0.000000);
+	SetDynamicObjectNoCameraCol(thin);
+	new lorry = CreateVehicle(411, 1710.000000, -1700.000000, 14.000000, 0.000000, 1, 1, 60);
+	new trailer = CreateVehicle(560, 1710.000000, -1710.000000, 14.000000, 0.000000, 1, 1, 60);
+	AttachTrailerToVehicle(trailer, lorry);
+}
+
+stock hv_streamer_AttachCamera(playerid, camera)
+{
+	switch(camera){
+		case 0: AttachCameraToDynamicObject(playerid, lift_cam);
+	}
 }
 
 new zone = -1;
 
 stock hv_streamer_ShowForPlayer(playerid)
 {
+	SetPlayerWorldBounds(playerid, 3000.0, 1000.0, 1500.0, -3000.0);
 	GangZoneShowForPlayer(playerid, zone, 0xFF000088);
+	GangZoneFlashForPlayer(playerid, zone, 0xFFFFFFAA);
+}
+
+stock hv_streamer_Explode(number = -1)
+{
+	if(number == -1 || number == 0)
+		CreateExplosion(1720.0, -1700.0, 14.0, 6, 12.5);
+	if(number == -1 || number == 1)
+		CreateExplosion(1730.0, -1700.0, 14.0, 11, 3.0);
 }

@@ -192,7 +192,7 @@ class SceneOperation(BaseModel):
 	action: Literal["place", "place_relative", "transform", "transform3d", "delete", "array_line", "array_ring"]
 	key: str | None = None
 	kind: Literal["object", "vehicle", "pickup", "label", "actor", "class", "gangzone",
-	              "mapicon", "npc", "pathpoint", "sound", "checkpoint", "area"] = "object"
+	              "mapicon", "npc", "pathpoint", "sound", "checkpoint", "area", "explosion"] = "object"
 	properties: dict | None = None
 	model: int | str | None = None
 	instance_id: int | None = None
@@ -988,20 +988,26 @@ ELEMENT_PROPERTIES_DOC = """Properties by kind (all optional; defaults in bracke
 	  gate_key (a KEY_* value, 65536 KEY_YES) or a driver sounds the horn, and goes back
 	  gate_close_delay ms after], gate_range [10 m], gate_close_delay [5000], gate_sounds [true]
 	object: attach_to (instance id, -1 detaches), attach_sync_rotation
+	object: no_camera_collision [false; the camera passes through], camera_mount [false; writes
+	  <map>_AttachCamera(playerid, number), which puts the player's camera on it]
 	vehicle: color1, color2 [-1 random], respawn_delay [100 seconds; -1 never], paintjob [-1 none],
 	  plate [none], mods [none; component ids, a wrong one lists those that fit],
 	  static [false; true writes AddStaticVehicleEx instead of CreateVehicle];
 	  how it stands when the map loads, until it respawns: engine, lights, alarm, locked, bonnet,
 	  boot, objective (the arrow) [-1 not set; 0 off/closed, 1 on/open], car_doors [d,p,rl,rr; 1 open],
 	  car_windows [d,p,rl,rr; 0 open, 1 closed], health [1000], damage [panels,doors,lights,tyres;
-	  UpdateVehicleDamageStatus's numbers]
+	  UpdateVehicleDamageStatus's numbers],
+	  towed_by (instance id of the vehicle that tows it, -1 none)
 	pickup: model [1239], pickup_type [1]
 	label: text ["3D text label"; {RRGGBB} colour codes, newlines], color [0xFFFFFFFF],
 	  draw_distance [20], test_los [false]
 	actor: skin [0], health [100], invulnerable [true], plus the animation keys below
 	class: skin [0], team [-1 none], weapons [w1,w2,w3; none], ammo [a1,a2,a3]
 	gangzone: size_x, size_y [50 each; extent around the position], color [0xFF000088],
-	  zone_mode [global; player, streamed: per-player zones, open.mp only]
+	  zone_mode [global; player, streamed: per-player zones, open.mp only], flash_color [0, doesn't
+	  flash; global zones]
+	explosion: explosion_type [0; 0-13], radius [10]; goes off when the gamemode calls
+	  <map>_Explode() (all) or <map>_Explode(number)
 	mapicon: icon [56, the red dot; 0-63], color [0xFFFFFFFF], style [0 MAPICON_LOCAL]
 	npc: npc_name [npc, npc_2...; unique, 3-24 chars], skin [0], health [100], armour [0],
 	  invulnerable [false], weapon [0 fists], ammo, world [0],
@@ -1239,7 +1245,7 @@ PLACE_DOC = inspect.cleandoc("""
 	""") + "\n\n" + PLACE_DOC + "\n\n" + ELEMENT_PROPERTIES_DOC)
 def place_element(kind: Literal["object", "vehicle", "pickup", "label", "actor", "class",
                                 "gangzone", "mapicon", "npc", "pathpoint", "sound",
-                                "checkpoint", "area"],
+                                "checkpoint", "area", "explosion"],
                   x: float, y: float, z: float = 0.0, heading: float = 0.0,
                   model: int | str | None = None, snap: bool = True,
                   properties: dict | None = None) -> dict:
@@ -1572,6 +1578,32 @@ def world_buildings(action: Literal["removed", "restore", "convert", "model_inst
 	the whole world (GTA's and the map's), e.g. to find where a building stands. restore and
 	convert are edits (undo, edit session); delete_element removes a building."""
 	return service.editor_op("world", action, ids=_ids(ids), model=model, limit=limit)
+
+
+@mcp.tool()
+def map_settings(gravity: float | Literal["default"] | None = None,
+                 world_bounds: list[float] | Literal["default"] | None = None,
+                 name_tags: bool | None = None, name_tag_distance: float | Literal["default"] | None = None,
+                 name_tags_through_walls: bool | None = None,
+                 player_markers: Literal["off", "global", "streamed", "default"] | None = None,
+                 marker_radius: float | Literal["default"] | None = None, stunt_bonus: bool | None = None,
+                 interior_entrances: bool | None = None, camera_through_objects: bool | None = None) -> dict:
+	"""What the open map sets for the whole server; without arguments it only reads them.
+
+	"default" stops setting one (null in the answer: the game's own). gravity: the game's is 0.008.
+	world_bounds: [min x, min y, max x, max y] players can't leave. player_markers: the radar dots of
+	nobody, everyone or nearby players. interior_entrances false closes the game's yellow markers.
+	The map's _CreateObjects sets them (_ShowForPlayer the bounds). An edit: undo, edit session."""
+	given = {"gravity": gravity, "name_tags": name_tags, "name_tag_distance": name_tag_distance,
+	         "name_tags_through_walls": name_tags_through_walls, "player_markers": player_markers,
+	         "marker_radius": marker_radius, "stunt_bonus": stunt_bonus, "interior_entrances": interior_entrances,
+	         "camera_through_objects": camera_through_objects, "world_bounds": world_bounds}
+	if world_bounds is not None and world_bounds != "default":
+		if len(world_bounds) != 4:
+			raise ValueError("world_bounds: [min x, min y, max x, max y]")
+		given["world_bounds"] = ",".join(str(float(v)) for v in world_bounds)
+	action = "set" if any(v is not None for v in given.values()) else "get"
+	return service.editor_op("map_settings", action, **given)
 
 
 @mcp.tool()

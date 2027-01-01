@@ -5,6 +5,7 @@
 #include <ws2tcpip.h>
 #endif
 #include "haumea.h"
+#include "mapsettings.h"
 #include "editoricons.h"
 #include "trains.h"
 #include "agentbridge.h"
@@ -206,6 +207,10 @@ struct AgentSceneSnapshot
 static bool gAgentSessionActive;
 static std::string gAgentSessionId;
 static std::vector<AgentSceneSnapshot> gAgentSessionSnapshot;
+// The map settings around this session's edits: rolling back leaves what
+// someone else has changed since.
+struct AgentSettingsEdit { bool any; MapSettings before, after; };
+static AgentSettingsEdit gAgentSettingsEdit;
 static std::vector<TextDraw> gAgentTextDrawSnapshot;	// rollback restores the textdraws too
 static unsigned int gAgentTextDrawSeq;	// their change count then: untouched, rollback leaves them be
 // Native map instances temporarily suppressed inside a leased scratch session.
@@ -226,6 +231,7 @@ struct AgentSession
 	std::vector<AgentSceneSnapshot> snapshot, scopedWorld;
 	std::vector<TextDraw> textDraws;
 	unsigned int textDrawSeq = 0;
+	AgentSettingsEdit settings = {};
 };
 }
 static std::map<std::string, AgentSession> gOtherAgentSessions;	// by agent, all but the loaded one
@@ -275,6 +281,7 @@ loadAgentSession(const std::string &agent)
 	stored.scopedWorld = std::move(gAgentScopedWorldSnapshot);
 	stored.textDraws = std::move(gAgentTextDrawSnapshot);
 	stored.textDrawSeq = gAgentTextDrawSeq;
+	stored.settings = gAgentSettingsEdit;
 	AgentSession next = std::move(gOtherAgentSessions[agent]);
 	gOtherAgentSessions.erase(agent);
 	gAgentSessionActive = next.active;
@@ -283,6 +290,7 @@ loadAgentSession(const std::string &agent)
 	gAgentScopedWorldSnapshot = std::move(next.scopedWorld);
 	gAgentTextDrawSnapshot = std::move(next.textDraws);
 	gAgentTextDrawSeq = next.textDrawSeq;
+	gAgentSettingsEdit = next.settings;
 	gLoadedAgent = agent;
 }
 
@@ -1347,6 +1355,7 @@ beginAgentSession(const std::string &sessionId)
 	}
 	gAgentTextDrawSnapshot = GetTextDraws();
 	gAgentTextDrawSeq = TextDrawsChangeSeq();
+	gAgentSettingsEdit = AgentSettingsEdit();
 	gAgentSessionId = sessionId;
 	gAgentSessionActive = true;
 }
@@ -1391,6 +1400,9 @@ rollbackAgentSession(void)
 	for(size_t i = 0; i < gAgentSessionSnapshot.size(); i++)
 		snapshots[gAgentSessionSnapshot[i].id] = gAgentSessionSnapshot[i];
 
+	if(agentMapMode() && gAgentSettingsEdit.any && GetMapSettings() == gAgentSettingsEdit.after)
+		SetMapSettings(gAgentSettingsEdit.before, true);
+	gAgentSettingsEdit = AgentSettingsEdit();
 	// In a multiplayer session, what someone else changed last stays theirs:
 	// only this editor's own edits are rolled back.
 	for(CPtrNode *p = instances.first; p; p = p->next){
@@ -1597,7 +1609,7 @@ agentMaterialTarget(const std::string &requestId, const std::vector<std::string>
 // enum but a separate kind to the agent.
 static const char *const agentKindNames[NUM_SAMP_ELEMENT_KINDS] = {
 	"object", "pickup", "label", "actor", "class", "gangzone", "mapicon", "npc", "pathpoint", "sound",
-	"checkpoint", "area"
+	"checkpoint", "area", "explosion"
 };
 static const int AGENT_KIND_VEHICLE = NUM_SAMP_ELEMENT_KINDS;
 
@@ -1689,7 +1701,8 @@ agentPropertiesJson(ObjectInst *inst)
 	if(p.interiorZeroOnly && inst->m_area == 0)
 		add("interior_zero_only", "true");
 	if(kind != SAMP_ELEMENT_NPC && kind != SAMP_ELEMENT_CLASS && kind != SAMP_ELEMENT_PATHPOINT &&
-	   kind != SAMP_ELEMENT_SOUND && kind != SAMP_ELEMENT_CHECKPOINT && kind != SAMP_ELEMENT_AREA){
+	   kind != SAMP_ELEMENT_SOUND && kind != SAMP_ELEMENT_CHECKPOINT && kind != SAMP_ELEMENT_AREA &&
+	   kind != SAMP_ELEMENT_EXPLOSION){
 		add("draw_distance", jsonFloat(p.drawDistance));
 		add("stream_distance", jsonFloat(p.streamDistance));
 	}
@@ -1711,6 +1724,8 @@ agentPropertiesJson(ObjectInst *inst)
 				add("attach_skin", std::to_string(p.attachSkin));
 			}
 		}
+		if(p.noCameraCol) add("no_camera_collision", "true");
+		if(p.cameraMount) add("camera_mount", "true");
 		if(p.moveEnabled){
 			add("move_offset", jsonVector3(p.moveOffset));
 			add("move_speed", jsonFloat(p.moveSpeed));
@@ -1733,6 +1748,7 @@ agentPropertiesJson(ObjectInst *inst)
 		add("static", inst->m_vehicleStatic ? "true" : "false");
 		add("paintjob", std::to_string(inst->m_vehiclePaintjob - 1));
 		add("plate", str(inst->m_vehiclePlate));
+		if(p.npcVehicle >= 0) add("towed_by", std::to_string(p.npcVehicle));
 		{
 			std::string mods = "[";
 			for(int i = 0; i < VEHICLE_MOD_SLOTS; i++)
@@ -1787,6 +1803,11 @@ agentPropertiesJson(ObjectInst *inst)
 		add("color", jsonColor(p.zoneColor));
 		add("zone_mode", std::string("\"") + (p.zoneMode == SAMP_ZONE_PLAYER ? "player" :
 			p.zoneMode == SAMP_ZONE_STREAMED ? "streamed" : "global") + "\"");
+		if(p.zoneFlashColor) add("flash_color", jsonColor(p.zoneFlashColor));
+		break;
+	case SAMP_ELEMENT_EXPLOSION:
+		add("explosion_type", std::to_string(p.explosionType));
+		add("radius", jsonFloat(p.explosionRadius));
 		break;
 	case SAMP_ELEMENT_MAPICON:
 		add("icon", std::to_string(p.mapIconType));
@@ -2257,6 +2278,29 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 		(kind == SAMP_ELEMENT_LABEL ? p.labelColor : kind == SAMP_ELEMENT_GANGZONE ? p.zoneColor : p.mapIconColor) = c;
 		return true;
 	}
+	if(key == "explosion_type"){
+		if(!only({ SAMP_ELEMENT_EXPLOSION })) return false;
+		if(!parseInt(value, &i) || i < 0 || i > 13) return fail("expects 0 to 13");
+		p.explosionType = i; return true;
+	}
+	if(key == "flash_color"){
+		if(!only({ SAMP_ELEMENT_GANGZONE })) return false;
+		if(!parseRgbaField(value, &c)) return fail("expects 0xRRGGBBAA, 0 for none");
+		if(c && p.zoneMode != SAMP_ZONE_GLOBAL) return fail("only global zones flash");
+		p.zoneFlashColor = c; return true;
+	}
+	if(key == "no_camera_collision" || key == "camera_mount"){
+		if(!only({ SAMP_ELEMENT_OBJECT })) return false;
+		if(!parseBoolField(value, &b)) return fail("expects true or false");
+		(key == "camera_mount" ? p.cameraMount : p.noCameraCol) = b; return true;
+	}
+	if(key == "towed_by"){
+		if(!only({ AGENT_KIND_VEHICLE })) return false;
+		if(!parseInt(value, &i)) return fail("expects a vehicle's instance id, or -1 for none");
+		if(i >= 0 && !CanTowVehicle(GetInstanceByID(i), inst))
+			return fail("is not a vehicle that can tow this one");
+		p.npcVehicle = i < 0 ? -1 : i; return true;
+	}
 	if(key == "test_los"){
 		if(!only({ SAMP_ELEMENT_LABEL })) return false;
 		if(!parseBoolField(value, &b)) return fail("expects true or false");
@@ -2427,9 +2471,10 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 		p.soundId = i; return true;
 	}
 	if(key == "radius"){
-		if(!only({ SAMP_ELEMENT_SOUND, SAMP_ELEMENT_AREA })) return false;
+		if(!only({ SAMP_ELEMENT_SOUND, SAMP_ELEMENT_AREA, SAMP_ELEMENT_EXPLOSION })) return false;
 		if(!parseFloat(value, &f) || f <= 0.0f) return fail("expects a distance > 0");
-		(kind == SAMP_ELEMENT_AREA ? p.areaRadius : p.soundRadius) = f; return true;
+		(kind == SAMP_ELEMENT_AREA ? p.areaRadius : kind == SAMP_ELEMENT_EXPLOSION ? p.explosionRadius :
+			p.soundRadius) = f; return true;
 	}
 	if(key == "use_position" || key == "stop_on_leave"){
 		if(!only({ SAMP_ELEMENT_SOUND })) return false;
@@ -3380,7 +3425,7 @@ static const char *
 undoTypeName(int type)
 {
 	static const char *names[] = { "move", "rotate", "delete", "paste", "transform", "material", "properties",
-		"world_conversion", "vehicle", "model", "nodes", "radar_art", "layout_paths" };
+		"world_conversion", "vehicle", "model", "nodes", "radar_art", "layout_paths", "interior", "restore", "area_removals", "map_settings" };
 	return type >= 0 && type < (int)(sizeof(names) / sizeof(names[0])) ? names[type] : "edit";
 }
 
@@ -3390,7 +3435,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 {
 	static const char *commands[] = { "world", "clipboard", "selection_sets", "history", "favourites", "view",
 		"radar_layers", "export", "custom_model", "workspace", "pawn_code", "textdraw_tool", "nodes",
-		"interiors", "layout_path", "coordinate_pin" };
+		"interiors", "layout_path", "coordinate_pin", "map_settings" };
 	bool known = false;
 	for(const char *c : commands)
 		known |= command == c;
@@ -3417,6 +3462,78 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 	auto fail = [&](const std::string &message){ writeError(requestId, message.c_str()); return true; };
 	auto reply = [&](const std::string &body){ writeResponse(requestId, true, body); return true; };
 	std::string error;
+
+	if(command == "map_settings"){
+		// What the map sets for the whole server.
+		if(!agentMapMode())
+			return fail("map settings belong to a Pawn map; this is a scratch IPL scene");
+		MapSettings s = GetMapSettings();
+		if(op == "set"){
+			if(!requireAgentSession(requestId)) return true;
+			struct { const char *key; int flag; float *value; } numbers[] = {
+				{ "gravity", MAP_SET_GRAVITY, &s.gravity },
+				{ "name_tag_distance", MAP_SET_NAMETAG_DISTANCE, &s.nameTagDistance },
+				{ "marker_radius", MAP_SET_MARKER_RADIUS, &s.markerRadius } };
+			for(auto &n : numbers)
+				if(has(n.key)){
+					if(get(n.key) == "default")
+						s.set &= ~n.flag;
+					else if(parseFloat(get(n.key), n.value))
+						s.set |= n.flag;
+					else
+						return fail(std::string(n.key) + ": a number, or default");
+				}
+			// key, its flag, and the value that sets it: the other is the game's default.
+			struct { const char *key; int flag; bool when; } toggles[] = {
+				{ "name_tags", MAP_SET_HIDE_NAMETAGS, false },
+				{ "name_tags_through_walls", MAP_SET_NAMETAGS_NO_LOS, true },
+				{ "stunt_bonus", MAP_SET_NO_STUNT_BONUS, false },
+				{ "interior_entrances", MAP_SET_NO_INTERIOR_ENTRANCES, false },
+				{ "camera_through_objects", MAP_SET_NO_OBJECT_CAMERA_COL, true } };
+			for(auto &t : toggles)
+				if(has(t.key))
+					s.set = flag(t.key, !t.when) == t.when ? s.set | t.flag : s.set & ~t.flag;
+			if(has("player_markers")){
+				std::string mode = get("player_markers");
+				s.set |= MAP_SET_MARKERS;
+				if(mode == "off") s.playerMarkers = 0;
+				else if(mode == "global") s.playerMarkers = 1;
+				else if(mode == "streamed") s.playerMarkers = 2;
+				else if(mode == "default") s.set &= ~MAP_SET_MARKERS;
+				else return fail("player_markers: off, global, streamed or default");
+			}
+			if(has("world_bounds")){
+				if(get("world_bounds") == "default")
+					s.set &= ~MAP_SET_WORLD_BOUNDS;
+				else if(sscanf(get("world_bounds").c_str(), "%f,%f,%f,%f", &s.minX, &s.minY, &s.maxX, &s.maxY) == 4)
+					s.set |= MAP_SET_WORLD_BOUNDS;
+				else
+					return fail("world_bounds: min x, min y, max x, max y");
+			}
+			if(!gAgentSettingsEdit.any)
+				gAgentSettingsEdit.before = GetMapSettings();
+			SetMapSettings(s, true);
+			s = GetMapSettings();
+			gAgentSettingsEdit.any = true;
+			gAgentSettingsEdit.after = s;
+			gAgentSceneRevision++;
+		}else if(op != "get")
+			return fail("map_settings takes get or set");
+		auto value = [&](int f, float v){ return s.set & f ? jsonFloat(v) : std::string("null"); };
+		auto yes = [](bool b){ return std::string(b ? "true" : "false"); };
+		static const char *modes[] = { "\"off\"", "\"global\"", "\"streamed\"" };
+		return reply("\"map_settings\":{\"gravity\":" + value(MAP_SET_GRAVITY, s.gravity) +
+			",\"name_tags\":" + yes(!(s.set & MAP_SET_HIDE_NAMETAGS)) +
+			",\"name_tag_distance\":" + value(MAP_SET_NAMETAG_DISTANCE, s.nameTagDistance) +
+			",\"name_tags_through_walls\":" + yes(s.set & MAP_SET_NAMETAGS_NO_LOS) +
+			",\"player_markers\":" + (s.set & MAP_SET_MARKERS ? modes[s.playerMarkers] : "null") +
+			",\"marker_radius\":" + value(MAP_SET_MARKER_RADIUS, s.markerRadius) +
+			",\"stunt_bonus\":" + yes(!(s.set & MAP_SET_NO_STUNT_BONUS)) +
+			",\"interior_entrances\":" + yes(!(s.set & MAP_SET_NO_INTERIOR_ENTRANCES)) +
+			",\"camera_through_objects\":" + yes(s.set & MAP_SET_NO_OBJECT_CAMERA_COL) +
+			",\"world_bounds\":" + (s.set & MAP_SET_WORLD_BOUNDS ? "[" + jsonFloat(s.minX) + "," + jsonFloat(s.minY) +
+				"," + jsonFloat(s.maxX) + "," + jsonFloat(s.maxY) + "]" : "null") + "}");
+	}
 
 	if(command == "world"){
 		// GTA's own buildings: the ones the map removes, putting them back,

@@ -4,7 +4,8 @@
 // A moved, rotated, deleted, or material-edited world object is exported
 // as RemoveBuildingForPlayer plus a scripted replacement when it is not deleted.
 // Call Haumea_hv_samp_CreateObjects() from OnGameModeInit (it also adds the player classes).
-// Call Haumea_hv_samp_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons and sounds.
+// Call Haumea_hv_samp_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons, sounds and the world bounds.
+// Explosions go off when you call Haumea_hv_samp_Explode(): all of them, or one by its number.
 // Call Haumea_hv_samp_RemoveWorldObjectsForPlayer(playerid) from OnPlayerConnect.
 // Deleted world objects have a removal line but no CreateObject call.
 
@@ -34,8 +35,24 @@ stock Haumea_hv_samp_RemoveWorldObjectsForPlayer(playerid)
 
 static gate_zone = -1;
 
+static lift_cam = -1;
+
 stock Haumea_hv_samp_CreateObjects()
 {
+	// ---- server settings ----
+	SetGravity(0.006);
+	SetNameTagDrawDistance(40.0);
+	DisableNameTagLOS();
+	ShowPlayerMarkers(PLAYER_MARKERS_MODE_STREAMED);
+	LimitPlayerMarkerRadius(150.0);
+	EnableStuntBonusForAll(false);
+	DisableInteriorEnterExits();
+	#if defined _INC_open_mp
+	SetObjectsDefaultCameraCollision(true);
+	#else
+	SetObjectsDefaultCameraCol(true);
+	#endif
+
 	new wall = CreateObject(19353, 1600.0, -1890.0, 14.0, 0.0, 0.0, 90.0, 300.0); // wall001
 	SetObjectMaterial(wall, 0, 19297, "matcolours", "white", 0xFFFF0000);
 
@@ -71,15 +88,47 @@ stock Haumea_hv_samp_CreateObjects()
 
 	gate_zone = GangZoneCreate(1590.0, -1910.0, 1630.0, -1870.0); // gangzone [gang zone]
 
+	lift_cam = CreateObject(1271, 1700.0, -1700.0, 20.0, 0.0, 0.0, 0.0); // gunbox
+	SetObjectNoCameraCol(lift_cam);
+
+	new thin = CreateObject(1271, 1704.0, -1700.0, 20.0, 0.0, 0.0, 0.0); // gunbox
+	SetObjectNoCameraCol(thin);
+
+	new lorry = CreateVehicle(411, 1710.0, -1700.0, 14.0, 0.0, 1, 1, 60); // infernus
+
+	new trailer = CreateVehicle(560, 1710.0, -1710.0, 14.0, 0.0, 1, 1, 60); // sultan
+
 	new sign = CreateObject(19353, 1604.0, -1890.0, 14.0, 0.0, 0.0, 90.0); // wall001
 	SetObjectMaterialText(sign, "OPEN", 0, OBJECT_MATERIAL_SIZE_256x128, "Arial", 24, true, 0xFFFFFFFF, 0xFF000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
 
 	// ---- attachments ----
 	AttachObjectToObject(crate, base, 0.0, 0.0, 0.8, 15.0, 25.0, 35.0, true);
+
+	// ---- trailers ----
+	AttachTrailerToVehicle(trailer, lorry);
+}
+
+stock Haumea_hv_samp_Explode(number = -1)
+{
+	if(number == -1 || number == 0)
+		CreateExplosion(1720.0, -1700.0, 14.0, 6, 12.5); // explosion
+	if(number == -1 || number == 1)
+		CreateExplosion(1730.0, -1700.0, 14.0, 11, 3.0); // explosion
+}
+
+// Puts the player's camera on an object, which carries it along when it moves;
+// SetCameraBehindPlayer(playerid) takes it back.
+stock Haumea_hv_samp_AttachCamera(playerid, camera)
+{
+	switch(camera){
+		case 0: AttachCameraToObject(playerid, lift_cam);
+	}
 }
 
 stock Haumea_hv_samp_ShowForPlayer(playerid)
 {
+	SetPlayerWorldBounds(playerid, 3000.0, 1000.0, 1500.0, -3000.0);
 	GangZoneShowForPlayer(playerid, gate_zone, 0xFF000088); // gangzone
+	GangZoneFlashForPlayer(playerid, gate_zone, 0xFFFFFFAA);
 	SetPlayerMapIcon(playerid, 0, 1600.0, -1880.0, 13.5, 6, 0x00000000, MAPICON_LOCAL); // mapicon [map icon]
 }

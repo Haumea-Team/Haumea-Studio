@@ -1,0 +1,24 @@
+# The map's server settings: ticked, saved, undone.
+open "$UI_FIXTURES/ui_trailer.pwn"
+wait 5
+click_item '*' 'Game'
+wait 5
+click_item '*' 'Map Settings'
+wait 5
+click_item 'Map Settings' 'Gravity'
+wait 3
+click_item 'Map Settings' 'World bounds'
+wait 3
+click_item 'Map Settings' 'No stunt bonuses'
+wait 3
+key Ctrl+S
+wait 5
+assert pawn_contains "SetGravity(0.008);"
+assert pawn_contains "SetPlayerWorldBounds(playerid, "
+assert pawn_contains "EnableStuntBonusForAll(false);"
+key Ctrl+Z
+wait 5
+key Ctrl+S
+wait 5
+assert pawn_lacks "EnableStuntBonusForAll"
+assert pawn_contains "SetGravity(0.008);"

@@ -18,6 +18,15 @@
   `SetVehicleParamsEx`, `SetVehicleParamsCarDoors`, `SetVehicleParamsCarWindows`, `SetVehicleHealth` and
   `UpdateVehicleDamageStatus`, read back from imported maps, and the map view shows the open and damaged
   parts. The server resets it when the vehicle respawns.
+- **Game → Map Settings**: what the map sets for the whole server. Gravity, world bounds (drawn in the view),
+  name tags, player markers, stunt bonuses, the game's interior entrances and the camera's collision with
+  objects. They are written in `_CreateObjects`, the bounds in `_ShowForPlayer`, and read from imported maps.
+- Explosions are a new element (**Zones** in the Asset Browser): place them, pick the type and radius, and set them
+  off from the gamemode with `<map>_Explode()`.
+- A vehicle can be **Towed by** another (`AttachTrailerToVehicle`), and global gang zones can **flash**.
+- Objects have **Camera passes through** and **Carries a camera**: the second writes `<map>_AttachCamera`, which puts a
+  player's camera on the object, for camera rides on moving objects.
+- Player View hides 3D text labels behind walls when the label tests the line of sight, as in game.
 - **Changes** has a **Restore** button on everything deleted or removed, and **Restore all deleted**. Imported
   `RemoveBuildingForPlayer(playerid, -1, ...)` lines, which remove a whole area, are listed there too:
   restoring one, or a building in it, ends the area and keeps the other buildings removed one by one.

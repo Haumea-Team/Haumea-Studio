@@ -1,0 +1,33 @@
+# What tows a vehicle and the camera settings of an object: set, saved, undone.
+open "$UI_FIXTURES/ui_trailer.pwn"
+wait 5
+click_world 2000 -3000 5
+wait 5
+assert selected == 1
+shortcut window_object_info
+wait 5
+click_item 'Object Info' 'Towed by'
+wait 5
+click_item '*' 'lorry'
+wait 5
+key Ctrl+S
+wait 5
+assert pawn_contains "AttachTrailerToVehicle(trailer, lorry);"
+key Ctrl+Z
+wait 5
+key Ctrl+S
+wait 5
+assert pawn_lacks "AttachTrailerToVehicle"
+click_object model=1271
+wait 5
+assert selected == 1
+click_item 'Object Info' 'World & Streaming'
+wait 5
+click_item 'Object Info' 'Camera passes through'
+wait 3
+click_item 'Object Info' 'Carries a camera'
+wait 3
+key Ctrl+S
+wait 5
+assert pawn_contains "SetObjectNoCameraCol("
+assert pawn_contains "_AttachCamera(playerid, camera)"

@@ -425,6 +425,7 @@ enum SampElementKind {
 	SAMP_ELEMENT_SOUND,	// PlayAudioStreamForPlayer / PlayerPlaySound near a place
 	SAMP_ELEMENT_CHECKPOINT,	// CreateDynamicCP / CreateDynamicRaceCP (streamer only)
 	SAMP_ELEMENT_AREA,	// CreateDynamicCircle .. CreateDynamicPolygon (streamer only)
+	SAMP_ELEMENT_EXPLOSION,	// CreateExplosion, when <prefix>_Explode is called
 	NUM_SAMP_ELEMENT_KINDS
 };
 
@@ -563,6 +564,7 @@ struct ObjectPawnProperties
 	// Playing one stops any path movement, so an NPC does one or the other.
 	char npcRecording[PAWN_NPC_RECORDING_LEN];
 	bool npcRecordingAtNpc;	// start the route where the NPC stands
+	// A vehicle's own: the one that tows it (AttachTrailerToVehicle).
 	// NPC_PutInVehicle: the vehicle it sits in (ObjectInst::m_id, -1 on foot)
 	// and the seat (0 driver, 1-3 passengers). A driver recording needs one.
 	int32 npcVehicle;
@@ -617,6 +619,13 @@ struct ObjectPawnProperties
 	// Streamer items in interior 0 (m_area): written as interiorid 0, only in
 	// interior 0, instead of -1, every interior. Set when a map said 0.
 	bool interiorZeroOnly;
+	// Objects: the camera passes through it (SetObjectNoCameraCol), and a
+	// player's camera can ride on it (<prefix>_AttachCamera).
+	bool noCameraCol;
+	bool cameraMount;
+	int explosionType;	// 0-13, eExplosionType
+	float explosionRadius;	// metres
+	uint32 zoneFlashColor;	// GangZoneFlashForPlayer, 0xRRGGBBAA; 0 doesn't flash. Global zones only
 };
 static_assert(offsetof(ObjectPawnProperties, namaka) == offsetof(ObjectPawnProperties, forceWorldReplacement) + 1 &&
 	offsetof(ObjectPawnProperties, attachParent) == offsetof(ObjectPawnProperties, forceWorldReplacement) + 4,
@@ -862,6 +871,7 @@ enum UndoType {
 	UNDO_INTERIOR,
 	UNDO_RESTORE,	// RestoreDeletedInstances, pastedInsts
 	UNDO_AREA_REMOVALS,	// RemoveBuildingForPlayer(playerid, -1, ...) lines a merge added
+	UNDO_MAP_SETTINGS,	// gravity, name tags, world bounds... (mapsettings.h)
 };
 
 struct UndoHistoryStep {
@@ -1269,6 +1279,10 @@ void SetAttachmentWorkspacePlayerSkin(int skin);
 int GetAttachmentWorkspacePlayerSkin(void);
 ObjectInst *GetAttachmentWorkspacePlayerPreview(void);
 ObjectInst *GetAttachmentWorkspaceTarget(void);
+// The vehicle that tows this one (npcVehicle), or nil.
+ObjectInst *GetTowingVehicle(const ObjectInst *trailer);
+// Whether `vehicle` may tow `trailer`: not itself, nor one it tows.
+bool CanTowVehicle(const ObjectInst *vehicle, const ObjectInst *trailer);
 // The vehicle an NPC sits in (npcVehicle), or nil on foot or when it was deleted.
 ObjectInst *GetNpcVehicle(const ObjectInst *npc);
 // Once per frame, after recordings move vehicles: seats NPCs in their vehicles.
@@ -1736,6 +1750,8 @@ int ResetPawnMap(void);
 // client compares a building's position with the sphere. Kept as written and
 // exported the same way, not as one removal per building.
 struct PawnAreaRemoval { float x, y, z, radius; };
+struct MapSettings;
+void UndoRecordMapSettings(const MapSettings &before, const MapSettings &after);
 const std::vector<PawnAreaRemoval> &GetPawnAreaRemovals(void);
 void SetPawnAreaRemovals(const std::vector<PawnAreaRemoval> &removals);	// multiplayer
 // Whether a world building's original position is inside one of them.

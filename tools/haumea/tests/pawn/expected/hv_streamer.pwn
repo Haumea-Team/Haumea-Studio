@@ -4,7 +4,8 @@
 // A moved, rotated, deleted, or material-edited world object is exported
 // as RemoveBuildingForPlayer plus a scripted replacement when it is not deleted.
 // Call Haumea_hv_streamer_CreateObjects() from OnGameModeInit (it also adds the player classes).
-// Call Haumea_hv_streamer_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons and sounds.
+// Call Haumea_hv_streamer_ShowForPlayer(playerid) from OnPlayerConnect for gang zones, map icons, sounds and the world bounds.
+// Explosions go off when you call Haumea_hv_streamer_Explode(): all of them, or one by its number.
 // The NPC_* calls need open.mp with its NPCs component; SA-MP 0.3.7 has no NPC natives.
 // Call Haumea_hv_streamer_RemoveWorldObjectsForPlayer(playerid) from OnPlayerConnect.
 // Deleted world objects have a removal line but no CreateObject call.
@@ -23,9 +24,25 @@ stock Haumea_hv_streamer_RemoveWorldObjectsForPlayer(playerid)
 
 static zone = -1;
 
+static lift_cam = -1;
+
 stock Haumea_hv_streamer_CreateObjects()
 {
 	new objectid;
+
+	// ---- server settings ----
+	SetGravity(0.006);
+	SetNameTagDrawDistance(40.0);
+	DisableNameTagLOS();
+	ShowPlayerMarkers(PLAYER_MARKERS_MODE_STREAMED);
+	LimitPlayerMarkerRadius(150.0);
+	EnableStuntBonusForAll(false);
+	DisableInteriorEnterExits();
+	#if defined _INC_open_mp
+	SetObjectsDefaultCameraCollision(true);
+	#else
+	SetObjectsDefaultCameraCol(true);
+	#endif
 
 	// ---- NPC paths (open.mp) ----
 	new p = NPC_CreatePath();
@@ -100,11 +117,24 @@ stock Haumea_hv_streamer_CreateObjects()
 
 	new streak = AddStaticVehicleEx(538, 2864.75, 1254.159, 12.126, 180.0, -1, -1, 100); // streak
 
+	lift_cam = CreateDynamicObject(1271, 1700.0, -1700.0, 20.0, 0.0, 0.0, 0.0, -1, -1, -1); // gunbox
+	SetDynamicObjectNoCameraCol(lift_cam);
+
+	new thin = CreateDynamicObject(1271, 1704.0, -1700.0, 20.0, 0.0, 0.0, 0.0, -1, -1, -1); // gunbox
+	SetDynamicObjectNoCameraCol(thin);
+
+	new lorry = CreateVehicle(411, 1710.0, -1700.0, 14.0, 0.0, 1, 1, 60); // infernus
+
+	new trailer = CreateVehicle(560, 1710.0, -1710.0, 14.0, 0.0, 1, 1, 60); // sultan
+
 	// ---- attachments ----
 	AttachDynamicObjectToObject(crate, base, 0.0, 0.0, 0.8, 15.0, 25.0, 35.0, true);
 
 	// ---- NPCs in vehicles ----
 	NPC_PutInVehicle(dr, streak, 0);
+
+	// ---- trailers ----
+	AttachTrailerToVehicle(trailer, lorry);
 
 	// ---- NPC movement ----
 	NPC_OpenNode(15); // scriptfiles/NPCs/nodes/NODES15.DAT
@@ -114,7 +144,26 @@ stock Haumea_hv_streamer_CreateObjects()
 	NPC_StartPlayback(dr, "TRAIN_LINDEN_TO_UNITY", true, 1700.0, -1950.0, 14.0, 0.0, 0.0, 0.0);
 }
 
+stock Haumea_hv_streamer_Explode(number = -1)
+{
+	if(number == -1 || number == 0)
+		CreateExplosion(1720.0, -1700.0, 14.0, 6, 12.5); // explosion
+	if(number == -1 || number == 1)
+		CreateExplosion(1730.0, -1700.0, 14.0, 11, 3.0); // explosion
+}
+
+// Puts the player's camera on an object, which carries it along when it moves;
+// SetCameraBehindPlayer(playerid) takes it back.
+stock Haumea_hv_streamer_AttachCamera(playerid, camera)
+{
+	switch(camera){
+		case 0: AttachCameraToDynamicObject(playerid, lift_cam);
+	}
+}
+
 stock Haumea_hv_streamer_ShowForPlayer(playerid)
 {
+	SetPlayerWorldBounds(playerid, 3000.0, 1000.0, 1500.0, -3000.0);
 	GangZoneShowForPlayer(playerid, zone, 0xFF000088); // gangzone
+	GangZoneFlashForPlayer(playerid, zone, 0xFFFFFFAA);
 }

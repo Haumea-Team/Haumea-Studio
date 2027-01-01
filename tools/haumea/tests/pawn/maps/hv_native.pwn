@@ -6,8 +6,18 @@ stock hv_native_RemoveWorldObjectsForPlayer(playerid)
 	RemoveBuildingForPlayer(playerid, 3563, 2063.132813, -1731.781250, 15.273438, 0.25);
 }
 
+static lift_cam = -1;
+
 stock hv_native_CreateObjects()
 {
+	SetGravity(0.006);
+	SetNameTagDrawDistance(40.0);
+	DisableNameTagLOS();
+	ShowPlayerMarkers(PLAYER_MARKERS_MODE_STREAMED);
+	LimitPlayerMarkerRadius(150.0);
+	EnableStuntBonusForAll(false);
+	DisableInteriorEnterExits();
+	SetObjectsDefaultCameraCol(true);
 	new wall = CreateObject(19353, 1600.000000, -1890.000000, 14.000000, 0.000000, 0.000000, 90.000000, 300.00); // wall
 	SetObjectMaterial(wall, 0, 19297, "matcolours", "white", 0xFFFF0000);
 	new sign = CreateObject(19353, 1604.000000, -1890.000000, 14.000000, 0.000000, 0.000000, 90.000000); // sign @group("Shop") @note("front sign")
@@ -82,13 +92,30 @@ stock hv_native_CreateObjects()
 	new streak = AddStaticVehicleEx(538, 2864.750000, 1254.159058, 12.126000, 180.000000, -1, -1, 100);
 	NPC_PutInVehicle(driver, streak, 0);
 	NPC_StartPlayback(driver, "TRAIN_LINDEN_TO_UNITY", true, 0.000000, 0.000000, 0.000000, 0.0, 0.0, 0.0);
+
+	lift_cam = CreateObject(1271, 1700.000000, -1700.000000, 20.000000, 0.000000, 0.000000, 0.000000);
+	SetObjectNoCameraCol(lift_cam);
+	new thin = CreateObject(1271, 1704.000000, -1700.000000, 20.000000, 0.000000, 0.000000, 0.000000);
+	SetObjectNoCameraCol(thin);
+	new lorry = CreateVehicle(411, 1710.000000, -1700.000000, 14.000000, 0.000000, 1, 1, 60);
+	new trailer = CreateVehicle(560, 1710.000000, -1710.000000, 14.000000, 0.000000, 1, 1, 60);
+	AttachTrailerToVehicle(trailer, lorry);
+}
+
+stock hv_native_AttachCamera(playerid, camera)
+{
+	switch(camera){
+		case 0: AttachCameraToObject(playerid, lift_cam);
+	}
 }
 
 static gate_zone = -1;
 
 stock hv_native_ShowForPlayer(playerid)
 {
+	SetPlayerWorldBounds(playerid, 3000.0, 1000.0, 1500.0, -3000.0);
 	GangZoneShowForPlayer(playerid, gate_zone, 0xFF000088);
+	GangZoneFlashForPlayer(playerid, gate_zone, 0xFFFFFFAA);
 	SetPlayerMapIcon(playerid, 0, 1600.000000, -1880.000000, 13.500000, 6, 0x00000000, 0);
 	PlayAudioStreamForPlayer(playerid, "http://example.com/plaza.mp3", 1604.000000, -1900.000000, 13.500000, 40.00, true);
 }
@@ -100,4 +127,12 @@ stock hv_native_ShowTextDraws(playerid)
 	hv_native_ptd0[playerid] = CreatePlayerTextDraw(playerid, 320.000, 400.000, "Per-player ~y~text");
 	PlayerTextDrawAlignment(playerid, hv_native_ptd0[playerid], TEXT_DRAW_ALIGN_CENTER);
 	PlayerTextDrawShow(playerid, hv_native_ptd0[playerid]);
+}
+
+stock hv_native_Explode(number = -1)
+{
+	if(number == -1 || number == 0)
+		CreateExplosion(1720.0, -1700.0, 14.0, 6, 12.5);
+	if(number == -1 || number == 1)
+		CreateExplosion(1730.0, -1700.0, 14.0, 11, 3.0);
 }

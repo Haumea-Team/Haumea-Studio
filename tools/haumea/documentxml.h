@@ -26,5 +26,6 @@ EditorXML::Node BuildTextDrawXML(const std::vector<TextDraw> &textdraws, const s
 				 int encoding);
 bool ReadTextDrawXML(const EditorXML::Node &document, bool sameRevision, std::vector<TextDraw> &textdraws,
 		     std::vector<TextDrawGuide> &guides, std::string *error);
+bool ReadMapXMLSettings(const EditorXML::Node &document, MapSettings &settings, std::string *error);
 bool ReadMapXMLRemovals(const EditorXML::Node &document, std::vector<PawnAreaRemoval> &removals, std::string *error);
 bool ValidateEditorDocument(const EditorXML::Node &document, std::string *error);

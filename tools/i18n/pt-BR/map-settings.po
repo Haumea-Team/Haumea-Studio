@@ -1,0 +1,163 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Aircraft"
+msgstr "Avião"
+
+msgid "All players"
+msgstr "Todos os jogadores"
+
+msgid "AttachTrailerToVehicle: the game hangs this vehicle from that one's hitch. Lorries tow trailers and the tow truck tows cars. Place it right behind."
+msgstr "AttachTrailerToVehicle: o jogo prende este veículo no engate do outro. Caminhões puxam reboques e o guincho puxa carros. Coloque-o logo atrás."
+
+msgid "Boat"
+msgstr "Barco"
+
+msgid "Camera passes through"
+msgstr "A câmera atravessa"
+
+msgid "Camera passes through objects"
+msgstr "A câmera atravessa os objetos"
+
+msgid "Car"
+msgstr "Carro"
+
+msgid "Car, quick"
+msgstr "Carro, rápida"
+
+msgid "Carries a camera"
+msgstr "Leva uma câmera"
+
+msgid "Close the game's interior entrances"
+msgstr "Fechar as entradas de interiores do jogo"
+
+msgid "DisableInteriorEnterExits: the yellow markers at shops and houses are gone."
+msgstr "DisableInteriorEnterExits: os marcadores amarelos das lojas e casas somem."
+
+msgid "East (max X)"
+msgstr "Leste (X máx.)"
+
+#, c-format
+msgid "Explosion %d"
+msgstr "Explosão %d"
+
+msgid "Explosion"
+msgstr "Explosão"
+
+msgid "Explosions"
+msgstr "Explosões"
+
+msgid "Flash colour"
+msgstr "Cor ao piscar"
+
+msgid "Flashes"
+msgstr "Pisca"
+
+msgid "GangZoneFlashForPlayer: it blinks between its colour and this one."
+msgstr "GangZoneFlashForPlayer: pisca entre a cor dela e esta."
+
+msgid "Gravity"
+msgstr "Gravidade"
+
+msgid "Hide name tags"
+msgstr "Ocultar name tags"
+
+msgid "It goes off when your gamemode calls <map>_Explode()."
+msgstr "Ela acontece quando a sua gamemode chama <mapa>_Explode()."
+
+msgid "Land mine"
+msgstr "Mina terrestre"
+
+msgid "Limit the marker distance"
+msgstr "Limitar a distância dos marcadores"
+
+msgid "Map Settings"
+msgstr "Configurações do mapa"
+
+msgid "Marker distance"
+msgstr "Distância dos marcadores"
+
+msgid "Name tag distance"
+msgstr "Distância das name tags"
+
+msgid "Name tags show through walls"
+msgstr "Name tags aparecem através das paredes"
+
+msgid "Nearby players"
+msgstr "Jogadores próximos"
+
+msgid "No stunt bonuses"
+msgstr "Sem bônus de manobras"
+
+msgid "North (max Y)"
+msgstr "Norte (Y máx.)"
+
+msgid "Place an explosion your gamemode sets off."
+msgstr "Coloque uma explosão que a sua gamemode dispara."
+
+msgid "Player markers"
+msgstr "Marcadores de jogadores"
+
+msgid "Players"
+msgstr "Jogadores"
+
+msgid "RC vehicle"
+msgstr "Veículo de controle remoto"
+
+msgid "Rocket"
+msgstr "Foguete"
+
+msgid "Seen from"
+msgstr "Vistas de"
+
+msgid "SetObjectNoCameraCol: the player's camera isn't pushed in by it."
+msgstr "SetObjectNoCameraCol: ele não empurra a câmera do jogador."
+
+msgid "SetObjectsDefaultCameraCol: for every object. One object has its own setting in Object Info."
+msgstr "SetObjectsDefaultCameraCol: para todos os objetos. Um objeto sozinho tem a opção dele em Informações do objeto."
+
+msgid "SetPlayerWorldBounds: players can't walk out of this rectangle. It shows as a red outline in the view."
+msgstr "SetPlayerWorldBounds: os jogadores não conseguem sair deste retângulo. Ele aparece como um contorno vermelho na vista."
+
+msgid "ShowPlayerMarkers: the players' dots on the radar."
+msgstr "ShowPlayerMarkers: os pontos dos jogadores no radar."
+
+msgid "Small"
+msgstr "Pequena"
+
+msgid "South (min Y)"
+msgstr "Sul (Y mín.)"
+
+msgid "Strength"
+msgstr "Força"
+
+msgid "Tank shell"
+msgstr "Tiro de tanque"
+
+msgid "That vehicle can't tow this one: it is this one, or is towed by it."
+msgstr "Esse veículo não pode rebocar este: é ele mesmo, ou é rebocado por ele."
+
+msgid "The game's own is 0.008. Lower makes players and vehicles float longer."
+msgstr "A do jogo é 0.008. Menor faz jogadores e veículos flutuarem por mais tempo."
+
+msgid "These apply to the whole server. What you leave off keeps the game's default and isn't written."
+msgstr "Valem para o servidor inteiro. O que ficar desligado mantém o padrão do jogo e não é escrito."
+
+msgid "Towed by"
+msgstr "Rebocado por"
+
+msgid "Weak rocket"
+msgstr "Foguete fraco"
+
+msgid "West (min X)"
+msgstr "Oeste (X mín.)"
+
+msgid "What the map sets for the whole server: gravity, name tags, player markers, world bounds."
+msgstr "O que o mapa define para o servidor inteiro: gravidade, name tags, marcadores de jogadores, limites do mundo."
+
+msgid "World bounds"
+msgstr "Limites do mundo"
+
+msgid "Writes <map>_AttachCamera(playerid, number), which puts the player's camera on this object. With a moving object it makes a camera ride."
+msgstr "Gera <mapa>_AttachCamera(playerid, number), que põe a câmera do jogador neste objeto. Com um objeto que se move, vira um passeio de câmera."

@@ -108,6 +108,33 @@ class AgentEditorToolsTests(unittest.TestCase):
                 return item
         self.fail('no barrel at x=%s' % x)
 
+    def test_map_settings_trailers_and_explosions(self):
+        before = self.cmd('map_settings', 'get')['map_settings']
+        self.cmd('session_begin', 'settings')
+        now = self.cmd('map_settings', 'set', 'gravity=0.004', 'player_markers=off', 'stunt_bonus=0',
+                       'world_bounds=10,-20,110,80')['map_settings']
+        self.assertAlmostEqual(now['gravity'], 0.004, places=5)
+        self.assertEqual((now['player_markers'], now['stunt_bonus'], now['world_bounds']),
+                         ('off', False, [10, -20, 110, 80]))
+        boom = self.cmd('place_element', 'explosion', -1, 2100, -2950, 10, 0, 0,
+                        'explosion_type=7', 'radius=4')
+        listed = next(i for i in self.items() if i['instance_id'] == boom['instance_id'])
+        self.assertEqual(listed['kind'], 'explosion')
+        cab, trailer = (self.cmd('place_element', 'vehicle', 411, 2100, y, 10, 0, 0)['instance_id']
+                        for y in (-2900, -2910))
+        self.cmd('properties', trailer, f'towed_by={cab}')
+        with self.assertRaises(Exception):      # not in a circle
+            self.cmd('properties', cab, f'towed_by={trailer}')
+        self.cmd('clipboard', 'copy', f'ids={cab},{trailer}')
+        self.cmd('clipboard', 'paste')
+        pairs = {i['instance_id']: i['properties'].get('towed_by') for i in self.items(411)
+                 if i['instance_id'] in (cab, trailer) or i['instance_id'] > trailer}
+        new = {k: v for k, v in pairs.items() if k not in (cab, trailer)}
+        self.assertEqual((pairs[trailer], len(new)), (cab, 2), pairs)
+        self.assertIn(next(v for v in new.values() if v is not None), new)   # the copied cab
+        self.cmd('session_rollback')
+        self.assertEqual(self.cmd('map_settings', 'get')['map_settings'], before)
+
     def test_vehicle_static(self):
         car = self.items(411)[0]
         self.assertFalse(car['properties']['static'])
