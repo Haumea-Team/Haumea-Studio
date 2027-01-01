@@ -31,6 +31,9 @@
 
 ### Fixes
 
+- Autosave no longer freezes the editor on large maps: it keeps only what changed since the map was last
+  saved instead of writing the whole map each time (0.2 s instead of 6.6 s with 43,000 objects). Recover
+  Autosave puts the whole map together again. Freezes over a second are noted in the log.
 - A `!` in a textdraw's Pricedown font has the game's width, instead of a random one that could move the
   whole line off the screen.
 - TextDraw mode with **Pixel-exact** on no longer crashes the Direct3D 9 build.

@@ -695,6 +695,75 @@ bool decodeMap(const Node &root, std::vector<Instance> &items, std::vector<Radar
 			return false;
 	return true;
 }
+// What a map has besides its elements.
+void writeMapLists(Node &document)
+{
+	Node &removals = document.add("removals");
+	for (const PawnAreaRemoval &r : GetPawnAreaRemovals()) {
+		Node &n = removals.add("sphere");
+		n.set("x", r.x);
+		n.set("y", r.y);
+		n.set("z", r.z);
+		n.set("radius", r.radius);
+	}
+	Node &radar = document.add("radar");
+	for (const RadarArtLayer &layer : GetRadarArtLayers()) {
+		Node &l = radar.add("layer");
+		l.set("group", layer.group);
+		l.set("mode", layer.zoneMode);
+		for (const RadarArtZone &zone : layer.zones) {
+			Node &z = l.add("zone");
+			z.set("minX", zone.minX);
+			z.set("minY", zone.minY);
+			z.set("maxX", zone.maxX);
+			z.set("maxY", zone.maxY);
+			z.set("z", zone.z);
+			z.set("colour", zone.colour);
+		}
+	}
+	document.children.push_back(writeTextDrawList(GetMapTextDraws(), {}));
+	document.children.push_back(WriteCoordinatePinXML());
+	document.children.push_back(WriteLayoutPathsXML());
+	Node &camera = document.add("camera");
+	write(camera, "position", TheCamera.m_position);
+	write(camera, "target", TheCamera.m_target);
+	camera.set("fov", TheCamera.m_fov);
+	camera.set("area", currentArea);
+}
+void writeMapAttributes(Node &document, int format)
+{
+	document.set("kind", "map");
+	document.set("encoding", PawnTextEncodingName(GetPawnTextEncoding()));
+	if (format >= 0)
+		document.set("format", format);
+	document.set("show-material-indexes", gShowMaterialIndexes);
+}
+// Gives ids to elements without one, after every id in use.
+class IdAssigner
+{
+	unsigned next = 0;
+	std::unordered_set<unsigned> occupied;
+
+      public:
+	IdAssigner()
+	{
+		for (CPtrNode *p = instances.first; p; p = p->next)
+			if (unsigned id = ((ObjectInst *)p->item)->m_editorDocumentId) {
+				occupied.insert(id);
+				next = std::max(next, id);
+			}
+	}
+	void operator()(ObjectInst *inst)
+	{
+		if (IsRadarArtStandIn(inst) || inst->m_editorDocumentId)
+			return;
+		do {
+			++next;
+		} while (!next || occupied.count(next));
+		inst->m_editorDocumentId = next;
+		occupied.insert(next);
+	}
+};
 } // namespace
 
 void BeginMapXMLExport()
@@ -711,28 +780,8 @@ void CaptureMapXMLExport(const std::vector<ObjectInst *> &objects,
 		return;
 	// The code of a map whose names were too long is built again: only the last counts.
 	captured = Node("haumea");
-	captured.set("kind", "map");
-	captured.set("encoding", PawnTextEncodingName(GetPawnTextEncoding()));
-	captured.set("format", format);
-	captured.set("show-material-indexes", gShowMaterialIndexes);
-	unsigned next = 0;
-	std::unordered_set<unsigned> occupied;
-	for (CPtrNode *p = instances.first; p; p = p->next) {
-		unsigned id = ((ObjectInst *)p->item)->m_editorDocumentId;
-		if (id) {
-			occupied.insert(id);
-			next = std::max(next, id);
-		}
-	}
-	auto assign = [&](ObjectInst *inst) {
-		if (IsRadarArtStandIn(inst) || inst->m_editorDocumentId)
-			return;
-		do {
-			++next;
-		} while (!next || occupied.count(next));
-		inst->m_editorDocumentId = next;
-		occupied.insert(next);
-	};
+	writeMapAttributes(captured, format);
+	IdAssigner assign;
 	std::vector<ObjectInst *> ordered = objects;
 	std::unordered_set<ObjectInst *> included(ordered.begin(), ordered.end());
 	// Visibility may apply to the entire GTA world after Isolate; use a set
@@ -772,43 +821,97 @@ void CaptureMapXMLExport(const std::vector<ObjectInst *> &objects,
 		scene.children.push_back(std::move(object));
 	}
 	if (!selectedOnly) {
-		Node &removals = captured.add("removals");
-		for (const PawnAreaRemoval &r : GetPawnAreaRemovals()) {
-			Node &n = removals.add("sphere");
-			n.set("x", r.x);
-			n.set("y", r.y);
-			n.set("z", r.z);
-			n.set("radius", r.radius);
-		}
-		Node &radar = captured.add("radar");
-		for (const RadarArtLayer &layer : GetRadarArtLayers()) {
-			Node &l = radar.add("layer");
-			l.set("group", layer.group);
-			l.set("mode", layer.zoneMode);
-			for (const RadarArtZone &zone : layer.zones) {
-				Node &z = l.add("zone");
-				z.set("minX", zone.minX);
-				z.set("minY", zone.minY);
-				z.set("maxX", zone.maxX);
-				z.set("maxY", zone.maxY);
-				z.set("z", zone.z);
-				z.set("colour", zone.colour);
-			}
-		}
-		captured.children.push_back(writeTextDrawList(GetMapTextDraws(), {}));
-		captured.children.push_back(WriteCoordinatePinXML());
-		captured.children.push_back(WriteLayoutPathsXML());
-		Node &camera = captured.add("camera");
-		write(camera, "position", TheCamera.m_position);
-		write(camera, "target", TheCamera.m_target);
-		camera.set("fov", TheCamera.m_fov);
-		camera.set("area", currentArea);
+		writeMapLists(captured);
 	}
 }
 EditorXML::Node FinishMapXMLExport()
 {
 	capturing = false;
 	return std::move(captured);
+}
+
+EditorXML::Node BuildMapXMLChanges(const std::vector<ObjectInst *> &changed)
+{
+	Node root("haumea-changes");
+	writeMapAttributes(root, -1);
+	IdAssigner assign;
+	// An element they refer to may be one the base doesn't have.
+	std::vector<ObjectInst *> ordered = changed;
+	std::unordered_set<ObjectInst *> included(ordered.begin(), ordered.end());
+	for (size_t i = 0; i < ordered.size(); i++) {
+		const ObjectPawnProperties &p = *GetObjectPawnProperties(ordered[i]);
+		for (ObjectInst *other :
+		     {p.attachParent >= 0 ? GetInstanceByID(p.attachParent) : nil,
+		      p.npcVehicle >= 0 ? GetInstanceByID(p.npcVehicle) : nil, ordered[i]->m_lod})
+			if (other && !(other->m_isDeleted && !IsPawnWorldObject(other)) &&
+			    (other->m_editorDocumentId == 0 || IsPawnWorldObject(other)) &&
+			    !IsRadarArtStandIn(other) && included.insert(other).second)
+				ordered.push_back(other);
+	}
+	for (ObjectInst *inst : ordered)
+		assign(inst);
+	Node &scene = root.add("scene");
+	for (ObjectInst *inst : ordered)
+		scene.children.push_back(writeInstance(inst, ""));
+	writeMapLists(root);
+	return root;
+}
+
+bool MergeMapXMLChanges(Node &document, const Node &changes, std::string *error)
+{
+	auto mutableChild = [](Node &root, const std::string &name) -> Node * {
+		for (Node &child : root.children)
+			if (child.name == name)
+				return &child;
+		return nil;
+	};
+	const Node *changedScene = changes.child("scene"), *removedList = changes.child("removed");
+	Node *scene = mutableChild(document, "scene");
+	if (changes.name != "haumea-changes" || !changedScene || !removedList || !scene) {
+		*error = "Invalid autosave";
+		return false;
+	}
+	std::unordered_map<std::string, const Node *> changed;
+	std::unordered_set<std::string> removed;
+	for (const Node &n : changedScene->children)
+		changed[n.get("id")] = &n;
+	for (const Node &n : removedList->children)
+		removed.insert(n.get("id"));
+	std::vector<Node> objects;
+	for (Node &n : scene->children) {
+		std::string id = n.get("id");
+		auto now = id == "0" ? changed.end() : changed.find(id);
+		if (now != changed.end()) {
+			// Its variable in the base's Pawn finds it there again.
+			std::string handle = n.get("runtime-handle");
+			n = *now->second;
+			n.set("runtime-handle", handle);
+			changed.erase(now);
+		} else if (removed.count(id))
+			continue;
+		objects.push_back(std::move(n));
+	}
+	for (const Node &n : changedScene->children)
+		if (changed.count(n.get("id")))
+			objects.push_back(n);
+	std::unordered_set<std::string> ids;
+	for (const Node &n : objects)
+		ids.insert(n.get("id"));
+	for (Node &n : objects)
+		for (const char *ref : {"parent", "npc-vehicle", "lod"})
+			if (!ids.count(n.get(ref, "0")))
+				n.set(ref, 0);
+	scene->children = std::move(objects);
+	for (const Node &list : changes.children) {
+		if (list.name == "scene" || list.name == "removed")
+			continue;
+		if (Node *old = mutableChild(document, list.name))
+			*old = list;
+		else
+			document.children.push_back(list);
+	}
+	document.set("show-material-indexes", changes.get("show-material-indexes", "false"));
+	return ValidateEditorDocument(document, error);
 }
 
 EditorXML::Node BuildTextDrawXML(const std::vector<TextDraw> &tds, const std::vector<TextDrawGuide> &guides,
@@ -1094,6 +1197,11 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 				target->RefreshVehicleColors();
 				target->RefreshVehicleUpgrades();
 			}
+			// An autosave's base may still have one the map has lost since.
+			for (int slot = 0; target->m_materialOverrides && slot < MAX_PAWN_MATERIALS; slot++)
+				if (std::none_of(saved.materials.begin(), saved.materials.end(),
+						 [slot](const auto &m) { return m.first == slot; }))
+					ClearObjectMaterialOverride(target, slot, false);
 			for (const auto &m : saved.materials)
 				SetObjectMaterialOverride(target, m.first, m.second, false);
 		} else {

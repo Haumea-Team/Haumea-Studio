@@ -3795,6 +3795,12 @@ void
 Draw(void)
 {
 	const auto frameStart = std::chrono::steady_clock::now();
+	// A freeze the user notices leaves its length in the log they send.
+	static std::chrono::steady_clock::time_point previousFrame;
+	double frameSeconds = std::chrono::duration<double>(frameStart - previousFrame).count();
+	if(frameCounter > 0 && frameSeconds > 1.0)
+		log("Slow frame: %.1f s\n", frameSeconds);
+	previousFrame = frameStart;
 	static rw::RGBA clearcol = { 0x80, 0x80, 0x80, 0xFF };
 
 	SyncEditorWindowSize();

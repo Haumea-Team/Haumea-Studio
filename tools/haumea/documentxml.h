@@ -13,6 +13,10 @@ void CaptureMapXMLExport(const std::vector<ObjectInst *> &objects,
 			 const std::unordered_map<const ObjectInst *, std::string> &handles, int format,
 			 bool selectedOnly);
 EditorXML::Node FinishMapXMLExport();
+// Autosaves: these elements with what they refer to, and the map's lists whole;
+// merging puts them into the document of the map they are changes to.
+EditorXML::Node BuildMapXMLChanges(const std::vector<ObjectInst *> &changed);
+bool MergeMapXMLChanges(EditorXML::Node &document, const EditorXML::Node &changes, std::string *error);
 bool ApplyMapXML(const EditorXML::Node &document, bool sameRevision, std::vector<ObjectInst *> &created,
 		 std::vector<RadarArtLayer> &radarLayers, size_t previousTextDraws,
 		 const std::unordered_map<std::string, ObjectInst *> &handles, std::string *error);

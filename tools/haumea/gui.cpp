@@ -48,6 +48,7 @@
 #include "radar.h"
 #include "camerapath.h"
 #include "clientscreens.h"
+#include "autosave.h"
 #include "communityprefabs.h"
 #include <chrono>
 #include <deque>
@@ -1136,10 +1137,11 @@ listAutosaves(std::vector<std::string> &files)
 		return;
 #ifdef _WIN32
 	WIN32_FIND_DATAA entry;
-	HANDLE handle = FindFirstFileA((std::string(dir) + "\\*.pwn").c_str(), &entry);
+	HANDLE handle = FindFirstFileA((std::string(dir) + "\\*").c_str(), &entry);
 	if(handle != INVALID_HANDLE_VALUE){
 		do
-			files.push_back(std::string(dir) + "\\" + entry.cFileName);
+			if(pathHasExtensionCi(entry.cFileName, ".pwn") || IsAutosaveChanges(entry.cFileName))
+				files.push_back(std::string(dir) + "\\" + entry.cFileName);
 		while(FindNextFileA(handle, &entry));
 		FindClose(handle);
 	}
@@ -1148,20 +1150,24 @@ listAutosaves(std::vector<std::string> &files)
 	if(d){
 		dirent *ent;
 		while((ent = readdir(d)) != nil)
-			if(pathHasExtensionCi(ent->d_name, ".pwn"))
+			if(pathHasExtensionCi(ent->d_name, ".pwn") || IsAutosaveChanges(ent->d_name))
 				files.push_back(std::string(dir) + "/" + ent->d_name);
 		closedir(d);
 	}
 #endif
 	// Names end in a sortable timestamp.
-	std::sort(files.begin(), files.end(), [](const std::string &a, const std::string &b){
-		return a.substr(a.size() > 19 ? a.size() - 19 : 0) >
-		       b.substr(b.size() > 19 ? b.size() - 19 : 0);
+	auto stamp = [](const std::string &path){
+		std::string stem = path.substr(0, path.rfind('.'));
+		return stem.substr(stem.size() > 15 ? stem.size() - 15 : 0);
+	};
+	std::sort(files.begin(), files.end(), [&stamp](const std::string &a, const std::string &b){
+		return stamp(a) > stamp(b);
 	});
 }
 
+// whole: as a map any tool can open, not only what changed since the last save.
 static std::string
-writeAutosave(void)
+writeAutosave(bool whole)
 {
 	char dir[1024];
 	if(SettingsAreReadOnly() || !getAutosaveDirectory(dir, sizeof(dir)))
@@ -1176,13 +1182,23 @@ writeAutosave(void)
 	char stamp[32];
 	strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", localtime(&now));
 	char path[1300];
-	snprintf(path, sizeof(path), "%s/%s-%s.pwn", dir, stem, stamp);
-	int skipped = 0;
-	if(ExportPawnCode(path, (PawnCodeFormat)gPawnSaveFormat, false, &skipped) < 0){
-		log("Autosave: failed to write %s\n", path);
-		return std::string();
+	auto start = std::chrono::steady_clock::now();
+	auto seconds = [start]{ return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(); };
+	snprintf(path, sizeof(path), "%s/%s-%s.changes", dir, stem, stamp);
+	int changed = 0;
+	if(!whole && AutosaveWriteChanges(path, &changed))
+		log("Autosave: wrote %d change(s) to %s in %.2f s\n", changed, path, seconds());
+	else{
+		snprintf(path, sizeof(path), "%s/%s-%s.pwn", dir, stem, stamp);
+		int skipped = 0;
+		if(ExportPawnCode(path, (PawnCodeFormat)gPawnSaveFormat, false, &skipped) < 0){
+			log("Autosave: failed to write %s\n", path);
+			return std::string();
+		}
+		// The next ones only keep what changes after this.
+		AutosaveSetBase(path);
+		log("Autosave: wrote %s in %.2f s\n", path, seconds());
 	}
-	log("Autosave: wrote %s\n", path);
 	std::vector<std::string> files;
 	listAutosaves(files);
 	for(size_t i = gAutosaveKeepCount; i < files.size(); i++){
@@ -1190,6 +1206,7 @@ writeAutosave(void)
 		remove(EditorXML::Sidecar(files[i]).c_str());
 		remove((EditorXML::Sidecar(files[i])+".previous").c_str());
 	}
+	AutosaveRemoveUnusedBases(dir);
 	return path;
 }
 
@@ -1210,7 +1227,7 @@ autosaveTick(void)
 		return;
 	gAutosaveSecondsSinceLastRun = 0.0f;
 	gAutosaveLastSavedSeq = seq;
-	writeAutosave();
+	writeAutosave(false);
 }
 
 #ifdef _WIN32
@@ -5951,6 +5968,19 @@ uiSavedSelectionsWindow(void)
 static bool
 openPawnMap(const char *path)
 {
+	if(IsAutosaveChanges(path)){
+		// Put together as the whole map it stands for, next to it.
+		std::string whole = std::string(path, strrchr(path, '.') - path) + ".pwn", error;
+		if(!AutosaveRebuild(path, whole, &error)){
+			log("Autosave: %s\n", error.c_str());
+			ToastFor(TOAST_SAVE, 5.0f, _("Could not read %s"), pathFilename(path));
+			return false;
+		}
+		if(!openPawnMap(whole.c_str()))
+			return false;
+		remove(path);
+		return true;
+	}
 	FILE *probe = fopen(path, "rb");
 	if(probe == nil){
 		ToastFor(TOAST_SAVE, 5.0f, _("Could not open %s"), path);
@@ -5992,6 +6022,7 @@ openPawnMap(const char *path)
 		// or Save would empty that.
 		gPawnSavePath[0] = '\0';
 		gPawnLastSavedChangeSeq = GetLatestChangeSeq();
+		AutosaveClearBase();
 		noteMapOnDisk(gPawnSavePath);
 		ToastFor(TOAST_SAVE, 5.0f, _("Could not read %s"), path);
 		return false;
@@ -6035,6 +6066,10 @@ openPawnMap(const char *path)
 	RecSetServerHint(path);
 	uiLoadSavedSelections(gPawnSavePath[0] ? gPawnSavePath : path);
 	noteMapOnDisk(gPawnSavePath);
+	if(foreignMap)
+		AutosaveClearBase();
+	else
+		AutosaveSetBase(path);
 	ToastFor(TOAST_SAVE, 4.0f, _("Opened %s"), pathFilename(path));
 	if(skipped > 0 || !GetLastPawnImportReport().notes.empty()){
 		// Say what was left out instead of failing silently.
@@ -6050,6 +6085,7 @@ newPawnMap(void)
 {
 	finishTransformPanelEdit();
 	ResetPawnMap();
+	AutosaveClearBase();
 	AgentBridgeDocumentReplaced();
 	gSavedSelections.clear();
 	gPawnSavePath[0] = '\0';
@@ -6550,6 +6586,7 @@ savePawnMap(void)
 		return false;
 	}
 	noteMapOnDisk(outputPath);
+	AutosaveSetBase(outputPath);
 	strncpy(gPawnSavePath, outputPath, sizeof(gPawnSavePath)-1);
 	gPawnSavePath[sizeof(gPawnSavePath)-1] = '\0';
 	gPawnLastSavedChangeSeq = GetLatestChangeSeq();
@@ -18851,7 +18888,7 @@ AutosaveBeforeDiscard(void)
 {
 	if(!mapHasUnsavedChanges())
 		return std::string();
-	std::string path = writeAutosave();
+	std::string path = writeAutosave(true);
 	if(!path.empty()){
 		gAutosaveLastSavedSeq = GetLatestChangeSeq();
 		ToastFor(TOAST_SAVE, 8.0f, _("Unsaved changes were kept in an autosave (File > Recover Autosave)"));
