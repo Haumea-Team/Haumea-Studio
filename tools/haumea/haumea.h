@@ -1112,7 +1112,9 @@ std::vector<std::string> GetAutosaveList(void);	// newest first
 std::string WorkspaceRacesIncludePath(void);
 bool ReloadGameFiles(void);	// restarts Haumea
 bool EditorHasUnsavedChanges(void);
-void SetEditorWorkspaceMode(int mode);	// 0 map, 1 TextDraws, 2 Pawn IDE
+void SetEditorWorkspaceMode(int mode);	// 0 map, 1 TextDraws, 2 Pawn IDE, 3 Client Screens
+bool InClientScreensMode(void);
+bool InMapMode(void);	// none of the others
 int GetEditorWorkspaceMode(void);
 int ImportPawnCode(const char *path, int *numSkipped = nil);
 // keepRotationNumbers: the source is a map's own Pawn, whose rx, ry, rz are

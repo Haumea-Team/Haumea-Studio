@@ -352,9 +352,6 @@ msgstr "Novo"
 msgid "Open..."
 msgstr "Abrir..."
 
-msgid "Switch between the map, TextDraws and Code editors."
-msgstr "Alterna entre os editores de mapa, TextDraws e Código."
-
 msgid "The screen, previews, background, HUD, guides and nudging."
 msgstr "A tela, as prévias, o fundo, o HUD, as guias e o deslocamento."
 

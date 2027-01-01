@@ -6,6 +6,7 @@
 #include "icons.h"
 #include "textdraws.h"
 #include "workspace.h"
+#include "imgui_internal.h"	// MenuItemEx
 
 #include <ctype.h>
 #include <math.h>
@@ -63,11 +64,15 @@ std::vector<Screen> gScreens;
 int gSelected = -1;
 bool gLoaded, gDirty;
 double gLastSave;
-Screen gRemoved;	// Undo remove
-int gRemovedAt = -1;
+struct Step { std::vector<Screen> screens; int selected; };
+std::vector<Step> gUndo, gRedo;
+Step gCommitted;	// as of the last step
+bool gChanged;	// since then
+const size_t UNDO_STEPS = 200;
+bool gOpenSave;
 char gSavePath[1024];
 int gResolution = 1;
-bool gWholeScreen;	// the preview shows all of it, not only the part with the text
+bool gWholeScreen = true;	// the preview shows all of it, not only the part with the text
 int gMenuRow;	// the highlighted row
 
 const struct { int w, h; } gResolutions[] = { { 800, 600 }, { 1024, 768 }, { 1280, 720 }, { 1366, 768 },
@@ -252,6 +257,46 @@ load(void)
 		if(gScreens[i].name.empty())
 			gScreens[i].name = freeName(gKindKeys[gScreens[i].kind], gScreens[i].kind, i);
 	gSelected = gScreens.empty() ? -1 : 0;
+	gCommitted = { gScreens, gSelected };
+}
+
+// ---- Undo ----
+
+void
+changed(void)
+{
+	gDirty = gChanged = true;
+}
+
+// What changed since the last step becomes one: a whole drag, a whole typed text.
+void
+commitStep(void)
+{
+	if(!gChanged)
+		return;
+	gChanged = false;
+	gUndo.push_back(gCommitted);
+	if(gUndo.size() > UNDO_STEPS)
+		gUndo.erase(gUndo.begin());
+	gRedo.clear();
+	gCommitted = { gScreens, gSelected };
+}
+
+void
+step(std::vector<Step> &from, std::vector<Step> &to)
+{
+	commitStep();
+	if(from.empty())
+		return;
+	to.push_back({ gScreens, gSelected });
+	gCommitted = from.back();
+	from.pop_back();
+	gScreens = gCommitted.screens;
+	gSelected = std::min(gCommitted.selected, (int)gScreens.size() - 1);
+	if(gSelected < 0 && !gScreens.empty())
+		gSelected = 0;
+	gMenuRow = 0;
+	gDirty = true;
 }
 
 // ---- Text ----
@@ -965,7 +1010,7 @@ buildCode(const Screen &s)
 		add("static Menu:Menu_%s;\n\n", n);
 		add("// Once, in OnGameModeInit.\nstock Menu_%s_Create()\n{\n", n);
 		add("\tMenu_%s = CreateMenu(%s, %d, %.4f, %.4f, %.4f, %.4f);\n", n, quoted(s.title).c_str(), s.columns,
-			s.x, s.y, s.width[0], s.columns == 2 ? s.width[1] : 0.0f);
+			s.x, s.y, s.width[0], s.columns == 2 ? s.width[0] : 0.0f);
 		for(int c = 0; c < s.columns; c++){
 			if(!s.header[c].empty())
 				add("\tSetMenuColumnHeader(Menu_%s, %d, %s);\n", n, c, quoted(s.header[c]).c_str());
@@ -1012,7 +1057,7 @@ buildCode(const Screen &s)
 std::string
 buildFile(bool all)
 {
-	std::string out = "// Made with Haumea Studio (Game > Client Screens).\n";
+	std::string out = "// Made with Haumea Studio (Client Screens).\n";
 	for(int i = 0; i < (int)gScreens.size(); i++)
 		if(all || i == gSelected)
 			out += "\n" + buildCode(gScreens[i]);
@@ -1091,67 +1136,71 @@ addScreen(int kind)
 	gScreens.push_back(s);
 	gSelected = (int)gScreens.size() - 1;
 	gMenuRow = 0;
-	gDirty = true;
+	changed();
+}
+
+const char *const gKindIcons[NUM_KINDS] = { ICON_FA_WINDOW_MAXIMIZE, ICON_FA_LIST, ICON_FA_FONT, ICON_FA_USERS, ICON_FA_USER };
+
+void
+duplicateSelected(void)
+{
+	Screen copy = gScreens[gSelected];
+	copy.name = freeName(copy.name, copy.kind, -1);
+	if(copy.kind == DIALOG)
+		for(const Screen &other : gScreens)
+			if(other.kind == DIALOG)
+				copy.id = std::min(32767, std::max(copy.id, other.id + 1));
+	gScreens.insert(gScreens.begin() + gSelected + 1, copy);
+	gSelected++;
+	changed();
 }
 
 void
+removeSelected(void)
+{
+	gScreens.erase(gScreens.begin() + gSelected);
+	gSelected = std::min(gSelected, (int)gScreens.size() - 1);
+	gMenuRow = 0;
+	changed();
+}
+
+// Each kind under its name, in the order they were added.
+void
 drawList(void)
 {
-	if(ImGui::Button(TI(ICON_FA_PLUS, "Add"), ImVec2(-FLT_MIN, 0)))
-		ImGui::OpenPopup("##client_screen_add");
-	if(ImGui::BeginPopup("##client_screen_add")){
-		for(int k = 0; k < NUM_KINDS; k++)
-			if(ImGui::Selectable(L(gKindNames[k])))
-				addScreen(k);
-		ImGui::EndPopup();
-	}
-	float foot = ImGui::GetFrameHeightWithSpacing() * (gRemovedAt >= 0 ? 2.0f : 1.0f);
-	if(ImGui::BeginChild("##client_screen_list", ImVec2(0, -foot))){
+	int command = -1;
+	for(int k = 0; k < NUM_KINDS; k++){
+		bool heading = false;
 		for(int i = 0; i < (int)gScreens.size(); i++){
+			if(gScreens[i].kind != k)
+				continue;
+			if(!heading){
+				if(ImGui::GetCursorPosY() > ImGui::GetStyle().WindowPadding.y + 1.0f)
+					ImGui::Spacing();
+				ImGui::TextDisabled("%s  %s", gKindIcons[k], _(gKindNames[k]));
+				heading = true;
+			}
 			ImGui::PushID(i);
+			ImGui::Indent(ImGui::GetFontSize() * 0.6f);
 			if(ImGui::Selectable(gScreens[i].name.c_str(), gSelected == i)){
 				gSelected = i;
 				gMenuRow = 0;
 			}
-			ImGui::SetItemTooltip("%s", _(gKindNames[gScreens[i].kind]));
+			if(ImGui::BeginPopupContextItem("##client_screen_actions")){
+				gSelected = i;
+				if(ImGui::MenuItemEx(L("Duplicate"), ICON_FA_CLONE)) command = CLIENT_SCREENS_DUPLICATE;
+				if(ImGui::MenuItemEx(L("Remove"), ICON_FA_TRASH)) command = CLIENT_SCREENS_REMOVE;
+				if(ImGui::MenuItemEx(L("Copy Pawn"), ICON_FA_COPY)) command = CLIENT_SCREENS_COPY_PAWN;
+				ImGui::EndPopup();
+			}
+			ImGui::Unindent(ImGui::GetFontSize() * 0.6f);
 			ImGui::PopID();
 		}
-		if(gScreens.empty())
-			ImGui::TextWrapped("%s", _("Nothing yet: add a dialog, a menu or a text."));
 	}
-	ImGui::EndChild();
-	bool one = gSelected >= 0 && gSelected < (int)gScreens.size();
-	ImGui::BeginDisabled(!one);
-	if(ImGui::Button(ICON_FA_CLONE "##client_screen_duplicate")){
-		Screen copy = gScreens[gSelected];
-		copy.name = freeName(copy.name, copy.kind, -1);
-		if(copy.kind == DIALOG)
-			for(const Screen &other : gScreens)
-				if(other.kind == DIALOG)
-					copy.id = std::min(32767, std::max(copy.id, other.id + 1));
-		gScreens.insert(gScreens.begin() + gSelected + 1, copy);
-		gSelected++;
-		gDirty = true;
-	}
-	ImGui::SetItemTooltip("%s", _("Duplicate"));
-	ImGui::SameLine();
-	if(ImGui::Button(ICON_FA_TRASH "##client_screen_remove")){
-		gRemoved = gScreens[gSelected];
-		gRemovedAt = gSelected;
-		gScreens.erase(gScreens.begin() + gSelected);
-		gSelected = std::min(gSelected, (int)gScreens.size() - 1);
-		gMenuRow = 0;
-		gDirty = true;
-	}
-	ImGui::SetItemTooltip("%s", _("Remove"));
-	ImGui::EndDisabled();
-	if(gRemovedAt >= 0 && ImGui::Button(TI(ICON_FA_ROTATE_LEFT, "Undo remove"), ImVec2(-FLT_MIN, 0))){
-		gRemoved.name = freeName(gRemoved.name, gRemoved.kind, -1);
-		gSelected = std::min(gRemovedAt, (int)gScreens.size());
-		gScreens.insert(gScreens.begin() + gSelected, gRemoved);
-		gRemovedAt = -1;
-		gDirty = true;
-	}
+	if(gScreens.empty())
+		ImGui::TextWrapped("%s", _("Nothing yet: add a dialog, a menu or a text."));
+	if(command >= 0)
+		ClientScreensDo(command);
 }
 
 void
@@ -1241,7 +1290,7 @@ drawProperties(Screen &s)
 			changed = true;
 		}
 		changed |= textField(L("Title"), s.title);
-		changed |= textArea("##client_screen_text", s.text, 9.0f, ImGuiInputTextFlags_AllowTabInput);
+		changed |= textArea("##client_screen_text", s.text, 16.0f, ImGuiInputTextFlags_AllowTabInput);
 		if(s.style == DS_TABLIST || s.style == DS_TABLIST_HEADERS)
 			ImGui::TextDisabled("%s", _("One row a line, a Tab between its cells."));
 		else if(s.style == DS_LIST)
@@ -1353,12 +1402,27 @@ drawProperties(Screen &s)
 	}
 	ImGui::PopItemWidth();
 	if(changed)
-		gDirty = true;
-	for(const std::string &p : problems(s)){
-		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 180, 70, 255));
+		gDirty = gChanged = true;
+}
+
+// What the client would cut, skip or crash on, under the preview.
+float
+problemsHeight(const std::vector<std::string> &list, float width)
+{
+	float h = 0.0f;
+	for(const std::string &p : list)
+		h += ImGui::CalcTextSize((std::string(ICON_FA_TRIANGLE_EXCLAMATION " ") + p).c_str(), nil, false, width).y +
+			ImGui::GetStyle().ItemSpacing.y;
+	return h;
+}
+
+void
+drawProblems(const std::vector<std::string> &list)
+{
+	ImGui::PushStyleColor(ImGuiCol_Text, UiSemanticColor(UI_COLOR_WARNING));
+	for(const std::string &p : list)
 		ImGui::TextWrapped(ICON_FA_TRIANGLE_EXCLAMATION " %s", p.c_str());
-		ImGui::PopStyleColor();
-	}
+	ImGui::PopStyleColor();
 }
 
 bool
@@ -1377,26 +1441,21 @@ writeFile(const char *path, const std::string &code)
 }
 
 void
-drawExport(void)
+drawSavePopup(void)
 {
-	bool one = gSelected >= 0;
-	float gap = ImGui::GetStyle().ItemSpacing.x, w = floorf((ImGui::GetContentRegionAvail().x - gap) * 0.5f);
-	ImGui::BeginDisabled(!one);
-	if(ImGui::Button(TI(ICON_FA_COPY, "Copy Pawn"), ImVec2(w, 0))){
-		ImGui::SetClipboardText(buildFile(false).c_str());
-		Toast(TOAST_SAVE, _("Code of %s copied"), gScreens[gSelected].name.c_str());
+	const char *title = L("Save client screens");
+	if(gOpenSave){
+		gOpenSave = false;
+		if(!gSavePath[0]){
+			std::string dir = WorkspaceDefaultDir("gamemodes");
+			snprintf(gSavePath, sizeof(gSavePath), "%s/client_screens.pwn", dir.empty() ? "." : dir.c_str());
+		}
+		ImGui::OpenPopup(title);
 	}
-	ImGui::SetItemTooltip("%s", _("The selected one's code, to paste into your gamemode."));
-	ImGui::SameLine();
-	if(ImGui::Button(TI(ICON_FA_FLOPPY_DISK, "Save all as .pwn..."), ImVec2(-FLT_MIN, 0))){
-		std::string dir = WorkspaceDefaultDir("gamemodes");
-		snprintf(gSavePath, sizeof(gSavePath), "%s/client_screens.pwn", dir.empty() ? "." : dir.c_str());
-		ImGui::OpenPopup("##client_screens_save");
-	}
-	ImGui::EndDisabled();
-	if(ImGui::BeginPopup("##client_screens_save")){
+	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if(ImGui::BeginPopupModal(title, nil, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)){
 		ImGui::TextDisabled("%s", _("A file your gamemode includes (#include \"client_screens.pwn\")."));
-		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 28.0f);
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 34.0f);
 		ImGui::InputText("##client_screens_file", gSavePath, sizeof(gSavePath));
 		if(ImGui::Button(_("Save"))){
 			if(writeFile(gSavePath, buildFile(true)))
@@ -1405,48 +1464,144 @@ drawExport(void)
 				ToastFor(TOAST_SAVE, 5.0f, _("Could not save %s"), gSavePath);
 			ImGui::CloseCurrentPopup();
 		}
+		ImGui::SameLine();
+		if(ImGui::Button(_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
 }
 
+bool
+hasSelected(void)
+{
+	return gSelected >= 0 && gSelected < (int)gScreens.size();
+}
+
+// The preview in the middle, as large as the page allows.
+void
+drawCentre(void)
+{
+	float em = ImGui::GetFontSize();
+	if(!hasSelected()){
+		const char *text = _("Dialogs, menus, game text and chat messages, as the player's client shows them. Add one to start.");
+		ImVec2 room = ImGui::GetContentRegionAvail();
+		float wrap = std::min(room.x - em * 2.0f, em * 26.0f);
+		if(wrap < em * 4.0f)
+			return;
+		ImVec2 size = ImGui::CalcTextSize(text, nil, false, wrap);
+		ImGui::SetCursorPos(ImVec2((room.x - size.x) * 0.5f, (room.y - size.y) * 0.45f));
+		ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrap);
+		ImGui::TextDisabled("%s", text);
+		ImGui::PopTextWrapPos();
+		return;
+	}
+	const Screen &s = gScreens[gSelected];
+	ImGui::SetNextItemWidth(em * 9.0f);
+	if(ImGui::BeginCombo(L("Player's screen"), format("%d x %d", gResolutions[gResolution].w, gResolutions[gResolution].h).c_str())){
+		for(int i = 0; i < NUM_RESOLUTIONS; i++)
+			if(ImGui::Selectable(format("%d x %d", gResolutions[i].w, gResolutions[i].h).c_str(), gResolution == i))
+				gResolution = i;
+		ImGui::EndCombo();
+	}
+	ImGui::SameLine(0.0f, em);
+	ImGui::Checkbox(L("Whole screen"), &gWholeScreen);
+	ImGui::SetItemTooltip("%s", _("Off: closer, only the part with the text."));
+	std::vector<std::string> list = problems(s);
+	float warnings = std::min(problemsHeight(list, ImGui::GetContentRegionAvail().x), ImGui::GetContentRegionAvail().y * 0.4f);
+	ImVec2 room = ImGui::GetContentRegionAvail();
+	float height = room.y - warnings - (list.empty() ? 0.0f : ImGui::GetStyle().ItemSpacing.y);
+	if(gWholeScreen)	// no taller than the screen's shape, so the warnings follow it
+		height = std::min(height, room.x * gResolutions[gResolution].h / gResolutions[gResolution].w);
+	drawPreview(s, floorf(height));
+	drawProblems(list);
+}
+
 }	// namespace
 
+int ClientScreenKinds(void) { return NUM_KINDS; }
+const char *ClientScreenKindName(int kind) { return gKindNames[kind]; }
+
+bool
+ClientScreensCan(int command)
+{
+	switch(command){
+	case CLIENT_SCREENS_UNDO: return gChanged || !gUndo.empty();
+	case CLIENT_SCREENS_REDO: return !gChanged && !gRedo.empty();
+	case CLIENT_SCREENS_SAVE_PAWN: return !gScreens.empty();
+	case CLIENT_SCREENS_DUPLICATE:
+	case CLIENT_SCREENS_REMOVE:
+	case CLIENT_SCREENS_COPY_PAWN: return hasSelected();
+	}
+	return command >= CLIENT_SCREENS_ADD && command < CLIENT_SCREENS_ADD + NUM_KINDS;
+}
+
 void
-DrawClientScreensWindow(bool *open)
+ClientScreensDo(int command)
+{
+	if(!gLoaded)
+		load();
+	if(!ClientScreensCan(command))
+		return;
+	switch(command){
+	case CLIENT_SCREENS_UNDO: step(gUndo, gRedo); return;
+	case CLIENT_SCREENS_REDO: step(gRedo, gUndo); return;
+	case CLIENT_SCREENS_SAVE_PAWN: gOpenSave = true; return;
+	case CLIENT_SCREENS_COPY_PAWN:
+		ImGui::SetClipboardText(buildFile(false).c_str());
+		Toast(TOAST_SAVE, _("Code of %s copied"), gScreens[gSelected].name.c_str());
+		return;
+	}
+	commitStep();
+	if(command == CLIENT_SCREENS_DUPLICATE) duplicateSelected();
+	else if(command == CLIENT_SCREENS_REMOVE) removeSelected();
+	else addScreen(command - CLIENT_SCREENS_ADD);
+	commitStep();
+}
+
+void
+ClientScreensFlush(void)
+{
+	commitStep();
+	if(gDirty)
+		save();
+}
+
+void
+DrawClientScreens(void)
 {
 	if(!gLoaded)
 		load();
 	float em = ImGui::GetFontSize();
-	ImGui::SetNextWindowSize(ImVec2(em * 62.0f, em * 40.0f), ImGuiCond_FirstUseEver);
-	if(ImGui::Begin(_("Client Screens###client_screens"), open)){
-		if(ImGui::BeginChild("##client_screens_left", ImVec2(em * 11.0f, 0)))
+	ImGuiViewport *vp = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(vp->WorkPos);
+	ImGui::SetNextWindowSize(vp->WorkSize);
+	ImGui::SetNextWindowViewport(vp->ID);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+	bool shown = ImGui::Begin("###client_screens", nil, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoBringToFrontOnFocus);
+	ImGui::PopStyleVar(2);
+	if(shown){
+		float all = ImGui::GetContentRegionAvail().x, gap = ImGui::GetStyle().ItemSpacing.x;
+		float left = floorf(std::min(em * 14.0f, all * 0.2f)), right = floorf(std::min(em * 27.0f, all * 0.38f));
+		if(ImGui::BeginChild("##client_screens_list", ImVec2(left, 0), ImGuiChildFlags_Borders))
 			drawList();
 		ImGui::EndChild();
 		ImGui::SameLine();
-		if(ImGui::BeginChild("##client_screens_right")){
-			if(gSelected >= 0 && gSelected < (int)gScreens.size()){
-				ImGui::SetNextItemWidth(em * 9.0f);
-				if(ImGui::BeginCombo(L("Player's screen"), format("%d x %d", gResolutions[gResolution].w, gResolutions[gResolution].h).c_str())){
-					for(int i = 0; i < NUM_RESOLUTIONS; i++)
-						if(ImGui::Selectable(format("%d x %d", gResolutions[i].w, gResolutions[i].h).c_str(), gResolution == i))
-							gResolution = i;
-					ImGui::EndCombo();
-				}
-				ImGui::SameLine();
-				ImGui::Checkbox(L("Whole screen"), &gWholeScreen);
-				float left = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing();
-				drawPreview(gScreens[gSelected], floorf(left * 0.5f));
-				if(ImGui::BeginChild("##client_screens_properties", ImVec2(0, -ImGui::GetFrameHeightWithSpacing())))
-					drawProperties(gScreens[gSelected]);
-				ImGui::EndChild();
-				drawExport();
-			}else
-				ImGui::TextWrapped("%s", _("Dialogs, menus, game text and chat messages, as the player's client shows them. Add one to start."));
-		}
+		if(ImGui::BeginChild("##client_screens_preview", ImVec2(all - left - right - gap * 2.0f, 0)))
+			drawCentre();
 		ImGui::EndChild();
+		ImGui::SameLine();
+		if(ImGui::BeginChild("##client_screens_properties", ImVec2(0, 0), ImGuiChildFlags_Borders) && hasSelected())
+			drawProperties(gScreens[gSelected]);
+		ImGui::EndChild();
+		drawSavePopup();
 	}
 	ImGui::End();
-	// Not at every letter typed, but soon, and always when the window closes.
-	if(gDirty && (!ImGui::IsAnyItemActive() || !*open || ImGui::GetTime() - gLastSave > 2.0))
+	// A step, and the file, once the typing or dragging ends; the file also
+	// every two seconds of it.
+	if(!ImGui::IsAnyItemActive())
+		commitStep();
+	if(gDirty && (!ImGui::IsAnyItemActive() || ImGui::GetTime() - gLastSave > 2.0))
 		save();
 }

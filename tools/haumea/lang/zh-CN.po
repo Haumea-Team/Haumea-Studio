@@ -10891,9 +10891,6 @@ msgstr "新建"
 msgid "Open..."
 msgstr "打开..."
 
-msgid "Switch between the map, TextDraws and Code editors."
-msgstr "在地图、TextDraws 和代码编辑器之间切换。"
-
 msgid "The screen, previews, background, HUD, guides and nudging."
 msgstr "屏幕、预览、背景、HUD、参考线和微移。"
 
@@ -12160,9 +12157,6 @@ msgstr "文本有 %d 个字符；超过 144 个客户端不会显示。"
 msgid "Nothing yet: add a dialog, a menu or a text."
 msgstr "还没有内容：添加对话框、菜单或文本。"
 
-msgid "Undo remove"
-msgstr "撤销移除"
-
 msgid "Part of the Pawn names. Letters, digits and _."
 msgstr "Pawn 名称的一部分。字母、数字和 _。"
 
@@ -12222,9 +12216,6 @@ msgstr "已复制 %s 的代码"
 
 msgid "The selected one's code, to paste into your gamemode."
 msgstr "所选项的代码，可粘贴到游戏模式中。"
-
-msgid "Save all as .pwn..."
-msgstr "全部保存为 .pwn..."
 
 msgid "A file your gamemode includes (#include \"client_screens.pwn\")."
 msgstr "由游戏模式包含的文件 (#include \"client_screens.pwn\")。"
@@ -12553,3 +12544,33 @@ msgstr "世界边界"
 
 msgid "Writes <map>_AttachCamera(playerid, number), which puts the player's camera on this object. With a moving object it makes a camera ride."
 msgstr "生成 <map>_AttachCamera(playerid, number)，将玩家镜头放到此物体上。配合移动物体可实现镜头漫游。"
+
+msgid "Screens"
+msgstr "界面"
+
+msgid "Add: %s"
+msgstr "添加：%s"
+
+msgid "All of them in one file your gamemode includes."
+msgstr "全部保存到游戏模式包含的一个文件中。"
+
+msgid "Off: closer, only the part with the text."
+msgstr "关闭：拉近，只显示有文字的部分。"
+
+msgid "Save client screens"
+msgstr "保存客户端界面"
+
+msgid "Switch between the map, TextDraws, Client Screens and Code editors."
+msgstr "在地图、TextDraw、客户端界面和代码编辑器之间切换。"
+
+msgid "RAM %.0f MB"
+msgstr "内存 %.0f MB"
+
+msgid "Haumea uses %.0f MB of RAM, at most %.0f MB since it started."
+msgstr "Haumea 占用 %.0f MB 内存，启动以来最高 %.0f MB。"
+
+msgid "The computer has %.1f GB, %.1f GB of it free."
+msgstr "电脑共有 %.1f GB，其中 %.1f GB 可用。"
+
+msgid "Almost full: save your map, and close what you don't need."
+msgstr "即将用尽：请保存地图，并关闭不需要的程序。"

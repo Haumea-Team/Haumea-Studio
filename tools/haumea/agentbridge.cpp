@@ -3965,7 +3965,7 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 				(PawnEditorHasUnsavedChanges() ? "true" : "false") + ",\"format\":\"" +
 				(PawnEditorFormat() == PAWN_CODE_STREAMER ? "streamer" : "native") + "\",\"encoding\":\"" +
 				(PawnEditorEncoding() == PAWN_TEXT_UTF8 ? "utf-8" : "windows-1252") + "\",\"mode\":\"" +
-				(GetEditorWorkspaceMode() == 2 ? "pawn" : GetEditorWorkspaceMode() == 1 ? "textdraws" : "map") + "\"";
+				(InClientScreensMode() ? "screens" : GetEditorWorkspaceMode() == 2 ? "pawn" : GetEditorWorkspaceMode() == 1 ? "textdraws" : "map") + "\"";
 		};
 		bool discard = flag("discard_changes", false);
 		auto guard = [&](void){
@@ -4009,9 +4009,9 @@ handleEditorTools(const std::string &requestId, const std::string &command, cons
 			}
 			if(has("mode")){
 				std::string mode = lowercase(get("mode").c_str());
-				int m = mode == "map" ? 0 : mode == "textdraws" ? 1 : mode == "pawn" ? 2 : -1;
+				int m = mode == "map" ? 0 : mode == "textdraws" ? 1 : mode == "pawn" ? 2 : mode == "screens" ? 3 : -1;
 				if(m < 0)
-					return fail("mode is map, textdraws or pawn (the Pawn IDE)");
+					return fail("mode is map, textdraws, screens (Client Screens) or pawn (the Pawn IDE)");
 				SetEditorWorkspaceMode(m);
 			}
 		}else

@@ -1739,14 +1739,14 @@ def pawn_code(action: Literal["get", "set", "refresh", "open", "save", "settings
               text: str | None = None, path: str | None = None, offset: int = 0, max_bytes: int = 200000,
               format: Literal["native", "streamer"] | None = None,
               encoding: Literal["utf-8", "windows-1252"] | None = None,
-              mode: Literal["map", "textdraws", "pawn"] | None = None, discard_changes: bool = False) -> dict:
+              mode: Literal["map", "textdraws", "screens", "pawn"] | None = None, discard_changes: bool = False) -> dict:
 	"""The user's Pawn code editor (the Pawn IDE): a script made from the map, or a file.
 
 	get: its text (max_bytes from offset; length is the whole). set: replaces the text.
 	refresh: makes it again from the map. open: reads the script at path. save: writes it to
 	path, or its own file (never the map's .pwn: save_map writes that). settings: format of the
 	generated code, encoding to save with, and mode, the editor on the user's screen (map,
-	textdraws or pawn, the IDE). set, refresh, open and a new format refuse unsaved script
+	textdraws, screens, the Client Screens, or pawn, the IDE). set, refresh, open and a new format refuse unsaved script
 	changes unless discard_changes."""
 	return service.editor_op("pawn_code", action, text=text, path=path,
 	                         offset=offset if action == "get" else None,

@@ -134,6 +134,10 @@ class CrashReportTests(unittest.TestCase):
             first = next(i for i, f in enumerate(r['frames']) if f['module'] == 'haumea')
             self.assertLessEqual(first, 3, r['frames'])
         self.assertNotIn('uid', data)	# the daily ping is off
+        memory = data['memory_mb']
+        self.assertEqual(set(memory), {'used', 'peak', 'total', 'available'})
+        self.assertTrue(0 < memory['used'] <= memory['peak'] <= memory['total'], memory)
+        self.assertTrue(0 < memory['available'] <= memory['total'], memory)
         # Nothing that names the user or their folders.
         for secret in (str(self.game), str(self.work), str(self.config), os.environ.get('HOME', '/nonexistent')):
             self.assertNotIn(secret, text)

@@ -48,16 +48,18 @@ and leaves the old folder as it was. A Haumea inside the GTA folder, or started 
 the game folder without asking. For command-line options, see
 [Building and testing](BUILDING.md#command-line).
 
-## Map, TextDraws and Code
+## Map, TextDraws, Client Screens and Code
 
-Choose **Map**, **TextDraws** or **Code** in the top bar to switch editors. Your current map,
-textdraw file and code document stay open while you switch. **Windows** contains the panels
+Choose **Map**, **TextDraws**, **Client Screens** or **Code** in the top bar to switch editors. Your
+current map, textdraw file, client screens and code document stay open while you switch. **Windows** contains the panels
 and utilities for the editor.
 
 **Preferences → General → Theme** chooses the dark or light interface. Panels keep
 their docking support; **Windows → Panel Layout → Reset Panel Layout** restores
 the browser on the left and Object Info on the right. The toolbar shows the active
-virtual world and interior, and the status bar shows FPS.
+virtual world and interior, and the status bar shows FPS
+and how much RAM Haumea uses (hover it for the peak and what the computer has free; it turns
+amber when the computer is almost out).
 
 The yellow **New!** balloons introduce TextDraws and Code. Opening an editor or dismissing
 its balloon clears that hint, including after a restart.
@@ -368,12 +370,14 @@ The views are kept in the config folder until you remove them.
 
 ## Dialogs, menus and game text
 
-**Game → Client Screens** designs what a script shows on a player's screen. **Add** a dialog, a menu,
-a game text, chat messages or a chat bubble; the preview follows the client's own sizes, at the
-**Player's screen** you pick, and warnings below the settings say what the client would cut, skip or
+**Client Screens**, in the top bar's editor list, designs what a script shows on a player's screen. The
+bar adds a dialog, a menu, a game text, chat messages or a chat bubble; the list on the left picks one,
+its settings are on the right, and it has its own undo and redo. They are saved by themselves. The
+preview follows the client's own sizes, at the
+**Player's screen** you pick, and warnings under the preview say what the client would cut, skip or
 could crash on. In a list or a table each line is a row, with a Tab between a table's cells.
 
-**Copy Pawn** gives the selected one's code and **Save all as .pwn** a file your gamemode includes:
+**Copy Pawn** gives the selected one's code and **Save .pwn...** all of them as a file your gamemode includes:
 `Dialog_<name>_Show(playerid)` with a `Dialog_<name>_Reply` to fill in for OnDialogResponse,
 `Menu_<name>_Create()` and `Menu_<name>_Show(playerid)`, `Text_<name>_Show`, `Chat_<name>_Send` and
 `Bubble_<name>_Show`. Game text styles 7 to 17 need the
@@ -762,6 +766,7 @@ Always send or Never send. A report has:
 
 - the version, commit, channel, operating system and its version, the processor type, and the
   graphics card and driver names,
+- how much memory Haumea was using, and how much the computer has and had free,
 - where it happened in Haumea's code (the stack, as offsets in its own files), and the error
   message if there was one,
 - the last lines of the editor's log, and which mode and window were in use.

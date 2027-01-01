@@ -241,8 +241,8 @@ viewRect(ImVec2 *pos, ImVec2 *size)
 	*size = vp->WorkSize;
 #ifdef IMGUI_HAS_DOCK
 	// The open editor's own dock space: the map's, or the TextDraw canvas's.
-	// The Code editor fills the work area.
-	if(InPawnIdeMode())
+	// The Code editor and Client Screens fill the work area.
+	if(InPawnIdeMode() || InClientScreensMode())
 		return;
 	ImGuiDockNode *central = ImGui::DockBuilderGetCentralNode(ImHashStr(InTextDrawMode() ? "HaumeaTextDrawDockSpace" : "HaumeaDockSpace"));
 	if(central && central->Size.x > 32.0f && central->Size.y > 32.0f){

@@ -3840,7 +3840,7 @@ Draw(void)
 	// isolated target and attached objects against the empty clear colour.
 	bool noWorld = TextDrawModeHidesWorld();
 	bool attachmentVoid = AttachmentWorkspaceHidesWorld();
-	bool noMapEditing = InTextDrawMode();
+	bool noMapEditing = InTextDrawMode() || InClientScreensMode();
 	if(!noMapEditing){
 		updateRectSelectEarly();
 		updateObjectDragEarly();
@@ -3856,7 +3856,7 @@ Draw(void)
 	CrashReportsUpdate();
 	{
 		// What a crash report says Haumea was doing.
-		const char *mode = InTextDrawMode() ? "textdraw" : gPlaceMode ? "place" : gPrefabPlaceMode ? "prefab" :
+		const char *mode = InTextDrawMode() ? "textdraw" : InClientScreensMode() ? "screens" : gPlaceMode ? "place" : gPrefabPlaceMode ? "prefab" :
 			gBrushMode ? "brush" : "edit";
 		ImGuiContext *g = ImGui::GetCurrentContext();
 		const char *window = g && g->NavWindow ? g->NavWindow->Name : "";

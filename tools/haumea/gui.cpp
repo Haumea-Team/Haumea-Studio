@@ -49,6 +49,7 @@
 #include "radar.h"
 #include "camerapath.h"
 #include "clientscreens.h"
+#include "memoryuse.h"
 #include "autosave.h"
 #include "communityprefabs.h"
 #include <chrono>
@@ -113,7 +114,7 @@ static bool showTestServerWindow;
 static bool showInteriorsWindow;
 static bool showMapSettingsWindow;
 static bool showCameraPathWindow;
-static bool showClientScreensWindow;
+static bool gClientScreensMode;	// read it with InClientScreensMode
 static bool showNamakaWindow;
 static bool showMultiplayerWindow;
 static bool showTerminalWindow;
@@ -2937,6 +2938,7 @@ static void
 uiUndo(void)
 {
 	if(InPawnIdeMode()){ PawnEditorRequest(PAWN_EDITOR_UNDO); return; }
+	if(InClientScreensMode()){ ClientScreensDo(CLIENT_SCREENS_UNDO); return; }
 	if(TextDrawModeShortcut(SC_UNDO))
 		return;
 	finishTransformPanelEdit();
@@ -2948,6 +2950,7 @@ static void
 uiRedo(void)
 {
 	if(InPawnIdeMode()){ PawnEditorRequest(PAWN_EDITOR_REDO); return; }
+	if(InClientScreensMode()){ ClientScreensDo(CLIENT_SCREENS_REDO); return; }
 	if(TextDrawModeShortcut(SC_REDO))
 		return;
 	finishTransformPanelEdit();
@@ -3822,7 +3825,7 @@ static void
 uiViewportOverlay(void)
 {
 	gViewportBottomInset = 0.0f;
-	if(InTextDrawMode() || InPawnIdeMode())
+	if(!InMapMode())
 		return;
 	ImRect view = uiPanelWorkArea();
 #ifdef IMGUI_HAS_DOCK
@@ -4284,6 +4287,17 @@ uiMainMenuItems(void)
 				if(uiMenuItem(ICON_FA_PASTE, L("Paste"), "Ctrl+V")) PawnEditorRequest(PAWN_EDITOR_PASTE);
 				ImGui::Separator();
 				if(uiMenuItem(nil, L("Select All"), "Ctrl+A")) PawnEditorRequest(PAWN_EDITOR_SELECT_ALL);
+			}else if(InClientScreensMode()){
+				auto item = [](const char *icon, const char *label, int shortcut, int command){
+					if(uiMenuItem(icon, label, shortcut >= 0 ? ShortcutLabel(shortcut) : nil, false, ClientScreensCan(command)))
+						ClientScreensDo(command);
+				};
+				item(ICON_FA_ROTATE_LEFT, L("Undo"), SC_UNDO, CLIENT_SCREENS_UNDO);
+				item(ICON_FA_ROTATE_RIGHT, L("Redo"), SC_REDO, CLIENT_SCREENS_REDO);
+				ImGui::Separator();
+				item(ICON_FA_COPY, L("Copy Pawn"), -1, CLIENT_SCREENS_COPY_PAWN);
+				item(ICON_FA_CLONE, L("Duplicate"), SC_DUPLICATE, CLIENT_SCREENS_DUPLICATE);
+				item(ICON_FA_TRASH, L("Delete"), SC_DELETE, CLIENT_SCREENS_REMOVE);
 			}else{
 				bool hasSelection = selection.first != nil;
 				if(uiMenuItem(ICON_FA_ROTATE_LEFT, L("Undo"), ShortcutLabel(SC_UNDO))) uiUndo();
@@ -4323,7 +4337,7 @@ uiMainMenuItems(void)
 			uiEndTopMenu();
 		}
 		// View: what the 3D view shows and where the camera is.
-		if(!InPawnIdeMode() && uiTopMenu(L("View"))){
+		if(!InPawnIdeMode() && !InClientScreensMode() && uiTopMenu(L("View"))){
 			bool hasSelection = selection.first != nil;
 			if(uiMenuItem(ICON_FA_CROSSHAIRS, L("Focus on Selection"), ShortcutLabel(SC_FOCUS_SELECTION), false, hasSelection)) uiRunShortcut(SC_FOCUS_SELECTION);
 			if(uiMenuItem(ICON_FA_LOCATION_CROSSHAIRS, L("Go to Coordinates..."), ShortcutLabel(SC_GO_TO_COORDINATES))) uiRunShortcut(SC_GO_TO_COORDINATES);
@@ -4396,7 +4410,7 @@ uiMainMenuItems(void)
 			if(uiMenuItem(ICON_FA_MAP_PIN, L("Interiors"), nil, showInteriorsWindow)) showInteriorsWindow ^= 1;
 			if(uiMenuItem(ICON_FA_VIDEO, L("Camera Path"), nil, showCameraPathWindow)) showCameraPathWindow ^= 1;
 			ImGui::SetItemTooltip("%s", _("Camera shots for a cutscene or login screen, as InterpolateCameraPos code."));
-			if(uiMenuItem(ICON_FA_LIST, L("Client Screens"), nil, showClientScreensWindow)) showClientScreensWindow ^= 1;
+			if(uiMenuItem(ICON_FA_LIST, L("Client Screens"), nil, InClientScreensMode())) SetEditorWorkspaceMode(InClientScreensMode() ? 0 : 3);
 			ImGui::SetItemTooltip("%s", _("Dialogs, menus, game text and chat messages: designed as the player sees them, saved as Pawn."));
 			if(uiMenuItem(ICON_FA_LOCATION_DOT, L("Nodes (open.mp only)"), ShortcutLabel(SC_WINDOW_NODES), showNodesWindow)) showNodesWindow ^= 1;
 			if(uiMenuItem(ICON_FA_LINK, L("Attachment Workspace"), nil, IsAttachmentWorkspaceActive())){
@@ -4718,6 +4732,39 @@ uiTextDrawsRibbon(void)
 	// scrolls away.
 }
 
+// Client Screens' commands: what to add, the one selected, its Pawn.
+static void
+uiClientScreensRibbon(void)
+{
+	static const char *icons[] = { LU_APP_WINDOW, LU_LIST_CHECKS, LU_TYPE, LU_SCROLL_TEXT, LU_USER };
+	char id[32], tip[160];
+	for(int k = 0; k < ClientScreenKinds(); k++){
+		if(k > 0) uiRibbonGap();
+		snprintf(id, sizeof(id), "client_screen_add_%d", k);
+		snprintf(tip, sizeof(tip), _("Add: %s"), _(ClientScreenKindName(k)));
+		if(uiRibbonTile(id, icons[k], _(ClientScreenKindName(k)), tip))
+			ClientScreensDo(CLIENT_SCREENS_ADD + k);
+	}
+	uiRibbonSeparator();
+	auto tile = [&](const char *name, const char *icon, const char *label, const char *about, int shortcut, int command){
+		if(shortcut >= 0) snprintf(tip, sizeof(tip), "%s (%s)", about, ShortcutLabel(shortcut));
+		else snprintf(tip, sizeof(tip), "%s", about);
+		if(uiRibbonTile(name, icon, label, tip, ClientScreensCan(command)))
+			ClientScreensDo(command);
+	};
+	tile("client_screen_undo", LU_UNDO_2, _("Undo"), _("Undo"), SC_UNDO, CLIENT_SCREENS_UNDO);
+	uiRibbonGap();
+	tile("client_screen_redo", LU_REDO_2, _("Redo"), _("Redo"), SC_REDO, CLIENT_SCREENS_REDO);
+	uiRibbonSeparator();
+	tile("client_screen_duplicate", LU_COPY_PLUS, _("Duplicate"), _("Duplicate"), SC_DUPLICATE, CLIENT_SCREENS_DUPLICATE);
+	uiRibbonGap();
+	tile("client_screen_remove", LU_TRASH_2, _("Remove"), _("Remove"), SC_DELETE, CLIENT_SCREENS_REMOVE);
+	uiRibbonSeparator();
+	tile("client_screen_copy", LU_COPY, _("Copy Pawn"), _("The selected one's code, to paste into your gamemode."), -1, CLIENT_SCREENS_COPY_PAWN);
+	uiRibbonGap();
+	tile("client_screen_save", LU_SAVE, _("Save .pwn..."), _("All of them in one file your gamemode includes."), -1, CLIENT_SCREENS_SAVE_PAWN);
+}
+
 // The Code editor's commands: the document, finding, the code's format.
 static void
 uiCodeRibbon(void)
@@ -4915,6 +4962,9 @@ uiCommandBar(void)
 	}else if(InPawnIdeMode()){
 		uiRibbonSeparator();
 		uiCodeRibbon();
+	}else if(InClientScreensMode()){
+		uiRibbonSeparator();
+		uiClientScreensRibbon();
 	}else{
 		// The big commands; the tool's settings float over the 3D view (uiViewportOverlay).
 		uiRibbonSeparator();
@@ -4927,9 +4977,9 @@ uiCommandBar(void)
 		ImGuiWindow *child = ImGui::GetCurrentWindow();
 		float used = child->DC.CursorMaxPos.x - (child->Pos.x - child->Scroll.x);
 		float room = child->Size.x;
-		int mode = InTextDrawMode() ? 1 : InPawnIdeMode() ? 2 : 0;
-		static int densities[3];
-		static float widths[3][RIBBON_DENSITY_MAX + 1];
+		int mode = GetEditorWorkspaceMode();
+		static int densities[4];
+		static float widths[4][RIBBON_DENSITY_MAX + 1];
 		static float measuredAt;
 		if(measuredAt != ImGui::GetFontSize()){
 			measuredAt = ImGui::GetFontSize();
@@ -6167,6 +6217,8 @@ quitAfterTextDraws(void)
 static void
 requestMapAction(int action, const char *path)
 {
+ ClientScreensFlush();
+ if(action != MAP_ACTION_QUIT) gClientScreensMode = false;	// a new or opened map is there to be seen
  if(action == MAP_ACTION_QUIT) PawnEditorFlushDraft();
  else if(InPawnIdeMode() && !path){
   PawnEditorRequest(action == MAP_ACTION_NEW ? PAWN_EDITOR_NEW : PAWN_EDITOR_OPEN);
@@ -7915,7 +7967,7 @@ struct SearchWindowEntry { int id; const char *name; const char *menu; const cha
 static const SearchWindowEntry gSearchWindows[] = {
 	{ WIN_FULL_MAP, N_("Full Map"), N_("Game"), "radar gang zone gangzone map icon draw" },
 	{ WIN_CAMERA_PATH, N_("Camera Path"), N_("Game"), "cutscene interpolate camera login animation" },
-	{ WIN_CLIENT_SCREENS, N_("Client Screens"), N_("Game"), "dialog showplayerdialog menu createmenu gametext chat message bubble list tablist" },
+	{ WIN_CLIENT_SCREENS, N_("Client Screens"), N_("Map"), "dialog showplayerdialog menu createmenu gametext chat message bubble list tablist" },
 	{ WIN_MAP_SETTINGS, N_("Map Settings"), N_("Game"), "gravity name tags nametag player markers stunt bonus interior entrances world bounds server" },
 	{ WIN_INTERIORS, N_("Interiors"), N_("Game"), "interior inside house shop go" },
 	{ WIN_TEXTDRAWS, N_("TextDraws"), N_("Map"), "textdraw td hud interface sprite" },
@@ -8043,7 +8095,7 @@ searchRun(const SearchEntry &e)
 	switch(e.id){
 	case WIN_FULL_MAP: if(isSA()) RadarOpenMap(0); break;
 	case WIN_CAMERA_PATH: showCameraPathWindow = true; break;
-	case WIN_CLIENT_SCREENS: showClientScreensWindow = true; break;
+	case WIN_CLIENT_SCREENS: SetEditorWorkspaceMode(3); break;
 	case WIN_INTERIORS: showInteriorsWindow = true; break;
 	case WIN_MAP_SETTINGS: showMapSettingsWindow = true; break;
 	case WIN_TEXTDRAWS: if(!InTextDrawMode()) EnterTextDrawMode(); break;
@@ -14447,7 +14499,7 @@ uiAttachmentWorkspaceWindow(void)
 		if(ImGui::Button(_("Top"), ImVec2(fifth, 0))) SetAttachmentWorkspaceCameraView(ATTACHMENT_VIEW_TOP);
 		ImGui::EndDisabled();
 
-		bool mapEditMode = !InTextDrawMode() && !InPawnIdeMode();
+		bool mapEditMode = InMapMode();
 		ImGui::BeginDisabled(!mapEditMode || target == nil);
 		static ObjectInst *placementTarget;
 		static bool placementInitialized;
@@ -18096,24 +18148,36 @@ InPawnIdeMode(void)
  return showPawnCodeWindow && !InTextDrawMode();
 }
 
+bool
+InClientScreensMode(void)
+{
+	return gClientScreensMode && !showPawnCodeWindow && !InTextDrawMode();
+}
+
+// The 3D view and its panels are the editor in use.
+bool
+InMapMode(void)
+{
+	return GetEditorWorkspaceMode() == 0;
+}
+
 // The editor in use, like the menu bar's tile: 0 the map, 1 TextDraws, 2 the
-// Pawn IDE (for Namaka).
+// Pawn IDE, 3 Client Screens.
 void
 SetEditorWorkspaceMode(int mode)
 {
-	if(mode == 1){
-		showPawnCodeWindow = false;
+	gClientScreensMode = mode == 3;
+	showPawnCodeWindow = mode == 2;
+	if(mode == 1)
 		EnterTextDrawMode();
-	}else{
+	else
 		ExitTextDrawMode();
-		showPawnCodeWindow = mode == 2;
-	}
 }
 
 int
 GetEditorWorkspaceMode(void)
 {
-	return InTextDrawMode() ? 1 : InPawnIdeMode() ? 2 : 0;
+	return InTextDrawMode() ? 1 : InPawnIdeMode() ? 2 : InClientScreensMode() ? 3 : 0;
 }
 
 // Workspace navigation shares the menu bar; panel tabs keep their own docks.
@@ -18126,23 +18190,26 @@ uiWorkspaceNavigation(void)
 		if(gShowTextDrawsHint){ gShowTextDrawsHint = false; hintChanged = true; }
 	}
 	if(InPawnIdeMode() && gShowCodeHint){ gShowCodeHint = false; hintChanged = true; }
+	if(InTextDrawMode() || InPawnIdeMode()) gClientScreensMode = false;	// opened some other way
 	// One tile, the editor in use; a click lists the editors to switch to.
-	static const char *ids[] = { "Map", "TextDraws", "Code" };
-	static const char *names[] = { N_("Map"), N_("TextDraws"), N_("Code") };
-	static const char *icons[] = { ICON_FA_GLOBE, ICON_FA_FONT, ICON_FA_CODE };	// in the list's text
-	static const char *tileIcons[] = { LU_GLOBE, LU_TYPE, LU_CODE_XML };	// on the tile
-	int mode = InTextDrawMode() ? 1 : (InPawnIdeMode() ? 2 : 0);
+	static const char *ids[] = { "Map", "TextDraws", "Code", "Client Screens" };
+	static const char *names[] = { N_("Map"), N_("TextDraws"), N_("Code"), N_("Client Screens") };
+	static const char *shortNames[] = { N_("Map"), N_("TextDraws"), N_("Code"), N_("Screens") };
+	static const char *icons[] = { ICON_FA_GLOBE, ICON_FA_FONT, ICON_FA_CODE, ICON_FA_LIST };	// in the list's text
+	static const char *tileIcons[] = { LU_GLOBE, LU_TYPE, LU_CODE_XML, LU_PRESENTATION };	// on the tile
+	static const int order[] = { 0, 1, 3, 2 };
+	int mode = GetEditorWorkspaceMode();
 	char label[64];
-	snprintf(label, sizeof(label), "%s " ICON_FA_CARET_DOWN, _(names[mode]));
+	snprintf(label, sizeof(label), "%s " ICON_FA_CARET_DOWN, _(shortNames[mode]));
 	ImVec2 tileAt = ImGui::GetCursorScreenPos();
 	// One width whichever editor it names, so nothing after it moves on a switch.
 	gRibbonTileMinWidth = 0.0f;
-	for(int i = 0; i < 3; i++){
+	for(int i = 0; i < 4; i++){
 		char other[64];
-		snprintf(other, sizeof(other), "%s " ICON_FA_CARET_DOWN, _(names[i]));
+		snprintf(other, sizeof(other), "%s " ICON_FA_CARET_DOWN, _(shortNames[i]));
 		gRibbonTileMinWidth = std::max(gRibbonTileMinWidth, uiRibbonTileWidth(other));
 	}
-	bool editorClicked = uiRibbonTile("editor", tileIcons[mode], label, _("Switch between the map, TextDraws and Code editors."));
+	bool editorClicked = uiRibbonTile("editor", tileIcons[mode], label, _("Switch between the map, TextDraws, Client Screens and Code editors."));
 	gRibbonTileMinWidth = 0.0f;
 	if(editorClicked)
 		ImGui::OpenPopup("##editors");
@@ -18151,21 +18218,17 @@ uiWorkspaceNavigation(void)
 	gTextDrawsHintAnchor = gCodeHintAnchor = corner;
 	ImGui::SetNextWindowPos(ImVec2(tileAt.x, ImGui::GetItemRectMax().y + 2.0f));
 	if(ImGui::BeginPopup("##editors")){
-		for(int i = 0; i < 3; i++){
+		for(int i : order){
 			char item[96];
 			snprintf(item, sizeof(item), "%s  %s###%s", icons[i], _(names[i]), ids[i]);
 			bool clicked = ImGui::Selectable(item, mode == i, 0, ImVec2(ImGui::GetFontSize()*10.0f, 0.0f));
 			if(clicked){
-				if(i == 1){
-					showPawnCodeWindow = false;
-					EnterTextDrawMode();
-					if(gShowTextDrawsHint){ gShowTextDrawsHint = false; hintChanged = true; }
-				}else{
-					ExitTextDrawMode();
-					showPawnCodeWindow = i == 2;
-					if(i == 2 && gShowCodeHint){ gShowCodeHint = false; hintChanged = true; }
-				}
+				SetEditorWorkspaceMode(i);
+				if(i == 1 && gShowTextDrawsHint){ gShowTextDrawsHint = false; hintChanged = true; }
+				if(i == 2 && gShowCodeHint){ gShowCodeHint = false; hintChanged = true; }
 			}
+			if(i == 3)
+				ImGui::SetItemTooltip("%s", _("Dialogs, menus, game text and chat messages: designed as the player sees them, saved as Pawn."));
 			if(i == 1 || i == 2){
 				ImVec2 anchor(ImGui::GetItemRectMax().x, ImGui::GetItemRectMin().y);
 				// Right-click hides the "new" dot without opening the editor.
@@ -18218,7 +18281,7 @@ uiNewWorkspaceDot(ImVec2 corner)
 static void
 uiWorkspaceNewHints(void)
 {
-	if((!gShowTextDrawsHint && !gShowCodeHint) || !isSA() || InTextDrawMode() || InPawnIdeMode() || StartScreenOpen())
+	if((!gShowTextDrawsHint && !gShowCodeHint) || !isSA() || !InMapMode() || StartScreenOpen())
 		return;
 	if(gShowTextDrawsHint) uiNewWorkspaceDot(gTextDrawsHintAnchor);
 	if(gShowCodeHint) uiNewWorkspaceDot(gCodeHintAnchor);
@@ -18282,6 +18345,24 @@ uiStatusBar(void)
 	char fps[32];
 	snprintf(fps, sizeof(fps), _("%.0f FPS"), io.Framerate);
 	ImGui::TextDisabled("%s", fps);
+	// Haumea's RAM, amber when the computer is running out.
+	const MemoryUse &memory = GetMemoryUse();
+	if(memory.used > 0){
+		const double MB = 1024.0*1024.0, GB = MB*1024.0;
+		bool low = memory.total > 0 && memory.available > 0 && memory.available < memory.total/16;
+		char text[64];
+		snprintf(text, sizeof(text), _("RAM %.0f MB"), memory.used/MB);
+		ImGui::SameLine(0.0f, ImGui::GetFontSize());
+		ImGui::TextColored(low ? UiSemanticColor(UI_COLOR_WARNING) : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", text);
+		if(ImGui::BeginItemTooltip()){
+			ImGui::Text(_("Haumea uses %.0f MB of RAM, at most %.0f MB since it started."), memory.used/MB, memory.peak/MB);
+			if(memory.total > 0)
+				ImGui::Text(_("The computer has %.1f GB, %.1f GB of it free."), memory.total/GB, memory.available/GB);
+			if(low)
+				ImGui::TextColored(UiSemanticColor(UI_COLOR_WARNING), "%s", _("Almost full: save your map, and close what you don't need."));
+			ImGui::EndTooltip();
+		}
+	}
 
 	// Hidden objects (H / Shift+H), with a way back.
 	int hidden = CountHiddenInstances();
@@ -18504,6 +18585,20 @@ uiRunShortcut(int action)
   else if(action == SC_WINDOW_PAWN_CODE) showPawnCodeWindow = false;
   return;
  }
+	// Client Screens: its own undo, duplicate and delete, no map editing. They
+	// save themselves, so Save is the map's.
+	if(InClientScreensMode())
+		switch(action){
+		case SC_DUPLICATE: ClientScreensDo(CLIENT_SCREENS_DUPLICATE); return;
+		case SC_DELETE: ClientScreensDo(CLIENT_SCREENS_REMOVE); return;
+		case SC_UNDO: case SC_REDO: case SC_NEW_MAP: case SC_OPEN_MAP: case SC_SAVE_MAP: case SC_SAVE_MAP_AS:
+		case SC_TEST_IN_GAME: case SC_SCROLL_UP: case SC_SCROLL_DOWN:
+		case SC_UI_SCALE_UP: case SC_UI_SCALE_DOWN: case SC_UI_SCALE_RESET:
+			break;
+		default:
+			if(action < SC_WINDOW_BROWSER)
+				return;
+		}
 	// TextDraw mode takes the file keys and leaves out map editing.
 	if(action != SC_UNDO && action != SC_REDO && TextDrawModeShortcut(action))
 		return;
@@ -18936,7 +19031,7 @@ gui(void)
 #ifdef IMGUI_HAS_DOCK
 	uiDockSpace();
 #endif
-	if(!InTextDrawMode() && !InPawnIdeMode()){
+	if(InMapMode()){
 		uiStartGuide();
 		uiPlayerViewOverlay();
 		uiDrawSampElementOverlays();
@@ -18958,6 +19053,8 @@ gui(void)
 	// While looking around, W/A/S/D fly and no key is a shortcut (W/E/R
 	// don't switch the gizmo).
 	if(InPawnIdeMode()) PawnEditorDraw();
+	if(InClientScreensMode()) DrawClientScreens();
+	else ClientScreensFlush();
 	PawnEditorTick();
 	DiscordPresenceTick();
 	ShortcutsBeginFrame(gCopyableTextCopiedThisFrame || gCameraLooking || InPawnIdeMode());
@@ -18965,7 +19062,7 @@ gui(void)
 		if(ShortcutPressed(action))
 			uiRunShortcut(action);
 	UpdateMaterialIndexView();
-	if(InTextDrawMode() || InPawnIdeMode()){
+	if(!InMapMode()){
 		// Map editing is off: nothing selected or being placed.
 		ClearMaterialFlash();
 		uiExitPlacementModes();
@@ -18975,7 +19072,7 @@ gui(void)
 
 	// TextDraw mode keeps only its own panel and the editor's general windows:
 	// the map's panels go, and their docks give the canvas the room.
-	const bool mapPanels = !InTextDrawMode() && !InPawnIdeMode();
+	const bool mapPanels = InMapMode();
 	if(mapPanels && showTimeWeatherWindow){
 		ImGuiWindowFlags flags = UiPlaceToolWindow(LI(ICON_FA_CLOUD_SUN, "Time & Weather"), 24.0f, true);
 		ImGui::Begin(LI(ICON_FA_CLOUD_SUN, "Time & Weather"), &showTimeWeatherWindow, flags);
@@ -19051,7 +19148,6 @@ gui(void)
 	if(showTestServerWindow) TestServerWindow(&showTestServerWindow, gPawnSaveFormat);
 	if(mapPanels && showInteriorsWindow) InteriorsWindow(&showInteriorsWindow);
 	if(mapPanels && showMapSettingsWindow) uiMapSettingsWindow();
-	if(mapPanels && showClientScreensWindow) DrawClientScreensWindow(&showClientScreensWindow);
 	if(mapPanels && showCameraPathWindow) DrawCameraPathWindow(&showCameraPathWindow);
 	CameraPathUpdate(showCameraPathWindow && mapPanels ? ImGui::GetIO().DeltaTime : 1.0e9f);	// closed: the preview ends
 	uiWorkspaceNewHints();

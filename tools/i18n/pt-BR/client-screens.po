@@ -155,9 +155,6 @@ msgstr "O texto tem %d caracteres; o cliente não mostra nada acima de 144."
 msgid "Nothing yet: add a dialog, a menu or a text."
 msgstr "Nada ainda: adicione um diálogo, um menu ou um texto."
 
-msgid "Undo remove"
-msgstr "Desfazer remoção"
-
 msgid "Part of the Pawn names. Letters, digits and _."
 msgstr "Parte dos nomes no Pawn. Letras, números e _."
 
@@ -218,9 +215,6 @@ msgstr "Código de %s copiado"
 msgid "The selected one's code, to paste into your gamemode."
 msgstr "O código do selecionado, para colar no seu gamemode."
 
-msgid "Save all as .pwn..."
-msgstr "Salvar tudo como .pwn..."
-
 msgid "A file your gamemode includes (#include \"client_screens.pwn\")."
 msgstr "Um arquivo que seu gamemode inclui (#include \"client_screens.pwn\")."
 
@@ -235,3 +229,33 @@ msgstr "Diálogos, menus, game text e mensagens de chat, como o cliente do jogad
 
 msgid "Dialogs, menus, game text and chat messages: designed as the player sees them, saved as Pawn."
 msgstr "Diálogos, menus, game text e mensagens de chat: criados como o jogador vê, salvos como Pawn."
+
+msgid "Screens"
+msgstr "Telas"
+
+msgid "Add: %s"
+msgstr "Adicionar: %s"
+
+msgid "All of them in one file your gamemode includes."
+msgstr "Todas em um só arquivo que seu gamemode inclui."
+
+msgid "Off: closer, only the part with the text."
+msgstr "Desligado: mais perto, só a parte com o texto."
+
+msgid "Save client screens"
+msgstr "Salvar telas do cliente"
+
+msgid "Switch between the map, TextDraws, Client Screens and Code editors."
+msgstr "Alterna entre os editores de mapa, TextDraws, Telas do cliente e Código."
+
+msgid "RAM %.0f MB"
+msgstr "RAM %.0f MB"
+
+msgid "Haumea uses %.0f MB of RAM, at most %.0f MB since it started."
+msgstr "O Haumea usa %.0f MB de RAM, no máximo %.0f MB desde que abriu."
+
+msgid "The computer has %.1f GB, %.1f GB of it free."
+msgstr "O computador tem %.1f GB, %.1f GB livres."
+
+msgid "Almost full: save your map, and close what you don't need."
+msgstr "Quase cheia: salve seu mapa e feche o que não precisa."

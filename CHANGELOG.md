@@ -10,9 +10,11 @@
 - **Windows → Game tools → Camera Path**: camera shots for a cutscene or login screen. Add views from the
   3D view, set each one's time and Glide or Jump cut, preview it, then copy or save Pawn that plays it
   with InterpolateCameraPos and InterpolateCameraLookAt.
-- **Game → Client Screens**: design dialogs, GTA menus, game text, chat messages and chat bubbles with
+- **Client Screens**, an editor of its own beside Map, TextDraws and Code: design dialogs, GTA menus, game text, chat messages and chat bubbles with
   a preview laid out as the player's client does it, warnings for what the client cuts, skips or can
   crash on, and Pawn to copy or save. Game text also has the GameText+ styles (7 to 17).
+- The status bar shows how much RAM Haumea uses, and turns amber when the computer is almost out. Crash
+  reports have it too, so running out of memory can be told from other crashes.
 - Vehicles have a **Condition** section in Object Info: engine, lights, alarm, locks, bonnet, boot, objective
   arrow, each door and window, health, and damage to panels, doors, lights and tyres. It is saved as
   `SetVehicleParamsEx`, `SetVehicleParamsCarDoors`, `SetVehicleParamsCarWindows`, `SetVehicleHealth` and

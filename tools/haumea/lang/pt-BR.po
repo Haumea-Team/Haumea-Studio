@@ -1364,6 +1364,10 @@ msgstr "Adicionar aos favoritos"
 msgid "Add to server"
 msgstr "Adicionar ao servidor"
 
+#, c-format
+msgid "Add: %s"
+msgstr "Adicionar: %s"
+
 msgid "AddVehicleComponent. Only parts SA-MP accepts on this model are listed."
 msgstr "AddVehicleComponent. Só as peças que o SA-MP aceita neste modelo são listadas."
 
@@ -1513,11 +1517,17 @@ msgstr "Todas as linhas, avisos e erros, ou só erros"
 msgid "All objects"
 msgstr "Todos os objetos"
 
+msgid "All of them in one file your gamemode includes."
+msgstr "Todas em um só arquivo que seu gamemode inclui."
+
 msgid "All players"
 msgstr "Todos os jogadores"
 
 msgid "All textures"
 msgstr "Todas as texturas"
+
+msgid "Almost full: save your map, and close what you don't need."
+msgstr "Quase cheia: salve seu mapa e feche o que não precisa."
 
 msgid "Along a line"
 msgstr "Ao longo de uma linha"
@@ -4854,6 +4864,10 @@ msgstr "O Haumea a lembra e não entra se outro servidor responder aqui depois."
 msgid "Haumea starts listening for Namaka from its next start."
 msgstr "O Haumea começa a escutar o Namaka na próxima vez que abrir."
 
+#, c-format
+msgid "Haumea uses %.0f MB of RAM, at most %.0f MB since it started."
+msgstr "O Haumea usa %.0f MB de RAM, no máximo %.0f MB desde que abriu."
+
 msgid "Haumea was installed by a package manager: update it there."
 msgstr "O Haumea foi instalado por um gerenciador de pacotes: atualize por ele."
 
@@ -7152,6 +7166,9 @@ msgstr ""
 "Desligado toca onde foi gravado. Ligado move a rota inteira para que ela\n"
 "comece onde o NPC está (a posição inicial do NPC_StartPlayback)."
 
+msgid "Off: closer, only the part with the text."
+msgstr "Desligado: mais perto, só a parte com o texto."
+
 msgid ""
 "Off: the outer ones stay and the gaps between come out equal.\n"
 "On: each is this far from the one before, from the first."
@@ -8254,6 +8271,10 @@ msgstr "Python"
 msgid "Quarry"
 msgstr "Pedreira"
 
+#, c-format
+msgid "RAM %.0f MB"
+msgstr "RAM %.0f MB"
+
 msgid "RC vehicle"
 msgstr "Veículo de controle remoto"
 
@@ -9096,9 +9117,6 @@ msgstr "Salvar seleção..."
 msgid "Save TextDraws As"
 msgstr "Salvar textdraws como"
 
-msgid "Save all as .pwn..."
-msgstr "Salvar tudo como .pwn..."
-
 msgid "Save anything you want to keep before restarting."
 msgstr "Salve o que quiser manter antes de reiniciar."
 
@@ -9108,6 +9126,9 @@ msgstr "Salvar como nova seleção..."
 #, c-format
 msgid "Save changes to %s?"
 msgstr "Salvar as alterações em %s?"
+
+msgid "Save client screens"
+msgstr "Salvar telas do cliente"
 
 msgid "Save disk"
 msgstr "Disquete de salvar"
@@ -9273,6 +9294,9 @@ msgstr "Tela"
 
 msgid "Screen previews"
 msgstr "Prévias de tela"
+
+msgid "Screens"
+msgstr "Telas"
 
 msgid "Script file"
 msgstr "Arquivo de script"
@@ -10283,8 +10307,8 @@ msgstr "Sweet"
 msgid "Switch Workspace..."
 msgstr "Trocar workspace..."
 
-msgid "Switch between the map, TextDraws and Code editors."
-msgstr "Alterna entre os editores de mapa, TextDraws e Código."
+msgid "Switch between the map, TextDraws, Client Screens and Code editors."
+msgstr "Alterna entre os editores de mapa, TextDraws, Telas do cliente e Código."
 
 msgid "Switch between tiles and list. Right-click for tile size."
 msgstr "Alternar entre miniaturas e lista. Clique com o botão direito para ajustar o tamanho."
@@ -10586,6 +10610,10 @@ msgstr "O tamanho do checkpoint; os jogadores entram nele a cerca desta distânc
 
 msgid "The client gives both columns the first one's width."
 msgstr "O cliente dá às duas colunas a largura da primeira."
+
+#, c-format
+msgid "The computer has %.1f GB, %.1f GB of it free."
+msgstr "O computador tem %.1f GB, %.1f GB livres."
 
 msgid "The copy is detached: that player has no free attachment slot (10 at most)."
 msgstr "A cópia fica solta: esse jogador não tem slot de acessório livre (no máximo 10)."
@@ -11308,9 +11336,6 @@ msgstr "Desfazer"
 
 msgid "Undo / Redo"
 msgstr "Desfazer / Refazer"
-
-msgid "Undo remove"
-msgstr "Desfazer remoção"
 
 msgid "Ungroup"
 msgstr "Desagrupar"

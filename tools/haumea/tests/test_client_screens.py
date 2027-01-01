@@ -66,11 +66,11 @@ gamestyle 999
 '''
 
 SCRIPT = '''open "$UI_FIXTURES/ui_floor.pwn"
-click_item '*' 'Game'
+click_item '*' 'editor'
 wait 3
 click_item '*' 'Client Screens'
 wait 5
-assert window 'Client Screens'
+assert item '*' 'client_screen_add_0'
 click_item '*' 'SHOP2'
 wait 3
 click_item '*' 'cars'
@@ -86,25 +86,50 @@ wait 3
 click_item '*' 'Copy Pawn'
 wait 2
 assert clipboard_contains "stock Bubble_afk_Show(playerid)"
-click_item '*' '##client_screen_remove'
+shortcut delete
 wait 2
 assert no_item '*' 'afk'
-click_item '*' 'Undo remove'
+shortcut undo
 wait 2
 assert item '*' 'afk'
-click_item '*' '##client_screen_duplicate'
+click_item '*' 'client_screen_redo'
+wait 2
+assert no_item '*' 'afk'
+click_item '*' 'client_screen_undo'
+wait 2
+assert item '*' 'afk'
+click_item '*' 'afk'
+wait 2
+click_item '*' 'client_screen_duplicate'
 wait 3
 assert item '*' 'afk2'
 set_item '*' 'Name' "9 lives!" 1 tab
 wait 3
 assert item '*' 's9lives'
-click_item '*' 'Save all as .pwn...'
+click_item '*' 'client_screen_undo'
+wait 2
+assert item '*' 'afk2'
+shortcut redo
+wait 2
+assert item '*' 's9lives'
+click_item '*' 'client_screen_add_0'
+wait 3
+assert item '*' 'Button 2'
+shortcut undo
+wait 2
+assert item '*' 's9lives'
+click_item '*' 'client_screen_save'
 wait 3
 set_item '*' '##client_screens_file' "$WORK/all.pwn"
 wait 2
 click_item '*' 'Save'
 wait 3
 assert file_contains "$UI_CONFIG_DIR/client_screens.txt" "name s9lives"
+click_item '*' 'editor'
+wait 3
+click_item '*' 'Map'
+wait 5
+assert no_item '*' 'client_screen_add_0'
 '''
 
 

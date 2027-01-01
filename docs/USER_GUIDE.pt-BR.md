@@ -50,11 +50,14 @@ Se arquivos necessários do GTA estiverem ausentes ou ilegíveis, a tela inicial
 arquivos e mantém a seleção de pasta aberta. Restaure os arquivos ou escolha outra instalação
 completa para continuar.
 
-## Mapa, TextDraws e Código
+## Mapa, TextDraws, Telas do cliente e Código
 
-Escolha **Mapa**, **TextDraws** ou **Código** na barra superior para alternar entre os editores.
-O mapa, o arquivo de textdraws e o documento de código continuam abertos ao alternar.
+Escolha **Mapa**, **TextDraws**, **Telas do cliente** ou **Código** na barra superior para alternar
+entre os editores. O mapa, o arquivo de textdraws, as telas do cliente e o documento de código continuam abertos ao alternar.
 **Janelas** contém os painéis e utilitários do editor.
+
+A barra de status mostra o FPS e quanta RAM o Haumea usa (passe o mouse para ver o máximo e quanto o
+computador tem livre; fica âmbar quando a memória está quase cheia).
 
 Os balões amarelos **Novo!** apresentam TextDraws e Código. Abrir um editor ou fechar o balão
 remove o aviso dele, inclusive depois de reiniciar.
@@ -294,12 +297,14 @@ pasta de configuração até você removê-las.
 
 ## Diálogos, menus e game text
 
-**Jogo → Telas do cliente** cria o que um script mostra na tela do jogador. Adicione um diálogo, um
-menu, um game text, mensagens de chat ou um balão de chat; a prévia segue os tamanhos do próprio
-cliente, na **Tela do jogador** escolhida, e os avisos dizem o que o cliente cortaria, pularia ou
+**Telas do cliente**, na lista de editores da barra superior, cria o que um script mostra na tela do
+jogador. A barra adiciona um diálogo, um menu, um game text, mensagens de chat ou um balão de chat; a
+lista à esquerda escolhe um, as opções dele ficam à direita, e há desfazer e refazer próprios. Tudo é
+salvo sozinho. A prévia segue os tamanhos do próprio
+cliente, na **Tela do jogador** escolhida, e os avisos abaixo dela dizem o que o cliente cortaria, pularia ou
 poderia travar. Em uma lista ou tabela cada linha é um item, com um Tab entre as células.
 
-**Copiar Pawn** dá o código do selecionado e **Salvar tudo como .pwn** um arquivo que seu gamemode
+**Copiar Pawn** dá o código do selecionado e **Salvar .pwn...** todos em um arquivo que seu gamemode
 inclui: `Dialog_<nome>_Show(playerid)` com um `Dialog_<nome>_Reply` para preencher,
 `Menu_<nome>_Create()` e `Menu_<nome>_Show(playerid)`, `Text_<nome>_Show`, `Chat_<nome>_Send` e
 `Bubble_<nome>_Show`. Os estilos de game text 7 a 17 precisam do include
@@ -643,6 +648,7 @@ define isso como Perguntar (o padrão), Sempre enviar ou Nunca enviar. Um relat�
 
 - a versão, o commit, o canal, o sistema operacional e a versão dele, o tipo de processador e os
   nomes da placa de vídeo e do driver,
+- quanta memória o Haumea usava, e quanta o computador tem e tinha livre,
 - onde aconteceu no código do Haumea (a pilha, como deslocamentos nos próprios arquivos dele) e a
   mensagem de erro, se houver,
 - as últimas linhas do registro do editor e qual modo e qual janela estavam em uso.

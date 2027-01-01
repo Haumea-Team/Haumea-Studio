@@ -3,6 +3,7 @@
 #include "i18n.h"
 #include "version.h"
 #include "versionutil.h"
+#include "memoryuse.h"
 #include "crashreports.h"
 #include "telemetry.h"
 #include "workspace.h"
@@ -71,6 +72,7 @@ static char gLog[LOG_LINES][LOG_LINE];
 static std::atomic<unsigned> gLogNext(0);
 static std::atomic_flag gLogBusy = ATOMIC_FLAG_INIT;
 static char gMode[16] = "", gWindow[120] = "";
+static char gMemory[96] = "";	// "used peak total available", in MB (memoryuse.h)
 
 static const char*
 osName(void)
@@ -418,6 +420,7 @@ rawCommon(void)
 	rawText("\n");
 	rawField("mode", gMode);
 	rawField("window", gWindow);
+	rawField("memory", gMemory);
 	unsigned next = gLogNext.load();
 	unsigned first = next > LOG_LINES ? next - LOG_LINES : 0;
 	for(unsigned i = first; i < next; i++)
@@ -857,7 +860,12 @@ reportJson(const ReportFields &r, std::string *id)
 	for(size_t i = first; i < r.log.size(); i++)
 		json += std::string(i > first ? "," : "") + jsonString(scrub(r.log[i]).substr(0, 300));
 	json += "],\"context\":{\"mode\":" + jsonString(r.mode.substr(0, 16)) + ",\"window\":" +
-		jsonString(scrub(r.window).substr(0, 120)) + "}}";
+		jsonString(scrub(r.window).substr(0, 120)) + "}";
+	unsigned long long mb[4];
+	if(sscanf(field("memory").c_str(), "%llu %llu %llu %llu", &mb[0], &mb[1], &mb[2], &mb[3]) == 4 && mb[0] > 0)
+		json += ",\"memory_mb\":{\"used\":" + std::to_string(mb[0]) + ",\"peak\":" + std::to_string(mb[1]) +
+			",\"total\":" + std::to_string(mb[2]) + ",\"available\":" + std::to_string(mb[3]) + "}";
+	json += "}";
 	return json;
 }
 
@@ -1151,9 +1159,20 @@ CrashReportsInstall(void)
 	atexit(CrashReportsShutdown);
 }
 
+// Read beforehand: the handler can't ask once it has crashed.
+static void
+noteMemory(void)
+{
+	const MemoryUse &m = GetMemoryUse();
+	const uint64_t MB = 1024*1024;
+	snprintf(gMemory, sizeof(gMemory), "%llu %llu %llu %llu", (unsigned long long)(m.used/MB), (unsigned long long)(m.peak/MB),
+		(unsigned long long)(m.total/MB), (unsigned long long)(m.available/MB));
+}
+
 void
 CrashReportsNoteGraphics(void)
 {
+	noteMemory();
 #ifdef RW_GL3
 	const char *renderer = (const char*)glGetString(GL_RENDERER);
 	const char *version = (const char*)glGetString(GL_VERSION);
@@ -1261,6 +1280,7 @@ CrashReportsSetContext(const char *mode, const char *window)
 {
 	snprintf(gMode, sizeof(gMode), "%s", mode ? mode : "");
 	snprintf(gWindow, sizeof(gWindow), "%s", window ? window : "");
+	noteMemory();
 }
 
 void
@@ -1323,6 +1343,7 @@ CrashReportsError(const char *where, const char *fmt, ...)
 		r.header[text.substr(at, tab - at)] = text.substr(tab + 1, eol - tab - 1);
 		at = eol + 1;
 	}
+	r.header["memory"] = gMemory;
 	std::string id;
 	if(it != seen.end()){
 		// The same error again: its report counts it.

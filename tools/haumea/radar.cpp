@@ -759,7 +759,7 @@ RadarFrame(void)
 {
 	if(!gShowRadar && !gShowMap)
 		return;
-	if(StartScreenOpen() || InTextDrawMode())
+	if(StartScreenOpen() || InTextDrawMode() || InClientScreensMode())
 		return;
 	static std::vector<Zone> zones;
 	collectZones(zones);
