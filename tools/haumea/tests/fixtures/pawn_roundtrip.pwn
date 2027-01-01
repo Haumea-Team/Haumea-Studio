@@ -36,6 +36,11 @@ stock LoadTest()
 	AddVehicleComponent(elegy, 1009); // replaces 1010: one part per slot
 	AddVehicleComponent(elegy, 1100); // doesn't fit an Elegy
 	SetVehicleNumberPlate(elegy, "NEU \"FOX\"");
+	SetVehicleParamsEx(elegy, VEHICLE_PARAMS_ON, 1, -1, 0, 1, VEHICLE_PARAMS_UNSET, 0);
+	SetVehicleParamsCarDoors(elegy, 1, 0);
+	SetVehicleParamsCarWindows(elegy, 0, 1, -1, -1);
+	SetVehicleHealth(elegy, 650.5);
+	UpdateVehicleDamageStatus(elegy, VEHICLE_PANEL_STATUS:0x30100000, 0x00020004, 0b1000101, 5);
 
 	// Streamer object with world, interior and distances
 	new STREAMER_TAG_OBJECT:sign = CreateDynamicObject(19353, 1612.0, -1890.0, 14.0, 10.0, 20.0, 30.0, 5, 3, -1, 200.0, 150.0); // sign @group("Shop") @note("front sign")

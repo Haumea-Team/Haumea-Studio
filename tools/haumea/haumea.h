@@ -886,6 +886,21 @@ struct UndoTransform {
 	uint8 flags;
 };
 
+// How a vehicle stands when the map loads: SetVehicleParamsEx and the calls
+// beside it. All zero: none of them is written. The server clears them, like
+// paintjobs and parts, when the vehicle respawns.
+enum VehicleParam { VEHICLE_PARAM_ENGINE, VEHICLE_PARAM_LIGHTS, VEHICLE_PARAM_ALARM, VEHICLE_PARAM_LOCKED,
+	VEHICLE_PARAM_BONNET, VEHICLE_PARAM_BOOT, VEHICLE_PARAM_OBJECTIVE, NUM_VEHICLE_PARAMS };
+struct VehicleCondition
+{
+	int params[NUM_VEHICLE_PARAMS];	// the call's value + 1, 0 not set; so for the next two
+	int doors[4];	// SetVehicleParamsCarDoors: driver, passenger, rear left, rear right; 1 open
+	int windows[4];	// SetVehicleParamsCarWindows, the same seats; 0 open, 1 closed
+	float health;	// SetVehicleHealth, 0 not set
+	int damage[4];	// UpdateVehicleDamageStatus: panels, doors, lights, tyres
+};
+bool IsVehicleConditionValid(const VehicleCondition &c);
+
 // A vehicle's own settings, for undo.
 struct VehicleState
 {
@@ -895,6 +910,7 @@ struct VehicleState
 	int paintjob;
 	char plate[VEHICLE_PLATE_LEN];
 	uint16 mods[VEHICLE_MOD_SLOTS];
+	VehicleCondition condition;
 };
 VehicleState GetVehicleState(const struct ObjectInst *inst);
 void SetVehicleState(struct ObjectInst *inst, const VehicleState &state);
@@ -1644,6 +1660,7 @@ struct ObjectInst
 	int m_vehiclePaintjob;	// ChangeVehiclePaintjob's value + 1, 0 for none
 	char m_vehiclePlate[VEHICLE_PLATE_LEN];	// SetVehicleNumberPlate, empty for none
 	uint16 m_vehicleMods[VEHICLE_MOD_SLOTS];	// AddVehicleComponent by slot, 0 for none
+	VehicleCondition m_vehicleCondition;
 	uint8 *m_vehicleColorRoles;
 	int m_numVehicleColorRoles;
 	rw::V3d m_origTranslation;	// position the game currently has (for hot reload)

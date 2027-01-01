@@ -209,6 +209,8 @@ RunUndoSelfTest(FILE *out)
 		s.paintjob = 0;
 		snprintf(s.plate, sizeof(s.plate), "UNDO");
 		memset(s.mods, 0, sizeof(s.mods));
+		s.condition.doors[0] = 2;
+		s.condition.health = 500.0f;
 		SetVehicleState(vehicle, s);
 		UndoRecordVehicle(vehicle, before);
 		return true;

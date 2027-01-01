@@ -1213,13 +1213,19 @@ writeAutosave(bool whole)
 static void
 autosaveTick(void)
 {
+	// Real time: timeStep is capped, so a map that draws slowly would be
+	// saved less often than asked. A UI script has its own clock.
+	static std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
+	auto now = std::chrono::steady_clock::now();
+	float elapsed = UiScriptActive() ? timeStep : std::chrono::duration<float>(now - last).count();
+	last = now;
 	uint32 seq = GetLatestChangeSeq();
 	if(seq != gAutosaveLastSeenSeq){
 		gAutosaveLastSeenSeq = seq;
 		gAutosaveSecondsSinceLastChange = 0.0f;
 	}else
-		gAutosaveSecondsSinceLastChange += timeStep;
-	gAutosaveSecondsSinceLastRun += timeStep;
+		gAutosaveSecondsSinceLastChange += elapsed;
+	gAutosaveSecondsSinceLastRun += elapsed;
 	// Only unsaved, not-yet-autosaved work, and only once editing pauses.
 	if(!gAutosaveEnabled || !isSA() || !mapHasUnsavedChanges() || seq == gAutosaveLastSavedSeq ||
 	   gAutosaveSecondsSinceLastRun < gAutosaveIntervalSeconds ||
@@ -9898,6 +9904,102 @@ uiVehicleColourPicker(const char *label, int *colour)
 	return changed;
 }
 
+// The condition as the panel shows it; what changed is set in `changed`,
+// for the other selected vehicles too.
+static bool
+uiVehicleCondition(VehicleCondition &c, VehicleCondition &changed)
+{
+	bool any = false;
+	// Labelled on the left like the panel's other fields.
+	auto combo = [](const char *label, int *value, const char *const *items, int count){
+		bool picked = false;
+		if(UiBeginCombo(label, *value >= 0 && *value < count ? items[*value] : "?")){
+			for(int i = 0; i < count; i++)
+				if(ImGui::Selectable(items[i], i == *value) && i != *value){
+					*value = i;
+					picked = true;
+				}
+			ImGui::EndCombo();
+		}
+		return picked;
+	};
+	// `swap`: windows, whose call has open as 0.
+	auto choice = [&](const char *label, int &value, int &mark, const char *off, const char *on, bool swap){
+		const char *items[] = { _("Not set"), off, on };
+		int shown = swap && value ? 3 - value : value;
+		if(combo(label, &shown, items, 3)){
+			value = swap && shown ? 3 - shown : shown;
+			mark = 1;
+			any = true;
+		}
+	};
+	choice(_("Engine"), c.params[0], changed.params[0], _("Turned off"), _("Turned on"), false);
+	choice(_("Headlights"), c.params[1], changed.params[1], _("Turned off"), _("Turned on"), false);
+	choice(_("Alarm"), c.params[2], changed.params[2], _("Turned off"), _("Turned on"), false);
+	choice(_("Locks"), c.params[3], changed.params[3], _("Unlocked"), _("Locked"), false);
+	choice(_("Bonnet"), c.params[4], changed.params[4], _("Closed"), _("Opened"), false);
+	choice(_("Boot"), c.params[5], changed.params[5], _("Closed"), _("Opened"), false);
+	choice(_("Arrow above it"), c.params[6], changed.params[6], _("Hidden"), _("Shown"), false);
+	ImGui::SetItemTooltip("%s", _("The yellow objective arrow (SetVehicleParamsEx)."));
+	if(UiDragFloat(_("Vehicle health"), &c.health, 5.0f, 0.0f, 10000.0f, c.health > 0.0f ? "%.0f" : _("default"))){
+		c.health = max(c.health, 0.0f);
+		changed.health = 1.0f;
+		any = true;
+	}
+	ImGui::SetItemTooltip("%s", _("SetVehicleHealth. 0 keeps the default, 1000. Under 250 it burns."));
+
+	const char *seats[] = { _("Driver"), _("Passenger"), _("Rear left"), _("Rear right") };
+	ImGui::SeparatorText(_("Car doors"));
+	ImGui::PushID("doors");
+	for(int i = 0; i < 4; i++)
+		choice(seats[i], c.doors[i], changed.doors[i], _("Closed"), _("Opened"), false);
+	ImGui::PopID();
+	ImGui::SeparatorText(_("Car windows"));
+	ImGui::PushID("windows");
+	for(int i = 0; i < 4; i++)
+		choice(seats[i], c.windows[i], changed.windows[i], _("Closed"), _("Opened"), true);
+	ImGui::PopID();
+
+	ImGui::SeparatorText(_("Damage"));
+	ImGui::PushID("damage");
+	// The bits of one part; `mark` collects the bits that changed.
+	auto part = [&](const char *label, int word, int shift, int mask, const char *const *items, int count){
+		int value = ((uint32)c.damage[word] >> shift) & mask;
+		if(combo(label, &value, items, count)){
+			c.damage[word] = (int)(((uint32)c.damage[word] & ~((uint32)mask << shift)) | ((uint32)value << shift));
+			changed.damage[word] |= (int)((uint32)mask << shift);
+			any = true;
+		}
+	};
+	const char *panelStates[] = { _("Whole"), _("Damaged"), _("Badly damaged"), _("Missing") };
+	const char *doorStates[] = { _("Whole"), _("Opened"), _("Damaged"), _("Damaged and open"), _("Missing") };
+	const char *panels[] = { _("Front left wing"), _("Front right wing"), _("Rear left wing"), _("Rear right wing"),
+		_("Windscreen"), _("Front bumper"), _("Rear bumper") };
+	const char *doors[] = { _("Bonnet"), _("Boot"), _("Driver door"), _("Passenger door") };
+	for(int i = 0; i < 4; i++)
+		part(doors[i], 1, i*8, 0xFF, doorStates, IM_ARRAYSIZE(doorStates));
+	for(int i = 0; i < 7; i++)
+		part(panels[i], 0, i*4, 0xF, panelStates, IM_ARRAYSIZE(panelStates));
+	auto flag = [&](const char *label, int word, int bit){
+		bool on = (c.damage[word] & bit) != 0;
+		if(UiCheckbox(label, &on)){
+			c.damage[word] = on ? c.damage[word] | bit : c.damage[word] & ~bit;
+			changed.damage[word] |= bit;
+			any = true;
+		}
+	};
+	flag(_("Left headlight broken"), 2, 1);
+	flag(_("Right headlight broken"), 2, 4);
+	flag(_("Rear lights broken"), 2, 64);
+	flag(_("Front left tyre flat"), 3, 8);
+	flag(_("Rear left tyre flat"), 3, 4);
+	flag(_("Front right tyre flat"), 3, 2);
+	flag(_("Rear right tyre flat"), 3, 1);
+	ImGui::SetItemTooltip("%s", _("On a bike, this is the rear tyre and the front right one is the front tyre."));
+	ImGui::PopID();
+	return any;
+}
+
 static void
 uiVehicleSettings(ObjectInst *inst, std::vector<ObjectInst*> &selected, bool batch, bool canEdit)
 {
@@ -9995,10 +10097,17 @@ uiVehicleSettings(ObjectInst *inst, std::vector<ObjectInst*> &selected, bool bat
 			ImGui::TextDisabled(_("No parts fit this model."));
 	}
 	ImGui::SetItemTooltip(_("AddVehicleComponent. Only parts SA-MP accepts on this model are listed."));
+	VehicleCondition condition = inst->m_vehicleCondition, conditionMask = {};
+	bool conditionChanged = false;
+	bool conditionOpen = UiSection(L("Condition"));
+	ImGui::SetItemTooltip("%s", _("Engine, lights, doors, windows, health and damage when the map loads. The server resets "
+		"them when the vehicle respawns."));
+	if(conditionOpen)
+		conditionChanged = uiVehicleCondition(condition, conditionMask);
 	ImGui::EndDisabled();
 
 	if(staticChanged || color1Changed || color2Changed || respawnChanged ||
-	   paintjobChanged || plateChanged || changedSlot >= 0){
+	   paintjobChanged || plateChanged || changedSlot >= 0 || conditionChanged){
 		// Changed fields go to every selected vehicle when batch editing.
 		UndoBeginGroup();
 		for(size_t i = 0; i < selected.size(); i++){
@@ -10020,6 +10129,18 @@ uiVehicleSettings(ObjectInst *inst, std::vector<ObjectInst*> &selected, bool bat
 			if(changedSlot >= 0 && (changedComponent == 0 ||
 			   IsVehicleComponentValid(target->m_objectId, changedComponent))){
 				target->m_vehicleMods[changedSlot] = (uint16)changedComponent;
+				rebuild = true;
+			}
+			if(conditionChanged){
+				VehicleCondition &c = target->m_vehicleCondition;
+				for(int k = 0; k < NUM_VEHICLE_PARAMS; k++)
+					if(conditionMask.params[k]) c.params[k] = condition.params[k];
+				for(int k = 0; k < 4; k++){
+					if(conditionMask.doors[k]) c.doors[k] = condition.doors[k];
+					if(conditionMask.windows[k]) c.windows[k] = condition.windows[k];
+					c.damage[k] = (c.damage[k] & ~conditionMask.damage[k]) | (condition.damage[k] & conditionMask.damage[k]);
+				}
+				if(conditionMask.health > 0.0f) c.health = condition.health;
 				rebuild = true;
 			}
 			StampChangeSeq(target);

@@ -4,6 +4,8 @@
 #include <memory>
 #include <vector>
 
+struct VehicleCondition;
+
 namespace SAPaths {
 
 struct Node;
@@ -28,6 +30,8 @@ bool DumpZoneSettings(const char *path);
 void RenderPedPaths(void);
 void RenderAreaGrid(void);
 void PrepareEditorVehicleVisuals(rw::Clump *clump);
+// Opens the doors, bonnet and boot and shows the damage, as the client would.
+void ApplyEditorVehicleCondition(rw::Clump *clump, const VehicleCondition &condition);
 bool PrepareEditorVehicleClump(rw::Clump *clump, int color1, int color2,
 	uint8 **colorRoles, int *numColorRoles);
 void ApplyEditorVehicleClumpColors(rw::Clump *clump, const uint8 *colorRoles,

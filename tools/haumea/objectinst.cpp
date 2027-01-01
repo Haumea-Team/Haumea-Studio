@@ -3006,6 +3006,7 @@ ObjectInst::CreateRwObject(void)
 		m_rwObjectSerial = NextRwObjectSerial();
 		if(m_isVehicle){
 			SAPaths::PrepareEditorVehicleVisuals(clump);
+			SAPaths::ApplyEditorVehicleCondition(clump, m_vehicleCondition);
 			AddEditorVehicleComponents(clump, m_vehicleMods);
 			bool privateGeometry = true;
 			FORLIST(lnk, clump->atomics){
@@ -4923,6 +4924,7 @@ struct PrefabEntry {
 	int vehicleColor1, vehicleColor2, vehicleRespawnDelay, vehiclePaintjob;
 	uint16 vehicleMods[VEHICLE_MOD_SLOTS];
 	char vehiclePlate[VEHICLE_PLATE_LEN];
+	VehicleCondition vehicleCondition;
 };
 
 static bool
@@ -5285,6 +5287,25 @@ ReadPrefabEntries(const char *path, PrefabEntry *entries, int maxEntries, int *n
 					e->vehicleMods[m] = GetVehicleComponentSlot(component) == m ? (uint16)component : 0;
 				}
 				prefabNextToken(&cursor, e->vehiclePlate, sizeof(e->vehiclePlate));
+				continue;
+			}
+			if(strcmp(type, "condition") == 0){
+				int values[1 + NUM_VEHICLE_PARAMS + 12];
+				bool valid = true;
+				for(int &v : values)
+					valid = valid && prefabNextToken(&cursor, token, sizeof(token)) && prefabParseIntToken(token, &v);
+				valid = valid && prefabNextToken(&cursor, token, sizeof(token));
+				if(!valid || values[0] < 0 || values[0] >= numEntries)
+					continue;
+				VehicleCondition c;
+				const int *v = values + 1;
+				for(int &x : c.params) x = *v++;
+				for(int &x : c.doors) x = *v++;
+				for(int &x : c.windows) x = *v++;
+				for(int &x : c.damage) x = *v++;
+				c.health = (float)atof(token);
+				if(IsVehicleConditionValid(c))
+					entries[values[0]].vehicleCondition = c;
 				continue;
 			}
 			if(strcmp(type, "race") == 0){
@@ -6969,6 +6990,25 @@ setAreaRemovalsUndoably(const std::vector<PawnAreaRemoval> &areas)
 	SetPawnAreaRemovals(areas);
 }
 
+static bool
+vehicleConditionSet(const VehicleCondition &c)
+{
+	static const VehicleCondition none = {};
+	return memcmp(&c, &none, sizeof(c)) != 0;
+}
+
+bool
+IsVehicleConditionValid(const VehicleCondition &c)
+{
+	for(int v : c.params)
+		if(v < 0 || v > 2) return false;
+	for(int i = 0; i < 4; i++)
+		if(c.doors[i] < 0 || c.doors[i] > 2 || c.windows[i] < 0 || c.windows[i] > 2) return false;
+	// Lights and tyres travel as a byte each.
+	return std::isfinite(c.health) && c.health >= 0.0f &&
+		c.damage[2] >= 0 && c.damage[2] <= 255 && c.damage[3] >= 0 && c.damage[3] <= 255;
+}
+
 VehicleState
 GetVehicleState(const ObjectInst *inst)
 {
@@ -6980,6 +7020,7 @@ GetVehicleState(const ObjectInst *inst)
 	s.paintjob = inst->m_vehiclePaintjob;
 	memcpy(s.plate, inst->m_vehiclePlate, sizeof(s.plate));
 	memcpy(s.mods, inst->m_vehicleMods, sizeof(s.mods));
+	s.condition = inst->m_vehicleCondition;
 	return s;
 }
 
@@ -6993,6 +7034,7 @@ SetVehicleState(ObjectInst *inst, const VehicleState &s)
 	inst->m_vehiclePaintjob = s.paintjob;
 	memcpy(inst->m_vehiclePlate, s.plate, sizeof(s.plate));
 	memcpy(inst->m_vehicleMods, s.mods, sizeof(s.mods));
+	inst->m_vehicleCondition = s.condition;
 	StampChangeSeq(inst);
 	inst->m_isDirty = true;
 	inst->RefreshVehicleUpgrades();
@@ -7372,6 +7414,7 @@ cloneInstanceWithObjectId(ObjectInst *src, GameFile *dstFile, int iplIndex, rw::
 	inst->m_vehiclePaintjob = src->m_vehiclePaintjob;
 	memcpy(inst->m_vehiclePlate, src->m_vehiclePlate, sizeof(inst->m_vehiclePlate));
 	memcpy(inst->m_vehicleMods, src->m_vehicleMods, sizeof(inst->m_vehicleMods));
+	inst->m_vehicleCondition = src->m_vehicleCondition;
 	inst->m_isBigBuilding = preserveBigBuildingState ? src->m_isBigBuilding : false;
 	inst->m_lodId = -1;
 	inst->m_lod = nil;
@@ -8182,6 +8225,16 @@ ExportPrefabEx(const char *path, int origin, const char *tags)
 			fputc(' ', f);
 			pawnWriteQuotedString(f, inst->m_vehiclePlate);
 			fputc('\n', f);
+			const VehicleCondition &c = inst->m_vehicleCondition;
+			if(vehicleConditionSet(c)){
+				// condition <index> <params x7> <doors x4> <windows x4> <damage x4> <health>
+				fprintf(f, "condition %d", i);
+				for(int v : c.params) fprintf(f, " %d", v);
+				for(int v : c.doors) fprintf(f, " %d", v);
+				for(int v : c.windows) fprintf(f, " %d", v);
+				for(int v : c.damage) fprintf(f, " %d", v);
+				fprintf(f, " %.3f\n", c.health);
+			}
 		}
 		// npcveh <index> <vehicle index> <seat>
 		ObjectInst *npcVehicle = GetNpcVehicle(inst);
@@ -9081,11 +9134,38 @@ pawnWriteElementCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 	}
 }
 
-// Interiors, paintjobs, parts and plates are set on the vehicle's handle.
+static void
+pawnWriteVehicleCondition(FILE *f, const char *handle, const VehicleCondition &c)
+{
+	auto write = [f, handle](const char *call, const int *values, int count){
+		bool any = false;
+		for(int i = 0; i < count; i++)
+			any |= values[i] != 0;
+		if(!any)
+			return;
+		fprintf(f, "\t%s(%s", call, handle);
+		for(int i = 0; i < count; i++)
+			fprintf(f, ", %d", values[i] - 1);
+		fputs(");\n", f);
+	};
+	write("SetVehicleParamsEx", c.params, NUM_VEHICLE_PARAMS);
+	write("SetVehicleParamsCarDoors", c.doors, 4);
+	write("SetVehicleParamsCarWindows", c.windows, 4);
+	if(c.health > 0.0f)
+		fprintf(f, "\tSetVehicleHealth(%s, %s);\n", handle, PawnNum(c.health).s);
+	if(c.damage[0] || c.damage[1] || c.damage[2] || c.damage[3])
+		// A byte or four bits a part: read best in hexadecimal.
+		fprintf(f, "\tUpdateVehicleDamageStatus(%s, VEHICLE_PANEL_STATUS:0x%08X, VEHICLE_DOOR_STATUS:0x%08X, "
+			"VEHICLE_LIGHT_STATUS:%d, VEHICLE_TYRE_STATUS:%d);\n", handle,
+			(uint32)c.damage[0], (uint32)c.damage[1], c.damage[2], c.damage[3]);
+}
+
+// Interiors, paintjobs, parts, plates and the condition are set on the vehicle's handle.
 static bool
 vehicleNeedsHandle(const ObjectInst *inst)
 {
-	if(inst->m_area > 0 || inst->m_vehiclePaintjob > 0 || inst->m_vehiclePlate[0])
+	if(inst->m_area > 0 || inst->m_vehiclePaintjob > 0 || inst->m_vehiclePlate[0] ||
+	   vehicleConditionSet(inst->m_vehicleCondition))
 		return true;
 	for(int slot = 0; slot < VEHICLE_MOD_SLOTS; slot++)
 		if(inst->m_vehicleMods[slot])
@@ -9147,6 +9227,7 @@ pawnWriteObjectCall(FILE *f, const ObjectInst *inst, PawnCodeFormat format,
 				pawnWriteQuotedString(f, inst->m_vehiclePlate);
 				fputs(");\n", f);
 			}
+			pawnWriteVehicleCondition(f, handle, inst->m_vehicleCondition);
 		}
 		return;
 	}
@@ -9656,6 +9737,15 @@ pawnWriteCode(FILE *f, const char *path, PawnCodeFormat format, bool selectedOnl
 			fprintf(f, "#define %s_race_%s (%s_RACE_BASE + %d)\n", prefix, playableRaces[r].c_str(), prefix, (int)r + 1);
 	}
 	fprintf(f, "\n");
+	// open.mp's tags for UpdateVehicleDamageStatus; SA-MP 0.3.7 takes plain numbers.
+	if(std::any_of(insts.begin(), insts.end(), [](const ObjectInst *inst){
+		const int *damage = inst->m_vehicleCondition.damage;
+		return !inst->m_isDeleted && inst->m_isVehicle && (damage[0] || damage[1] || damage[2] || damage[3]); })){
+		fputs("#if !defined _INC_open_mp\n", f);
+		for(const char *tag : { "PANEL", "DOOR", "LIGHT", "TYRE" })
+			fprintf(f, "\t#define VEHICLE_%s_STATUS: _:\n", tag);
+		fputs("#endif\n\n", f);
+	}
 	// Weapon names only open.mp defines, for player classes on SA-MP 0.3.7.
 	std::vector<int> openMpWeapons;
 	for(size_t i = 0; i < insts.size(); i++){
@@ -10507,14 +10597,15 @@ struct PawnRemoveEntry
 };
 
 // Calls on a vehicle's handle: LinkVehicleToInterior, ChangeVehiclePaintjob,
-// AddVehicleComponent and SetVehicleNumberPlate.
+// AddVehicleComponent, SetVehicleNumberPlate, and its condition's.
 struct PawnVehicleInteriorEntry
 {
 	char target[64];
 	int entryIndex;
-	enum { INTERIOR, PAINTJOB, COMPONENT, PLATE } field;
+	enum { INTERIOR, PAINTJOB, COMPONENT, PLATE, PARAMS, DOORS, WINDOWS, HEALTH, DAMAGE } field;
 	int interior;	// or the paintjob or component
 	char plate[VEHICLE_PLATE_LEN];
+	VehicleCondition condition;	// the call's own part of it
 };
 
 struct PawnMaterialImportEntry
@@ -11655,6 +11746,11 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		PAWN_CALL_VEHICLE_DYNAMIC,
 		PAWN_CALL_VEHICLE_INTERIOR,
 		PAWN_CALL_VEHICLE_PAINTJOB,
+		PAWN_CALL_VEHICLE_PARAMS,
+		PAWN_CALL_VEHICLE_DOORS,
+		PAWN_CALL_VEHICLE_WINDOWS,
+		PAWN_CALL_VEHICLE_HEALTH,
+		PAWN_CALL_VEHICLE_DAMAGE,
 		PAWN_CALL_VEHICLE_COMPONENT,
 		PAWN_CALL_VEHICLE_PLATE,
 		PAWN_CALL_REMOVE,
@@ -11710,6 +11806,11 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 		{ "LinkVehicleToInterior", 0, false, PAWN_CALL_VEHICLE_INTERIOR },
 		{ "ChangeVehiclePaintjob", 0, false, PAWN_CALL_VEHICLE_PAINTJOB },
 		{ "AddVehicleComponent", 0, false, PAWN_CALL_VEHICLE_COMPONENT },
+		{ "SetVehicleParamsEx", 0, false, PAWN_CALL_VEHICLE_PARAMS },
+		{ "SetVehicleParamsCarDoors", 0, false, PAWN_CALL_VEHICLE_DOORS },
+		{ "SetVehicleParamsCarWindows", 0, false, PAWN_CALL_VEHICLE_WINDOWS },
+		{ "SetVehicleHealth", 0, false, PAWN_CALL_VEHICLE_HEALTH },
+		{ "UpdateVehicleDamageStatus", 0, false, PAWN_CALL_VEHICLE_DAMAGE },
 		{ "SetVehicleNumberPlate", 0, false, PAWN_CALL_VEHICLE_PLATE },
 		{ "AddStaticVehicleEx", 0, false, PAWN_CALL_VEHICLE_STATIC_EX },
 		{ "AddStaticVehicle", 0, false, PAWN_CALL_VEHICLE_STATIC },
@@ -12058,6 +12159,66 @@ pawnParseSource(const std::string &rawSource, std::vector<PawnImportEntry> &entr
 			}
 			entry.entryIndex = handleEntries[entry.target];
 			entry.field = PawnVehicleInteriorEntry::INTERIOR;
+			vehicleInteriors.push_back(entry);
+			continue;
+		}
+		if(call->kind >= PAWN_CALL_VEHICLE_PARAMS && call->kind <= PAWN_CALL_VEHICLE_DAMAGE){
+			PawnVehicleInteriorEntry entry = {};
+			VehicleCondition &c = entry.condition;
+			bool ok = args.size() >= 2 &&
+				pawnParseToken(args[offset], entry.target, sizeof(entry.target)) &&
+				handleEntries.find(entry.target) != handleEntries.end();
+			// -1, 0 or 1 each; open.mp takes fewer, the rest then -1.
+			auto settings = [&](int *values, int count){
+				for(int i = 0; i < count && offset + 1 + i < (int)args.size(); i++){
+					std::string arg = pawnTrimString(args[offset + 1 + i]);
+					int value = arg == "VEHICLE_PARAMS_ON" || arg == "true" ? 1 :
+						arg == "VEHICLE_PARAMS_OFF" || arg == "false" ? 0 : -1;
+					if(value < 0 && arg != "VEHICLE_PARAMS_UNSET" && !pawnParseInt(pawnStripTag(arg), &value))
+						return false;
+					values[i] = value < 0 ? 0 : value ? 2 : 1;
+				}
+				return true;
+			};
+			switch(call->kind){
+			case PAWN_CALL_VEHICLE_PARAMS:
+				entry.field = PawnVehicleInteriorEntry::PARAMS;
+				ok = ok && settings(c.params, NUM_VEHICLE_PARAMS);
+				break;
+			case PAWN_CALL_VEHICLE_DOORS:
+				entry.field = PawnVehicleInteriorEntry::DOORS;
+				ok = ok && settings(c.doors, 4);
+				break;
+			case PAWN_CALL_VEHICLE_WINDOWS:
+				entry.field = PawnVehicleInteriorEntry::WINDOWS;
+				ok = ok && settings(c.windows, 4);
+				break;
+			case PAWN_CALL_VEHICLE_HEALTH:
+				entry.field = PawnVehicleInteriorEntry::HEALTH;
+				ok = ok && pawnParseFloat(args[offset + 1], &c.health) && c.health > 0.0f;
+				break;
+			default:
+				entry.field = PawnVehicleInteriorEntry::DAMAGE;
+				ok = ok && (int)args.size() >= offset + 5;
+				for(int i = 0; ok && i < 4; i++){
+					// Hexadecimal and binary, up to 32 bits.
+					std::string arg = pawnStripTag(args[offset + 1 + i]);
+					uint32 bits = 0;
+					if(arg.compare(0, 2, "0b") == 0){
+						char *end;
+						bits = (uint32)strtoul(arg.c_str() + 2, &end, 2);
+						ok = *end == '\0' && arg.size() > 2;
+					}else
+						ok = pawnParseUInt32(arg, &bits);
+					c.damage[i] = (int)bits;
+				}
+				break;
+			}
+			if(!ok || !IsVehicleConditionValid(c)){
+				if(numSkipped) (*numSkipped)++;
+				continue;
+			}
+			entry.entryIndex = handleEntries[entry.target];
 			vehicleInteriors.push_back(entry);
 			continue;
 		}
@@ -13519,6 +13680,21 @@ ImportPawnSource(const std::string &rawSource, const char *path, int *numSkipped
 			case PawnVehicleInteriorEntry::PLATE:
 				snprintf(target->m_vehiclePlate, sizeof(target->m_vehiclePlate), "%s", link.plate);
 				break;
+			case PawnVehicleInteriorEntry::PARAMS:
+				memcpy(target->m_vehicleCondition.params, link.condition.params, sizeof(link.condition.params));
+				break;
+			case PawnVehicleInteriorEntry::DOORS:
+				memcpy(target->m_vehicleCondition.doors, link.condition.doors, sizeof(link.condition.doors));
+				break;
+			case PawnVehicleInteriorEntry::WINDOWS:
+				memcpy(target->m_vehicleCondition.windows, link.condition.windows, sizeof(link.condition.windows));
+				break;
+			case PawnVehicleInteriorEntry::HEALTH:
+				target->m_vehicleCondition.health = link.condition.health;
+				break;
+			case PawnVehicleInteriorEntry::DAMAGE:
+				memcpy(target->m_vehicleCondition.damage, link.condition.damage, sizeof(link.condition.damage));
+				break;
 			}
 			if(link.field != PawnVehicleInteriorEntry::INTERIOR)
 				target->RefreshVehicleUpgrades();
@@ -13735,6 +13911,7 @@ ImportPrefabAtEx(const char *path, rw::V3d spawnPos, float heading, const char *
 			inst->m_vehicleRespawnDelay = e->vehicleRespawnDelay;
 			inst->m_vehiclePaintjob = e->vehiclePaintjob;
 			memcpy(inst->m_vehicleMods, e->vehicleMods, sizeof(inst->m_vehicleMods));
+			inst->m_vehicleCondition = e->vehicleCondition;
 			memcpy(inst->m_vehiclePlate, e->vehiclePlate, sizeof(inst->m_vehiclePlate));
 		}
 		inst->m_area = e->area & 0xFF;

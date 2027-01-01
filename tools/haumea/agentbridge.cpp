@@ -180,6 +180,11 @@ static bool receiveAgentBytes(char *data, size_t size)
 	return true;
 }
 
+// SetVehicleParamsEx's, in its order.
+static const char *const agentVehicleParams[NUM_VEHICLE_PARAMS] = {
+	"engine", "lights", "alarm", "locked", "bonnet", "boot", "objective"
+};
+
 struct AgentSceneSnapshot
 {
 	int32 id;
@@ -196,6 +201,7 @@ struct AgentSceneSnapshot
 	int vehiclePaintjob;
 	char vehiclePlate[VEHICLE_PLATE_LEN];
 	uint16 vehicleMods[VEHICLE_MOD_SLOTS];
+	VehicleCondition vehicleCondition;
 };
 static bool gAgentSessionActive;
 static std::string gAgentSessionId;
@@ -1290,6 +1296,7 @@ captureAgentSnapshot(ObjectInst *inst)
 	snapshot.vehiclePaintjob = inst->m_vehiclePaintjob;
 	memcpy(snapshot.vehiclePlate, inst->m_vehiclePlate, sizeof(snapshot.vehiclePlate));
 	memcpy(snapshot.vehicleMods, inst->m_vehicleMods, sizeof(snapshot.vehicleMods));
+	snapshot.vehicleCondition = inst->m_vehicleCondition;
 	return snapshot;
 }
 
@@ -1317,7 +1324,9 @@ restoreAgentState(ObjectInst *inst, const AgentSceneSnapshot &snapshot)
 	inst->m_vehicleStatic = snapshot.vehicleStatic;
 	memcpy(inst->m_vehiclePlate, snapshot.vehiclePlate, sizeof(inst->m_vehiclePlate));
 	if(inst->m_isVehicle && (inst->m_vehiclePaintjob != snapshot.vehiclePaintjob ||
-	   memcmp(inst->m_vehicleMods, snapshot.vehicleMods, sizeof(inst->m_vehicleMods)) != 0)){
+	   memcmp(inst->m_vehicleMods, snapshot.vehicleMods, sizeof(inst->m_vehicleMods)) != 0 ||
+	   memcmp(&inst->m_vehicleCondition, &snapshot.vehicleCondition, sizeof(snapshot.vehicleCondition)) != 0)){
+		inst->m_vehicleCondition = snapshot.vehicleCondition;
 		inst->m_vehiclePaintjob = snapshot.vehiclePaintjob;
 		memcpy(inst->m_vehicleMods, snapshot.vehicleMods, sizeof(inst->m_vehicleMods));
 		inst->RefreshVehicleUpgrades();
@@ -1730,6 +1739,20 @@ agentPropertiesJson(ObjectInst *inst)
 				if(inst->m_vehicleMods[i])
 					mods += (mods.size() > 1 ? "," : "") + std::to_string(inst->m_vehicleMods[i]);
 			add("mods", mods + "]");
+			// As the calls take them: -1 not set, 0, 1.
+			auto list = [](const int *values, int count, int less){
+				std::string s = "[";
+				for(int i = 0; i < count; i++)
+					s += (i ? "," : "") + std::to_string(values[i] - less);
+				return s + "]";
+			};
+			const VehicleCondition &c = inst->m_vehicleCondition;
+			for(int i = 0; i < NUM_VEHICLE_PARAMS; i++)
+				add(agentVehicleParams[i], std::to_string(c.params[i] - 1));
+			add("car_doors", list(c.doors, 4, 1));
+			add("car_windows", list(c.windows, 4, 1));
+			add("health", jsonFloat(c.health > 0.0f ? c.health : 1000.0f));
+			add("damage", list(c.damage, 4, 0));
 		}
 		break;
 	case SAMP_ELEMENT_PICKUP:
@@ -1955,6 +1978,8 @@ struct AgentInstanceEdit
 	std::string plate;
 	bool setMods;
 	uint16 mods[VEHICLE_MOD_SLOTS];
+	bool setCondition;
+	VehicleCondition condition;
 };
 
 // Applies one key=value to the properties of an instance of `kind`.
@@ -2148,6 +2173,36 @@ applyAgentProperty(ObjectInst *inst, int kind, ObjectPawnProperties &p, AgentIns
 			return false;
 		}
 		edit.setPaintjob = true; edit.paintjob = i + 1; return true;
+	}
+	if(kind == AGENT_KIND_VEHICLE){
+		VehicleCondition c = edit.setCondition ? edit.condition : inst->m_vehicleCondition;
+		bool known = true;
+		int param = 0;
+		while(param < NUM_VEHICLE_PARAMS && key != agentVehicleParams[param])
+			param++;
+		if(param < NUM_VEHICLE_PARAMS){
+			if(!parseInt(value, &i) || i < -1 || i > 1) return fail("expects 1, 0, or -1 for not set");
+			c.params[param] = i + 1;
+		}else if(key == "car_doors" || key == "car_windows"){
+			int list[4];
+			if(!parseIntList(value, list, 4)) return fail("expects four values: driver, passenger, rear left, rear right");
+			for(int k = 0; k < 4; k++)
+				if(list[k] < -1 || list[k] > 1) return fail("expects 1, 0, or -1 for not set, four times");
+			for(int k = 0; k < 4; k++)
+				(key == "car_doors" ? c.doors : c.windows)[k] = list[k] + 1;
+		}else if(key == "health"){
+			if(!parseFloat(value, &f) || f <= 0.0f) return fail("expects a number above 0 (1000: undamaged)");
+			c.health = f == 1000.0f ? 0.0f : f;
+		}else if(key == "damage"){
+			if(!parseIntList(value, c.damage, 4)) return fail("expects four numbers: panels, doors, lights, tyres");
+		}else
+			known = false;
+		if(known){
+			if(!IsVehicleConditionValid(c)) return fail("lights and tyres take 0-255");
+			edit.setCondition = true;
+			edit.condition = c;
+			return true;
+		}
 	}
 	if(key == "plate"){
 		if(!only({ AGENT_KIND_VEHICLE })) return false;
@@ -2582,7 +2637,8 @@ applyAgentProperties(ObjectInst *inst, const std::vector<std::string> &lines, si
 	if(edit.setArea)
 		SetInstanceInterior(inst, edit.area);
 	VehicleState vehicleBefore = GetVehicleState(inst);
-	bool vehicleEdit = edit.setColors || edit.setPlate || edit.setPaintjob || edit.setMods || edit.setRespawn;
+	bool vehicleEdit = edit.setColors || edit.setPlate || edit.setPaintjob || edit.setMods || edit.setRespawn ||
+		edit.setCondition;
 	if(edit.setColors){
 		inst->m_vehicleColor1 = edit.color1;
 		inst->m_vehicleColor2 = edit.color2;
@@ -2595,7 +2651,9 @@ applyAgentProperties(ObjectInst *inst, const std::vector<std::string> &lines, si
 		StampChangeSeq(inst);
 		inst->m_isDirty = true;
 	}
-	if(edit.setPaintjob || edit.setMods){
+	if(edit.setPaintjob || edit.setMods || edit.setCondition){
+		if(edit.setCondition)
+			inst->m_vehicleCondition = edit.condition;
 		if(edit.setPaintjob)
 			inst->m_vehiclePaintjob = edit.paintjob;
 		if(edit.setMods)

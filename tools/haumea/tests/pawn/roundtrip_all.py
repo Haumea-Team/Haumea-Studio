@@ -70,7 +70,7 @@ def check(map_path, work, update, log, timed_out):
 		shutil.copyfile(v1, expected)
 		return True, [f'updated expected/{name}']
 	if not expected.is_file() or v1.read_bytes() != expected.read_bytes():
-		return False, [f'FAIL {name}: the output differs from pawn/expected (run with --update-expected if intended)'] + \
+		return False, [f'FAIL {name}: the output differs from pawn/expected (run with --update if intended)'] + \
 			(diff(expected, v1, 20) if expected.is_file() else [])
 	return True, [f'ok   {name}']
 

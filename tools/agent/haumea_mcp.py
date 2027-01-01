@@ -990,7 +990,11 @@ ELEMENT_PROPERTIES_DOC = """Properties by kind (all optional; defaults in bracke
 	object: attach_to (instance id, -1 detaches), attach_sync_rotation
 	vehicle: color1, color2 [-1 random], respawn_delay [100 seconds; -1 never], paintjob [-1 none],
 	  plate [none], mods [none; component ids, a wrong one lists those that fit],
-	  static [false; true writes AddStaticVehicleEx instead of CreateVehicle]
+	  static [false; true writes AddStaticVehicleEx instead of CreateVehicle];
+	  how it stands when the map loads, until it respawns: engine, lights, alarm, locked, bonnet,
+	  boot, objective (the arrow) [-1 not set; 0 off/closed, 1 on/open], car_doors [d,p,rl,rr; 1 open],
+	  car_windows [d,p,rl,rr; 0 open, 1 closed], health [1000], damage [panels,doors,lights,tyres;
+	  UpdateVehicleDamageStatus's numbers]
 	pickup: model [1239], pickup_type [1]
 	label: text ["3D text label"; {RRGGBB} colour codes, newlines], color [0xFFFFFFFF],
 	  draw_distance [20], test_los [false]

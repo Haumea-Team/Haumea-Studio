@@ -14,6 +14,13 @@
 
 #include <open.mp>
 
+#if !defined _INC_open_mp
+	#define VEHICLE_PANEL_STATUS: _:
+	#define VEHICLE_DOOR_STATUS: _:
+	#define VEHICLE_LIGHT_STATUS: _:
+	#define VEHICLE_TYRE_STATUS: _:
+#endif
+
 #if !defined WEAPON_FIST
 	#define WEAPON_FIST (0)
 #endif
@@ -62,6 +69,11 @@ stock Haumea_hv_native_CreateObjects()
 
 	new car = CreateVehicle(522, 1620.0, -1880.0, 13.3, 0.0, 6, 6, 60); // nrg500
 	LinkVehicleToInterior(car, 1);
+	SetVehicleParamsEx(car, 1, 1, 0, 0, -1, -1, 0);
+	SetVehicleParamsCarDoors(car, 1, -1, -1, -1);
+	SetVehicleParamsCarWindows(car, 0, -1, -1, -1);
+	SetVehicleHealth(car, 800.0);
+	UpdateVehicleDamageStatus(car, VEHICLE_PANEL_STATUS:0x30000000, VEHICLE_DOOR_STATUS:0x04000200, VEHICLE_LIGHT_STATUS:5, VEHICLE_TYRE_STATUS:3);
 
 	CreatePickup(1240, 2, 1600.0, -1900.0, 13.5, 0); // health [pickup]
 	Create3DTextLabel("Welcome", 0xFFFF00FF, 1602.0, -1900.0, 14.0, 25.0, 0, true); // info [3D text label]

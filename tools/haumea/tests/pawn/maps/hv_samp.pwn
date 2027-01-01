@@ -21,6 +21,11 @@ stock hv_samp_CreateObjects()
 	new bike = AddStaticVehicleEx(468, 1625.000000, -1880.000000, 13.300000, 0.000000, 1, 1, 60);
 	new car = CreateVehicle(522, 1620.000000, -1880.000000, 13.300000, 0.000000, 6, 6, 60); // nrg500
 	LinkVehicleToInterior(car, 1);
+	SetVehicleParamsEx(car, 1, 1, 0, 0, -1, -1, 0);
+	SetVehicleParamsCarDoors(car, 1, -1, -1, -1);
+	SetVehicleParamsCarWindows(car, 0, -1, -1, -1);
+	SetVehicleHealth(car, 800.0);
+	UpdateVehicleDamageStatus(car, 0x30000000, 0x04000200, 5, 3);
 
 	CreatePickup(1240, 2, 1600.000000, -1900.000000, 13.500000, 0);
 	Create3DTextLabel("Welcome", 0xFFFF00FF, 1602.000000, -1900.000000, 14.000000, 25.00, 0, 1);

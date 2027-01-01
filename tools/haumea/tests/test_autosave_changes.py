@@ -125,7 +125,8 @@ class AutosaveChangesTests(unittest.TestCase):
         self.cmd('material_clear', walls[0]['instance_id'], 0)
         self.cmd('delete', walls[1]['instance_id'])
         elegy = self.items(562)[0]['instance_id']
-        self.cmd('properties', elegy, 'plate=CHANGED', 'paintjob=-1', 'mods=[]')
+        self.cmd('properties', elegy, 'plate=CHANGED', 'paintjob=-1', 'mods=[]', 'engine=1',
+                 'car_doors=[1,0,-1,-1]', 'car_windows=[0,-1,-1,-1]', 'health=400', 'damage=[0,4,64,5]')
         self.cmd('delete', self.items(560)[0]['instance_id'])
         label = next(i for i in self.items() if i.get('kind') == 'label')
         self.cmd('properties', label['instance_id'], 'text=Olá')
@@ -158,7 +159,11 @@ class AutosaveChangesTests(unittest.TestCase):
         code, code2 = (sorted(re.sub(r'map_(obj|vehicle|npc|actor|zone)_\d+', r'map_\1', line)
                               for line in p.read_text(encoding='cp1252').splitlines()) for p in (normal, recovered))
         self.assertEqual(code, code2)
-        self.assertIn('"CHANGED"', normal.read_text(encoding='cp1252'))
+        text = normal.read_text(encoding='cp1252')
+        self.assertIn('"CHANGED"', text)
+        self.assertRegex(text, r'SetVehicleParamsEx\(\w+, 1, -1, -1, -1, -1, -1, -1\);')
+        self.assertRegex(text, r'UpdateVehicleDamageStatus\(\w+, VEHICLE_PANEL_STATUS:0x00000000, '
+                         r'VEHICLE_DOOR_STATUS:0x00000004, VEHICLE_LIGHT_STATUS:64, VEHICLE_TYRE_STATUS:5\);')
 
     def test_map_without_xml_and_a_missing_base(self):
         source = self.map('source')

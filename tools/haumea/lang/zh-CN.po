@@ -12255,3 +12255,144 @@ msgstr "恢复所有已删除项"
 
 msgid "Restored %d object(s)"
 msgstr "已恢复 %d 个对象"
+
+msgid "Alarm"
+msgstr "警报"
+
+msgid "Arrow above it"
+msgstr "上方箭头"
+
+msgid "Badly damaged"
+msgstr "严重损坏"
+
+msgid "Bonnet"
+msgstr "引擎盖"
+
+msgid "Boot"
+msgstr "后备箱"
+
+msgid "Car doors"
+msgstr "车门"
+
+msgid "Car windows"
+msgstr "车窗"
+
+msgid "Condition"
+msgstr "状况"
+
+msgid "Damage"
+msgstr "损坏"
+
+msgid "Damaged"
+msgstr "已损坏"
+
+msgid "Damaged and open"
+msgstr "损坏且打开"
+
+msgid "Driver door"
+msgstr "驾驶员车门"
+
+msgid "Engine"
+msgstr "引擎"
+
+msgid "Engine, lights, doors, windows, health and damage when the map loads. The server resets them when the vehicle respawns."
+msgstr "地图加载时的引擎、车灯、车门、车窗、耐久和损坏。车辆重生时服务器会重置它们。"
+
+msgid "Front bumper"
+msgstr "前保险杠"
+
+msgid "Front left tyre flat"
+msgstr "左前轮胎爆裂"
+
+msgid "Front left wing"
+msgstr "左前翼子板"
+
+msgid "Front right tyre flat"
+msgstr "右前轮胎爆裂"
+
+msgid "Front right wing"
+msgstr "右前翼子板"
+
+msgid "Headlights"
+msgstr "前大灯"
+
+msgid "Hidden"
+msgstr "隐藏"
+
+msgid "Left headlight broken"
+msgstr "左前大灯损坏"
+
+msgid "Locked"
+msgstr "已锁"
+
+msgid "Locks"
+msgstr "车锁"
+
+msgid "Missing"
+msgstr "缺失"
+
+msgid "Not set"
+msgstr "未设置"
+
+msgid "On a bike, this is the rear tyre and the front right one is the front tyre."
+msgstr "对于摩托车，这是后轮胎，右前轮胎则是前轮胎。"
+
+msgid "Opened"
+msgstr "已打开"
+
+msgid "Passenger"
+msgstr "乘客"
+
+msgid "Passenger door"
+msgstr "乘客车门"
+
+msgid "Rear bumper"
+msgstr "后保险杠"
+
+msgid "Rear left"
+msgstr "左后"
+
+msgid "Rear left tyre flat"
+msgstr "左后轮胎爆裂"
+
+msgid "Rear left wing"
+msgstr "左后翼子板"
+
+msgid "Rear lights broken"
+msgstr "尾灯损坏"
+
+msgid "Rear right"
+msgstr "右后"
+
+msgid "Rear right tyre flat"
+msgstr "右后轮胎爆裂"
+
+msgid "Rear right wing"
+msgstr "右后翼子板"
+
+msgid "Right headlight broken"
+msgstr "右前大灯损坏"
+
+msgid "SetVehicleHealth. 0 keeps the default, 1000. Under 250 it burns."
+msgstr "SetVehicleHealth。0 表示保持默认值 1000。低于 250 会起火。"
+
+msgid "The yellow objective arrow (SetVehicleParamsEx)."
+msgstr "黄色目标箭头（SetVehicleParamsEx）。"
+
+msgid "Turned off"
+msgstr "已关闭"
+
+msgid "Turned on"
+msgstr "已开启"
+
+msgid "Unlocked"
+msgstr "未锁"
+
+msgid "Vehicle health"
+msgstr "车辆耐久"
+
+msgid "Whole"
+msgstr "完好"
+
+msgid "Windscreen"
+msgstr "挡风玻璃"

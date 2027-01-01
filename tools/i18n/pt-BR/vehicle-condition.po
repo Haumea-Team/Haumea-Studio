@@ -1,0 +1,144 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Alarm"
+msgstr "Alarme"
+
+msgid "Arrow above it"
+msgstr "Seta acima dele"
+
+msgid "Badly damaged"
+msgstr "Muito danificado"
+
+msgid "Bonnet"
+msgstr "Capô"
+
+msgid "Boot"
+msgstr "Porta-malas"
+
+msgid "Car doors"
+msgstr "Portas do carro"
+
+msgid "Car windows"
+msgstr "Vidros do carro"
+
+msgid "Condition"
+msgstr "Estado"
+
+msgid "Damage"
+msgstr "Dano"
+
+msgid "Damaged"
+msgstr "Danificado"
+
+msgid "Damaged and open"
+msgstr "Danificado e aberto"
+
+msgid "Driver door"
+msgstr "Porta do motorista"
+
+msgid "Engine"
+msgstr "Motor"
+
+msgid "Engine, lights, doors, windows, health and damage when the map loads. The server resets them when the vehicle respawns."
+msgstr "Motor, faróis, portas, vidros, vida e dano quando o mapa carrega. O servidor volta ao padrão quando o veículo respawna."
+
+msgid "Front bumper"
+msgstr "Para-choque dianteiro"
+
+msgid "Front left tyre flat"
+msgstr "Pneu dianteiro esquerdo furado"
+
+msgid "Front left wing"
+msgstr "Para-lama dianteiro esquerdo"
+
+msgid "Front right tyre flat"
+msgstr "Pneu dianteiro direito furado"
+
+msgid "Front right wing"
+msgstr "Para-lama dianteiro direito"
+
+msgid "Headlights"
+msgstr "Faróis"
+
+msgid "Hidden"
+msgstr "Escondida"
+
+msgid "Left headlight broken"
+msgstr "Farol esquerdo quebrado"
+
+msgid "Locked"
+msgstr "Trancado"
+
+msgid "Locks"
+msgstr "Trancas"
+
+msgid "Missing"
+msgstr "Faltando"
+
+msgid "Not set"
+msgstr "Não definido"
+
+msgid "On a bike, this is the rear tyre and the front right one is the front tyre."
+msgstr "Em uma moto, este é o pneu traseiro, e o dianteiro direito é o da frente."
+
+msgid "Opened"
+msgstr "Aberto"
+
+msgid "Passenger"
+msgstr "Passageiro"
+
+msgid "Passenger door"
+msgstr "Porta do passageiro"
+
+msgid "Rear bumper"
+msgstr "Para-choque traseiro"
+
+msgid "Rear left"
+msgstr "Traseira esquerda"
+
+msgid "Rear left tyre flat"
+msgstr "Pneu traseiro esquerdo furado"
+
+msgid "Rear left wing"
+msgstr "Para-lama traseiro esquerdo"
+
+msgid "Rear lights broken"
+msgstr "Lanternas traseiras quebradas"
+
+msgid "Rear right"
+msgstr "Traseira direita"
+
+msgid "Rear right tyre flat"
+msgstr "Pneu traseiro direito furado"
+
+msgid "Rear right wing"
+msgstr "Para-lama traseiro direito"
+
+msgid "Right headlight broken"
+msgstr "Farol direito quebrado"
+
+msgid "SetVehicleHealth. 0 keeps the default, 1000. Under 250 it burns."
+msgstr "SetVehicleHealth. 0 mantém o padrão, 1000. Abaixo de 250 ele pega fogo."
+
+msgid "The yellow objective arrow (SetVehicleParamsEx)."
+msgstr "A seta amarela de objetivo (SetVehicleParamsEx)."
+
+msgid "Turned off"
+msgstr "Desligado"
+
+msgid "Turned on"
+msgstr "Ligado"
+
+msgid "Unlocked"
+msgstr "Destrancado"
+
+msgid "Vehicle health"
+msgstr "Vida do veículo"
+
+msgid "Whole"
+msgstr "Inteiro"
+
+msgid "Windscreen"
+msgstr "Para-brisa"

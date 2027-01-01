@@ -1,0 +1,23 @@
+# A vehicle's condition: set in Object Info, undone, saved and read back.
+open "$UI_FIXTURES/ui_condition.pwn"
+wait 5
+click_world 2000 -3000 5
+wait 5
+assert selected == 1
+shortcut window_object_info
+wait 5
+click_item 'Object Info' 'Condition'
+wait 5
+click_item 'Object Info' 'Engine'
+wait 3
+click_item '*' 'Turned on'
+wait 3
+key Ctrl+S
+wait 5
+assert pawn_contains "SetVehicleParamsEx(car, 1, -1, -1, -1, -1, -1, -1);"
+key Ctrl+Z
+wait 5
+key Ctrl+S
+wait 5
+assert pawn_lacks "SetVehicleParamsEx"
+assert pawn_contains "SetVehicleHealth(car, 400.0);"

@@ -461,6 +461,7 @@ struct Instance {
 	int colour1 = -1, colour2 = -1, respawn = -1, paintjob = 0;
 	char plate[VEHICLE_PLATE_LEN] = {0};
 	uint16 mods[VEHICLE_MOD_SLOTS] = {0};
+	VehicleCondition condition = {};
 	std::vector<std::pair<int, ObjectMaterialOverride>> materials;
 	std::string handle;
 	Instance()
@@ -558,6 +559,16 @@ Node writeInstance(ObjectInst *inst, const std::string &handle)
 		v.set("paintjob", inst->m_vehiclePaintjob);
 		v.set("plate", inst->m_vehiclePlate);
 		write(v, "mods", inst->m_vehicleMods);
+		static const VehicleCondition none = {};
+		const VehicleCondition &c = inst->m_vehicleCondition;
+		if (memcmp(&c, &none, sizeof(c)) != 0) {
+			Node &n = v.add("condition");
+			write(n, "params", c.params);
+			write(n, "doors", c.doors);
+			write(n, "windows", c.windows);
+			n.set("health", c.health);
+			write(n, "damage", c.damage);
+		}
 	}
 	if (inst->m_materialOverrides)
 		for (int slot = 0; slot < MAX_PAWN_MATERIALS; slot++) {
@@ -610,6 +621,17 @@ bool readInstance(const Node &node, Instance &out, std::string *error)
 		    !read(*v, "paintjob", out.paintjob, error) || !read(*v, "plate", out.plate, error) ||
 		    !read(*v, "mods", out.mods, error))
 			return false;
+		if (const Node *n = v->child("condition")) {
+			VehicleCondition &c = out.condition;
+			if (!read(*n, "params", c.params, error) || !read(*n, "doors", c.doors, error) ||
+			    !read(*n, "windows", c.windows, error) || !read(*n, "health", c.health, error) ||
+			    !read(*n, "damage", c.damage, error))
+				return false;
+			if (!IsVehicleConditionValid(c)) {
+				*error = "Invalid vehicle condition in editor XML";
+				return false;
+			}
+		}
 	}
 	std::unordered_set<int> slots;
 	for (const Node &m : node.children)
@@ -1194,6 +1216,7 @@ bool ApplyMapXML(const Node &document, bool sameRevision, std::vector<ObjectInst
 				target->m_vehiclePaintjob = saved.paintjob;
 				memcpy(target->m_vehiclePlate, saved.plate, sizeof(saved.plate));
 				memcpy(target->m_vehicleMods, saved.mods, sizeof(saved.mods));
+				target->m_vehicleCondition = saved.condition;
 				target->RefreshVehicleColors();
 				target->RefreshVehicleUpgrades();
 			}

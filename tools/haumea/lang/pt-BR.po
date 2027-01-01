@@ -1441,6 +1441,9 @@ msgstr "Aeroportos e helipontos"
 msgid "Airyard"
 msgstr "Airyard"
 
+msgid "Alarm"
+msgstr "Alarme"
+
 msgid "Align"
 msgstr "Alinhar"
 
@@ -1716,6 +1719,9 @@ msgstr "Matriz"
 msgid "Arrow"
 msgstr "Seta"
 
+msgid "Arrow above it"
+msgstr "Seta acima dele"
+
 msgid "Arrow keys"
 msgstr "Setas do teclado"
 
@@ -1917,6 +1923,9 @@ msgstr "Música de fundo"
 msgid "Background windows run at up to 30 FPS."
 msgstr "Janelas em segundo plano usam até 30 FPS."
 
+msgid "Badly damaged"
+msgstr "Muito danificado"
+
 msgid "Bandit wheel start"
 msgstr "Início da roleta"
 
@@ -2025,6 +2034,12 @@ msgstr "Osso"
 
 msgid "Bone and scale apply to ped/NPC targets."
 msgstr "Osso e escala se aplicam a alvos ped/NPC."
+
+msgid "Bonnet"
+msgstr "Capô"
+
+msgid "Boot"
+msgstr "Porta-malas"
 
 msgid "Border"
 msgstr "Borda"
@@ -2298,11 +2313,17 @@ msgstr "Bengala"
 msgid "Canvas"
 msgstr "Tela"
 
+msgid "Car doors"
+msgstr "Portas do carro"
+
 msgid "Car horn"
 msgstr "Buzina de carro"
 
 msgid "Car parks"
 msgstr "Estacionamentos"
+
+msgid "Car windows"
+msgstr "Vidros do carro"
 
 msgid "Carl Johnson"
 msgstr "Carl Johnson"
@@ -2785,6 +2806,9 @@ msgstr "Compilador"
 
 msgid "Compiling..."
 msgstr "Compilando..."
+
+msgid "Condition"
+msgstr "Estado"
 
 msgid "Confirm and use this game folder"
 msgstr "Confirmar e usar esta pasta do jogo"
@@ -3270,8 +3294,17 @@ msgstr "Cilindro"
 msgid "DFF and TXD are required."
 msgstr "DFF e TXD são obrigatórios."
 
+msgid "Damage"
+msgstr "Dano"
+
 msgid "Damageable"
 msgstr "Destrutível"
+
+msgid "Damaged"
+msgstr "Danificado"
+
+msgid "Damaged and open"
+msgstr "Danificado e aberto"
 
 msgid "Dark"
 msgstr "Escuro"
@@ -3673,6 +3706,9 @@ msgstr "Dirigir precisa do NPC num veículo."
 msgid "Driver"
 msgstr "Motorista"
 
+msgid "Driver door"
+msgstr "Porta do motorista"
+
 msgid "Driving fast (350 m)"
 msgstr "Dirigindo rápido (350 m)"
 
@@ -3813,6 +3849,12 @@ msgstr "XYZ do destino"
 
 msgid "Enemy attack"
 msgstr "Ataque inimigo"
+
+msgid "Engine"
+msgstr "Motor"
+
+msgid "Engine, lights, doors, windows, health and damage when the map loads. The server resets them when the vehicle respawns."
+msgstr "Motor, faróis, portas, vidros, vida e dano quando o mapa carrega. O servidor volta ao padrão quando o veículo respawna."
 
 msgid ""
 "Enter loads it. Only the editor shows it: the Pawn has it as a comment.\n"
@@ -4356,8 +4398,23 @@ msgstr "Das texturas"
 msgid "Front"
 msgstr "Frente"
 
+msgid "Front bumper"
+msgstr "Para-choque dianteiro"
+
+msgid "Front left tyre flat"
+msgstr "Pneu dianteiro esquerdo furado"
+
+msgid "Front left wing"
+msgstr "Para-lama dianteiro esquerdo"
+
 msgid "Front passenger"
 msgstr "Passageiro da frente"
+
+msgid "Front right tyre flat"
+msgstr "Pneu dianteiro direito furado"
+
+msgid "Front right wing"
+msgstr "Para-lama dianteiro direito"
 
 msgid "Full Map"
 msgstr "Mapa completo"
@@ -4763,6 +4820,9 @@ msgstr "Cabeçalho 2"
 msgid "Heading"
 msgstr "Direção"
 
+msgid "Headlights"
+msgstr "Faróis"
+
 msgid "Health"
 msgstr "Vida"
 
@@ -4811,6 +4871,9 @@ msgstr "Aqui, nesta hora"
 #, c-format
 msgid "Hid %d instance(s) | %s: show all"
 msgstr "%d instância(s) oculta(s) | %s: mostrar todas"
+
+msgid "Hidden"
+msgstr "Escondida"
 
 msgid "Hidden at the editor's time now."
 msgstr "Oculto na hora do editor agora."
@@ -5494,6 +5557,9 @@ msgstr "Antebraço esquerdo"
 msgid "Left hand"
 msgstr "Mão esquerda"
 
+msgid "Left headlight broken"
+msgstr "Farol esquerdo quebrado"
+
 msgid "Left out because SA-MP has no equivalent:"
 msgstr "Deixado de fora porque o SA-MP não tem equivalente:"
 
@@ -5709,11 +5775,17 @@ msgstr "Travar ou destravar o grupo"
 msgid "Lock this room"
 msgstr "Trancar esta sala"
 
+msgid "Locked"
+msgstr "Trancado"
+
 msgid "Locked external reference — reopen its source IPL to edit it."
 msgstr "Referência externa bloqueada — reabra o IPL de origem para editá-la."
 
 msgid "Locked: not dragged on the canvas"
 msgstr "Travado: não é arrastado na tela"
+
+msgid "Locks"
+msgstr "Trancas"
 
 msgid "Loco"
 msgstr "Loco"
@@ -6087,6 +6159,9 @@ msgstr "Espelhar"
 
 msgid "Mirrors a copy, for symmetric builds: the selection stays."
 msgstr "Espelha uma cópia, para construções simétricas: a seleção fica."
+
+msgid "Missing"
+msgstr "Faltando"
 
 #, c-format
 msgid "Missing or unreadable GTA files: %s. Restore them or choose another GTA San Andreas folder."
@@ -6813,6 +6888,9 @@ msgstr "Não salvo: este mapa é código nativo."
 msgid "Not sent from this run (%s)."
 msgstr "Não enviado nesta execução (%s)."
 
+msgid "Not set"
+msgstr "Não definido"
+
 msgid "Not sorted yet"
 msgstr "Ainda não classificados"
 
@@ -7011,6 +7089,9 @@ msgstr "Deslocamento"
 msgid "Offset each duplicate"
 msgstr "Deslocar cada duplicata"
 
+msgid "On a bike, this is the rear tyre and the front right one is the front tyre."
+msgstr "Em uma moto, este é o pneu traseiro, e o dianteiro direito é o da frente."
+
 msgid "On foot"
 msgstr "A pé"
 
@@ -7186,6 +7267,9 @@ msgstr "Abrir..."
 
 msgid "OpenGL didn't start on this PC, so Automatic uses Direct3D 9."
 msgstr "O OpenGL não iniciou neste PC, então Automático usa Direct3D 9."
+
+msgid "Opened"
+msgstr "Aberto"
 
 #, c-format
 msgid "Opened %s"
@@ -7385,6 +7469,12 @@ msgid ""
 msgstr ""
 "Partes dos objetos abaixo da superfície da água (a base larga de uma\n"
 "rocha, as pernas de um píer) não são desenhadas, pois o radar mostra a água ali."
+
+msgid "Passenger"
+msgstr "Passageiro"
+
+msgid "Passenger door"
+msgstr "Porta do passageiro"
 
 msgid "Password"
 msgstr "Senha"
@@ -8228,6 +8318,30 @@ msgstr "Lê de novo os arquivos DFF e TXD dos modelos e as linhas AddSimpleModel
 msgid "Ready"
 msgstr "Pronto"
 
+msgid "Rear bumper"
+msgstr "Para-choque traseiro"
+
+msgid "Rear left"
+msgstr "Traseira esquerda"
+
+msgid "Rear left tyre flat"
+msgstr "Pneu traseiro esquerdo furado"
+
+msgid "Rear left wing"
+msgstr "Para-lama traseiro esquerdo"
+
+msgid "Rear lights broken"
+msgstr "Lanternas traseiras quebradas"
+
+msgid "Rear right"
+msgstr "Traseira direita"
+
+msgid "Rear right tyre flat"
+msgstr "Pneu traseiro direito furado"
+
+msgid "Rear right wing"
+msgstr "Para-lama traseiro direito"
+
 msgid "Rebuild objects"
 msgstr "Reconstruir objetos"
 
@@ -8568,6 +8682,9 @@ msgstr "Antebraço direito"
 
 msgid "Right hand"
 msgstr "Mão direita"
+
+msgid "Right headlight broken"
+msgstr "Farol direito quebrado"
 
 msgid "Right thigh"
 msgstr "Coxa direita"
@@ -9371,6 +9488,9 @@ msgstr "Define as rotações X, Y e Z como zero."
 
 msgid "Set a workspace (File > Workspace) to save prefabs with the server."
 msgstr "Defina um workspace (Arquivo > Workspace) para salvar prefabs com o servidor."
+
+msgid "SetVehicleHealth. 0 keeps the default, 1000. Under 250 it burns."
+msgstr "SetVehicleHealth. 0 mantém o padrão, 1000. Abaixo de 250 ele pega fogo."
 
 msgid "SetVehicleNumberPlate, up to 32 characters. Empty keeps the game's plate. GTA's preview displays the first 8 characters."
 msgstr "SetVehicleNumberPlate, até 32 caracteres. Vazio mantém a placa do jogo. A prévia do GTA exibe os primeiros 8 caracteres."
@@ -10622,6 +10742,9 @@ msgstr "Os prefabs do workspace são compartilhados com todos que mapeiam para e
 msgid "The workspace's prefabs folder"
 msgstr "A pasta de prefabs do workspace"
 
+msgid "The yellow objective arrow (SetVehicleParamsEx)."
+msgstr "A seta amarela de objetivo (SetVehicleParamsEx)."
+
 msgid "Their role on the whole server (right-click someone under People for this room only)."
 msgstr "O papel no servidor todo (clique com o botão direito em alguém em Pessoas para só esta sala)."
 
@@ -10962,6 +11085,12 @@ msgstr "Girar por"
 msgid "Turn on artwork"
 msgstr "Ativar artwork"
 
+msgid "Turned off"
+msgstr "Desligado"
+
+msgid "Turned on"
+msgstr "Ligado"
+
 msgid "Turns"
 msgstr "Voltas"
 
@@ -11064,6 +11193,9 @@ msgstr "Nós desligados"
 
 msgid "Unlock"
 msgstr "Destrancar"
+
+msgid "Unlocked"
+msgstr "Destrancado"
 
 msgid "Unpin"
 msgstr "Desafixar"
@@ -11216,6 +11348,9 @@ msgstr "Cores do veículo"
 
 msgid "Vehicle component added (Transfender)"
 msgstr "Peça de veículo instalada (Transfender)"
+
+msgid "Vehicle health"
+msgstr "Vida do veículo"
 
 msgid "Vehicle name"
 msgstr "Nome do veículo"
@@ -11505,6 +11640,9 @@ msgstr "Enquanto ele está pressionado, W A S D voam e Q/E descem e sobem (Shift
 msgid "White square"
 msgstr "Quadrado branco"
 
+msgid "Whole"
+msgstr "Inteiro"
+
 msgid "Whole screen"
 msgstr "Tela inteira"
 
@@ -11537,6 +11675,9 @@ msgstr "Janela"
 
 msgid "Windows"
 msgstr "Janelas"
+
+msgid "Windscreen"
+msgstr "Para-brisa"
 
 msgid "Wine prefix"
 msgstr "Prefixo do Wine"

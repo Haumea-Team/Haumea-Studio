@@ -2449,6 +2449,60 @@ PrepareEditorVehicleVisuals(rw::Clump *clump)
 	ensurePreviewVehicleWheelAtomics(clump);
 }
 
+// The part's whole or damaged model, or neither.
+static void
+setPreviewVehiclePart(rw::Clump *clump, const char *part, bool damaged, bool missing)
+{
+	size_t length = strlen(part);
+	FORLIST(lnk, clump->atomics){
+		rw::Atomic *atomic = rw::Atomic::fromClump(lnk);
+		rw::Frame *frame = atomic ? atomic->getFrame() : nil;
+		const char *name = frame ? gta::getNodeName(frame) : nil;
+		if(name == nil || rw::strncmp_ci(name, part, (int)length) != 0 || name[length] != '_')
+			continue;
+		bool ok = rw::strncmp_ci(name + length, "_ok", 3) == 0;
+		bool dam = rw::strncmp_ci(name + length, "_dam", 4) == 0;
+		if(ok || dam)
+			atomic->setFlags(!missing && dam == damaged ? rw::Atomic::RENDER : 0);
+	}
+}
+
+static void
+turnPreviewVehiclePart(rw::Clump *clump, const char *dummy, const rw::V3d &axis, float degrees)
+{
+	rw::Frame *frame = findPreviewFrameByName(clump, dummy);
+	if(frame)
+		frame->rotate(&axis, degrees, rw::COMBINEPRECONCAT);
+}
+
+void
+ApplyEditorVehicleCondition(rw::Clump *clump, const VehicleCondition &c)
+{
+	if(clump == nil)
+		return;
+	// UpdateVehicleDamageStatus: 4 bits a panel, a byte a door (1 open,
+	// 2 damaged, 4 missing).
+	static const char *panels[] = { "wing_lf", "wing_rf", "wing_lr", "wing_rr", "windscreen", "bump_front", "bump_rear" };
+	for(int i = 0; i < 7; i++){
+		int state = ((uint32)c.damage[0] >> i*4) & 0xF;
+		if(state)
+			setPreviewVehiclePart(clump, panels[i], true, state >= 3);
+	}
+	static const char *doors[] = { "bonnet", "boot", "door_lf", "door_rf", "door_lr", "door_rr" };
+	static const char *dummies[] = { "bonnet_dummy", "boot_dummy", "door_lf_dummy", "door_rf_dummy",
+		"door_lr_dummy", "door_rr_dummy" };
+	static const float angles[] = { 55.0f, -55.0f, -65.0f, 65.0f, -65.0f, 65.0f };
+	static const rw::V3d across = { 1.0f, 0.0f, 0.0f }, up = { 0.0f, 0.0f, 1.0f };
+	for(int i = 0; i < 6; i++){
+		int status = i < 4 ? ((uint32)c.damage[1] >> i*8) & 0xFF : 0;
+		int set = i < 2 ? c.params[VEHICLE_PARAM_BONNET + i] : c.doors[i - 2];
+		if(status & 6)
+			setPreviewVehiclePart(clump, doors[i], true, (status & 4) != 0);
+		if(set == 2 || (set == 0 && (status & 1)))
+			turnPreviewVehiclePart(clump, dummies[i], i < 2 ? across : up, angles[i]);
+	}
+}
+
 static void
 destroyPreviewWalker(PreviewWalker &walker)
 {

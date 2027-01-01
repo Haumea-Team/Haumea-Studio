@@ -162,7 +162,13 @@ class PawnRoundtripTests(unittest.TestCase):
                          r'\tAddVehicleComponent\(\1, 1009\);\n'
                          r'\tAddVehicleComponent\(\1, 1080\);\n'
                          r'\tAddVehicleComponent\(\1, 1171\);\n'
-                         r'\tSetVehicleNumberPlate\(\1, "NEU \\"FOX\\""\);\n')
+                         r'\tSetVehicleNumberPlate\(\1, "NEU \\"FOX\\""\);\n'
+                         r'\tSetVehicleParamsEx\(\1, 1, 1, -1, 0, 1, -1, 0\);\n'
+                         r'\tSetVehicleParamsCarDoors\(\1, 1, 0, -1, -1\);\n'
+                         r'\tSetVehicleParamsCarWindows\(\1, 0, 1, -1, -1\);\n'
+                         r'\tSetVehicleHealth\(\1, 650\.5\);\n'
+                         r'\tUpdateVehicleDamageStatus\(\1, VEHICLE_PANEL_STATUS:0x30100000, '
+                         r'VEHICLE_DOOR_STATUS:0x00020004, VEHICLE_LIGHT_STATUS:69, VEHICLE_TYRE_STATUS:5\);\n')
         self.assertNotIn('1010)', first)
         self.assertNotIn('1100)', first)
         # Sound places: the stream goes to _ShowForPlayer, the game sound to this
