@@ -8,6 +8,8 @@
 #include "startscreen.h"
 
 #include <atomic>
+#include <chrono>
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <stdio.h>
@@ -29,7 +31,8 @@
 #endif
 
 // See telemetry.h. The state lives in <config>/telemetry.txt:
-//   consent yes|no        (no line: not asked yet)
+//   consent yes|no        (no line: not answered yet)
+//   asked N               (runs that showed the question without an answer)
 //   uid <32 hex>          (only while consent is yes)
 //   last_sent YYYY-MM-DD  (the UTC day of the last 2xx answer)
 
@@ -42,6 +45,11 @@ static std::string gUid;
 static std::string gLastSent;
 static std::atomic<bool> gSending(false);
 static bool gQuestionShown;
+static int gAsked;	// runs whose question went unanswered
+static const int ASK_RUNS = 3;	// then it is no
+static std::string gRefusedDay;	// the server answered 4xx: no more that day
+typedef std::chrono::steady_clock Clock;
+static Clock::time_point gNextTry;
 
 static std::string
 statePath(void)
@@ -66,6 +74,8 @@ load(void)
 			gConsent = strcmp(value, "yes") == 0 ? TELEMETRY_YES : TELEMETRY_NO;
 		else if(strcmp(key, "uid") == 0)
 			gUid = value;
+		else if(strcmp(key, "asked") == 0)
+			gAsked = atoi(value);
 		else if(strcmp(key, "last_sent") == 0)
 			gLastSent = value;
 	}
@@ -82,7 +92,7 @@ save(void)
 	if(SettingsAreReadOnly())
 		return;
 	std::string path = statePath();
-	if(gConsent == TELEMETRY_UNASKED){
+	if(gConsent == TELEMETRY_UNASKED && gAsked <= 0){
 		remove(path.c_str());
 		return;
 	}
@@ -90,7 +100,10 @@ save(void)
 	FILE *f = fopen(temporary.c_str(), "w");
 	if(f == nil)
 		return;
-	fprintf(f, "consent %s\n", gConsent == TELEMETRY_YES ? "yes" : "no");
+	if(gConsent == TELEMETRY_UNASKED)
+		fprintf(f, "asked %d\n", gAsked);
+	else
+		fprintf(f, "consent %s\n", gConsent == TELEMETRY_YES ? "yes" : "no");
 	if(gConsent == TELEMETRY_YES && !gUid.empty())
 		fprintf(f, "uid %s\n", gUid.c_str());
 	if(gConsent == TELEMETRY_YES && !gLastSent.empty())
@@ -370,9 +383,14 @@ collectResult(void)
 		gLastSent = gPostDay;
 		save();
 		log("Telemetry: sent today's ping (%d)\n", status);
-	}else
-		log("Telemetry: the ping wasn't taken (%s); not retried\n",
-			status ? ("HTTP " + std::to_string(status)).c_str() : "no answer");
+	}else{
+		bool refused = status >= 400 && status < 500 && status != 429;
+		if(refused)
+			gRefusedDay = gPostDay;
+		log("Telemetry: the ping wasn't taken (%s); %s\n",
+			status ? ("HTTP " + std::to_string(status)).c_str() : "no answer",
+			refused ? "not retried today" : "tried again later");
+	}
 }
 
 int
@@ -380,6 +398,14 @@ TelemetryGetConsent(void)
 {
 	load();
 	return gConsent;
+}
+
+// Between tries: 15 minutes; a test of its own server may shorten it.
+static std::chrono::seconds
+retryDelay(void)
+{
+	const char *seconds = testUrl() ? getenv("HAUMEA_TELEMETRY_RETRY") : nil;
+	return std::chrono::seconds(seconds && seconds[0] ? atoi(seconds) : 15*60);
 }
 
 bool
@@ -401,8 +427,9 @@ TelemetrySendPing(void)
 		return;
 	}
 	std::string day = today();
-	if(gLastSent == day)
+	if(gLastSent == day || gRefusedDay == day)
 		return;	// at most once a day
+	gNextTry = Clock::now() + retryDelay();
 	std::string url = testUrl() ? testUrl() : DEFAULT_URL;
 	if(!TelemetryUrlAllowed(url, testUrl() != nil)){
 		log("Telemetry: refusing %s (https only)\n", url.c_str());
@@ -453,8 +480,16 @@ TelemetrySetEnabled(bool enabled)
 void
 TelemetryUpdate(void)
 {
-	if(!gSending)
-		collectResult();
+	if(gSending)
+		return;
+	collectResult();
+	// A new day with the editor still open, or a ping that found no connection.
+	// Only on a click: an editor left open overnight isn't in use.
+	if(gConsent == TELEMETRY_YES && ImGui::IsAnyMouseDown() && Clock::now() >= gNextTry){
+		gNextTry = Clock::now() + std::chrono::seconds(std::min<long long>(60, retryDelay().count()));
+		if(blockedBecause() == nil)
+			TelemetrySendPing();
+	}
 }
 
 void
@@ -500,8 +535,14 @@ TelemetryDrawConsent(void)
 void
 TelemetryStartScreenClosed(void)
 {
-	if(gQuestionShown && TelemetryGetConsent() == TELEMETRY_UNASKED)
-		TelemetrySetEnabled(false);	// not answered: no
+	static bool counted;	// the start screen can open again in the same run
+	if(gQuestionShown && !counted && TelemetryGetConsent() == TELEMETRY_UNASKED){
+		counted = true;
+		if(++gAsked >= ASK_RUNS)
+			TelemetrySetEnabled(false);	// asked enough: no
+		else
+			save();
+	}
 	gQuestionShown = false;
 }
 

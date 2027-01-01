@@ -9,9 +9,10 @@ with a private database, as deployed.
 - Yes: one POST of exactly the four fields; the ID and the day are kept; a
   second start the same day sends nothing.
 - HAUMEA_NO_TELEMETRY: nothing, even with yes.
-- A refused ping (HTTP 500) isn't marked sent and isn't retried.
-- The start screen's Yes sends at once; leaving the question unanswered
-  is no; Preferences > Privacy off deletes the ID.
+- A failed ping (HTTP 500) isn't marked sent; a later click tries again, and
+  without one nothing is sent. A refused one (400) isn't retried that day.
+- The start screen's Yes sends at once; left unanswered it asks again, and
+  the third time is no; Preferences > Privacy off deletes the ID.
 - The real server takes the ping (204) and stores the install.
 """
 from pathlib import Path
@@ -110,7 +111,7 @@ class TelemetryTests(unittest.TestCase):
             return {}
         return dict(line.split(' ', 1) for line in path.read_text().splitlines() if ' ' in line)
 
-    def run_editor(self, url, script='wait 60\n', start_screen=False, no_telemetry=False):
+    def run_editor(self, url, script='wait 60\n', start_screen=False, no_telemetry=False, retry=None):
         (self.work / 'run.uis').write_text(script)
         env = editor_env(str(self.work), virtual_display=True)
         env['HAUMEA_TEST_XVFB'] = '1'
@@ -118,6 +119,8 @@ class TelemetryTests(unittest.TestCase):
         env['HAUMEA_TELEMETRY_URL'] = url
         env['CAMERA_MAP'] = str(self.tmp / 'map.pwn')
         env.pop('HAUMEA_NO_TELEMETRY', None)
+        if retry is not None:
+            env['HAUMEA_TELEMETRY_RETRY'] = str(retry)
         if no_telemetry:
             env['HAUMEA_NO_TELEMETRY'] = '1'
         if start_screen:
@@ -173,11 +176,30 @@ class TelemetryTests(unittest.TestCase):
         self.run_editor(server.url, no_telemetry=True)
         self.assertEqual(server.bodies, [])
 
-    def test_refused_ping_is_not_marked_or_retried(self):
+    CLICKS = "wait 60\nclick_item '*' 'File'\nwait 60\nclick_item '*' 'File'\nwait 60\n"
+
+    def test_a_click_retries_a_failed_ping(self):
+        server = CountingServer(status=503)
+        self.addCleanup(server.close)
+        self.state('consent yes\n')
+        out = self.run_editor(server.url, self.CLICKS, retry=0)
+        self.assertGreater(len(server.bodies), 1, out[-2000:])
+        self.assertNotIn('last_sent', self.state())
+
+    def test_clicks_after_a_sent_or_refused_ping_send_nothing(self):
+        for status in (204, 400):
+            with self.subTest(status=status):
+                server = CountingServer(status=status)
+                self.addCleanup(server.close)
+                self.state('consent yes\n')
+                self.run_editor(server.url, self.CLICKS, retry=0)
+                self.assertEqual(len(server.bodies), 1)
+
+    def test_failed_ping_is_not_marked_or_retried_without_a_click(self):
         server = CountingServer(status=500)
         self.addCleanup(server.close)
         self.state('consent yes\n')
-        out = self.run_editor(server.url, script='wait 120\n')
+        out = self.run_editor(server.url, script='wait 120\n', retry=0)
         self.assertEqual(len(server.bodies), 1)
         self.assertNotIn('last_sent', self.state())
         self.assertIn("wasn't taken (HTTP 500)", out)
@@ -199,16 +221,17 @@ class TelemetryTests(unittest.TestCase):
         self.assertEqual(len(server.bodies), 1)
         self.assertEqual(self.state().get('consent'), 'yes')
 
-    def test_start_screen_unanswered_is_no(self):
+    def test_start_screen_unanswered_asks_three_times(self):
         server = CountingServer()
         self.addCleanup(server.close)
         script = ('wait 10\n'
                   "assert item '*' 'Yes, send it'\n"
                   "click_item '*' 'Continue without workspace'\n"
                   'wait 20\n')
-        self.run_editor(server.url, script, start_screen=True)
-        self.assertEqual(server.bodies, [])
-        self.assertEqual(self.state(), {'consent': 'no'})
+        for expected in ({'asked': '1'}, {'asked': '2'}, {'consent': 'no'}):
+            self.run_editor(server.url, script, start_screen=True)
+            self.assertEqual(server.bodies, [])
+            self.assertEqual(self.state(), expected)
 
     def test_preferences_off_deletes_the_id(self):
         server = CountingServer()

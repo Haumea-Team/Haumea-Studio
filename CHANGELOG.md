@@ -48,6 +48,10 @@
 
 ### Fixes
 
+- The daily usage ping missed people who had said yes: it was only tried at start, so an editor left open for days
+  counted once and one started offline never did. It now also goes at the first click on a new day, or once the
+  connection is back. Closing the start screen without answering the question no longer means no at once: it asks
+  again the next two times. Still nothing is sent without a yes, and at most once a day.
 - Autosave no longer freezes the editor on large maps: it keeps only what changed since the map was last
   saved instead of writing the whole map each time (0.2 s instead of 6.6 s with 43,000 objects). Recover
   Autosave puts the whole map together again. Freezes over a second are noted in the log.

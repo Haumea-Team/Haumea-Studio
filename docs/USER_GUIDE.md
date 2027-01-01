@@ -739,10 +739,11 @@ Haumea keeps your map contents on your computer. Its diagnostic services receive
 pings and crash reports only with your permission. Discord activity is controlled separately,
 as described above.
 
-The **daily usage ping** goes only if you say yes: the start screen asks once (closing it
-without answering means no), and **Preferences → Privacy** turns it on or off at any time.
+The **daily usage ping** goes only if you say yes: the start screen asks (if you
+close it without answering, it asks again the next two times, then takes it as no), and **Preferences → Privacy** turns it on or off at any time.
 
-When it is on, Haumea sends at most once a day, to `telemetry.itsneufox.xyz`:
+When it is on, Haumea sends at most once a day, when it starts or at your first click on a new
+day if it is still open, to `telemetry.itsneufox.xyz`:
 
 - a random install ID (32 hexadecimal characters made on your computer; it says nothing
   about you or your computer),

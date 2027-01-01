@@ -4,11 +4,12 @@
 #include <string>
 
 // The daily usage ping, opt-in. Nothing is sent and no install ID exists
-// until the user says yes (the start screen asks; leaving it unanswered is
-// no; Preferences > Privacy changes it). Then, at most once a UTC day, one
+// until the user says yes (the start screen asks; left unanswered it asks
+// again the next two runs, then it is no; Preferences > Privacy changes it). Then, at most once a UTC day, one
 // POST of {uid, version, channel, os} to
 // https://telemetry.itsneufox.xyz/haumea/telemetry/ping; a 2xx answer marks
-// the day sent, anything else is dropped and not retried. Never in tests,
+// the day sent. Without a connection, or on a new day with the editor still
+// open, a click sends it (15 minutes between tries). Never in tests,
 // UI scripts, command-line modes, agent sessions or CI, nor with
 // HAUMEA_NO_TELEMETRY; HAUMEA_TELEMETRY_URL points it at a test server
 // (loopback may be http) and lets an automated run send.
@@ -28,12 +29,13 @@ void TelemetrySetEnabled(bool enabled);
 
 // At start: today's ping, when it is on and allowed (non-blocking).
 void TelemetrySendPing(void);
-// Every frame: notes a finished ping (a 2xx marks the day sent).
+// Every frame: notes a finished ping (a 2xx marks the day sent), and sends one
+// that is due once the user clicks.
 void TelemetryUpdate(void);
 
 // The start screen's question, drawn while unanswered.
 void TelemetryDrawConsent(void);
-// The start screen closed: an unanswered question counts as no.
+// The start screen closed: unanswered in three runs counts as no.
 void TelemetryStartScreenClosed(void);
 // Preferences > Privacy.
 void TelemetryPreferences(void);
